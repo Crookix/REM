@@ -1,0 +1,244 @@
+import { useState } from 'react';
+import { GrpSelect, MgrSelect, TeamSelect } from '../../components/OrgSelects';
+import { grid } from '../../domain/grille';
+import { analyseFile } from '../../domain/importRH';
+import { canAdm, commitImport, E, ENTITE, grps, heads, resetDemo, S, TEAM, TEAMS } from '../../state/model';
+import { emit, notify, openFiche, ui } from '../../state/ui';
+
+export async function importFile(f: File) {
+  ui.impMsg = `Lecture de ${f.name}…`;
+  emit();
+  const out = await analyseFile(await f.arrayBuffer(), (nr) => !!grid()[nr]);
+  if (!out.ok) {
+    ui.impMsg = out.message;
+    emit();
+    return;
+  }
+  commitImport(f.name, out.sheet, out.result);
+  ui.impMsg = '';
+  ui.F.team = '';
+  ui.F.grp = '';
+  notify(`${out.result.emps.length} salariés importés depuis « ${out.sheet} ».`, true);
+}
+
+function Moves() {
+  const adm = canAdm(),
+    o = (S.org || {}).mv || {},
+    OF = ui.OF;
+  const [q, setQ] = useState(OF.aq);
+  const ql = q.toLowerCase();
+  const es = E.filter((e) => (!ql || (e.nom + ' ' + e.nni).toLowerCase().includes(ql)) && (!OF.at || e.team === OF.at)).sort(
+    (a, b) => TEAM[a.team].nom.localeCompare(TEAM[b.team].nom) || a.nom.localeCompare(b.nom),
+  );
+  const nMv = Object.keys(o).length;
+  return (
+    <section style={{ marginTop: 28 }}>
+      <h2>Équipe de chaque salarié</h2>
+      <div className="bar">
+        <label className="field" htmlFor="aq">
+          Rechercher
+          <input
+            id="aq"
+            type="search"
+            placeholder="Nom ou NNI"
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              OF.aq = e.target.value;
+            }}
+          />
+        </label>
+        <label className="field" htmlFor="at">
+          Équipe
+          <select
+            id="at"
+            value={OF.at}
+            onChange={(e) => {
+              OF.at = e.target.value;
+              emit();
+            }}
+          >
+            <option value="">Toutes</option>
+            {TEAMS.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.nom}
+              </option>
+            ))}
+          </select>
+        </label>
+        <span className="count">
+          {es.length} sur {E.length} salariés
+          {nMv ? `, ${nMv} changé${nMv > 1 ? 's' : ''} d’équipe` : ''}
+        </span>
+      </div>
+      <div className="scroll" style={{ maxHeight: 520, overflowY: 'auto' }}>
+        <table>
+          <thead>
+            <tr>
+              <th>Salarié</th>
+              <th className="r">GF</th>
+              <th className="r">NR</th>
+              <th>Équipe</th>
+              <th>Manager</th>
+            </tr>
+          </thead>
+          <tbody>
+            {es.length ? (
+              es.map((e) => (
+                <tr key={e.nni}>
+                  <td>
+                    <button className="nm" onClick={() => openFiche(e.nni)}>
+                      {e.nom}
+                    </button>
+                    <span className="sub">
+                      {e.nni}
+                      {o[e.nni] ? ', changé d’équipe' : ''}
+                    </span>
+                  </td>
+                  <td className="r num">{e.ns ? 'NS' : e.gf}</td>
+                  <td className="r num">{e.ns ? '–' : e.nr}</td>
+                  <td>{adm ? <TeamSelect e={e} cls="osel" /> : TEAM[e.team].nom}</td>
+                  <td>{TEAM[e.team].mgr}</td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={5}>
+                  <div className="empty">
+                    <b>Aucun salarié ne correspond.</b>
+                  </div>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+export function Donnees() {
+  const d = S.imp,
+    adm = canAdm();
+  return (
+    <>
+      <div className="adm">
+        <section>
+          <h2>Import du fichier RH</h2>
+          <div className="drop">
+            {d ? (
+              <>
+                <b>
+                  Importé le {d.date} : {d.file}
+                </b>
+                <span className="mut" style={{ fontSize: 14 }}>
+                  Onglet « {d.sheet} », {d.emps.length} salariés, {TEAMS.length} équipes, {d.found} colonnes reconnues.
+                </span>
+              </>
+            ) : (
+              <>
+                <b>Données de démonstration</b>
+                <span className="mut" style={{ fontSize: 14 }}>
+                  {E.length} salariés fictifs. Importez l’extraction « Outil Reconnaissance » pour travailler sur vos
+                  données.
+                </span>
+              </>
+            )}
+            {adm && (
+              <>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+                  <label className="btn sm pri" htmlFor="imp">
+                    Importer un fichier Excel
+                  </label>
+                  {d && (
+                    <button
+                      className="btn sm"
+                      onClick={() => {
+                        resetDemo();
+                        ui.drawer = null;
+                        notify('Démo réinitialisée.');
+                      }}
+                    >
+                      Effacer les données importées
+                    </button>
+                  )}
+                </div>
+                <input
+                  id="imp"
+                  type="file"
+                  accept=".xlsb,.xlsx,.xlsm,.xls,.csv"
+                  style={{ position: 'absolute', opacity: 0, width: 1, height: 1 }}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (f) void importFile(f);
+                  }}
+                />
+                <span className="mut" style={{ fontSize: 14 }} aria-live="polite">
+                  {ui.impMsg}
+                </span>
+              </>
+            )}
+          </div>
+          {d && d.pb.length > 0 && (
+            <details style={{ marginTop: 10 }}>
+              <summary>
+                {d.pb.length} point{d.pb.length > 1 ? 's' : ''} à vérifier dans le fichier
+              </summary>
+              <ul style={{ fontSize: 14, margin: '6px 0', paddingLeft: 18 }}>
+                {d.pb.slice(0, 60).map((x, i) => (
+                  <li key={i}>{x}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+          <p className="note">
+            Le fichier est lu dans votre navigateur : rien n’est envoyé sur un serveur. Les données restent dans ce
+            navigateur jusqu’à « Effacer les données importées ».
+          </p>
+          <h3 style={{ marginTop: 18 }}>Colonnes lues dans l’extraction</h3>
+          <p className="note" style={{ marginTop: 0 }}>
+            Obligatoires : <b>Nom-Prénom - NNI</b> (le NNI est extrait), <b>GF</b>, <b>NR</b>. Utilisées si présentes :
+            Nom - Prénom, Manager-NNI (manager de l’équipe), Emploi, Position M3E, Collège, Masse salariale annuelle
+            réelle (fixe), Echelon, Âge, Ancienneté dans le GF et dans le NR, Date du dernier NR, Coeff temps de travail,
+            Dispositif et montants de RVI A-1, PVPA A-1, DUM, SDUM et FSDUM (libellés), Sexe, Commentaire 1, absences.
+            Les autres colonnes sont ignorées.
+          </p>
+        </section>
+        <section>
+          <h2>Rattachements des équipes</h2>
+          <div className="scroll" style={{ maxHeight: 480, overflowY: 'auto' }}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Équipe</th>
+                  <th>Regroupement</th>
+                  <th>Manager</th>
+                  <th className="r">Effectif</th>
+                </tr>
+              </thead>
+              <tbody>
+                {TEAMS.map((t) => (
+                  <tr key={t.id}>
+                    <td>{t.nom}</td>
+                    <td>{adm && grps().length > 1 ? <GrpSelect t={t} /> : t.grp || ENTITE}</td>
+                    <td>{adm ? <MgrSelect t={t} cls="osel" /> : t.mgr}</td>
+                    <td className="r num">{heads(t.id)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="note">
+            {d
+              ? 'Une équipe par FSDUM (à défaut SDUM), regroupée sous sa SDUM ou sa DUM. Le manager est le « Manager-NNI » le plus fréquent de l’équipe. '
+              : ''}
+            Vos changements de manager, de rattachement ou d’équipe sont gardés et appliqués par-dessus chaque import. Ils
+            apparaissent aussi dans l’organigramme.
+          </p>
+        </section>
+      </div>
+      <Moves />
+    </>
+  );
+}
