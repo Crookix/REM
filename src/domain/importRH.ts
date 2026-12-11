@@ -1,0 +1,238 @@
+import { nrm } from './format';
+import type { ImportedEmployee } from './types';
+
+/**
+ * Lecture de l'extraction « Outil Reconnaissance » (onglet Feuil1, 68 colonnes).
+ * Obligatoires : « Nom-Prénom - NNI », GF, NR. Les autres colonnes sont lues si présentes.
+ * Tout se passe dans le navigateur : rien n'est envoyé à un serveur.
+ */
+export const XCOL: Record<string, string[]> = {
+  nom: ['Nom - Prénom', 'Nom Prénom', 'Nom'],
+  nomnni: ['Nom-Prénom - NNI', 'NNI'],
+  mgr: ['Manager-NNI', 'Manager'],
+  emploi: ['Emploi', 'Poste'],
+  metier: ['Métier'],
+  m3e: ['Position M3E'],
+  college: ['Collège'],
+  gf: ['GF'],
+  nr: ['NR'],
+  masse: ['Masse salariale annuelle réelle', 'Fixe annuel brut (13 mois)'],
+  abs: ["Date et motif d'absences sur l'année"],
+  rvid: ['Dispositif de RVI'],
+  rvit: ['Taux Réel de RVI A-1'],
+  rvim: ['Montant Réel de RVI A-1'],
+  pvt: ['Taux PVPA A-1'],
+  pvm: ['Montant PVPA A-1'],
+  com: ['Commentaire 1'],
+  unite: ['Unité (Libellé)'],
+  dum: ['DUM (Libellé)'],
+  sdum: ['SDUM (Libellé)'],
+  fsdum: ['FSDUM (Libellé)'],
+  sexe: ['Sexe'],
+  age: ['Âge'],
+  ech: ['Echelon', 'Échelon'],
+  last: ['Date du dernier NR'],
+  coeff: ['Coeff temps de travail'],
+  ancgf: ['Ancienneté dans le GF'],
+  nsb: ['Montant du salaire de base non statutaire'],
+  ancnr: ['Ancienneté dans le NR'],
+  maj: ['Majoration résidentielle'],
+};
+
+type Cell = string | number | boolean | null | undefined;
+
+/** Année d'une date Excel (numéro de série) ou d'un texte contenant une année. */
+export const xyear = (v: Cell): number | null => {
+  if (v == null || v === '') return null;
+  if (typeof v === 'number') return new Date(Date.UTC(1899, 11, 30) + v * 864e5).getUTCFullYear();
+  const m = String(v).match(/(19|20)\d{2}/);
+  return m ? +m[0] : null;
+};
+
+/** Ancienneté en années : années, mois, date ou « X ans Y mois ». */
+export const xanc = (v: Cell): number | null => {
+  if (v == null || v === '') return null;
+  if (typeof v === 'number') {
+    if (v > 3000) return Math.max(0, (Date.UTC(2026, 11, 31) / 864e5 + 25569 - v) / 365.25);
+    return v > 60 ? v / 12 : v;
+  }
+  const t = String(v).toLowerCase().replace(',', '.');
+  const a = t.match(/(\d+(?:\.\d+)?)\s*an/),
+    m = t.match(/(\d+)\s*mois/);
+  if (a || m) return (a ? +a[1] : 0) + (m ? +m[1] / 12 : 0);
+  const d = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (d)
+    return Math.max(0, (Date.UTC(2026, 11, 31) - Date.UTC(+d[3], +d[2] - 1, +d[1])) / 864e5 / 365.25);
+  const x = parseFloat(t);
+  return isNaN(x) ? null : x > 60 ? x / 12 : x;
+};
+
+/** Nombre lu dans une cellule (espaces, €, virgule tolérés). */
+export const xnum = (v: Cell): number | null => {
+  if (v == null || v === '') return null;
+  const x =
+    typeof v === 'number' ? v : parseFloat(String(v).replace(/\s| |€/g, '').replace(',', '.'));
+  return isNaN(x) ? null : x;
+};
+
+/** « DUPONT - Jean » devient « Jean Dupont ». */
+export const pretty = (n: unknown) => {
+  const t = String(n || '').trim();
+  const m = t.match(/^([^-]+?)\s*-\s*(.+)$/);
+  const raw = m ? m[2] + ' ' + m[1] : t;
+  return raw.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (_a, b: string, c: string) => b + c.toUpperCase());
+};
+
+export interface ParseResult {
+  emps: ImportedEmployee[];
+  pb: string[];
+  skipped: number;
+  miss: string[];
+  found: number;
+}
+
+/**
+ * Analyse les lignes d'un onglet. Renvoie null si aucun en-tête NNI n'est trouvé
+ * dans les 15 premières lignes.
+ */
+export function parseSheet(rows: Cell[][], inGrid: (nr: number) => boolean): ParseResult | null {
+  const hi = rows.findIndex(
+    (r, i) =>
+      i < 15 &&
+      r.some((c) => nrm(c) === 'nrprenomnni' || nrm(c) === 'nomprenomnni' || nrm(c) === 'nni'),
+  );
+  if (hi < 0) return null;
+  const H = rows[hi].map(nrm),
+    ix: Record<string, number> = {};
+  for (const k in XCOL) {
+    const i = XCOL[k]
+      .map(nrm)
+      .map((h) => H.indexOf(h))
+      .find((i) => i >= 0);
+    ix[k] = i === undefined ? -1 : i;
+  }
+  const g = (r: Cell[], k: string): Cell => (ix[k] >= 0 ? r[ix[k]] : null);
+  const s = (r: Cell[], k: string) => String(g(r, k) || '').trim();
+  const emps: ImportedEmployee[] = [],
+    pb: string[] = [],
+    seen = new Set<string>();
+  let skipped = 0;
+  rows.slice(hi + 1).forEach((r, i) => {
+    if (!r || !r.some((c) => c !== null && c !== '')) return;
+    const raw = String(g(r, 'nomnni') ?? '').trim();
+    const mm = raw.match(/[A-Z]\d{5}/i);
+    const nni = mm ? mm[0].toUpperCase() : raw.slice(0, 8).trim().toUpperCase();
+    if (!nni) {
+      skipped++;
+      return;
+    }
+    const line = hi + i + 2;
+    if (seen.has(nni)) {
+      pb.push(`Ligne ${line} : NNI ${nni} en double, ligne ignorée.`);
+      return;
+    }
+    seen.add(nni);
+    const gf = xnum(g(r, 'gf')),
+      nr = xnum(g(r, 'nr')),
+      nsb = xnum(g(r, 'nsb'));
+    const isNS = gf == null && nr == null && !!(nsb || xnum(g(r, 'masse')));
+    if (!isNS && (gf == null || nr == null)) {
+      pb.push(`Ligne ${line} : ${nni} sans GF ou NR ni salaire non statutaire, ligne ignorée.`);
+      return;
+    }
+    if (!isNS && !inGrid(nr!)) pb.push(`Ligne ${line} : NR ${nr} absent de la grille, montant interpolé.`);
+    const nom = g(r, 'nom') || raw.replace(/[-\s]*[A-Z]\d{5}.*/i, '');
+    emps.push({
+      nni,
+      nom: pretty(nom) || nni,
+      poste: s(r, 'emploi') || 'Poste non renseigné',
+      mgrRaw: s(r, 'mgr'),
+      sdum: s(r, 'sdum'),
+      fsdum: s(r, 'fsdum'),
+      dum: s(r, 'dum'),
+      unite: s(r, 'unite'),
+      gf: isNS ? 0 : Math.round(gf!),
+      nr: isNS ? 0 : Math.round(nr!),
+      ns: isNS,
+      masse: xnum(g(r, 'masse')) || (isNS ? nsb : null) || null,
+      ech0: xnum(g(r, 'ech')),
+      age: xnum(g(r, 'age')),
+      coeff: xnum(g(r, 'coeff')) || 1,
+      ancgf: xanc(g(r, 'ancgf')),
+      ancnr: xanc(g(r, 'ancnr')),
+      last: xyear(g(r, 'last')) || 2020,
+      m3e: s(r, 'm3e'),
+      college: s(r, 'college'),
+      rvid: s(r, 'rvid'),
+      rvit: xnum(g(r, 'rvit')),
+      rvim: xnum(g(r, 'rvim')),
+      pvt: xnum(g(r, 'pvt')),
+      pvm: xnum(g(r, 'pvm')),
+      com: s(r, 'com'),
+      abs: s(r, 'abs'),
+      sexe: s(r, 'sexe'),
+    });
+  });
+  const miss = ['nomnni', 'gf', 'nr'].filter((k) => ix[k] < 0).map((k) => XCOL[k][0]);
+  return { emps, pb, skipped, miss, found: Object.keys(ix).filter((k) => ix[k] >= 0).length };
+}
+
+export type SheetReader = (buf: ArrayBuffer) => Promise<{ name: string; rows: Cell[][] }[]>;
+
+/** Lecteur Excel par défaut : SheetJS, chargé à la demande pour alléger la page. */
+export const readWorkbook: SheetReader = async (buf) => {
+  const X = await import('xlsx');
+  const wb = X.read(buf, { type: 'array' });
+  return wb.SheetNames.map((name) => ({
+    name,
+    rows: X.utils.sheet_to_json<Cell[]>(wb.Sheets[name], { header: 1, raw: true, defval: null }),
+  }));
+};
+
+export type ImportOutcome =
+  | { ok: true; sheet: string; result: ParseResult }
+  | { ok: false; message: string };
+
+/** Choisit l'onglet qui donne le plus de salariés et vérifie les colonnes obligatoires. */
+export async function analyseFile(
+  buf: ArrayBuffer,
+  inGrid: (nr: number) => boolean,
+  read: SheetReader = readWorkbook,
+): Promise<ImportOutcome> {
+  let sheets;
+  try {
+    sheets = await read(buf);
+  } catch {
+    return {
+      ok: false,
+      message:
+        'Ce fichier n’a pas pu être lu. S’il est protégé par une étiquette de confidentialité, enregistrez une copie sans protection.',
+    };
+  }
+  let best: ParseResult | null = null,
+    bn = '';
+  for (const { name, rows } of sheets) {
+    const r = parseSheet(rows, inGrid);
+    if (r && (!best || r.emps.length > best.emps.length)) {
+      best = r;
+      bn = name;
+    }
+  }
+  if (!best)
+    return {
+      ok: false,
+      message:
+        'Aucun onglet ne contient de colonne « Nom-Prénom - NNI » ou « NNI ». Vérifiez que la première ligne de l’onglet porte les en-têtes de l’extraction.',
+    };
+  if (best.miss.length)
+    return {
+      ok: false,
+      message: `Colonnes obligatoires introuvables dans l’onglet « ${bn} » : ${best.miss.join(', ')}.`,
+    };
+  if (!best.emps.length)
+    return {
+      ok: false,
+      message: `Aucun salarié exploitable dans « ${bn} » : les colonnes NNI, GF et NR sont vides. ${best.pb.slice(0, 3).join(' ')}`,
+    };
+  return { ok: true, sheet: bn, result: best };
+}

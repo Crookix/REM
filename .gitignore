@@ -1,0 +1,11 @@
+node_modules
+dist
+.wrangler
+*.local
+.DS_Store
+# Ne jamais versionner d'extraction RH réelle
+*.xlsb
+*.xlsx
+*.xls
+!tests/fixtures/*.xlsx
+*.tsbuildinfo

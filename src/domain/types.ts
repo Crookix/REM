@@ -1,0 +1,170 @@
+export type Role = 'manager' | 'mdm' | 'rh' | 'dir' | 'coord';
+/** nr : NR individuels, gf : changement de GF, ai : augmentation individuelle (non statutaires), pp/pe : primes. */
+export type MType = 'nr' | 'gf' | 'ai' | 'pp' | 'pe';
+/** rc : enveloppe de reconnaissance des non statutaires. */
+export type EnvKey = 'nr' | 'pp' | 'pe' | 'rc';
+export type MStatus = 'brouillon' | 'transmise' | 'validee' | 'renvoyee';
+export type CampStatus = 'preparation' | 'ouverte' | 'cloturee';
+
+/** Grille : NR -> 9 montants mensuels bruts (échelons 4 à 12). */
+export type Grid = Record<string, number[]>;
+
+export interface Team {
+  id: string;
+  nom: string;
+  grp: string;
+  mgr: string;
+}
+
+export interface User {
+  id: string;
+  nom: string;
+  role: Role;
+  team?: string;
+}
+
+/** Une ligne d'historique : [année, libellé]. */
+export type HistEntry = [string, string];
+
+export interface Employee {
+  nni: string;
+  nom: string;
+  poste: string;
+  team: string;
+  /** 0 pour un non statutaire. */
+  gf: number;
+  /** 0 pour un non statutaire. */
+  nr: number;
+  /** Non statutaire : hors grille IEG, sans GF ni NR. */
+  ns: boolean;
+  fixe: number;
+  /** Année du dernier avancement. */
+  last: number;
+  hist: HistEntry[];
+  ech: number;
+  // Champs présents après import de l'extraction RH
+  age?: number | null;
+  ech0?: number | null;
+  coeff?: number;
+  masse?: number | null;
+  ancgf?: number | null;
+  ancnr?: number | null;
+  mgrRaw?: string;
+  sdum?: string;
+  fsdum?: string;
+  dum?: string;
+  unite?: string;
+  m3e?: string;
+  college?: string;
+  rvid?: string;
+  rvit?: number | null;
+  rvim?: number | null;
+  pvt?: number | null;
+  pvm?: number | null;
+  com?: string;
+  abs?: string;
+  sexe?: string;
+}
+
+export interface LogEntry {
+  d: string;
+  who: string;
+  a: string;
+  b: string;
+  af: string;
+  j?: string;
+}
+
+export interface Measure {
+  t: MType;
+  nni: string;
+  val: number | boolean;
+  date: string;
+  st: MStatus;
+  log: LogEntry[];
+  sent?: number | boolean;
+  ret?: string;
+  rh?: string;
+  rhOk?: boolean;
+  ovr?: { by: string; j: string; d: string };
+}
+
+export interface EnvCfg {
+  mode: string;
+  ratio?: number;
+  pct?: number;
+  v: Record<string, number>;
+}
+
+export interface Campaign {
+  id: string;
+  nom: string;
+  annee: number;
+  ouv: string;
+  trans: string;
+  arb: string;
+  clo: string;
+  effet: string;
+  effetPrime: string;
+  statut: CampStatus;
+  plafond: number;
+  delai: number;
+  lib: Record<EnvKey, string>;
+  cfg: Record<EnvKey, EnvCfg>;
+}
+
+export interface Delegation {
+  team: string;
+  /** Id de l'utilisateur qui reçoit la délégation. */
+  a: string;
+  t: 'saisie' | 'lecture';
+  du: string;
+  au: string;
+  m: string;
+}
+
+export interface ImportedEmployee extends Omit<Employee, 'team' | 'hist' | 'ech' | 'fixe'> {
+  team?: string;
+}
+
+export interface ImportData {
+  file: string;
+  sheet: string;
+  date: string;
+  emps: ImportedEmployee[];
+  pb: string[];
+  found: number;
+}
+
+export interface OrgOverrides {
+  /** NNI -> id d'équipe */
+  mv?: Record<string, string>;
+  /** équipe -> regroupement */
+  tg?: Record<string, string>;
+  /** équipe -> id du manager de managers ('' = direction) */
+  tm?: Record<string, string>;
+  /** équipe -> nom du manager */
+  mg?: Record<string, string>;
+}
+
+export type Measures = Record<string, Measure>;
+
+export interface AppState {
+  v: 4;
+  grid: Grid | null;
+  user: string;
+  cur: string;
+  camps: Campaign[];
+  store: Record<string, Measures>;
+  del: Delegation[];
+  m: Measures;
+  com: Record<string, string>;
+  imp?: ImportData;
+  org?: OrgOverrides;
+}
+
+export interface EnvTotals {
+  dot: number;
+  prop: number;
+  val: number;
+}
