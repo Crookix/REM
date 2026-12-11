@@ -11,9 +11,9 @@ import {
   RC_LIB,
   GL_LIB,
   TEAMS_DEMO,
-  TODAY,
   USERS_DEMO,
 } from '../domain/demo';
+import { ANNEE_DONNEES as AD, today } from '../domain/calendar';
 import { fD, fE, fP, now, pd } from '../domain/format';
 import { echFromAge, ECH_SEUILS, lvl, sal, setGrid } from '../domain/grille';
 import { pretty } from '../domain/importRH';
@@ -67,7 +67,7 @@ export const MTYPES: MType[] = ['nr', 'gf', 'ai', 'pp', 'pe'];
 
 export const age = (n: string) => {
   const e = EMP[n];
-  return e && e.age != null ? e.age : 2026 - (NAIS[n] || 1985);
+  return e && e.age != null ? e.age : AD - (NAIS[n] || 1985);
 };
 const lastEv = (e: Employee, re: RegExp) => {
   const y = (e.hist || []).filter((h) => re.test(h[1])).map((h) => +h[0]);
@@ -79,7 +79,7 @@ export const ancGF = (n: string): number | null => {
   if (e.ns) return null;
   if (e.ancgf != null) return e.ancgf;
   const y = lastEv(e, /^Changement de GF/);
-  if (y) return 2026.5 - y;
+  if (y) return AD + 0.5 - y;
   const h = [...n].reduce((a, c) => a + c.charCodeAt(0), 0);
   return Math.max(1, Math.min(age(n) - 22, 3 + (h % 9))) + 0.5;
 };
@@ -89,7 +89,7 @@ export const ancNR = (n: string): number | null => {
   if (e.ns) return null;
   if (e.ancnr != null) return e.ancnr;
   const y = lastEv(e, /^(\+\d+ NR|Changement de GF)/);
-  return y ? 2026.5 - y : Math.min(ancGF(n)!, 2.5);
+  return y ? AD + 0.5 - y : Math.min(ancGF(n)!, 2.5);
 };
 export const ANC: [string, string][] = [
   ['', 'Toutes'],
@@ -118,7 +118,7 @@ function buildDemo(): { E: Employee[]; T: Team[]; U: User[]; ENT: string } {
   const tmp: Record<string, Employee> = {};
   emps.forEach((e) => (tmp[e.nni] = e));
   emps.forEach((e) => {
-    e.ech = echFromAge(2026 - (NAIS[e.nni] || 1985));
+    e.ech = echFromAge(AD - (NAIS[e.nni] || 1985));
     e.hist = e.hist.map(([y, t]) => {
       const m = t.match(/^\+(\d+) NR \(NR \d+ à (\d+)\)/);
       return m ? [y, `+${m[1]} NR (NR ${lvl(+m[2], -m[1])} à ${m[2]})`] : [y, t];
@@ -179,7 +179,10 @@ export function applyCamp() {
 /* ---------- règles ---------- */
 
 export const user = (): User => USERS.find((u) => u.id === S.user) || USERS[0];
-export const delAct = (d: Delegation) => (!d.du || d.du <= TODAY) && (!d.au || d.au >= TODAY);
+export const delAct = (d: Delegation) => {
+  const t = today();
+  return (!d.du || d.du <= t) && (!d.au || d.au >= t);
+};
 const myDel = (u: User, typ?: string) =>
   (S.del || [])
     .filter((d) => d.a === u.id && delAct(d) && (!typ || d.t === typ) && TEAM[d.team])
@@ -314,17 +317,20 @@ export function newSit(nni: string): NewSit {
 }
 export interface Pill {
   l: string;
-  c: '' | 'rv' | 'mo' | 'va' | 'tr';
+  c: '' | 'rv' | 'mo' | 'va' | 'tr' | 'rev';
 }
-export function stEmp(nni: string): Pill {
-  const ms = measuresOf(nni).filter((m) => m.val);
-  if (!ms.length) return { l: 'Aucune mesure', c: '' };
-  if (ms.some((m) => m.st === 'renvoyee')) return { l: 'Renvoyé', c: 'rv' };
-  if (ms.some(isMod)) return { l: 'Modifié après envoi', c: 'mo' };
-  if (ms.some((m) => m.st === 'brouillon')) return { l: 'Brouillon', c: '' };
-  if (ms.every((m) => m.st === 'validee')) return { l: 'Validé', c: 'va' };
+/** Clé de filtre d'un salarié dans le tableau des propositions. */
+export type RowKey = 'todo' | 'none' | 'draft' | 'sent' | 'back' | 'mod' | 'val';
+/** Où en est un salarié : à examiner, sans mesure, brouillon, en arbitrage, renvoyé, validé. */
+export function stEmp(nni: string): Pill & { k: RowKey } {
+  const ms = liveMeasures(nni);
+  if (!ms.length) return isRev(nni) ? { l: 'Sans mesure', c: 'rev', k: 'none' } : { l: 'À examiner', c: '', k: 'todo' };
+  if (ms.some((m) => m.st === 'renvoyee')) return { l: 'Renvoyé', c: 'rv', k: 'back' };
+  if (ms.some(isMod)) return { l: 'Modifié après envoi', c: 'mo', k: 'mod' };
+  if (ms.some((m) => m.st === 'brouillon')) return { l: 'Brouillon', c: '', k: 'draft' };
+  if (ms.every((m) => m.st === 'validee')) return { l: 'Validé', c: 'va', k: 'val' };
   const n = ms.filter((m) => m.st === 'validee').length;
-  return { l: n ? `${n} sur ${ms.length} validées` : 'En arbitrage', c: 'tr' };
+  return { l: n ? `${n} sur ${ms.length} validées` : 'En arbitrage', c: 'tr', k: 'sent' };
 }
 export const stM = (m: Measure): Pill =>
   m.st === 'validee'
@@ -738,6 +744,155 @@ export function setComment(n: string, txt: string, notify: Notify) {
   notify('Commentaire enregistré.', true);
 }
 
+/* ---------- revue, avancement, annonces ---------- */
+
+const perCamp = (k: 'rev' | 'ann') => {
+  S[k] = S[k] || {};
+  return (S[k]![S.cur] = S[k]![S.cur] || {});
+};
+/** Le manager a examiné ce salarié et ne propose rien cette année. */
+export const isRev = (n: string) => !!(S.rev && S.rev[S.cur] && S.rev[S.cur][n]);
+export function setRev(n: string, on: boolean, notify: Notify) {
+  snap();
+  const r = perCamp('rev');
+  if (on) r[n] = now();
+  else delete r[n];
+  save();
+  notify(on ? `${EMP[n].nom} : examiné, sans mesure cette année.` : `${EMP[n].nom} : à examiner de nouveau.`, true);
+}
+/** Mesures dont la valeur n'est pas nulle. */
+export const liveMeasures = (n: string) => measuresOf(n).filter((m) => m.val);
+/** Examiné : au moins une mesure proposée, ou marqué « sans mesure ». */
+export const examined = (n: string) => liveMeasures(n).length > 0 || isRev(n);
+
+export interface Progress {
+  /** salariés */
+  n: number;
+  /** salariés examinés */
+  exam: number;
+  /** salariés avec au moins une mesure */
+  withM: number;
+  /** mesures en brouillon */
+  draft: number;
+  /** mesures transmises, en arbitrage */
+  sent: number;
+  /** mesures renvoyées au manager */
+  back: number;
+  /** mesures validées */
+  val: number;
+}
+/** Avancement de la campagne sur un ensemble d'équipes. */
+export function progress(teamIds: string[]): Progress {
+  const es = E.filter((e) => teamIds.includes(e.team));
+  const p: Progress = { n: es.length, exam: 0, withM: 0, draft: 0, sent: 0, back: 0, val: 0 };
+  es.forEach((e) => {
+    const ms = liveMeasures(e.nni);
+    if (ms.length) p.withM++;
+    if (ms.length || isRev(e.nni)) p.exam++;
+    ms.forEach((m) => {
+      if (m.st === 'brouillon') p.draft++;
+      else if (m.st === 'transmise') p.sent++;
+      else if (m.st === 'renvoyee') p.back++;
+      else p.val++;
+    });
+  });
+  return p;
+}
+
+export const announced = (n: string) => (S.ann && S.ann[S.cur] && S.ann[S.cur][n]) || '';
+export function setAnn(n: string, on: boolean, notify: Notify) {
+  snap();
+  const a = perCamp('ann');
+  if (on) a[n] = now();
+  else delete a[n];
+  save();
+  notify(on ? `Annonce à ${EMP[n].nom} notée comme faite.` : `Annonce à ${EMP[n].nom} remise à faire.`, true);
+}
+
+/** Validable en lot : transmise et sans alerte RH ouverte (une alerte demande une justification). */
+export const batchable = (m: Measure) => m.st === 'transmise' && !alertOpen(m);
+/** Contrôlable en lot par les RH : transmise ou renvoyée, pas encore contrôlée, sans alerte. */
+export const rhBatchable = (m: Measure) =>
+  (m.st === 'transmise' || m.st === 'renvoyee') && !m.rhOk && !m.rh && alerts(m).length === 0;
+/** À contrôler par les RH. */
+export const rhTodo = (m: Measure) => m.st !== 'brouillon' && m.st !== 'validee' && !m.rhOk && !m.rh;
+
+export function validateMany(keys: string[], notify: Notify) {
+  const ok = keys.map((k) => S.m[k]).filter((m): m is Measure => !!m && batchable(m));
+  if (!ok.length) return 0;
+  snap();
+  ok.forEach((m) => {
+    m.st = 'validee';
+    m.sent = m.val;
+    logM(m, 'Validée');
+  });
+  save();
+  const s = ok.length > 1 ? 's' : '';
+  notify(`${ok.length} mesure${s} validée${s}. Les managers les voient dans leurs décisions.`, true);
+  return ok.length;
+}
+export function rhOkMany(keys: string[], notify: Notify) {
+  const ok = keys.map((k) => S.m[k]).filter((m): m is Measure => !!m && rhBatchable(m));
+  if (!ok.length) return 0;
+  snap();
+  ok.forEach((m) => {
+    m.rhOk = true;
+    logM(m, 'Contrôle RH : conforme');
+  });
+  save();
+  const s = ok.length > 1 ? 's' : '';
+  notify(`${ok.length} mesure${s} marquée${s} conforme${s}.`, true);
+  return ok.length;
+}
+
+export interface Hint {
+  t: string;
+  /** w : point d'attention (règle de la campagne) ; i : simple repère */
+  k: 'i' | 'w';
+}
+/**
+ * Repères pour aider le manager à décider : ils ne proposent rien d'eux-mêmes.
+ * Dernier avancement ancien ou trop récent, ancienneté dans le GF au-delà de la médiane.
+ */
+export function hints(n: string): Hint[] {
+  const e = EMP[n],
+    out: Hint[] = [];
+  if (!e) return out;
+  // non statutaire : hors grille, rien à comparer
+  if (e.ns) return out;
+  const gap = Y() - e.last;
+  if (e.last && gap < camp().delai) out.push({ t: `Avancé en ${e.last}, délai de ${camp().delai} ans`, k: 'w' });
+  else if (e.last && gap >= 4) out.push({ t: `Pas d’avancement depuis ${e.last}`, k: 'i' });
+  const peers = E.filter((x) => !x.ns && x.gf === e.gf && x.nni !== n).map((x) => ancGF(x.nni)!);
+  if (peers.length >= 2) {
+    const med = peers.sort((a, b) => a - b)[Math.floor((peers.length - 1) / 2)],
+      a = ancGF(n)!;
+    if (a - med >= 2) out.push({ t: `${Math.floor(a)} ans en GF ${e.gf} (médiane ${Math.floor(med)} ans)`, k: 'i' });
+  }
+  return out;
+}
+
+export type Phase = 'preparation' | 'saisie' | 'arbitrage' | 'annonces' | 'cloturee';
+/** Étape de la campagne selon son statut et la date du jour. */
+export function phase(c: Campaign = camp()): Phase {
+  if (c.statut === 'preparation') return 'preparation';
+  if (c.statut === 'cloturee') return 'cloturee';
+  const t = today();
+  if (t <= c.trans) return 'saisie';
+  if (t <= c.arb) return 'arbitrage';
+  return 'annonces';
+}
+
+/** Mesures du manager à transmettre (brouillons et renvoyées, non nulles). */
+export const toSend = () => {
+  const u = user();
+  if (u.role !== 'manager') return [];
+  const ts = myTeams(u);
+  return Object.values(S.m).filter(
+    (m) => EMP[m.nni] && ts.includes(EMP[m.nni].team) && (m.st === 'brouillon' || m.st === 'renvoyee') && m.val,
+  );
+};
+
 /* ---------- campagnes ---------- */
 
 export const canAdm = () => ['rh', 'coord'].includes(user().role);
@@ -875,6 +1030,8 @@ export function commitImport(file: string, sheet: string, res: { emps: ImportDat
   S.com = {};
   S.store = {};
   S.org = {};
+  S.rev = {};
+  S.ann = {};
   S.camps.forEach((c) => {
     c.lib = { nr: 'Enveloppe NR', pp: 'RVI', pe: 'PVPA', rc: RC_LIB, gl: GL_LIB };
     c.plafond = 15;
@@ -1105,11 +1262,11 @@ export function hist5(n: string): HistRow[] {
   let gf = e.gf,
     nr = e.nr;
   const out: HistRow[] = [];
-  const est = (y: number) => 4 + ECH_SEUILS.filter((t) => age(n) - 23 - (2026 - y) >= t).length,
-    off = e.ech - est(2026),
+  const est = (y: number) => 4 + ECH_SEUILS.filter((t) => age(n) - 23 - (AD - y) >= t).length,
+    off = e.ech - est(AD),
     eA = (y: number) => Math.max(4, Math.min(12, est(y) + off)),
     k = e.coeff || 1;
-  for (let y = 2026; y >= 2022; y--) {
+  for (let y = AD; y >= AD - 4; y--) {
     const ev = e.hist.filter((h) => +h[0] === y).map((h) => h[1]),
       ech = eA(y);
     out.unshift({ y, gf, nr, ech, fixe: e.fixe - Math.round((sal(e.nr, e.ech) - sal(nr, ech)) * k), ev });

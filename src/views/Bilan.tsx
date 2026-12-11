@@ -53,21 +53,21 @@ export function Bilan() {
         <div>
           <div className="ilab">Surcoût sur {Y()}</div>
           <div className="ifig">{fE(b.yr)}</div>
-          <div className="mut" style={{ fontSize: 13 }}>
+          <div className="isub">
             Selon les dates d’effet
           </div>
         </div>
         <div>
           <div className="ilab">Surcoût en année pleine</div>
           <div className="ifig">{fE(b.full)}</div>
-          <div className="mut" style={{ fontSize: 13 }}>
+          <div className="isub">
             Augmentations entièrement appliquées
           </div>
         </div>
         <div>
           <div className="ilab">Primes attribuées</div>
           <div className="ifig">{fE(b.pr)}</div>
-          <div className="mut" style={{ fontSize: 13 }}>
+          <div className="isub">
             Versement ponctuel
           </div>
         </div>
@@ -77,7 +77,7 @@ export function Bilan() {
             {b.ben.size}
             <small> sur {scopeEmps().length}</small>
           </div>
-          <div className="mut" style={{ fontSize: 13 }}>
+          <div className="isub">
             Au moins une mesure
           </div>
         </div>
@@ -100,12 +100,12 @@ export function Bilan() {
           })}
           <div className="gleg">
             <span>
-              <i className="sw-p" />
-              Année pleine
+              <i className="sw-k" />
+              Part sur {Y()}
             </span>
             <span>
-              <i className="sw-v" />
-              Part sur {Y()}
+              <i className="sw-g" />
+              Reste de l’année pleine
             </span>
           </div>
           <p className="note">
@@ -148,7 +148,7 @@ export function Bilan() {
       </div>
       <section className="sec">
         <h2>Sorties</h2>
-        <p className="lede" style={{ marginBottom: 14 }}>
+        <p className="lede">
           Chaque sortie ne contient que les salariés de votre périmètre.
         </p>
         <div className="out">

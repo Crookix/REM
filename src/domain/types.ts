@@ -161,6 +161,10 @@ export interface AppState {
   com: Record<string, string>;
   imp?: ImportData;
   org?: OrgOverrides;
+  /** Par campagne : salariés examinés par leur manager sans mesure proposée (NNI -> date). */
+  rev?: Record<string, Record<string, string>>;
+  /** Par campagne : annonces faites aux salariés (NNI -> date). */
+  ann?: Record<string, Record<string, string>>;
 }
 
 export interface EnvTotals {

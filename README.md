@@ -9,7 +9,7 @@ Cette première version reprend la maquette écran par écran, en React et TypeS
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # règles de grille, import, enveloppes
+npm test           # grille, import, enveloppes, parcours
 npm run build      # vérification des types puis build dans dist/
 ```
 
@@ -17,11 +17,15 @@ Node 22 ou plus récent.
 
 ## Organisation
 
-- `src/domain` : grille IEG 2027 (NR × échelons, annuel = mensuel × 13), formats, données de démo, lecture de l’extraction RH.
-- `src/state/model.ts` : règles de gestion (périmètres, délégations, enveloppes, alertes, mesures) et persistance.
-- `src/state/ui.ts` : état d’affichage (filtres, tiroir, fenêtres, notifications).
-- `src/views` : un fichier par écran, `src/views/admin` pour les onglets d’administration.
-- `src/styles.css` : la feuille de style de la maquette.
+- `src/domain` : grille IEG 2027 (NR × échelons, annuel = mensuel × 13), formats, calendrier (`calendar.ts` : année des données et date du jour), données de démo, lecture de l’extraction RH.
+- `src/state/model.ts` : règles de gestion (périmètres, délégations, enveloppes, alertes, mesures, examen des salariés, actions en lot, annonces, étapes de campagne) et persistance.
+- `src/state/ui.ts` : état d’affichage et navigation par profil (filtres, tiroir, fenêtres, notifications).
+- `src/views` : un fichier par écran. `Accueil` (un accueil par profil), `Saisie` (propositions), `Fiche` (revue salarié par salarié), `Arbitrage` (décisions et contrôles), `Annonces`, `Aide` ; `src/views/admin` pour les onglets d’administration.
+- `src/components` : jauges graduées, frise de campagne (`Ruler`), pas à pas (`Stepper`), recherche (`Search`), piège de focus (`useFocusTrap`).
+- `src/styles.css` : jetons et couches CSS ; la règle de couleur est décrite en tête du fichier.
+- `docs/AUDIT.md` et `docs/PARCOURS.md` : audit de décembre 2026 et parcours par profil.
+
+La police Geist est empaquetée (`@fontsource-variable/geist`) : aucun appel à un service externe. `public/_headers` fixe une politique de sécurité du contenu stricte pour Cloudflare Pages.
 
 ## Déployer sur Cloudflare Pages
 

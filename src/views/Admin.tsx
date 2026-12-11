@@ -48,8 +48,9 @@ export function Admin() {
   if (!['rh', 'dir', 'coord'].includes(u.role))
     return (
       <div className="empty">
+        <h1 className="h-s">Administration</h1>
         <b>L’administration est réservée aux RH, à la direction et à la coordination.</b>
-        <p style={{ margin: '6px 0 14px' }}>Dans cette démo, vous pouvez prendre le profil RH pour la découvrir.</p>
+        <p>Dans cette démo, vous pouvez prendre le profil RH pour la découvrir.</p>
         <button
           className="btn pri"
           onClick={() => {

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { ANNEE_DONNEES as AD } from '../domain/calendar';
 import { fE } from '../domain/format';
 import { age, anonPts, E, EMP, hist5, newSit, Y } from '../state/model';
 
@@ -40,7 +41,7 @@ export function EvoChart({ n, label }: { n: string; label: string }) {
     const pad = Math.max(800, (hi - lo) * 0.25);
     lo = Math.floor((lo - pad) / 1000) * 1000;
     hi = Math.ceil((hi + pad) / 1000) * 1000;
-    const X = (y: number) => L + ((y - 2022) / ((P ? Y() : 2026) - 2022)) * iw,
+    const X = (y: number) => L + ((y - (AD - 4)) / ((P ? Y() : AD) - (AD - 4))) * iw,
       Yv = (v: number) => T + ih - ((v - lo) / (hi - lo)) * ih;
     const st = Math.max(1000, Math.ceil((hi - lo) / 4 / 1000) * 1000);
     const ticks: number[] = [];
@@ -64,25 +65,24 @@ export function EvoChart({ n, label }: { n: string; label: string }) {
         ))}
         {all.map((p) => (
           <text key={'x' + p.x} x={X(p.x)} y={H - 8} textAnchor="middle" fontSize="12" fill="var(--mut)">
-            {W < 420 && p.x % 2 && p.x !== 2027 ? '' : p.x}
+            {W < 420 && p.x % 2 && p.x !== Y() ? '' : p.x}
           </text>
         ))}
-        <path d={path} fill="none" stroke="var(--blue)" strokeWidth="2" />
+        <path d={path} fill="none" stroke="var(--val)" strokeWidth="2" />
         {P && (
           <>
             <path
-              d={`M${X(2026)},${Yv(d[4].v)} H${X(P.x)} V${Yv(P.v)}`}
+              d={`M${X(AD)},${Yv(d[4].v)} H${X(P.x)} V${Yv(P.v)}`}
               fill="none"
-              stroke="var(--blue)"
+              stroke="var(--prop)"
               strokeWidth="2"
               strokeDasharray="4 4"
-              opacity=".7"
             />
             <circle
               cx={X(P.x)}
               cy={Yv(P.v)}
               r="5"
-              fill="var(--blue-t)"
+              fill="var(--prop)"
               stroke="var(--sheet)"
               strokeWidth="2"
               data-tip={`${Y()} proposé : ${fE(P.v)}`}
@@ -91,7 +91,7 @@ export function EvoChart({ n, label }: { n: string; label: string }) {
         )}
         {d.map((p) => (
           <g key={p.x}>
-            <circle cx={X(p.x)} cy={Yv(p.v)} r="4.5" fill="var(--blue)" stroke="var(--sheet)" strokeWidth="2" data-tip={`Fin ${p.x} : ${fE(p.v)}`} />
+            <circle cx={X(p.x)} cy={Yv(p.v)} r="4.5" fill="var(--val)" stroke="var(--sheet)" strokeWidth="2" data-tip={`Fin ${p.x} : ${fE(p.v)}`} />
             <circle cx={X(p.x)} cy={Yv(p.v)} r="14" fill="transparent" data-tip={`Fin ${p.x} : ${fE(p.v)}`} />
           </g>
         ))}
@@ -102,7 +102,7 @@ export function EvoChart({ n, label }: { n: string; label: string }) {
     );
   }
   return (
-    <div ref={ref} className="fig" style={{ minHeight: 200 }} role="img" aria-label={label}>
+    <div ref={ref} className="fig evo" role="img" aria-label={label}>
       {svg}
     </div>
   );
@@ -162,13 +162,13 @@ export function AgeChart({ n, k, label }: { n: string; k: 'nr' | 'gf'; label: st
               cx={X(p.a)}
               cy={Yv(p.v)}
               r="5"
-              fill="var(--blue-t)"
+              fill="var(--edge)"
               stroke="var(--sheet)"
               strokeWidth="2"
               data-tip={`${anonPts() ? 'Salarié' : p.nom}, ${p.a} ans, ${lab} ${p.v}`}
             />
           ))}
-        <circle cx={mx} cy={my} r="7" fill="var(--blue)" stroke="var(--sheet)" strokeWidth="2" data-tip={`${me.nom}, ${me.a} ans, ${lab} ${me.v}`} />
+        <circle cx={mx} cy={my} r="7" fill="var(--val)" stroke="var(--sheet)" strokeWidth="2" data-tip={`${me.nom}, ${me.a} ans, ${lab} ${me.v}`} />
         <text
           x={right ? mx - 12 : mx + 12}
           y={my - 10}
@@ -184,7 +184,7 @@ export function AgeChart({ n, k, label }: { n: string; k: 'nr' | 'gf'; label: st
     );
   }
   return (
-    <div ref={ref} className="fig" style={{ minHeight: 240 }} role="img" aria-label={label}>
+    <div ref={ref} className="fig age" role="img" aria-label={label}>
       {svg}
     </div>
   );

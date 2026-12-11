@@ -1,3 +1,4 @@
+import { ANNEE_DONNEES } from './calendar';
 import { nrm } from './format';
 import type { ImportedEmployee } from './types';
 
@@ -53,7 +54,7 @@ export const xyear = (v: Cell): number | null => {
 export const xanc = (v: Cell): number | null => {
   if (v == null || v === '') return null;
   if (typeof v === 'number') {
-    if (v > 3000) return Math.max(0, (Date.UTC(2026, 11, 31) / 864e5 + 25569 - v) / 365.25);
+    if (v > 3000) return Math.max(0, (Date.UTC(ANNEE_DONNEES, 11, 31) / 864e5 + 25569 - v) / 365.25);
     return v > 60 ? v / 12 : v;
   }
   const t = String(v).toLowerCase().replace(',', '.');
@@ -62,7 +63,7 @@ export const xanc = (v: Cell): number | null => {
   if (a || m) return (a ? +a[1] : 0) + (m ? +m[1] / 12 : 0);
   const d = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (d)
-    return Math.max(0, (Date.UTC(2026, 11, 31) - Date.UTC(+d[3], +d[2] - 1, +d[1])) / 864e5 / 365.25);
+    return Math.max(0, (Date.UTC(ANNEE_DONNEES, 11, 31) - Date.UTC(+d[3], +d[2] - 1, +d[1])) / 864e5 / 365.25);
   const x = parseFloat(t);
   return isNaN(x) ? null : x > 60 ? x / 12 : x;
 };
