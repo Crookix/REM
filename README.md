@@ -2,39 +2,52 @@
 
 Suivi des campagnes de rémunération : saisie des mesures par les managers, enveloppes NR, primes et reconnaissance, contrôle et arbitrage, bilan de campagne, organigramme et administration.
 
-Cette première version reprend la maquette écran par écran, en React et TypeScript. Les données restent dans le navigateur (localStorage) et l’application démarre sur des salariés fictifs. L’import de l’extraction « Outil Reconnaissance » (.xlsb ou .xlsx) se fait entièrement dans le navigateur : aucun fichier n’est envoyé.
+Cette version reprend la maquette écran par écran, en React et TypeScript, avec un serveur Node.js pour la connexion SSO. Les données des campagnes restent pour l’instant dans le navigateur (localStorage) et l’application démarre sur des salariés fictifs. L’import de l’extraction « Outil Reconnaissance » (.xlsb ou .xlsx) se fait entièrement dans le navigateur : aucun fichier n’est envoyé.
 
 ## Développer
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # règles de grille, import, enveloppes
+npm test           # grille, import, enveloppes, parcours
 npm run build      # vérification des types puis build dans dist/
 ```
 
-Node 22 ou plus récent.
+Node 22.13 ou plus récent.
 
 ## Organisation
 
-- `src/domain` : grille IEG 2027 (NR × échelons, annuel = mensuel × 13), formats, données de démo, lecture de l’extraction RH.
-- `src/state/model.ts` : règles de gestion (périmètres, délégations, enveloppes, alertes, mesures) et persistance.
-- `src/state/ui.ts` : état d’affichage (filtres, tiroir, fenêtres, notifications).
-- `src/views` : un fichier par écran, `src/views/admin` pour les onglets d’administration.
-- `src/styles.css` : la feuille de style de la maquette.
+- `src/domain` : grille IEG 2027 (NR × échelons, annuel = mensuel × 13), formats, calendrier (`calendar.ts` : année des données et date du jour), données de démo, lecture de l’extraction RH.
+- `src/state/model.ts` : règles de gestion (périmètres, délégations, enveloppes, alertes, mesures, examen des salariés, actions en lot, annonces, étapes de campagne) et persistance.
+- `src/state/ui.ts` : état d’affichage et navigation par profil (filtres, tiroir, fenêtres, notifications).
+- `src/views` : un fichier par écran. `Accueil` (un accueil par profil), `Saisie` (propositions), `Fiche` (revue salarié par salarié), `Arbitrage` (décisions et contrôles), `Annonces`, `Aide` ; `src/views/admin` pour les onglets d’administration.
+- `src/components` : jauges graduées, frise de campagne (`Ruler`), pas à pas (`Stepper`), recherche (`Search`), piège de focus (`useFocusTrap`).
+- `src/styles.css` : jetons et couches CSS ; la règle de couleur est décrite en tête du fichier.
+- `server` : serveur Node.js (site, `/health`, connexion SSO, habilitations, base SQLite).
+- `docs/AUDIT.md` et `docs/PARCOURS.md` : audit de décembre 2026 et parcours par profil.
 
-## Déployer sur Cloudflare Pages
+La police Geist est empaquetée (`@fontsource-variable/geist`) : aucun appel à un service externe. Le serveur (`server/app.mjs`) applique une politique de sécurité du contenu stricte ; `public/_headers` reprend la même pour un hébergement statique.
 
-Dans Cloudflare, Workers et Pages, Créer, Pages, Connecter à Git, puis choisir ce dépôt :
+## Serveur d’entreprise
 
-- Framework : aucun (ou Vite)
-- Commande de build : `npm run build`
-- Répertoire de sortie : `dist`
-- Variable d’environnement : `NODE_VERSION=22`
+L’application est servie par un petit serveur Node.js (`server/`), prévu pour un serveur Windows comme pour un conteneur DEVCO :
 
-Chaque branche obtient une URL de prévisualisation ; `main` est publiée en production. Les en-têtes de sécurité sont dans `public/_headers`.
+```bash
+npm ci && npm run build
+cp .env.example .env     # puis remplir
+npm start                # http://localhost:8080, contrôle de santé sur /health
+npm run habilitations -- ajouter A12345 manager "Mécanique" Karim Benali
+```
+
+- Connexion par le SSO Gardian (OpenID Connect), ou par l’en-tête posé par un proxy SSO, au choix (`AUTH_MODE`).
+- Chaque personne a besoin d’une habilitation (rôle et, pour un manager, son équipe). Sans habilitation, elle voit une page qui lui donne son NNI à transmettre aux RH.
+- Base SQLite intégrée à Node (`DATA_DIR/rem.sqlite`) : habilitations, sessions et journal des connexions.
+- Sans serveur (`npm run dev`, hébergement statique), l’application reste en démonstration avec le sélecteur de profil.
+
+Installation pas à pas, Windows et DEVCO : [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).
 
 ## Suite prévue
 
-- Base Cloudflare D1 et authentification à la place du localStorage.
+- Données des campagnes sur le serveur, filtrées par périmètre côté serveur : aujourd’hui, l’import RH et les mesures restent dans le navigateur de chacun.
+- Choix de la base définitive avec l’hébergeur (SQLite par défaut, PostgreSQL ou SQL Server possibles).
 - Ne jamais versionner d’extraction RH réelle : `.gitignore` exclut les fichiers Excel.

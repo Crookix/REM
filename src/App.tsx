@@ -1,18 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from './components/Icon';
+import { MiniRuler } from './components/Ruler';
+import { openSearch, Search } from './components/Search';
+import { useFocusTrap } from './components/useFocusTrap';
 import { ROLES } from './domain/demo';
+import { ini } from './domain/format';
 import {
+  announced,
   camp,
   canSee,
-
   EMP,
-  ENTITE,
   inScope,
+  liveMeasures,
+  myTeams,
   resetDemo,
   restoreUndo,
+  rhTodo,
   S,
+  scopeEmps,
   scopeMeasures,
-  scopeTeams,
   setUser,
   STATUTS,
   switchCamp,
@@ -20,28 +26,41 @@ import {
   user,
   USERS,
 } from './state/model';
-import { closeModal, emit, NAV, notify, ui, useApp, type View } from './state/ui';
+import { closeModal, emit, navFor, notify, ui, useApp, VIEWS, type View } from './state/ui';
+import { connecte, seDeconnecter } from './state/session';
+import { Accueil } from './views/Accueil';
 import { Admin } from './views/Admin';
+import { Aide } from './views/Aide';
+import { Annonces } from './views/Annonces';
 import { Arbitrage } from './views/Arbitrage';
-import { Assistant } from './views/Assistant';
 import { Bilan } from './views/Bilan';
 import { Enveloppes } from './views/Enveloppes';
 import { Fiche } from './views/Fiche';
 import { Orga } from './views/Orga';
 import { Saisie } from './views/Saisie';
 
-const VIEWS: Record<View, () => React.ReactNode> = {
+const PAGES: Record<View, () => React.ReactNode> = {
+  accueil: Accueil,
   saisie: Saisie,
-  enveloppes: Enveloppes,
   arbitrage: Arbitrage,
+  annonces: Annonces,
+  enveloppes: Enveloppes,
   bilan: Bilan,
   orga: Orga,
   admin: Admin,
 };
+const NAV_ICON: Record<View, string> = {
+  accueil: 'accueil',
+  saisie: 'saisie',
+  arbitrage: 'arbitrage',
+  annonces: 'annonces',
+  enveloppes: 'enveloppes',
+  bilan: 'bilan',
+  orga: 'orga',
+  admin: 'admin',
+};
 
-/* ---------- navigation par ancre (#saisie, #fiche-H40218…) ---------- */
-
-let lastFocus: Element | null = null;
+/* ---------- navigation par ancre (#accueil, #fiche-H40218…) ---------- */
 
 function route() {
   const h = location.hash.slice(1);
@@ -51,253 +70,327 @@ function route() {
       notify('Ce salarié n’est pas dans votre périmètre.');
       return;
     }
-    lastFocus = lastFocus || document.activeElement;
     ui.drawer = 'fiche';
     ui.ficheN = h.slice(6);
     emit();
     return;
   }
-  const nb = (NAV.some((n) => n[0] === h) ? h : 'saisie') as View;
+  const nb = (VIEWS.includes(h as View) ? h : 'accueil') as View;
   const changed = nb !== ui.base;
   ui.base = nb;
+  ui.sel.clear();
   if (ui.drawer === 'fiche') ui.drawer = null;
   emit();
-  if (changed) setTimeout(() => document.getElementById('main')?.focus({ preventScroll: true }), 0);
+  if (changed) {
+    window.scrollTo(0, 0);
+    setTimeout(() => document.getElementById('main')?.focus({ preventScroll: true }), 0);
+  }
 }
 
 export function closeDrawer() {
   if (ui.drawer === 'fiche' && location.hash.startsWith('#fiche-')) history.replaceState(null, '', '#' + ui.base);
   ui.drawer = null;
   emit();
-  const lf = lastFocus as HTMLElement | null;
-  if (lf && document.contains(lf)) lf.focus();
-  lastFocus = null;
 }
 
-function openAssistant() {
-  lastFocus = document.activeElement;
-  ui.drawer = 'assist';
+function openHelp() {
+  ui.drawer = 'aide';
   emit();
 }
+
+/* ---------- badges : ce qui attend la personne ---------- */
+
+function badge(id: View): number {
+  const u = user();
+  if (id === 'arbitrage') {
+    const ms = scopeMeasures();
+    if (u.role === 'dir') return ms.filter((m) => m.st === 'transmise').length;
+    if (u.role === 'rh' || u.role === 'coord') return ms.filter(rhTodo).length;
+    if (u.role === 'manager') return ms.filter((m) => m.st === 'renvoyee' && myTeams(u).includes(EMP[m.nni].team)).length;
+  }
+  if (id === 'annonces' && u.role === 'manager')
+    return scopeEmps().filter(
+      (e) => myTeams(u).includes(e.team) && liveMeasures(e.nni).some((m) => m.st === 'validee') && !announced(e.nni),
+    ).length;
+  return 0;
+}
+const BADGE_TXT: Partial<Record<View, string>> = {
+  arbitrage: 'en attente de vous',
+  annonces: 'à faire',
+};
 
 /* ---------- cadre ---------- */
 
 function Rail() {
-  const pend = scopeMeasures().filter((m) => m.st === 'transmise').length,
-    u = user();
+  const u = user();
+  const roleTxt = ROLES[u.role];
   return (
-    <aside className="rail" aria-label="Navigation principale">
+    <aside className="rail">
       <div className="brand">
-        <b>REM</b>
-        <span>{camp().nom}</span>
+        <div className="brand-name">
+          <b>REM</b>
+          <span>Suivi de la reconnaissance</span>
+        </div>
+        <label className="camp-sel" htmlFor="camp">
+          Campagne affichée
+          <select
+            id="camp"
+            value={S.cur}
+            onChange={(e) => {
+              switchCamp(e.target.value);
+              ui.sel.clear();
+              notify(`Vous consultez ${camp().nom}.`);
+            }}
+          >
+            {S.camps.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.nom}, {STATUTS[x.statut].toLowerCase()}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
-      <nav className="nav">
-        {NAV.map(([id, l]) => (
-          <a key={id} href={'#' + id} aria-current={ui.base === id ? 'page' : undefined}>
-            <Icon n={id} s={18} />
-            <span>{l}</span>
-            {id === 'arbitrage' && pend > 0 && ['rh', 'dir'].includes(u.role) && (
-              <span className="badge" aria-label={`${pend} à traiter`}>
-                {pend}
-              </span>
-            )}
-          </a>
+      <nav className="nav" aria-label="Navigation principale">
+        {navFor(u.role).map((s) => (
+          <div className="nav-sec" key={s.l}>
+            <span aria-hidden="true">{s.l}</span>
+            {s.items.map(({ id, l }) => {
+              const b = badge(id);
+              return (
+                <a key={id} href={'#' + id} aria-current={ui.base === id ? 'page' : undefined}>
+                  <Icon n={NAV_ICON[id]} s={18} />
+                  <span>{l}</span>
+                  {b > 0 && (
+                    <span className="badge">
+                      {b}
+                      <span className="sr"> {BADGE_TXT[id]}</span>
+                    </span>
+                  )}
+                </a>
+              );
+            })}
+          </div>
         ))}
       </nav>
-      <div className="foot">
-        <p style={{ margin: '0 0 4px' }}>Prototype avec données fictives. Vos modifications restent dans ce navigateur.</p>
-        <button
-          className="linkbtn"
-          onClick={() => {
-            resetDemo();
-            ui.chat = [];
-            if (ui.drawer) closeDrawer();
-            notify('Démo réinitialisée.');
-          }}
-        >
-          Réinitialiser la démo
-        </button>
+      <div className="ident">
+        <div className="ident-who">
+          <span className="av" aria-hidden="true">
+            {ini(u.nom)}
+          </span>
+          <div>
+            <b>{u.nom}</b>
+            <span>
+              {roleTxt.charAt(0).toUpperCase() + roleTxt.slice(1)}
+              {u.team && TEAM[u.team] ? `, ${TEAM[u.team].nom}` : ''}
+            </span>
+          </div>
+        </div>
+        {connecte() ? (
+          <p>
+            Connecté par le SSO de l’entreprise.{' '}
+            {S.imp ? `Données importées le ${S.imp.date}, gardées dans ce navigateur.` : 'Données de démonstration.'}{' '}
+            <button className="linkbtn" onClick={() => void seDeconnecter()}>
+              Se déconnecter
+            </button>
+          </p>
+        ) : (
+          <>
+            <label className="sr" htmlFor="user">
+              Changer de profil pour la démonstration
+            </label>
+            <select
+              id="user"
+              value={S.user}
+              onChange={(e) => {
+                setUser(e.target.value);
+                ui.F.team = '';
+                ui.F.grp = '';
+                ui.AF = '';
+                ui.sel.clear();
+                if (ui.drawer === 'fiche' && ui.ficheN && !inScope(ui.ficheN)) closeDrawer();
+                notify(`Vous consultez maintenant en tant que ${user().nom}.`);
+                if (!navFor(user().role).some((s) => s.items.some((i) => i.id === ui.base))) location.hash = 'accueil';
+              }}
+            >
+              {USERS.map((x) => (
+                <option key={x.id} value={x.id}>
+                  Voir en tant que {x.nom}, {ROLES[x.role]}
+                </option>
+              ))}
+            </select>
+            <p>
+              {S.imp
+                ? `Données importées le ${S.imp.date}, gardées dans ce navigateur.`
+                : 'Démonstration avec des données fictives, gardées dans ce navigateur.'}{' '}
+              <button
+                className="linkbtn"
+                onClick={() => {
+                  resetDemo();
+                  ui.sel.clear();
+                  if (ui.drawer) closeDrawer();
+                  notify('Démonstration remise à zéro.');
+                }}
+              >
+                Réinitialiser
+              </button>
+            </p>
+          </>
+        )}
       </div>
     </aside>
   );
 }
 
 function Top() {
-  const t = scopeTeams();
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   return (
     <div className="top">
-      <label className="who" htmlFor="user">
-        Vous êtes
-        <select
-          id="user"
-          value={S.user}
-          onChange={(e) => {
-            setUser(e.target.value);
-            ui.F.team = '';
-            ui.F.grp = '';
-            if (ui.drawer === 'fiche' && ui.ficheN && !inScope(ui.ficheN)) closeDrawer();
-            notify(`Vous consultez maintenant en tant que ${user().nom}.`);
-          }}
-        >
-          {USERS.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.nom}, {ROLES[u.role]}
-              {u.team && TEAM[u.team] ? ' (' + TEAM[u.team].nom + ')' : ''}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="who" htmlFor="camp">
-        Campagne
-        <select
-          id="camp"
-          value={S.cur}
-          onChange={(e) => {
-            switchCamp(e.target.value);
-            notify(`Vous consultez ${camp().nom}.`);
-          }}
-        >
-          {S.camps.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nom} ({STATUTS[c.statut].toLowerCase()})
-            </option>
-          ))}
-        </select>
-      </label>
-      <span className="demo">
-        {t.length === 1 ? `Périmètre : ${TEAM[t[0]].nom}` : `Périmètre : ${ENTITE}, ${t.length} équipes`}
-      </span>
+      <MiniRuler c={camp()} />
       <span className="sp" />
-      <button className="btn" onClick={openAssistant}>
-        <Icon n="chat" s={18} />
-        Assistant
+      <button className="btn sm" onClick={openSearch} aria-keyshortcuts="Control+K /">
+        <Icon n="search" s={16} />
+        Rechercher
+        <kbd aria-hidden="true">{mac ? '⌘ K' : 'Ctrl K'}</kbd>
+      </button>
+      <button className="btn sm" onClick={openHelp}>
+        <Icon n="help" s={16} />
+        Aide
       </button>
     </div>
   );
 }
 
 function Drawer() {
-  const on = !!ui.drawer;
   const ref = useRef<HTMLElement>(null);
   const kind = ui.drawer,
     n = ui.ficheN;
-  useEffect(() => {
-    if (on) setTimeout(() => ref.current?.querySelector<HTMLElement>('.x')?.focus(), 30);
-  }, [on, kind, n]);
+  useFocusTrap(ref, !!kind, '#dtitle');
+  if (!kind) return null;
   return (
     <>
-      <div className={'scrim' + (on ? ' on' : '')} onClick={closeDrawer} />
-      <aside id="drawer" ref={ref} className={'drawer' + (on ? ' on' : '')} aria-modal="true" role="dialog" aria-labelledby="dtitle">
-        {kind === 'fiche' && n ? <Fiche key={n} n={n} onClose={closeDrawer} /> : null}
-        {kind === 'assist' ? <Assistant onClose={closeDrawer} /> : null}
+      <div className="scrim" onClick={closeDrawer} />
+      <aside
+        id="drawer"
+        ref={ref}
+        className={'drawer' + (kind === 'aide' ? ' narrow' : '')}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="dtitle"
+      >
+        {kind === 'fiche' && n ? <Fiche n={n} onClose={closeDrawer} /> : null}
+        {kind === 'aide' ? <Aide onClose={closeDrawer} /> : null}
       </aside>
     </>
   );
 }
 
-function Modal() {
-  const o = ui.modal;
-  const [v, setV] = useState('');
+function ModalBox() {
+  const o = ui.modal!;
+  const [v, setV] = useState(o.value || '');
   const [err, setErr] = useState('');
   const ta = useRef<HTMLTextAreaElement>(null);
-  const okBtn = useRef<HTMLButtonElement>(null);
-  const prev = useRef<Element | null>(null);
-  useEffect(() => {
-    if (!o) return;
-    prev.current = document.activeElement;
-    setV(o.value || '');
-    setErr('');
-    setTimeout(() => (ta.current || okBtn.current)?.focus(), 20);
-    return () => {
-      const p = prev.current as HTMLElement | null;
-      if (p && document.contains(p)) p.focus();
-    };
-  }, [o]);
+  const box = useRef<HTMLDivElement>(null);
+  useFocusTrap(box, true, o.noInput ? '.btn.pri' : 'textarea');
+  const ok = () => {
+    const val = o.noInput ? '' : v.trim();
+    if (o.min && val.length < o.min) {
+      setErr(o.err || '');
+      ta.current?.focus();
+      return;
+    }
+    if (o.onOk(val) !== false && ui.modal === o) closeModal();
+  };
   return (
-    <div className={'modal' + (o ? ' on' : '')} role="dialog" aria-modal="true" aria-labelledby="mtitle">
-      {o && (
-        <div className="mbox">
-          <h2 id="mtitle">{o.title}</h2>
-          {o.text && <p>{o.text}</p>}
-          {!o.noInput && (
-            <>
-              <label htmlFor="mt">{o.label}</label>
-              <textarea
-                id="mt"
-                ref={ta}
-                style={o.value ? { minHeight: 260 } : undefined}
-                value={v}
-                onChange={(e) => setV(e.target.value)}
-              />
-            </>
-          )}
-          <div className="err" role="alert">
-            {err}
-          </div>
-          <div className="mfoot">
-            <button className="btn" type="button" onClick={closeModal}>
-              Annuler
-            </button>
-            <button
-              className="btn pri"
-              type="button"
-              ref={okBtn}
-              onClick={() => {
-                const val = o.noInput ? '' : v.trim();
-                if (o.min && val.length < o.min) {
-                  setErr(o.err || '');
-                  ta.current?.focus();
-                  return;
-                }
-                if (o.onOk(val) !== false && ui.modal === o) closeModal();
-              }}
-            >
-              {o.ok}
-            </button>
-          </div>
+    <div className="modal" onMouseDown={(e) => e.target === e.currentTarget && closeModal()}>
+      <div className="mbox" ref={box} role="dialog" aria-modal="true" aria-labelledby="mtitle" aria-describedby={o.text ? 'mtext' : undefined}>
+        <h2 id="mtitle">{o.title}</h2>
+        {o.text && <p id="mtext">{o.text}</p>}
+        {!o.noInput && (
+          <>
+            <label htmlFor="mt">{o.label}</label>
+            <textarea
+              id="mt"
+              ref={ta}
+              style={o.tall || (o.value && o.value.length > 200) ? { minHeight: 280 } : undefined}
+              value={v}
+              aria-invalid={!!err}
+              aria-describedby={err ? 'merr' : undefined}
+              onChange={(e) => setV(e.target.value)}
+            />
+          </>
+        )}
+        <div className="err" id="merr" role="alert">
+          {err}
         </div>
+        <div className="mfoot">
+          <button className="btn" type="button" onClick={closeModal}>
+            Annuler
+          </button>
+          <button className="btn pri" type="button" onClick={ok}>
+            {o.ok}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+function Modal() {
+  return ui.modal ? <ModalBox key={ui.modal.title + (ui.modal.text || '')} /> : null;
+}
+
+function Toast() {
+  const t = ui.toast;
+  const hold = useRef(false);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!t.on) return;
+    const id = t.id;
+    // plus de temps quand on peut annuler ; le minuteur s'arrête au survol et au focus
+    const h = setTimeout(
+      () => {
+        if (hold.current) return setTick((x) => x + 1);
+        if (ui.toast.id === id) {
+          ui.toast = { ...ui.toast, on: false };
+          emit();
+        }
+      },
+      t.undo ? 8000 : 5000,
+    );
+    return () => clearTimeout(h);
+  }, [t.id, t.on, t.undo, tick]);
+  return (
+    <div
+      className={'toast' + (t.on ? ' on' : '') + (ui.drawer === 'fiche' ? ' up' : '')}
+      role="status"
+      aria-live="polite"
+      onMouseEnter={() => (hold.current = true)}
+      onMouseLeave={() => (hold.current = false)}
+      onFocus={() => (hold.current = true)}
+      onBlur={() => (hold.current = false)}
+    >
+      <span>{t.msg}</span>
+      {t.undo && t.on && (
+        <button
+          type="button"
+          onClick={() => {
+            if (!restoreUndo()) return;
+            ui.sel.clear();
+            notify('Modification annulée.');
+          }}
+        >
+          Annuler
+        </button>
       )}
     </div>
   );
 }
 
-function Toast() {
-  const t = ui.toast;
-  useEffect(() => {
-    if (!t.on) return;
-    const id = t.id;
-    const h = setTimeout(() => {
-      if (ui.toast.id === id) {
-        ui.toast = { ...ui.toast, on: false };
-        emit();
-      }
-    }, 5000);
-    return () => clearTimeout(h);
-  }, [t.id, t.on]);
-  return (
-    <div className={'toast' + (t.on ? ' on' : '')} role="status" aria-live="polite">
-      <span>{t.msg}</span>
-      <button
-        type="button"
-        style={{ display: t.undo ? undefined : 'none' }}
-        onClick={() => {
-          if (!restoreUndo()) return;
-          notify('Modification annulée.');
-        }}
-      >
-        Annuler
-      </button>
-    </div>
-  );
-}
-
-/** Infobulle partagée : tout élément portant data-tip l'affiche au survol. */
+/** Infobulle partagée : tout élément portant data-tip l'affiche au survol et au focus. */
 function Tip() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const tip = ref.current!;
-    const over = (ev: MouseEvent) => {
-      const d = (ev.target as Element).closest?.('[data-tip]') as HTMLElement | null;
+    const show = (d: HTMLElement | null) => {
       if (!d) {
         tip.style.display = 'none';
         return;
@@ -305,25 +398,42 @@ function Tip() {
       tip.textContent = d.dataset.tip || '';
       tip.style.display = 'block';
       const r = d.getBoundingClientRect();
-      tip.style.left = Math.min(innerWidth - 270, Math.max(8, r.left)) + 'px';
-      tip.style.top = r.top - tip.offsetHeight - 8 + 'px';
+      tip.style.left = Math.min(innerWidth - 290, Math.max(8, r.left)) + 'px';
+      const top = r.top - tip.offsetHeight - 8;
+      tip.style.top = (top < 8 ? r.bottom + 8 : top) + 'px';
     };
+    const over = (ev: Event) => show((ev.target as Element).closest?.('[data-tip]') as HTMLElement | null);
     const hide = () => (tip.style.display = 'none');
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && hide();
     document.addEventListener('mouseover', over);
+    document.addEventListener('focusin', over);
+    document.addEventListener('keydown', key);
     window.addEventListener('scroll', hide, { passive: true });
     return () => {
       document.removeEventListener('mouseover', over);
+      document.removeEventListener('focusin', over);
+      document.removeEventListener('keydown', key);
       window.removeEventListener('scroll', hide);
     };
   }, []);
-  return <div id="tip" ref={ref} role="tooltip" />;
+  return <div id="tip" ref={ref} aria-hidden="true" />;
 }
 
 export function App() {
   useApp();
   const onKey = useCallback((ev: KeyboardEvent) => {
+    const tg = ev.target as HTMLElement;
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName) || tg.isContentEditable;
+    if ((ev.key === 'k' && (ev.ctrlKey || ev.metaKey)) || (ev.key === '/' && !typing && !ui.modal)) {
+      ev.preventDefault();
+      if (!ui.pal) openSearch();
+      return;
+    }
     if (ev.key !== 'Escape') return;
-    if (ui.modal) closeModal();
+    if (ui.pal) {
+      ui.pal = false;
+      emit();
+    } else if (ui.modal) closeModal();
     else if (ui.drawer) closeDrawer();
   }, []);
   useEffect(() => {
@@ -335,10 +445,17 @@ export function App() {
       document.removeEventListener('keydown', onKey);
     };
   }, [onKey]);
-  const V = VIEWS[ui.base] || Saisie;
+  const V = PAGES[ui.base] || Accueil;
   return (
     <>
-      <a className="skip" href="#main" onClick={(e) => (e.preventDefault(), document.getElementById('main')?.focus())}>
+      <a
+        className="skip"
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('main')?.focus();
+        }}
+      >
         Aller au contenu
       </a>
       <div className="app">
@@ -354,10 +471,9 @@ export function App() {
       </div>
       <Drawer />
       <Modal />
+      {ui.pal && <Search />}
       <Toast />
       <Tip />
     </>
   );
 }
-
-

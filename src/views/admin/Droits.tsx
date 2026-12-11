@@ -36,7 +36,7 @@ export function Droits() {
       </div>
       <p className="note">
         Proposition à valider. Managers : saisie et transmission sur leur équipe. Manager de managers : lecture de toutes
-        ses équipes. Ces restrictions s’appliquent aussi aux exports et à l’assistant.
+        ses équipes. Ces restrictions s’appliquent aussi aux exports et à la recherche.
       </p>
     </section>
   );

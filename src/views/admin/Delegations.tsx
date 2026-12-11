@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TODAY } from '../../domain/demo';
+import { today } from '../../domain/calendar';
 import { fD } from '../../domain/format';
 import type { Delegation } from '../../domain/types';
 import { addDelegation, camp, canAdm, delAct, removeDelegation, S, TEAM, TEAMS, USERS } from '../../state/model';
@@ -19,7 +19,7 @@ function AddForm() {
     team: TEAMS[0]?.id || '',
     a: mgrs[0]?.id || '',
     t: 'saisie',
-    du: TODAY,
+    du: today(),
     au: camp().trans || '',
     m: '',
   });
@@ -119,7 +119,7 @@ export function Delegations() {
           </table>
         </div>
         <p className="note">
-          Le périmètre s’applique partout : tableaux, enveloppes, organigramme, fiches, exports et assistant. Une fiche
+          Le périmètre s’applique partout : tableaux, enveloppes, organigramme, fiches, exports et recherche. Une fiche
           hors périmètre ne s’ouvre pas. Dans le nuage de la fiche, le manager voit les salariés de toute l’unité, sans
           nom, pour situer son salarié.
         </p>
@@ -152,7 +152,7 @@ export function Delegations() {
                       {d.du ? fD(d.du) : '–'} au {d.au ? fD(d.au) : '–'}
                     </td>
                     <td>{d.m || ''}</td>
-                    <td>{delAct(d) ? <span className="ck">Active</span> : d.du > TODAY ? 'À venir' : 'Terminée'}</td>
+                    <td>{delAct(d) ? <span className="ck">Active</span> : d.du > today() ? 'À venir' : 'Terminée'}</td>
                     {adm && (
                       <td>
                         <button
