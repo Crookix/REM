@@ -188,7 +188,7 @@ const myDel = (u: User, typ?: string) =>
     .filter((d) => d.a === u.id && delAct(d) && (!typ || d.t === typ) && TEAM[d.team])
     .map((d) => d.team);
 export const myTeams = (u: User) =>
-  u.role === 'manager' ? [...new Set([u.team!, ...myDel(u, 'saisie')])] : [];
+  u.role === 'manager' ? [...new Set([u.team!, ...myDel(u, 'saisie')])].filter((t) => !!TEAM[t]) : [];
 export const scopeTeams = () => {
   const u = user();
   return u.role === 'manager'
@@ -536,6 +536,12 @@ export function restoreDemo() {
 /* ---------- persistance ---------- */
 
 const KEY = 'rem-demo-v1';
+
+/** Avec le serveur d'entreprise, la personne connectée reste sélectionnée après un import ou une remise à zéro. */
+let fixeIdentite: (() => void) | null = null;
+export const surIdentite = (f: () => void) => {
+  fixeIdentite = f;
+};
 export const save = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
@@ -552,6 +558,7 @@ export function hydrate() {
   refix();
   applyCamp();
   if (!USERS.some((u) => u.id === S.user)) S.user = 'ig';
+  fixeIdentite?.();
 }
 
 export function load() {
@@ -1046,6 +1053,7 @@ export function commitImport(file: string, sheet: string, res: { emps: ImportDat
   applyImport();
   applyCamp();
   S.user = 'ig';
+  fixeIdentite?.();
   save();
 }
 

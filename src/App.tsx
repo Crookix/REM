@@ -27,6 +27,7 @@ import {
   USERS,
 } from './state/model';
 import { closeModal, emit, navFor, notify, ui, useApp, VIEWS, type View } from './state/ui';
+import { connecte, seDeconnecter } from './state/session';
 import { Accueil } from './views/Accueil';
 import { Admin } from './views/Admin';
 import { Aide } from './views/Aide';
@@ -184,45 +185,57 @@ function Rail() {
             </span>
           </div>
         </div>
-        <label className="sr" htmlFor="user">
-          Changer de profil pour la démonstration
-        </label>
-        <select
-          id="user"
-          value={S.user}
-          onChange={(e) => {
-            setUser(e.target.value);
-            ui.F.team = '';
-            ui.F.grp = '';
-            ui.AF = '';
-            ui.sel.clear();
-            if (ui.drawer === 'fiche' && ui.ficheN && !inScope(ui.ficheN)) closeDrawer();
-            notify(`Vous consultez maintenant en tant que ${user().nom}.`);
-            if (!navFor(user().role).some((s) => s.items.some((i) => i.id === ui.base))) location.hash = 'accueil';
-          }}
-        >
-          {USERS.map((x) => (
-            <option key={x.id} value={x.id}>
-              Voir en tant que {x.nom}, {ROLES[x.role]}
-            </option>
-          ))}
-        </select>
-        <p>
-          {S.imp
-            ? `Données importées le ${S.imp.date}, gardées dans ce navigateur.`
-            : 'Démonstration avec des données fictives, gardées dans ce navigateur.'}{' '}
-          <button
-            className="linkbtn"
-            onClick={() => {
-              resetDemo();
-              ui.sel.clear();
-              if (ui.drawer) closeDrawer();
-              notify('Démonstration remise à zéro.');
-            }}
-          >
-            Réinitialiser
-          </button>
-        </p>
+        {connecte() ? (
+          <p>
+            Connecté par le SSO de l’entreprise.{' '}
+            {S.imp ? `Données importées le ${S.imp.date}, gardées dans ce navigateur.` : 'Données de démonstration.'}{' '}
+            <button className="linkbtn" onClick={() => void seDeconnecter()}>
+              Se déconnecter
+            </button>
+          </p>
+        ) : (
+          <>
+            <label className="sr" htmlFor="user">
+              Changer de profil pour la démonstration
+            </label>
+            <select
+              id="user"
+              value={S.user}
+              onChange={(e) => {
+                setUser(e.target.value);
+                ui.F.team = '';
+                ui.F.grp = '';
+                ui.AF = '';
+                ui.sel.clear();
+                if (ui.drawer === 'fiche' && ui.ficheN && !inScope(ui.ficheN)) closeDrawer();
+                notify(`Vous consultez maintenant en tant que ${user().nom}.`);
+                if (!navFor(user().role).some((s) => s.items.some((i) => i.id === ui.base))) location.hash = 'accueil';
+              }}
+            >
+              {USERS.map((x) => (
+                <option key={x.id} value={x.id}>
+                  Voir en tant que {x.nom}, {ROLES[x.role]}
+                </option>
+              ))}
+            </select>
+            <p>
+              {S.imp
+                ? `Données importées le ${S.imp.date}, gardées dans ce navigateur.`
+                : 'Démonstration avec des données fictives, gardées dans ce navigateur.'}{' '}
+              <button
+                className="linkbtn"
+                onClick={() => {
+                  resetDemo();
+                  ui.sel.clear();
+                  if (ui.drawer) closeDrawer();
+                  notify('Démonstration remise à zéro.');
+                }}
+              >
+                Réinitialiser
+              </button>
+            </p>
+          </>
+        )}
       </div>
     </aside>
   );

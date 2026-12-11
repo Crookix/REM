@@ -2528,6 +2528,17 @@
 
 /* ============================================================ écrans de travail */
 @layer views {
+  /* page d'accès (serveur d'entreprise) */
+  .acces {
+    max-width: 38rem;
+    margin: 12vh auto;
+    padding: 32px;
+    background: var(--sheet);
+    border-radius: 12px;
+  }
+  .acces h1 {
+    margin-top: 0;
+  }
   /* tableau des propositions */
   .tbl-h {
     display: flex;

@@ -111,6 +111,14 @@ function ManagerHome() {
     );
 
   const allDone = !notExam.length && !send.length && !back.length;
+  if (!ts.length)
+    return (
+      <div className="empty">
+        <h1 className="h-s">Bonjour {u.nom.split(' ')[0]}</h1>
+        <b>Aucune équipe des données actuelles n’est rattachée à votre profil.</b>
+        <p>Demandez aux RH de vérifier l’équipe de votre habilitation : elle doit reprendre le libellé FSDUM de l’extraction.</p>
+      </div>
+    );
   return (
     <>
       <div className="hello">

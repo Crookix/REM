@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Icon } from '../components/Icon';
-import { camp, canAdm, setCampStatus, STATUTS, user } from '../state/model';
+import { camp, canAdm, setCampStatus, setUser, STATUTS, user } from '../state/model';
+import { connecte } from '../state/session';
 import { emit, notify, ui, type AdminTab } from '../state/ui';
 import { Bareme } from './admin/Bareme';
 import { Campagnes } from './admin/Campagnes';
@@ -50,15 +51,16 @@ export function Admin() {
       <div className="empty">
         <h1 className="h-s">Administration</h1>
         <b>L’administration est réservée aux RH, à la direction et à la coordination.</b>
-        <p>Dans cette démo, vous pouvez prendre le profil RH pour la découvrir.</p>
-        <button
-          className="btn pri"
-          onClick={() => {
-            asRH();
-          }}
-        >
-          Passer au profil RH
-        </button>
+        {connecte() ? (
+          <p>Si vous en avez besoin, demandez une habilitation à votre correspondant RH.</p>
+        ) : (
+          <>
+            <p>Dans cette démo, vous pouvez prendre le profil RH pour la découvrir.</p>
+            <button className="btn pri" onClick={asRH}>
+              Passer au profil RH
+            </button>
+          </>
+        )}
       </div>
     );
   const Panel = PANELS[ui.AT] || Campagnes;
@@ -121,7 +123,6 @@ export function Admin() {
   );
 }
 
-import { setUser } from '../state/model';
 function asRH() {
   setUser('ig');
   notify('Vous consultez maintenant en tant qu’Inès Gauthier, RH.');
