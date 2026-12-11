@@ -327,6 +327,11 @@ export function EnvAdmin() {
       <EurSection k="pp" ok={ok} />
       <EurSection k="pe" ok={ok} />
       <EurSection k="rc" ok={ok} />
+      <EurSection k="gl" ok={ok} />
+      <p className="note">
+        L’enveloppe globale se compare au coût en année pleine des NR et GF proposés (grille IEG) et des augmentations
+        des non statutaires. Elle ne remplace pas les deux enveloppes : elle les additionne en masse salariale.
+      </p>
       <p className="note">
         Coût indicatif d’un NR : environ {fE(nrCost())} brut annuel (13 mois) avec la grille IEG 2027, soit{' '}
         {fE(totNR * nrCost())} en année pleine pour l’enveloppe totale.

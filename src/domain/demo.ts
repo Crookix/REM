@@ -93,6 +93,7 @@ export const EMPLOYEES_DEMO: DemoEmployee[] = ROWS.map((a) => ({
 export const NAIS: Record<string, number> = {H40218:1981,H51377:1990,H33902:1993,H62045:1988,H28761:1972,H70533:1997,H45190:1986,H39624:1999,H58812:1979,H41907:1991,H36254:1984,H67318:1995,H52480:1983,H29935:1976,H73106:2000,H44871:1980,H60592:1996,H38440:1992,H55127:1994,H47763:1975,H69018:1989,H31586:1998,H64239:1985,H50974:1987};
 
 export const RC_LIB = 'Reconnaissance (non statutaires)';
+export const GL_LIB = 'Enveloppe globale de reconnaissance';
 
 export const CAMP0: Campaign = {
   id: 'c2027',
@@ -107,12 +108,13 @@ export const CAMP0: Campaign = {
   statut: 'ouverte',
   plafond: 8,
   delai: 2,
-  lib: { nr: 'Enveloppe NR', pp: 'Prime de performance', pe: 'Prime exceptionnelle', rc: RC_LIB },
+  lib: { nr: 'Enveloppe NR', pp: 'Prime de performance', pe: 'Prime exceptionnelle', rc: RC_LIB, gl: GL_LIB },
   cfg: {
     nr: { mode: 'u', ratio: 1.3, v: { meca: 12, auto: 10, expl: 9 } },
     pp: { mode: 'eur', pct: 4.5, v: { meca: 21000, auto: 17500, expl: 14000 } },
     pe: { mode: 'pct', pct: 1.2, v: { meca: 6000, auto: 5000, expl: 4000 } },
     rc: { mode: 'pct', pct: 2.5, v: {} },
+    gl: { mode: 'pct', pct: 3, v: {} },
   },
 };
 

@@ -9,6 +9,7 @@ import {
   ENTITE_DEMO,
   NAIS,
   RC_LIB,
+  GL_LIB,
   TEAMS_DEMO,
   TODAY,
   USERS_DEMO,
@@ -53,6 +54,7 @@ export const ENVS: Record<EnvKey, { lib: string; u: 'nr' | 'eur' }> = {
   pp: { lib: 'Prime de performance', u: 'eur' },
   pe: { lib: 'Prime exceptionnelle', u: 'eur' },
   rc: { lib: RC_LIB, u: 'eur' },
+  gl: { lib: GL_LIB, u: 'eur' },
 };
 export const STATUTS: Record<CampStatus, string> = {
   preparation: 'En préparation',
@@ -151,6 +153,10 @@ export const camp = (): Campaign => {
     c.cfg.rc = { mode: 'pct', pct: 2.5, v: {} };
     c.lib.rc = c.lib.rc || RC_LIB;
   }
+  if (c && !c.cfg.gl) {
+    c.cfg.gl = { mode: 'pct', pct: 3, v: {} };
+    c.lib.gl = c.lib.gl || GL_LIB;
+  }
   return c;
 };
 export const Y = () => camp().annee;
@@ -165,7 +171,7 @@ export function dotOf(t: string, k: EnvKey) {
 }
 export function applyCamp() {
   const c = camp();
-  (['nr', 'pp', 'pe', 'rc'] as EnvKey[]).forEach((k) => (ENVS[k].lib = c.lib[k] || ENVS[k].lib));
+  (['nr', 'pp', 'pe', 'rc', 'gl'] as EnvKey[]).forEach((k) => (ENVS[k].lib = c.lib[k] || ENVS[k].lib));
   TYPES.pp.lib = c.lib.pp;
   TYPES.pe.lib = c.lib.pe;
 }
@@ -238,6 +244,16 @@ export function env(teamIds: string[], k: EnvKey): EnvTotals {
     prop = 0,
     val = 0;
   teamIds.forEach((id) => (dot += dotOf(id, k)));
+  if (k === 'gl') {
+    // en année pleine : NR et GF des statutaires, augmentations des non statutaires
+    Object.values(S.m).forEach((m) => {
+      if (!['nr', 'gf', 'ai'].includes(m.t) || !m.val || !EMP[m.nni] || !teamIds.includes(EMP[m.nni].team)) return;
+      const a = deltaFull(m);
+      prop += a;
+      if (m.st === 'validee') val += a;
+    });
+    return { dot, prop, val };
+  }
   Object.values(S.m).forEach((m) => {
     if (TYPES[m.t].env !== k || !EMP[m.nni] || !teamIds.includes(EMP[m.nni].team)) return;
     const a = amount(m);
@@ -860,13 +876,14 @@ export function commitImport(file: string, sheet: string, res: { emps: ImportDat
   S.store = {};
   S.org = {};
   S.camps.forEach((c) => {
-    c.lib = { nr: 'Enveloppe NR', pp: 'RVI', pe: 'PVPA', rc: RC_LIB };
+    c.lib = { nr: 'Enveloppe NR', pp: 'RVI', pe: 'PVPA', rc: RC_LIB, gl: GL_LIB };
     c.plafond = 15;
     c.cfg = {
       nr: { mode: 'ratio', ratio: 0.6, v: {} },
       pp: { mode: 'pct', pct: 8, v: {} },
       pe: { mode: 'pct', pct: 1, v: {} },
       rc: { mode: 'pct', pct: 2.5, v: {} },
+      gl: { mode: 'pct', pct: 3, v: {} },
     };
   });
   applyImport();

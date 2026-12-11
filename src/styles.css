@@ -254,3 +254,5 @@ td .osel{min-width:160px}
 .dbar{height:6px;border-radius:3px;background:var(--sunk);overflow:hidden;margin-top:2px}.dbar i{display:block;height:100%;background:var(--blue)}.dbar i.ov{background:var(--org)}
 .dh2{font-size:15px;font-weight:600;color:var(--mut);margin:0 0 10px}
 .inst.i4{grid-template-columns:1.2fr 1fr 1fr 1fr}@media(max-width:1100px){.inst.i4{grid-template-columns:1fr 1fr}}
+
+.glob{display:grid;grid-template-columns:1fr minmax(260px,1.1fr);gap:8px 28px;align-items:end;padding:18px 0;border-top:1px solid var(--line)}.glob .gsub{margin:4px 0 6px;font-size:14px;color:var(--mut);max-width:62ch}.glob+.inst{border-top:1px dashed var(--line)}@media(max-width:800px){.glob{grid-template-columns:1fr}}

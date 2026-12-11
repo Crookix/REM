@@ -17,6 +17,7 @@ import {
   EMP,
   ENTITE,
   env,
+  masse,
   envKeys,
   ENVS,
   gm,
@@ -480,6 +481,29 @@ export function Saisie() {
           </div>
         </div>
       )}
+      {(() => {
+        const d = env(tids, 'gl'),
+          M = tids.reduce((a, t) => a + masse(t), 0);
+        return (
+          <div className="glob">
+            <div>
+              <div className="ilab">{ENVS.gl.lib}</div>
+              <div className="ifig">
+                {fE(d.prop)}
+                <small> sur {fE(d.dot)}</small>
+              </div>
+              <p className="gsub">
+                {fP((d.prop / (M || 1)) * 100)} de la masse salariale proposés, pour {fP((d.dot / (M || 1)) * 100)} prévus.
+                Regroupe en année pleine les NR et GF des statutaires et les augmentations des non statutaires.
+              </p>
+              <StatLine d={d} u="eur" />
+            </div>
+            <div className="gg">
+              <Gauge d={d} u="eur" />
+            </div>
+          </div>
+        );
+      })()}
       <div className={'inst ' + (hasNS(tids) ? 'i4' : '')}>
         {envKeys(tids).map((k) => {
           const d = env(tids, k),

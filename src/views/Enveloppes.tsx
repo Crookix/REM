@@ -1,6 +1,7 @@
 import { Gauge, Legend } from '../components/Gauge';
 import { fE } from '../domain/format';
 import type { EnvTotals } from '../domain/types';
+import type { EnvKey } from '../domain/types';
 import { env, envKeys, ENVS, scopeTeams, TEAM } from '../state/model';
 
 export function Enveloppes() {
@@ -16,7 +17,7 @@ export function Enveloppes() {
           </p>
         </div>
       </div>
-      {envKeys(tids).map((k) => {
+      {(['gl'] as EnvKey[]).concat(envKeys(tids)).map((k) => {
         const u = ENVS[k].u,
           f = (x: number) => (u === 'nr' ? x : fE(x)),
           rows: { n: string; d: EnvTotals; t?: boolean }[] = tids.map((id) => ({ n: TEAM[id].nom, d: env([id], k) }));

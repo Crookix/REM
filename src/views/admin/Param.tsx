@@ -10,6 +10,7 @@ const LIB_LABEL: Record<EnvKey, string> = {
   pp: 'Premier type de prime',
   pe: 'Second type de prime',
   rc: 'Enveloppe de reconnaissance (non statutaires)',
+  gl: 'Enveloppe globale (NR + non statutaires)',
 };
 
 export function Param() {
@@ -63,7 +64,7 @@ export function Param() {
         <section>
           <h2>Dispositifs</h2>
           <div className="fgrid">
-            {(['nr', 'pp', 'pe', 'rc'] as EnvKey[]).map((k) => (
+            {(['nr', 'pp', 'pe', 'rc', 'gl'] as EnvKey[]).map((k) => (
               <label className="field" htmlFor={`p-l-${k}`} key={k}>
                 {LIB_LABEL[k]}
                 <CommitInput

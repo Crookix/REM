@@ -2,7 +2,7 @@ export type Role = 'manager' | 'mdm' | 'rh' | 'dir' | 'coord';
 /** nr : NR individuels, gf : changement de GF, ai : augmentation individuelle (non statutaires), pp/pe : primes. */
 export type MType = 'nr' | 'gf' | 'ai' | 'pp' | 'pe';
 /** rc : enveloppe de reconnaissance des non statutaires. */
-export type EnvKey = 'nr' | 'pp' | 'pe' | 'rc';
+export type EnvKey = 'nr' | 'pp' | 'pe' | 'rc' | 'gl';
 export type MStatus = 'brouillon' | 'transmise' | 'validee' | 'renvoyee';
 export type CampStatus = 'preparation' | 'ouverte' | 'cloturee';
 

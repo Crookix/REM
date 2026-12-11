@@ -29,3 +29,16 @@ describe('enveloppes de la démo', () => {
     M.TEAMS.forEach((t) => expect(M.headsSt(t.id)).toBeLessThanOrEqual(M.heads(t.id)));
   });
 });
+
+describe('enveloppe globale', () => {
+  it('vaut 3 % de la masse salariale par défaut et compte les mesures en année pleine', () => {
+    const ids = M.TEAMS.map((t) => t.id);
+    const masse = ids.reduce((a, t) => a + M.masse(t), 0);
+    const gl = M.env(ids, 'gl');
+    expect(Math.abs(gl.dot - masse * 0.03)).toBeLessThanOrEqual(ids.length * 50);
+    const attendu = Object.values(M.S.m)
+      .filter((m) => ['nr', 'gf', 'ai'].includes(m.t) && m.val)
+      .reduce((a, m) => a + M.deltaFull(m), 0);
+    expect(gl.prop).toBe(attendu);
+  });
+});
