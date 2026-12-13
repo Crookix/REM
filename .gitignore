@@ -9,3 +9,7 @@ dist
 *.xls
 !tests/fixtures/*.xlsx
 *.tsbuildinfo
+
+# Serveur : base SQLite et configuration locale
+var/
+.env

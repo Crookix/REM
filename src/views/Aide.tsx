@@ -1,0 +1,126 @@
+import { Icon } from '../components/Icon';
+import { phaseText } from '../components/Ruler';
+import { fE, fL } from '../domain/format';
+import type { Role } from '../domain/types';
+import { camp, ENVS, nrCost, user } from '../state/model';
+
+const ROLE_TXT: Record<Role, string[]> = {
+  manager: [
+    'Vous proposez les mesures de votre équipe : NR, changement de GF, primes, augmentations des non statutaires.',
+    'Vous pouvez dépasser une enveloppe : la direction le verra à l’arbitrage.',
+    'Après transmission, vous pouvez encore ajuster une mesure tant qu’elle n’est pas validée. La direction et les RH voient la modification.',
+    'Une fois les décisions prises, vous préparez l’annonce à chaque salarié.',
+  ],
+  mdm: [
+    'Vous suivez les propositions de vos équipes, en lecture.',
+    'Vous voyez l’avancement de chaque équipe et pouvez relancer un manager.',
+  ],
+  dir: [
+    'Vous arbitrez : valider, renvoyer au manager avec un commentaire, ou modifier une proposition.',
+    'Une mesure avec une alerte RH se valide une par une, avec une justification conservée dans l’historique.',
+    'Vous pouvez ajuster les enveloppes dans Administration.',
+  ],
+  rh: [
+    'Vous préparez la campagne : calendrier, enveloppes, barème, import des données, délégations.',
+    'Vous contrôlez les propositions : conforme, ou anomalie signalée à la direction et au manager.',
+    'À la clôture, vous produisez le fichier d’intégration du SI RH.',
+  ],
+  coord: [
+    'Vous préparez la campagne avec les RH et suivez les contrôles et les décisions.',
+  ],
+};
+
+/** Aide contextuelle : toujours au même endroit (bouton Aide, en haut à droite). */
+export function Aide({ onClose }: { onClose: () => void }) {
+  const c = camp(),
+    r = user().role;
+  return (
+    <>
+      <div className="dh">
+        <div>
+          <h2 id="dtitle" tabIndex={-1}>
+            Aide
+          </h2>
+          <div className="mut" style={{ fontSize: 14 }}>
+            {phaseText(c)}
+          </div>
+        </div>
+        <div className="dh-acts">
+          <button className="x" onClick={onClose} aria-label="Fermer l’aide">
+            <Icon n="x" s={18} />
+          </button>
+        </div>
+      </div>
+      <div className="db help">
+        <h3>Votre rôle dans la campagne</h3>
+        <ul className="rules">
+          {ROLE_TXT[r].map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+
+        <h3>Calendrier</h3>
+        <dl>
+          <dt>Ouverture</dt>
+          <dd>{fL(c.ouv)}</dd>
+          <dt>Transmission</dt>
+          <dd>{fL(c.trans)}, date limite pour les managers</dd>
+          <dt>Arbitrage</dt>
+          <dd>{fL(c.arb)}, décisions de la direction</dd>
+          <dt>Clôture</dt>
+          <dd>{fL(c.clo)}, plus aucune modification</dd>
+        </dl>
+
+        <h3>Les mots de la campagne</h3>
+        <dl>
+          <dt>GF</dt>
+          <dd>Groupe fonctionnel : le niveau de l’emploi tenu.</dd>
+          <dt>NR</dt>
+          <dd>
+            Niveau de rémunération dans la grille IEG. Un NR de plus vaut en moyenne {fE(nrCost())} brut par an dans
+            l’unité.
+          </dd>
+          <dt>Échelon</dt>
+          <dd>Ancienneté dans la grille ; il change tout seul avec les années.</dd>
+          <dt>Changement de GF</dt>
+          <dd>Passage au GF suivant. Il ajoute 2 NR et compte pour 2 dans l’enveloppe NR.</dd>
+          <dt>{ENVS.gl.lib}</dt>
+          <dd>
+            Ce que coûtent en année pleine les NR, les GF et les augmentations des non statutaires, comparé à un
+            pourcentage de la masse salariale.
+          </dd>
+          <dt>Année pleine</dt>
+          <dd>Le coût sur douze mois, comme si la mesure s’appliquait au 1er janvier.</dd>
+          <dt>Non statutaire</dt>
+          <dd>Salarié hors grille IEG : son augmentation se saisit en euros par an.</dd>
+          <dt>Alerte RH</dt>
+          <dd>
+            Un repère, pas un blocage : avancement trop récent, 3 NR ou plus, taux de prime au-dessus du repère, ou
+            anomalie signalée.
+          </dd>
+        </dl>
+
+        <h3>Règles de calcul</h3>
+        <ul className="rules">
+          <li>Chaque NR individuel consomme 1 unité de l’enveloppe NR, un changement de GF en consomme 2.</li>
+          <li>Le nouveau salaire se calcule avec la grille IEG, sur 13 mois.</li>
+          <li>
+            Prime : montant = fixe annuel brut × taux ÷ 100. Saisir l’un recalcule l’autre ; un avancement ne change
+            pas l’assiette.
+          </li>
+          <li>Chaque mesure pérenne est proratisée depuis sa date d’effet pour le coût de l’année.</li>
+        </ul>
+
+        <h3>Raccourcis clavier</h3>
+        <dl>
+          <dt>Ctrl K ou /</dt>
+          <dd>Rechercher un salarié, une équipe ou un écran</dd>
+          <dt>Flèches haut et bas</dt>
+          <dd>Changer un nombre de NR</dd>
+          <dt>Échap</dt>
+          <dd>Fermer la fiche, l’aide ou une fenêtre</dd>
+        </dl>
+      </div>
+    </>
+  );
+}

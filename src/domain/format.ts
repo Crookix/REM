@@ -40,3 +40,5 @@ export const nrm = (x: unknown) =>
     .replace(/[^a-z0-9]/g, '');
 export const frDec = (n: number) => String(n).replace('.', ',');
 export const plural = (n: number, s = 's') => (n > 1 ? s : '');
+/** Libellé en début de phrase passé en minuscule, sauf sigle : « Prime de performance » devient « prime de performance », « NR individuel » ne change pas. */
+export const lc = (x: string) => (x.length > 1 && x[1] === x[1].toLowerCase() ? x[0].toLowerCase() + x.slice(1) : x);

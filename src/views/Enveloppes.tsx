@@ -1,9 +1,9 @@
 import { Gauge, Legend } from '../components/Gauge';
 import { fE } from '../domain/format';
-import type { EnvTotals } from '../domain/types';
-import type { EnvKey } from '../domain/types';
+import type { EnvKey, EnvTotals } from '../domain/types';
 import { env, envKeys, ENVS, scopeTeams, TEAM } from '../state/model';
 
+/** Suivi des enveloppes : un tableau par dispositif, une ligne par équipe et le total du périmètre. */
 export function Enveloppes() {
   const tids = scopeTeams();
   return (
@@ -12,53 +12,65 @@ export function Enveloppes() {
         <div>
           <h1>Suivi des enveloppes</h1>
           <p className="lede">
-            Dotation, propositions et mesures validées par dispositif. Le total proposé inclut les mesures déjà validées
-            : une mesure n’est jamais comptée deux fois.
+            Dotation, propositions et mesures validées par dispositif. Le total proposé inclut les mesures déjà validées :
+            une mesure n’est jamais comptée deux fois.
           </p>
         </div>
       </div>
+      <Legend />
       {(['gl'] as EnvKey[]).concat(envKeys(tids)).map((k) => {
         const u = ENVS[k].u,
-          f = (x: number) => (u === 'nr' ? x : fE(x)),
+          f = (x: number) => (u === 'nr' ? `${x} NR` : fE(x)),
           rows: { n: string; d: EnvTotals; t?: boolean }[] = tids.map((id) => ({ n: TEAM[id].nom, d: env([id], k) }));
-        const tot = env(tids, k);
+        const tot = env(tids, k),
+          over = tot.prop > tot.dot;
         return (
-          <section className="sec" key={k}>
-            <h2>
-              {ENVS[k].lib}
-              {u === 'nr' ? ' (en unités)' : ''}
-            </h2>
-            <div className="erow h">
-              <span>Équipe</span>
-              <span>Consommation</span>
-              <span className="r">Dotation</span>
-              <span className="r">Proposé</span>
-              <span className="r">Dont validé</span>
-              <span className="r">Solde</span>
+          <section className="sec" key={k} aria-labelledby={'h-e-' + k}>
+            <div className="sec-h">
+              <h2 id={'h-e-' + k}>{ENVS[k].lib}</h2>
+              <p>
+                {f(tot.prop)} proposés sur {f(tot.dot)}
+                {over ? (
+                  <b className="over-t">, dépassement de {f(tot.prop - tot.dot)}</b>
+                ) : (
+                  `, reste ${f(tot.dot - tot.prop)}`
+                )}
+              </p>
             </div>
-            {(tids.length > 1 ? [...rows, { n: 'Total du périmètre', d: tot, t: true }] : rows).map((r) => (
-              <div className={'erow' + (r.t ? ' tot' : '')} key={r.n}>
-                <span>{r.n}</span>
-                <Gauge d={r.d} u={u} sm />
-                <span className="r" data-l="Dotation">
-                  {f(r.d.dot)}
-                </span>
-                <span className="r" data-l="Proposé">
-                  {f(r.d.prop)}
-                </span>
-                <span className="r" data-l="Dont validé">
-                  {f(r.d.val)}
-                </span>
-                <span
-                  className="r"
-                  data-l="Solde"
-                  style={r.d.prop > r.d.dot ? { color: 'var(--org-ink)', fontWeight: 600 } : undefined}
-                >
-                  {r.d.prop > r.d.dot ? '−' + f(r.d.prop - r.d.dot) : f(r.d.dot - r.d.prop)}
-                </span>
-              </div>
-            ))}
-            <Legend />
+            <div className="scroll">
+              <table className="etab">
+                <caption className="sr">{ENVS[k].lib}, par équipe</caption>
+                <thead>
+                  <tr>
+                    <th>Équipe</th>
+                    <th className="gcol">Consommation</th>
+                    <th className="r">Dotation</th>
+                    <th className="r">Proposé</th>
+                    <th className="r">Dont validé</th>
+                    <th className="r">Solde</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(tids.length > 1 ? [...rows, { n: 'Total du périmètre', d: tot, t: true }] : rows).map((r) => {
+                    const o = r.d.prop > r.d.dot;
+                    return (
+                      <tr key={r.n} className={r.t ? 'tot' : undefined}>
+                        {r.t ? <th scope="row">{r.n}</th> : <td>{r.n}</td>}
+                        <td className="gcol">
+                          <Gauge d={r.d} u={u} sm />
+                        </td>
+                        <td className="r num">{f(r.d.dot)}</td>
+                        <td className="r num">{f(r.d.prop)}</td>
+                        <td className="r num">{f(r.d.val)}</td>
+                        <td className={'r num' + (o ? ' over' : '')}>
+                          {o ? `Dépassement de ${f(r.d.prop - r.d.dot)}` : `Reste ${f(r.d.dot - r.d.prop)}`}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </section>
         );
       })}

@@ -137,7 +137,7 @@ export function Orga() {
             g.ts.some(vis) ? (
               <section className="org-c" key={g.g}>
                 <div className="onode on-m">
-                  <b className="on-n">{g.g}</b>
+                  <h2 className="on-n">{g.g}</h2>
                   <span className="sub">
                     {g.ts.length} équipe{g.ts.length > 1 ? 's' : ''},{' '}
                     {g.ts.reduce((a, t) => a + E.filter((e) => e.team === t.id).length, 0)} salariés

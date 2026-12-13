@@ -118,5 +118,5 @@ export const CAMP0: Campaign = {
   },
 };
 
-/** Date du jour figée de la démo (périodes de délégation). */
-export const TODAY = '2026-12-11';
+/** Date du jour (périodes de délégation, frise de campagne). */
+export { today } from './calendar';

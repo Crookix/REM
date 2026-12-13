@@ -1,23 +1,24 @@
 import type { Measure } from '../domain/types';
+import { lc } from '../domain/format';
 import { alertOpen, alerts, EMP, rhFlag, rhOk, S, sendBack, TYPES, user, validate } from '../state/model';
-import { emit, notify, openFiche, openModal } from '../state/ui';
+import { emit, notify, openModal } from '../state/ui';
 
 /** Actions possibles sur une mesure selon le profil : la direction valide ou renvoie, les RH contrôlent. */
 export function hasActions(m: Measure) {
   const r = user().role;
-  return (r === 'dir' && m.st === 'transmise') || (r === 'rh' && m.st !== 'validee');
+  return (r === 'dir' && m.st === 'transmise') || (r === 'rh' && m.st !== 'validee' && m.st !== 'brouillon');
 }
 
 export function askValidate(k: string) {
   const m = S.m[k];
   if (alertOpen(m))
     openModal({
-      title: 'Outrepasser l’alerte RH',
-      text: alerts(m).join(' '),
-      label: 'Justification (obligatoire, conservée dans l’historique)',
+      title: 'Valider malgré l’alerte RH',
+      text: `${EMP[m.nni].nom}, ${lc(TYPES[m.t].lib)}. ${alerts(m).join(' ')}`,
+      label: 'Justification, gardée dans l’historique de la mesure',
       ok: 'Valider avec cette justification',
       min: 10,
-      err: 'Indiquez au moins 10 caractères pour justifier la décision.',
+      err: 'Écrivez au moins 10 caractères pour justifier la décision.',
       onOk: (v) => {
         validate(k, v, notify);
         emit();
@@ -33,7 +34,7 @@ export function askSendBack(k: string) {
   const m = S.m[k];
   openModal({
     title: 'Renvoyer au manager',
-    text: `${EMP[m.nni].nom}, ${TYPES[m.t].lib.toLowerCase()}`,
+    text: `${EMP[m.nni].nom}, ${lc(TYPES[m.t].lib)}. Le manager verra votre message et pourra corriger puis transmettre de nouveau.`,
     label: 'Ce que le manager doit corriger',
     ok: 'Renvoyer',
     min: 5,
@@ -49,7 +50,7 @@ export function askFlag(k: string) {
   const m = S.m[k];
   openModal({
     title: 'Signaler une anomalie',
-    text: `${EMP[m.nni].nom}, ${TYPES[m.t].lib.toLowerCase()}`,
+    text: `${EMP[m.nni].nom}, ${lc(TYPES[m.t].lib)}. La direction et le manager verront l’anomalie sur la mesure.`,
     label: 'Anomalie constatée',
     ok: 'Signaler',
     min: 5,
@@ -62,10 +63,10 @@ export function askFlag(k: string) {
 }
 
 /**
- * Boutons d'action d'une mesure. Dans la fiche (inFiche), « Modifier » ferme la fiche
- * pour revenir au tableau.
+ * Boutons d'action d'une mesure. Pour modifier une proposition, la direction ouvre la fiche du salarié :
+ * elle s'y modifie sur place.
  */
-export function Actions({ m, inFiche, onClose }: { m: Measure; inFiche?: boolean; onClose?: () => void }) {
+export function Actions({ m }: { m: Measure; inFiche?: boolean }) {
   const r = user().role,
     k = m.nni + ':' + m.t;
   const out = [];
@@ -77,18 +78,9 @@ export function Actions({ m, inFiche, onClose }: { m: Measure; inFiche?: boolean
       <button key="back" className="btn sm" onClick={() => askSendBack(k)}>
         Renvoyer
       </button>,
-      inFiche ? (
-        <button key="mod" className="btn sm" onClick={onClose}>
-          Modifier dans le tableau
-        </button>
-      ) : (
-        <button key="mod" className="btn sm" onClick={() => openFiche(m.nni)}>
-          Modifier
-        </button>
-      ),
     );
   }
-  if (r === 'rh' && m.st !== 'validee') {
+  if (r === 'rh' && m.st !== 'validee' && m.st !== 'brouillon') {
     if (!m.rhOk && !m.rh)
       out.push(
         <button
@@ -108,11 +100,6 @@ export function Actions({ m, inFiche, onClose }: { m: Measure; inFiche?: boolean
       </button>,
     );
   }
-  if (!out.length)
-    return inFiche ? null : (
-      <span className="mut" style={{ fontSize: 13 }}>
-        Aucune action
-      </span>
-    );
+  if (!out.length) return null;
   return <>{out}</>;
 }

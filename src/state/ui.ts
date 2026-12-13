@@ -1,21 +1,51 @@
 /*
  * État d'interface (vue courante, filtres, tiroir, fenêtre modale, message) et
- * abonnement React. Chaque mutation appelle emit() : toute l'application se redessine,
- * comme render() dans la maquette.
+ * abonnement React. Chaque mutation appelle emit() : toute l'application se redessine.
  */
 import type { ReactNode } from 'react';
 import { useSyncExternalStore } from 'react';
+import type { Role } from '../domain/types';
 import { canUndo, type Notify } from './model';
 
-export type View = 'saisie' | 'enveloppes' | 'arbitrage' | 'bilan' | 'orga' | 'admin';
-export const NAV: [View, string][] = [
-  ['saisie', 'Tableau de saisie'],
-  ['enveloppes', 'Enveloppes'],
-  ['arbitrage', 'Contrôle et arbitrage'],
-  ['bilan', 'Bilan de campagne'],
-  ['orga', 'Organigramme'],
-  ['admin', 'Administration'],
-];
+export type View = 'accueil' | 'saisie' | 'arbitrage' | 'annonces' | 'enveloppes' | 'bilan' | 'orga' | 'admin';
+export const VIEWS: View[] = ['accueil', 'saisie', 'arbitrage', 'annonces', 'enveloppes', 'bilan', 'orga', 'admin'];
+
+export interface NavItem {
+  id: View;
+  l: string;
+}
+export interface NavSection {
+  l: string;
+  items: NavItem[];
+}
+
+/** Libellé de l'écran des décisions selon le profil : chacun y fait un travail différent. */
+export const arbLabel = (r: Role) =>
+  r === 'dir' ? 'Arbitrage' : r === 'rh' ? 'Contrôles RH' : r === 'coord' ? 'Contrôles et décisions' : 'Décisions';
+export const saisieLabel = (r: Role) => (r === 'manager' ? 'Mes propositions' : 'Propositions');
+
+/**
+ * Navigation propre à chaque profil : le manager prépare et annonce, le manager de managers suit,
+ * la direction arbitre, les RH contrôlent et administrent.
+ */
+export function navFor(r: Role): NavSection[] {
+  const camp: NavItem[] = [
+    { id: 'accueil', l: 'Accueil' },
+    { id: 'saisie', l: saisieLabel(r) },
+    { id: 'arbitrage', l: arbLabel(r) },
+  ];
+  if (r === 'manager') camp.push({ id: 'annonces', l: 'Annonces' });
+  const suivi: NavItem[] = [];
+  if (r !== 'manager') suivi.push({ id: 'enveloppes', l: 'Enveloppes' });
+  suivi.push({ id: 'bilan', l: 'Bilan et exports' });
+  const ref: NavItem[] = [{ id: 'orga', l: 'Organigramme' }];
+  if (['rh', 'dir', 'coord'].includes(r)) ref.push({ id: 'admin', l: 'Administration' });
+  return [
+    { l: 'Campagne', items: camp },
+    { l: 'Suivi', items: suivi },
+    { l: 'Référentiel', items: ref },
+  ];
+}
 
 export interface ModalOpts {
   title: string;
@@ -26,24 +56,27 @@ export interface ModalOpts {
   min?: number;
   err?: string;
   noInput?: boolean;
+  /** Texte plus long : zone de saisie haute. */
+  tall?: boolean;
   /** Renvoie false pour garder la fenêtre ouverte. */
   onOk: (v: string) => boolean | void;
 }
 
-export interface ChatMsg {
-  ai: boolean;
-  body: ReactNode;
-  src?: string;
-}
-
 export type AdminTab = 'campagnes' | 'param' | 'env' | 'bareme' | 'donnees' | 'delegations' | 'droits';
+export type SaisieTab = 'av' | 'pr';
 
 export const ui = {
-  base: 'saisie' as View,
+  base: 'accueil' as View,
   /** Filtres du tableau de saisie, et niveau de descente (regroupement, équipe). */
   F: { q: '', grp: '', team: '', gf: '', anc: '', st: '', al: false },
-  /** Filtre de la liste d'arbitrage. */
-  AF: 'todo',
+  /** Volet du tableau : avancements ou primes. */
+  ST: 'av' as SaisieTab,
+  /** Filtre de la liste des décisions ('' = filtre par défaut du profil). */
+  AF: '',
+  /** Équipe filtrée dans la liste des décisions. */
+  AT2: '',
+  /** Mesures cochées pour une action en lot. */
+  sel: new Set<string>(),
   /** Bilan : toutes les propositions ou validées seulement. */
   BM: 'prop' as 'prop' | 'val',
   AT: 'campagnes' as AdminTab,
@@ -51,11 +84,13 @@ export const ui = {
   OF: { t: '', d: 'equipes', aq: '', at: '' },
   /** Nuage de la fiche : NR ou GF selon l'âge. */
   FY: 'nr' as 'nr' | 'gf',
-  drawer: null as null | 'fiche' | 'assist',
+  drawer: null as null | 'fiche' | 'aide',
   ficheN: null as string | null,
+  /** Liste parcourue dans la fiche (salarié précédent, suivant). */
+  ficheList: [] as string[],
   modal: null as ModalOpts | null,
+  pal: false,
   toast: { msg: '', undo: false, on: false, id: 0 },
-  chat: [] as ChatMsg[],
   impMsg: '',
 };
 
@@ -85,6 +120,13 @@ export const closeModal = () => {
   ui.modal = null;
   emit();
 };
-export const openFiche = (n: string) => {
+/** Ouvre la fiche d'un salarié ; list donne l'ordre pour « précédent » et « suivant ». */
+export const openFiche = (n: string, list?: string[]) => {
+  if (list) ui.ficheList = list;
+  else if (!ui.ficheList.includes(n)) ui.ficheList = [];
   location.hash = 'fiche-' + n;
 };
+export const go = (v: View) => {
+  location.hash = v;
+};
+export type { ReactNode };

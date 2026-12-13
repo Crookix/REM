@@ -1,0 +1,96 @@
+import { daysBetween, today } from '../domain/calendar';
+import { fL, pd } from '../domain/format';
+import type { Campaign } from '../domain/types';
+import { phase } from '../state/model';
+
+const MS: [keyof Campaign, string][] = [
+  ['ouv', 'Ouverture'],
+  ['trans', 'Transmission'],
+  ['arb', 'Arbitrage'],
+  ['clo', 'Clôture'],
+];
+
+const short = (s: string) => pd(s).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+const days = (n: number) => (n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : `dans ${n} jours`);
+
+/** Où en est la campagne, en une phrase. */
+export function phaseText(c: Campaign): string {
+  const t = today();
+  switch (phase(c)) {
+    case 'preparation':
+      return `En préparation. Ouverture de la saisie prévue le ${fL(c.ouv)}.`;
+    case 'saisie':
+      return `Saisie ouverte. Transmission avant le ${fL(c.trans)}, ${days(daysBetween(t, c.trans))}.`;
+    case 'arbitrage':
+      return `Arbitrage en cours jusqu’au ${fL(c.arb)}, ${days(daysBetween(t, c.arb))}.`;
+    case 'annonces':
+      return `Arbitrage terminé. Annonces aux salariés avant la clôture du ${fL(c.clo)}.`;
+    default:
+      return 'Campagne clôturée : consultation et exports seulement.';
+  }
+}
+
+function span(c: Campaign) {
+  const a = pd(c.ouv).getTime(),
+    b = pd(c.clo).getTime(),
+    pc = (iso: string) => Math.max(0, Math.min(100, ((pd(iso).getTime() - a) / (b - a || 1)) * 100));
+  return { a, b, pc };
+}
+
+/**
+ * Frise de campagne : une graduation par semaine, les quatre jalons, une aiguille sur aujourd'hui.
+ * Même langage que les jauges d'enveloppe (un cran par NR).
+ */
+export function Ruler({ c }: { c: Campaign }) {
+  const { a, b, pc } = span(c),
+    t = today(),
+    now = pc(t),
+    weeks: number[] = [];
+  for (let d = a + 7 * 864e5; d < b; d += 7 * 864e5) weeks.push(((d - a) / (b - a)) * 100);
+  const label = `Calendrier de ${c.nom} : ${MS.map(([k, l]) => `${l} le ${fL(c[k] as string)}`).join(', ')}. Aujourd’hui : ${fL(t)}.`;
+  return (
+    <div className="ruler" role="img" aria-label={label}>
+      <div className="ruler-t">
+        <div className="ruler-done" style={{ width: now + '%' }} />
+        {weeks.map((w) => (
+          <i key={w} className="ruler-wk" style={{ left: w + '%' }} />
+        ))}
+        {MS.slice(1, 3).map(([k]) => (
+          <i key={k} className="ruler-ph" style={{ left: pc(c[k] as string) + '%' }} />
+        ))}
+        {MS.map(([k, l], i) => (
+          <span
+            key={k}
+            className={'ruler-ms' + (i === MS.length - 1 ? ' end' : '')}
+            style={{ left: (i === MS.length - 1 ? 100 : pc(c[k] as string)) + '%' }}
+          >
+            <b>{l}</b>
+            {short(c[k] as string)}
+          </span>
+        ))}
+        <div className={'ruler-now' + (now > 88 ? ' end' : now < 8 ? ' start' : '')} style={{ left: now + '%' }}>
+          <span>Aujourd’hui</span>
+        </div>
+      </div>
+      <div className="ruler-axis" />
+    </div>
+  );
+}
+
+/** Version compacte de la frise, pour la barre du haut. */
+export function MiniRuler({ c }: { c: Campaign }) {
+  const { pc } = span(c);
+  return (
+    <div className="mini">
+      <span className="mini-t" aria-hidden="true">
+        <i style={{ width: pc(today()) + '%' }} />
+        <s style={{ left: pc(c.trans) + '%' }} />
+        <s style={{ left: pc(c.arb) + '%' }} />
+        <em style={{ left: pc(today()) + '%' }} />
+      </span>
+      <span>
+        <b>{c.nom}</b>. {phaseText(c)}
+      </span>
+    </div>
+  );
+}
