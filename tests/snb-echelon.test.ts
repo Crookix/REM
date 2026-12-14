@@ -116,3 +116,24 @@ describe('réserve CODIR et NR stratégiques', () => {
     expect(M.newSit(e.nni).nr).toBe(G.lvl(e.nr, 1 + (+M.vc(e.nni, 'nr') || 0) + (M.vc(e.nni, 'gf') ? 2 : 0)));
   });
 });
+
+describe('tableau de bord de l’accueil', () => {
+  it('calcule les indicateurs d’un périmètre', () => {
+    M.setUser('pa');
+    const d = M.dash(['auto']);
+    expect(d.st.dotNR).toBe(M.env(['auto'], 'nr').dot);
+    expect(d.st.consNR).toBe(M.env(['auto'], 'nr').prop);
+    expect(d.eg.f + d.eg.h).toBe(M.E.filter((e) => e.team === 'auto').length);
+    expect(d.rvi).toHaveLength(1);
+    expect(d.masse.hausse).toBe(M.env(['auto'], 'gl').prop);
+  });
+  it('découpe la RVI par dispositif quand l’extraction le donne', () => {
+    const es = M.E.filter((e) => e.team === 'meca');
+    es.forEach((e, i) => (e.rvid = i % 2 ? 'RPEM' : 'RPC'));
+    const d = M.dash(['meca']);
+    expect(d.rvi.map((r) => r.k)).toEqual(['RPC', 'RPEM']);
+    const rpc = d.rvi[0];
+    expect(rpc.dot).toBe(Math.round((rpc.masse * 8) / 100));
+    es.forEach((e) => delete e.rvid);
+  });
+});

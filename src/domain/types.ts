@@ -122,6 +122,8 @@ export interface Campaign {
   snb?: number;
   /** Date d'effet de la revalorisation du SNB (aaaa-mm-jj). */
   snbEffet?: string;
+  /** Taux d'enveloppe de RVI par dispositif (RPC, RPEM…), en % de la masse des salariés concernés. */
+  rvi?: Record<string, number>;
   lib: Record<EnvKey, string>;
   cfg: Record<EnvKey, EnvCfg>;
 }

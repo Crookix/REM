@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { EnvStrip, Gauge, gaugeLabel, Meter } from '../components/Gauge';
+import { Dashboard } from '../components/Dashboard';
 import { Icon } from '../components/Icon';
 import { Ruler } from '../components/Ruler';
 import { fE, fL, plural, lc } from '../domain/format';
@@ -562,7 +563,7 @@ function EnvConso({ all }: { all: string[] }) {
   return (
     <section className="sec" aria-labelledby="h-conso">
       <div className="sec-h">
-        <h2 id="h-conso">Consommation des enveloppes</h2>
+        <h2 id="h-conso">Tableau de bord</h2>
         {all.length > 1 && (
           <label className="scope-sel" htmlFor="h-scope">
             Périmètre
@@ -595,7 +596,8 @@ function EnvConso({ all }: { all: string[] }) {
           </label>
         )}
       </div>
-      <EnvStrip ids={ids} res label={`Enveloppes de ${titre}`} />
+      <p className="sr">Indicateurs de {titre}</p>
+      <Dashboard ids={ids} />
       <button className="btn sm mt3" onClick={() => go('enveloppes')}>
         Détail par équipe
       </button>

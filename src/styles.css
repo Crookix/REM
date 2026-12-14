@@ -1299,6 +1299,122 @@
     flex-direction: column;
     gap: 2px;
   }
+  /* tableau de bord de l'accueil */
+  .dash {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s4);
+  }
+  .dash .wide {
+    grid-column: 1 / -1;
+  }
+  @media (max-width: 960px) {
+    .dash {
+      grid-template-columns: 1fr;
+    }
+  }
+  .dcard {
+    border: 1px solid var(--line);
+    border-radius: var(--r-blk);
+    background: var(--sheet);
+    padding: var(--s4);
+  }
+  .dcard h3 {
+    margin: 0 0 var(--s3);
+  }
+  .dgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--s4) var(--s5);
+  }
+  .dsub + .dsub {
+    margin-top: var(--s3);
+  }
+  .dgrid .dsub + .dsub {
+    margin-top: 0;
+  }
+  .dsub .note {
+    margin-top: 6px;
+  }
+  .dash + .btn {
+    margin-top: var(--s4);
+  }
+  .dsub h4 {
+    margin: 0 0 6px;
+    font-size: var(--t-sm);
+    color: var(--mut);
+    font-weight: 600;
+  }
+  .dsub.rs .env {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .dfig {
+    font-size: 26px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 6px;
+  }
+  .dfig small {
+    font-size: var(--t-sm);
+    font-weight: 500;
+    color: var(--mut);
+  }
+  .dl {
+    margin: 0 0 var(--s2);
+    font-size: var(--t-sm);
+  }
+  .dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s3);
+    padding: 3px 0;
+    border-bottom: 1px dashed var(--line);
+  }
+  .dl dt {
+    color: var(--mut);
+  }
+  .dl dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .dl dd .mut {
+    font-weight: 400;
+  }
+  .eg-bar {
+    display: flex;
+    height: 10px;
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--sunk);
+  }
+  .eg-f,
+  .sw-f {
+    background: #4b5563;
+  }
+  .eg-h,
+  .sw-h {
+    background: #a3acb9;
+  }
+  .eg-l {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px var(--s4);
+    margin-top: 6px;
+    font-size: var(--t-sm);
+  }
+  .sw-f,
+  .sw-h {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    margin-right: 6px;
+    vertical-align: -1px;
+  }
   .scope-sel {
     display: flex;
     align-items: center;

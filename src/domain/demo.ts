@@ -92,6 +92,9 @@ export const EMPLOYEES_DEMO: DemoEmployee[] = ROWS.map((a) => ({
 /** Années de naissance fictives, pour estimer l'âge et l'échelon. */
 export const NAIS: Record<string, number> = {H40218:1981,H51377:1990,H33902:1993,H62045:1988,H28761:1972,H70533:1997,H45190:1986,H39624:1999,H58812:1979,H41907:1991,H36254:1984,H67318:1995,H52480:1983,H29935:1976,H73106:2000,H44871:1980,H60592:1996,H38440:1992,H55127:1994,H47763:1975,H69018:1989,H31586:1998,H64239:1985,H50974:1987};
 
+/** Sexe fictif des salariés de démo (indicateurs d'égalité professionnelle). */
+export const SEXE_DEMO: Record<string, 'F' | 'H'> = {H40218:'H',H51377:'F',H33902:'H',H62045:'F',H28761:'H',H70533:'H',H45190:'F',H39624:'H',H58812:'F',H41907:'H',H36254:'F',H67318:'H',H52480:'F',H29935:'H',H73106:'F',H44871:'H',H60592:'F',H38440:'H',H55127:'F',H47763:'H',H69018:'F',H31586:'H',H64239:'F',H50974:'H',N70112:'F',N70245:'H',N70388:'F'};
+
 export const RC_LIB = 'Reconnaissance (non statutaires)';
 export const GL_LIB = 'Enveloppe globale de reconnaissance';
 export const RS_LIB = 'Réserve CODIR et NR stratégiques';

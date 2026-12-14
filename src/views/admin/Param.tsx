@@ -2,7 +2,7 @@ import { CommitInput } from '../../components/CommitInput';
 import { Icon } from '../../components/Icon';
 import { frDec, num } from '../../domain/format';
 import type { Campaign, EnvKey } from '../../domain/types';
-import { camp, canAdm, canRes, setCampField, setCampLib } from '../../state/model';
+import { camp, canAdm, canRes, E, rviTaux, setRviTaux, setCampField, setCampLib } from '../../state/model';
 import { emit, notify } from '../../state/ui';
 
 const LIB_LABEL: Record<EnvKey, string> = {
@@ -17,6 +17,7 @@ const LIB_LABEL: Record<EnvKey, string> = {
 export function Param() {
   const c = camp(),
     ok = canAdm() && c.statut !== 'cloturee';
+  const rvis = [...new Set(E.map((e) => e.rvid || '').filter(Boolean))].sort();
   const order = c.ouv < c.trans && c.trans < c.arb && c.arb <= c.clo;
   const field = (f: keyof Campaign, v: string) => {
     setCampField(f, v, num);
@@ -106,6 +107,33 @@ export function Param() {
               </label>
             ))}
           </div>
+          {rvis.length > 0 && (
+            <>
+              <h3 style={{ marginTop: 18 }}>Taux d’enveloppe de RVI par dispositif (%)</h3>
+              <div className="fgrid">
+                {rvis.map((d) => (
+                  <label className="field" htmlFor={`p-rvi-${d}`} key={d}>
+                    {d}
+                    <CommitInput
+                      id={`p-rvi-${d}`}
+                      inputMode="decimal"
+                      value={frDec(rviTaux(d))}
+                      disabled={!ok}
+                      onCommit={(v) => {
+                        setRviTaux(d, num(v));
+                        notify('Taux enregistré.', true);
+                        emit();
+                      }}
+                    />
+                  </label>
+                ))}
+              </div>
+              <p className="note">
+                Utilisés par le tableau de bord de l’accueil : enveloppe d’un dispositif = masse des salariés concernés ×
+                taux.
+              </p>
+            </>
+          )}
           <h3 style={{ marginTop: 18 }}>Alertes RH automatiques</h3>
           <div className="fgrid">
             <label className="field" htmlFor="p-pl">

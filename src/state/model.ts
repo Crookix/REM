@@ -11,6 +11,7 @@ import {
   RC_LIB,
   GL_LIB,
   RS_LIB,
+  SEXE_DEMO,
   TEAMS_DEMO,
   USERS_DEMO,
 } from '../domain/demo';
@@ -177,6 +178,7 @@ function buildDemo(): { E: Employee[]; T: Team[]; U: User[]; ENT: string } {
   emps.forEach((e) => (tmp[e.nni] = e));
   emps.forEach((e) => {
     e.ech = echFromAge(AD - (NAIS[e.nni] || 1985));
+    e.sexe = SEXE_DEMO[e.nni] || '';
     if (!e.ns) e.echNext = echNextDemo(AD - (NAIS[e.nni] || 1985), AD, e.nni);
     e.hist = e.hist.map(([y, t]) => {
       const m = t.match(/^\+(\d+) NR \(NR \d+ à (\d+)\)/);
@@ -482,6 +484,83 @@ export function masseProj(valOnly = false) {
     if (p.pass) t.nPass++;
   });
   return t;
+}
+
+/* ---------- tableau de bord de l'accueil ---------- */
+
+/** Taux d'enveloppe de RVI par dispositif, par défaut (repris de l'outil Excel actuel). */
+export const RVI_TAUX: Record<string, number> = { RPC: 8, RPM: 6, RPEM: 3.5, PAC: 4, PC2A: 5, ICH: 10 };
+export const rviTaux = (d: string) => camp().rvi?.[d] ?? RVI_TAUX[d] ?? 0;
+export function setRviTaux(d: string, v: number) {
+  snap();
+  const c = camp();
+  c.rvi = { ...(c.rvi || {}), [d]: Math.max(0, Math.min(30, v)) };
+  save();
+}
+/** F, H ou '' à partir de la colonne Sexe. */
+export const sexeOf = (e: Employee) => {
+  const x = (e.sexe || '').trim().toLowerCase();
+  return /^f/.test(x) ? 'F' : /^(m|h)/.test(x) ? 'H' : '';
+};
+
+export interface Dash {
+  st: { masse: number; dotNR: number; dotEur: number; consNR: number; consEur: number };
+  ns: { n: number; dot: number; cons: number };
+  masse: { tot: number; hausse: number; dot: number };
+  rvi: { k: string; lib: string; masse: number; taux: number; dot: number; cons: number }[];
+  pv: { dot: number; taux: number; cons: number };
+  eg: { f: number; h: number; bf: number; bh: number };
+}
+/**
+ * Indicateurs de l'accueil pour un périmètre d'équipes : avancements des statutaires et des non statutaires
+ * (P1 et sans priorité), hausse de la masse salariale, RVI par dispositif, PVPA et égalité professionnelle.
+ */
+export function dash(ids: string[]): Dash {
+  const emps = E.filter((e) => ids.includes(e.team)),
+    st = emps.filter((e) => !e.ns),
+    ms = Object.values(S.m).filter((m) => m.val && EMP[m.nni] && ids.includes(EMP[m.nni].team) && visible(m) && inCamp(m));
+  const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+  const masseSt = sum(st.map((e) => e.fixe)),
+    nr = env(ids, 'nr'),
+    rc = env(ids, 'rc'),
+    gl = env(ids, 'gl');
+  const consEur = sum(ms.filter((m) => m.t === 'nr' || m.t === 'gf').map(deltaFull));
+  // RVI : un bloc par dispositif présent, sinon l'enveloppe de prime telle que paramétrée
+  const disp = [...new Set(emps.map((e) => e.rvid || '').filter(Boolean))].sort();
+  const pp = ms.filter((m) => m.t === 'pp');
+  const masse = sum(emps.map((e) => e.fixe));
+  const rvi = disp.length
+    ? disp.map((k) => {
+        const es = emps.filter((e) => e.rvid === k),
+          mk = sum(es.map((e) => e.fixe)),
+          taux = rviTaux(k);
+        return {
+          k,
+          lib: k,
+          masse: mk,
+          taux,
+          dot: Math.round((mk * taux) / 100),
+          cons: sum(pp.filter((m) => EMP[m.nni].rvid === k).map((m) => +m.val)),
+        };
+      })
+    : [
+        (() => {
+          const d = env(ids, 'pp');
+          return { k: 'pp', lib: ENVS.pp.lib, masse, taux: masse ? (d.dot / masse) * 100 : 0, dot: d.dot, cons: d.prop };
+        })(),
+      ];
+  const pe = env(ids, 'pe');
+  const ben = new Set(ms.filter((m) => m.t === 'nr' || m.t === 'gf' || m.t === 'ai' || m.t === 'rs').map((m) => m.nni));
+  const cnt = (l: Employee[], s: string) => l.filter((e) => sexeOf(e) === s).length;
+  const bl = emps.filter((e) => ben.has(e.nni));
+  return {
+    st: { masse: masseSt, dotNR: nr.dot, dotEur: Math.round(nr.dot * nrCost()), consNR: nr.prop, consEur },
+    ns: { n: emps.length - st.length, dot: rc.dot, cons: rc.prop },
+    masse: { tot: masse, hausse: gl.prop, dot: gl.dot },
+    rvi,
+    pv: { dot: pe.dot, taux: masse ? (pe.dot / masse) * 100 : 0, cons: pe.prop },
+    eg: { f: cnt(emps, 'F'), h: cnt(emps, 'H'), bf: cnt(bl, 'F'), bh: cnt(bl, 'H') },
+  };
 }
 
 export interface NewSit {
