@@ -1,4 +1,4 @@
-import { scopeTeams, selectTeam, teamPath, camp, canAdm, configureReview, dossier, gOf, locked, myTeams, orgMdms, pendingFor, progress,
+import { selectedPath, hierarchy, scopeTeams, selectTeam, teamPath, camp, canAdm, configureReview, dossier, gOf, locked, myTeams, orgMdms, pendingFor, progress,
   readyForDecision, reviewerName, reviewRoute, reviewTeam, supervisorId, grps, dumOwner, submitTeam, TEAM, TEAMS, user, USERS } from '../state/model';
 import { emit, go, notify, openModal, ui } from '../state/ui';
 
@@ -68,7 +68,7 @@ export function ReviewFlow() {
   });
   if (!rows.length) return null;
   const waiting = open && home ? rows.filter(id => pendingFor(id) === u.id) : [];
-  return <section className="review-list" aria-label="Validations et notifications">
+  const content = <section className="review-list" aria-label="Validations et notifications">
     {waiting.length > 1 && <div className="review-item">
       <strong>{waiting.length} dossiers en attente · {progress(waiting).n} salariés</strong>
       <button className="btn" onClick={()=>openModal({
@@ -112,4 +112,12 @@ export function ReviewFlow() {
       </article>;
     })}
   </section>;
+  if (home && rows.some(id=>hierarchy(id).length>selectedPath().length)) {
+    if (mgr && !rows.some(id=>dossier(id))) return null;
+    return <details className="review-settings" key={u.id+JSON.stringify(selectedPath())}>
+      <summary>{mgr ? 'Suivi des validations' : waiting.length+' dossier'+(waiting.length>1?'s':'')+' à valider'}</summary>
+      {content}
+    </details>;
+  }
+  return content;
 }

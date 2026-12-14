@@ -1,4 +1,5 @@
-import { selectTeam, teamPath, locked, canDecide, isDum, pendingFor } from '../state/model';
+import { changeScope } from '../components/ScopePicker';
+import { hierarchy, selectedPath, locked, canDecide, isDum, pendingFor } from '../state/model';
 import type { ReactNode } from 'react';
 import { EnvStrip, Gauge, gaugeLabel, Meter } from '../components/Gauge';
 import { Dashboard } from '../components/Dashboard';
@@ -291,17 +292,43 @@ function relance(t: string) {
   copy(txt, `Message de relance pour ${T.mgr} copié.`);
 }
 
+function branches(ids:string[]) {
+  const path=selectedPath();
+  const grouped=new Map<string,{name:string; ids:string[]; path:string[]}>();
+  for (const id of ids) {
+    const next=hierarchy(id)[path.length];
+    if (!next) continue;
+    const group=grouped.get(next.key) || {name:next.name,ids:[],path:[...path,next.key]};
+    group.ids.push(id);
+    grouped.set(next.key,group);
+  }
+  return [...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+}
+
+function HomePath() {
+  const path=selectedPath(), id=scopeTeams()[0];
+  const nodes=id ? hierarchy(id).slice(0,path.length) : [];
+  return <nav className="crumb home-path" aria-label="Niveau affiché">
+    <button className="lnk" aria-current={!path.length?'page':undefined} onClick={()=>changeScope([])}>Direction</button>
+    {nodes.map((node,i)=><span key={node.key}> › <button className="lnk" aria-current={i===nodes.length-1?'page':undefined}
+      onClick={()=>changeScope(path.slice(0,i+1))}>{node.name}</button></span>)}
+  </nav>;
+}
+
 function TeamsTable({ ids }: { ids: string[] }) {
+  const groups=branches(ids);
+  const leaf=!groups.length;
+  const rows=leaf ? ids.map(id=>({name:TEAM[id].nom,ids:[id],path:selectedPath()})) : groups;
   const r = user().role,
     ph = phase(),
     canNudge = (r === 'mdm' || r === 'rh' || r === 'coord') && ph === 'saisie';
   return (
     <div className="scroll">
       <table>
-        <caption className="sr">Avancement des équipes</caption>
+        <caption className="sr">Avancement</caption>
         <thead>
           <tr>
-            <th>Équipe</th>
+            <th>{leaf ? 'Structure' : selectedPath().length ? 'Périmètre' : 'Direction'}</th>
             <th className="w-m">Salariés examinés</th>
             <th className="r">Brouillons</th>
             <th className="r">Transmises</th>
@@ -314,24 +341,27 @@ function TeamsTable({ ids }: { ids: string[] }) {
           </tr>
         </thead>
         <tbody>
-          {ids.map((t) => {
-            const p = progress([t]),
-              d = env([t], 'nr');
+          {rows.map(row => {
+            const t=row.ids[0], p=progress(row.ids), d=env(row.ids,'nr');
             return (
               <tr key={t}>
                 <td>
                   <button
                     className="nm"
                     onClick={() => {
-                      selectTeam(t);
+                      if (!leaf) {
+                        changeScope(row.path);
+                        window.scrollTo(0,0);
+                        return;
+                      }
                       ui.F.team = t;
                       ui.F.grp = gOf(t);
                       go('saisie');
                     }}
                   >
-                    {TEAM[t].nom}
+                    {row.name}{!leaf && <span aria-hidden="true"> ›</span>}
                   </button>
-                  <span className="sub">{teamPath(t)} · {TEAM[t].mgr}</span>
+                  {leaf && <span className="sub">{TEAM[t].mgr}</span>}
                 </td>
                 <td>
                   <Meter
@@ -359,7 +389,7 @@ function TeamsTable({ ids }: { ids: string[] }) {
                 </td>
                 <td>
                   <div className="acts">
-                    {canNudge && !teamSent(t) && (
+                    {leaf && canNudge && !teamSent(t) && (
                       <button className="btn sm" onClick={() => relance(t)}>
                         <Icon n="copy" s={14} />
                         Copier une relance
@@ -381,13 +411,15 @@ function Attention({ ids }: { ids: string[] }) {
     r = user().role,
     ph = phase();
   const items: ReactNode[] = [];
-  ids.forEach((t) =>
+  const levels=branches(ids);
+  const rows=levels.length ? levels : ids.map(id=>({name:TEAM[id].nom,ids:[id]}));
+  rows.forEach(row =>
     (['nr', 'pp', 'pe', 'rc'] as EnvKey[]).forEach((k) => {
-      const d = env([t], k);
+      const d = env(row.ids, k);
       if (d.prop > d.dot && d.dot >= 0 && (k !== 'rc' || d.dot > 0 || d.prop > 0))
         items.push(
-          <Todo key={t + k} ic="alert" icls="o">
-            <b>{TEAM[t].nom}</b> : {lc(ENVS[k].lib)} dépassée de{' '}
+          <Todo key={row.ids[0] + k} ic="alert" icls="o">
+            <b>{row.name}</b> : {lc(ENVS[k].lib)} dépassée de{' '}
             {ENVS[k].u === 'nr' ? `${d.prop - d.dot} NR` : fE(d.prop - d.dot)}
             <span className="sub">{gaugeLabel(d, ENVS[k].u)}.</span>
           </Todo>,
@@ -435,15 +467,15 @@ function Attention({ ids }: { ids: string[] }) {
       </Todo>,
     );
   if (ph === 'saisie' || ph === 'arbitrage') {
-    const none = ids.filter((t) => !progress([t]).sent && !progress([t]).val && !progress([t]).back);
+    const none = rows.filter(row => !row.ids.some(teamSent));
     if (none.length)
       items.push(
         <Todo key="none" ic="clock">
           <b>
-            {none.length === 1 ? `${TEAM[none[0]].nom} n’a encore rien transmis` : `${none.length} équipes n’ont encore rien transmis`}
+            {none.length === 1 ? `${none[0].name} n’a encore rien transmis` : `${none.length} structures n’ont encore rien transmis`}
           </b>
           <span className="sub">
-            {none.length > 1 ? none.map((t) => TEAM[t].nom).join(', ') + '. ' : ''}Date limite : {fL(camp().trans)}.
+            {none.length > 1 ? none.map(row => row.name).join(', ') + '. ' : ''}Date limite : {fL(camp().trans)}.
           </span>
         </Todo>,
       );
@@ -528,7 +560,7 @@ function EnvConso({ all }: { all: string[] }) {
       <div className="sec-h"><h2 id="h-conso">Tableau de bord</h2></div>
       <Dashboard ids={ids} />
       <button className="btn sm mt3" onClick={() => go('enveloppes')}>
-        Détail par équipe
+        Voir les enveloppes
       </button>
     </section>
   );
@@ -546,7 +578,9 @@ function PilotageHome() {
     toCtl = ms.filter(rhTodo),
     al = toArb.filter(alertOpen),
     flagged = ms.filter((m) => m.rh && m.st !== 'validee'),
-    sent = ids.filter(teamSent).length;
+    levels = branches(ids),
+    totals = levels.length ? levels.map(row=>row.ids) : [ids],
+    sent = totals.filter(group=>group.every(teamSent)).length;
   const lede = (() => {
     if (ph === 'preparation') return `Ouverture le ${fL(c.ouv)}`;
     if (ph === 'cloturee') return 'Campagne clôturée';
@@ -566,7 +600,7 @@ function PilotageHome() {
       <button className="btn pri lg" onClick={() => goArb(toArb.length ? 'todo' : 'ctl')}>
         Suivre les contrôles et décisions
       </button>
-    ) : r === 'mdm' || isDum(u) ? (
+    ) : (r === 'mdm' || isDum(u)) && levels.length ? (
       <button className="btn pri lg" onClick={() => go('saisie')}>
         Voir les propositions
       </button>
@@ -575,13 +609,13 @@ function PilotageHome() {
     <>
       <div className="hello">
         <div>
-          <h1>{isDum(u) ? 'Ma direction' : r === 'dir' ? 'Directrice · Arbitrage' : r === 'rh' ? 'Contrôle RH' : r === 'coord' ? 'Coordination de la campagne' : 'Suivi des équipes'}</h1>
+          <h1>{isDum(u) ? 'Ma direction' : r === 'dir' ? 'Directrice · Arbitrage' : r === 'rh' ? 'Contrôle RH' : r === 'coord' ? 'Coordination de la campagne' : 'Suivi de la campagne'}</h1>
           <p className="lede">{lede}</p>
         </div>
         <div className="hello-acts">
           {cta}
           <button className={cta ? 'btn lg' : 'btn pri lg'} onClick={() => go('bilan')}>Reportings</button>
-          {r !== 'mdm' && <button className="btn lg" onClick={() => {
+          {r !== 'mdm' && r !== 'manager' && <button className="btn lg" onClick={() => {
             ui.AT = r === 'coord' ? 'param' : 'env';
             go('admin');
           }}>{isDum(u) ? 'Répartir les NR' : r === 'dir' ? 'Voir les dotations' : r === 'rh' ? 'Attribuer les NR' : 'Paramètres'}</button>}
@@ -589,13 +623,20 @@ function PilotageHome() {
       </div>
       <Ruler c={c} />
       {(r === 'rh' || r === 'coord') && c.statut === 'preparation' && <Prep />}
+      <section className="sec" aria-labelledby="h-teams">
+        <div className="sec-h">
+          <h2 id="h-teams">{!selectedPath().length ? 'Avancement par direction' : 'Avancement'}</h2>
+          {!levels.length && <button className="btn pri" onClick={()=>go('saisie')}>Voir les salariés</button>}
+        </div>
+        <TeamsTable ids={ids} />
+      </section>
       <EnvConso all={ids} />
 
       <div className="tiles mt7">
         <div className="tile">
-          <span className="tile-l">Équipes ayant transmis</span>
+          <span className="tile-l">{!selectedPath().length ? 'Directions ayant transmis' : 'Transmissions complètes'}</span>
           <span className="tile-v">
-            {sent} <small>sur {ids.length}</small>
+            {sent} <small>sur {totals.length}</small>
           </span>
           <span className="tile-s">
             {p.exam} salarié{s(p.exam)} examiné{s(p.exam)} sur {p.n}
@@ -633,14 +674,6 @@ function PilotageHome() {
         </div>
       </div>
 
-      <section className="sec" aria-labelledby="h-teams">
-        <div className="sec-h">
-          <h2 id="h-teams">Avancement des équipes</h2>
-          <p>Cliquez sur une équipe pour voir ses propositions.</p>
-        </div>
-        <TeamsTable ids={ids} />
-      </section>
-
       <div className="sec">
         <Attention ids={ids} />
       </div>
@@ -649,5 +682,6 @@ function PilotageHome() {
 }
 
 export function Accueil() {
-  return user().role === 'manager' ? <ManagerHome /> : <PilotageHome />;
+  const mine = user().role === 'manager' && !branches(scopeTeams()).length;
+  return <><HomePath />{mine ? <ManagerHome /> : <PilotageHome />}</>;
 }

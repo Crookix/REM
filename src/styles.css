@@ -3287,3 +3287,4 @@
 @media(max-width:600px){.scope-picker{padding:10px}.scope-picker label{flex:1 1 125px}.scope-picker span,.scope-picker button{margin-top:0}.org-branch{padding-left:6px}}
 .bar .seg[aria-label="Mesures affichées"]{flex-wrap:wrap;max-width:100%;min-width:0}
 .bar .seg[aria-label="Mesures affichées"] button{max-width:100%;white-space:normal}
+.home-path button[aria-current="page"]{color:var(--ink);font-weight:650;text-decoration:none}

@@ -1,4 +1,4 @@
-import { ScopePicker } from './components/ScopePicker';
+import { changeScope, ScopePicker } from './components/ScopePicker';
 import { selectPath, selectedPath, teamPath } from './state/model';
 import { ReviewFlow } from './components/ReviewFlow';
 import { scopeTeams, canDecide, dossier, pendingFor, TEAMS } from './state/model';
@@ -81,7 +81,7 @@ function route() {
   }
   const nb = (VIEWS.includes(h as View) ? h : 'accueil') as View;
   const changed = nb !== ui.base;
-  if (nb === 'admin') {
+  if (nb === 'admin' || (nb === 'accueil' && changed)) {
     selectPath([]);
     ui.F.team = ui.F.grp = ui.AT2 = ui.OF.t = '';
   }
@@ -176,7 +176,7 @@ function Rail() {
             {s.items.map(({ id, l }) => {
               const b = badge(id);
               return (
-                <a key={id} href={'#' + id} aria-current={ui.base === id ? 'page' : undefined}>
+                <a key={id} href={'#' + id} onClick={id==='accueil' ? ()=>changeScope([]) : undefined} aria-current={ui.base === id ? 'page' : undefined}>
                   <Icon n={NAV_ICON[id]} s={18} />
                   <span>{isDum(u) && id === 'arbitrage' ? 'Décisions' : isDum(u) && id === 'admin' ? 'Répartition NR' : l}</span>
                   {b > 0 && (

@@ -1040,7 +1040,7 @@ export function load() {
   }
   S = s;
   hydrate();
-  if (embedded && !location.hash) history.replaceState(null,'','#orga');
+
 }
 
 /** Remet la démo à zéro (et efface les données importées). */
