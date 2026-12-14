@@ -16,8 +16,8 @@ import {
   USERS_DEMO,
 } from '../domain/demo';
 import { ANNEE_DONNEES as AD, today } from '../domain/calendar';
-import { fD, fE, fP, now, pd } from '../domain/format';
-import { echFromAge, echNextDemo, ECH_SEUILS, lvl, sal, setGrid } from '../domain/grille';
+import { fD, fE, fP, frDec, now, pd } from '../domain/format';
+import { echFromAge, echNextDemo, ECH_SEUILS, lvl, MOIS, sal, setGrid } from '../domain/grille';
 import { pretty } from '../domain/importRH';
 import type {
   AppState,
@@ -27,11 +27,14 @@ import type {
   Employee,
   EnvKey,
   EnvTotals,
+  Exception,
+  ExcKind,
   ImportData,
   LogEntry,
   Measure,
   MType,
   Plage,
+  Regle,
   Team,
   User,
 } from '../domain/types';
@@ -45,13 +48,14 @@ export const USERS: User[] = [];
 export const EMP: Record<string, Employee> = {};
 export const TEAM: Record<string, Team> = {};
 
-export const TYPES: Record<MType, { lib: string; env: EnvKey; code: string }> = {
+export const TYPES: Record<MType, { lib: string; env: EnvKey | null; code: string }> = {
   nr: { lib: 'NR individuel', env: 'nr', code: 'AVNR' },
   gf: { lib: 'Changement de GF', env: 'nr', code: 'CHGF' },
   pp: { lib: 'Prime de performance', env: 'pp', code: 'PPERF' },
   pe: { lib: 'Prime exceptionnelle', env: 'pe', code: 'PEXC' },
   ai: { lib: 'Augmentation individuelle', env: 'rc', code: 'AIREC' },
   rs: { lib: 'NR stratégique', env: 'rs', code: 'AVNR' },
+  jd: { lib: 'JDD', env: null, code: 'JDD' },
 };
 export const ENVS: Record<EnvKey, { lib: string; u: 'nr' | 'eur' }> = {
   nr: { lib: 'Enveloppe NR', u: 'nr' },
@@ -65,8 +69,9 @@ export const ENVS: Record<EnvKey, { lib: string; u: 'nr' | 'eur' }> = {
  * Types de mesure, repris des listes de la colonne « Mesure à attribuer » de l'extraction.
  * Statutaires : NR au choix ou mobilité, GF ADP ou mobilité. Non statutaires : AI reconnaissance
  * (effet au 1er janvier, imposé) ou AI professionnalisation (date d'effet libre).
+ * Leurs règles (date d'effet, saisie, enveloppe, code de paie) sont dans REGLES0, réglables par les RH.
  */
-export const MOTIFS: Partial<Record<MType, { v: string; l: string; jan?: boolean }[]>> = {
+export const MOTIFS: Partial<Record<MType, { v: string; l: string }[]>> = {
   nr: [
     { v: 'NR avt choix', l: 'Au choix' },
     { v: 'NR mobilité', l: 'Mobilité' },
@@ -76,7 +81,7 @@ export const MOTIFS: Partial<Record<MType, { v: string; l: string; jan?: boolean
     { v: 'GF mobilité', l: 'Mobilité' },
   ],
   ai: [
-    { v: 'AI Reconnaissance', l: 'Reconnaissance', jan: true },
+    { v: 'AI Reconnaissance', l: 'Reconnaissance' },
     { v: 'AI Professionnalisation', l: 'Professionnalisation' },
   ],
 };
@@ -90,8 +95,116 @@ export const mLib = (m: { t: MType; mot?: string }) => {
   const o = motOf(m);
   return TYPES[m.t].lib + (o ? ` (${o.l.charAt(0).toLowerCase() + o.l.slice(1)})` : '');
 };
-/** Le type impose-t-il la date d'effet au 1er janvier ? */
-export const dateFixe = (m: { t: MType; mot?: string } | undefined) => !!(m && motOf(m)?.jan);
+/* ---------- règles par type de mesure (paramétrables) ---------- */
+
+/**
+ * Règles par défaut : le comportement historique de l'application. Les RH les modifient par campagne
+ * dans Paramètres > Règles des mesures ; un nouveau cas devient un réglage, sans toucher au code.
+ */
+export const REGLES0: Record<string, Regle> = {
+  'NR avt choix': { date: 'libre', saisie: false, env: true, code: 'AVC' },
+  'NR mobilité': { date: 'mois', saisie: true, env: true, code: 'AVC' },
+  'GF ADP': { date: 'mois', saisie: true, env: true, code: 'REC' },
+  'GF mobilité': { date: 'mois', saisie: true, env: true, code: 'REC' },
+  'AI Reconnaissance': { date: 'imposee', jour: '01-01', saisie: false, env: true, code: 'AI REC' },
+  'AI Professionnalisation': { date: 'libre', saisie: false, env: true, code: 'AI PROF' },
+  pp: { date: 'libre', saisie: false, env: true, code: '' },
+  pe: { date: 'libre', saisie: false, env: true, code: '34F' },
+  jd: { date: 'libre', saisie: false, env: false, code: 'JDD', jdd: 'hf' },
+  rs: { date: 'libre', saisie: false, env: true, code: 'AVC' },
+};
+/** Les règles dans l'ordre de l'écran : clé, type de mesure, libellé. */
+export const REGLE_KEYS: { k: string; t: MType; l: string }[] = [
+  { k: 'NR avt choix', t: 'nr', l: 'NR individuel au choix' },
+  { k: 'NR mobilité', t: 'nr', l: 'NR individuel de mobilité' },
+  { k: 'GF ADP', t: 'gf', l: 'Changement de GF (ADP)' },
+  { k: 'GF mobilité', t: 'gf', l: 'Changement de GF (mobilité)' },
+  { k: 'AI Reconnaissance', t: 'ai', l: 'Augmentation individuelle (reconnaissance)' },
+  { k: 'AI Professionnalisation', t: 'ai', l: 'Augmentation individuelle (professionnalisation)' },
+  { k: 'pp', t: 'pp', l: 'Prime de performance' },
+  { k: 'pe', t: 'pe', l: 'Prime exceptionnelle' },
+  { k: 'jd', t: 'jd', l: 'JDD' },
+  { k: 'rs', t: 'rs', l: 'NR stratégique' },
+];
+/** Clé de règle d'une mesure : son type (« NR mobilité ») ou, sans liste de types, sa nature (pp, pe, jd, rs). */
+export const regleKey = (m: { t: MType; mot?: string }) => (MOTIFS[m.t] ? motOf(m)!.v : m.t);
+/** Règle par clé, avec les réglages de la campagne par-dessus les valeurs par défaut. */
+export function regleOf(k: string): Regle {
+  const o = S?.camps?.length ? camp().regles?.[k] : undefined;
+  return { ...(REGLES0[k] || REGLES0['NR avt choix']), ...(o || {}) };
+}
+export const regle = (m: { t: MType; mot?: string }) => regleOf(regleKey(m));
+/** Modifie la règle d'un type de mesure. Une date imposée s'applique aussi aux mesures non validées de ce type. */
+export function setRegle(k: string, patch: Partial<Regle>, notify: Notify) {
+  if (!canAdm() || !REGLES0[k]) return;
+  snap();
+  const c = camp();
+  c.regles = c.regles || {};
+  const r = { ...(c.regles[k] || {}), ...patch };
+  // on ne garde que ce qui diffère du défaut
+  (Object.keys(r) as (keyof Regle)[]).forEach((f) => {
+    if (r[f] === REGLES0[k][f]) delete r[f];
+  });
+  if (Object.keys(r).length) c.regles[k] = r;
+  else delete c.regles[k];
+  const R = regleOf(k);
+  let n = 0;
+  Object.values(S.m).forEach((m) => {
+    if (regleKey(m) !== k || m.st === 'validee' || !m.val || dateForcee(m)) return;
+    let d = m.date;
+    if (R.date === 'imposee') d = `${Y()}-${R.jour || '01-01'}`;
+    else if (R.date === 'mois' && d) d = d.slice(0, 8) + '01';
+    if (d !== m.date) {
+      logM(m, 'Date d’effet modifiée (règle du type de mesure)', fD(m.date), fD(d));
+      m.date = d;
+      n++;
+    }
+  });
+  save();
+  notify(n ? `Règle enregistrée. ${n} date${n > 1 ? 's' : ''} d’effet mise${n > 1 ? 's' : ''} à jour.` : 'Règle enregistrée.', true);
+}
+/** Rétablit toutes les règles par défaut de la campagne. */
+export function resetRegles(notify: Notify) {
+  if (!canAdm()) return;
+  snap();
+  delete camp().regles;
+  save();
+  notify('Règles par défaut rétablies.', true);
+}
+/** Le type impose-t-il la date d'effet (ex. AI reconnaissance au 1er janvier) ? */
+export const dateFixe = (m: { t: MType; mot?: string } | undefined) => !!(m && regle(m).date === 'imposee');
+/** La date d'effet est-elle toujours un 1er du mois (NR mobilité, GF) ? */
+export const dateMois = (m: { t: MType; mot?: string } | undefined) =>
+  !!(m && regle(m).date === 'mois' && !dateForcee(m as Measure));
+/** Le type demande une date saisie par le manager, sans valeur par défaut (NR mobilité, changement de GF) ? */
+export const dateVide = (m: { t: MType; mot?: string } | undefined) =>
+  !!(m && regle(m).saisie && regle(m).date !== 'imposee');
+/** Date d'effet forcée par une exception RH, s'il y en a une. */
+export const dateForcee = (m: { nni?: string; t: MType } | undefined) =>
+  m && m.nni ? (excOf(m.nni, 'date', m.t)?.v as string | undefined) : undefined;
+/** Le manager ne peut pas changer la date : imposée par la règle ou forcée par les RH. */
+export const dateBloquee = (m: Measure | undefined) => !!m && (dateFixe(m) || !!dateForcee(m));
+/** Date d'effet d'une nouvelle mesure : forcée, imposée, à saisir, ou la date par défaut de la campagne. */
+export function dateDefaut(nni: string, t: MType, mot?: string): string {
+  const f = excOf(nni, 'date', t);
+  if (f) return String(f.v);
+  const r = regle({ t, mot });
+  if (r.date === 'imposee') return `${Y()}-${r.jour || '01-01'}`;
+  if (r.saisie) return '';
+  const d = t === 'pp' || t === 'pe' || t === 'jd' ? camp().effetPrime : t === 'ai' ? `${Y()}-01-01` : camp().effet;
+  return r.date === 'mois' ? d.slice(0, 8) + '01' : d;
+}
+/** Sous-titre du champ de date d'une mesure. */
+export function dateNote(m: Measure | undefined): string {
+  if (!m) return 'après une proposition';
+  if (dateForcee(m)) return 'forcée par les RH (exception)';
+  const r = regle(m);
+  if (r.date === 'imposee') return `imposée au ${fD(`${Y()}-${r.jour || '01-01'}`)}`;
+  if (r.date === 'mois') return r.saisie ? 'à saisir, toujours le 1er du mois' : 'toujours le 1er du mois';
+  return r.saisie ? 'à saisir, proratisée au jour' : 'proratisée au jour dans l’année';
+}
+/** Avancement sans date d'effet alors qu'elle est obligatoire. */
+export const dateManque = (m: Measure) => !!m.val && !m.date;
 
 /** Priorités des avancements (colonne « Priorité » de l'extraction). */
 export const PRIOS: { v: 'P1' | 'P2' | 'P3'; l: string }[] = [
@@ -114,7 +227,7 @@ export const STATUTS: Record<CampStatus, string> = {
   ouverte: 'Ouverte',
   cloturee: 'Clôturée',
 };
-export const MTYPES: MType[] = ['nr', 'gf', 'ai', 'pp', 'pe', 'rs'];
+export const MTYPES: MType[] = ['nr', 'gf', 'ai', 'pp', 'pe', 'jd', 'rs'];
 /** Réserve CODIR et NR stratégiques : visible et attribuable par les RH et la Directrice seulement (pas par les autres membres du CODIR). */
 export const canRes = () => {
   const r = S && USERS.find((u) => u.id === S.user)?.role;
@@ -347,10 +460,154 @@ export function baseLib(nni: string, t?: MType): string {
 }
 /** Taux en % : sur le fixe pour une augmentation, sur l'assiette de la prime pour la RVI et la PVPA. */
 export const rate = (nni: string, eur: number, t?: MType) => (eur / primeBase(nni, t)) * 100;
+/* ---------- JDD (salariés hors forfait jours) ---------- */
+
+/**
+ * Le salarié est-il au forfait jours ? Correction des RH d'abord, puis la colonne de l'extraction,
+ * sinon le collège : les cadres sont au forfait jours, la maîtrise et l'exécution non. Sans collège
+ * (démo), un GF de 12 ou plus vaut cadre ; un non statutaire est compté au forfait jours.
+ */
+export function forfait(nni: string): boolean {
+  const x = excOf(nni, 'fj');
+  if (x) return !!x.v;
+  const o = S?.fj?.[nni];
+  return o != null ? o : forfaitBase(nni);
+}
+/** Forfait jours sans la correction des RH : colonne de l'extraction, sinon collège, sinon GF. */
+function forfaitBase(nni: string): boolean {
+  const e = EMP[nni];
+  if (!e) return true;
+  if (e.fj != null) return e.fj;
+  const c = (e.college || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (c) return c.startsWith('cadre');
+  return e.ns || e.gf >= 12;
+}
+/** Libellé du forfait jours hors correction RH, avec sa source. */
+export function forfaitSrc(nni: string): string {
+  const e = EMP[nni];
+  const src = e?.fj != null ? '' : e?.college ? `, collège ${e.college}` : ', estimé';
+  return (forfaitBase(nni) ? 'forfait jours' : 'hors forfait') + src;
+}
+/** Les JDD ne concernent que les salariés qui ne sont pas au forfait jours, sauf si la règle des JDD les ouvre à tous. */
+export const jddOk = (nni: string) => regleOf('jd').jdd === 'tous' || !forfait(nni);
+/** Nombre de jours de la division du salaire mensuel pour valoriser un JDD. */
+export const jddDiv = () => (S?.camps?.length ? camp().jddDiv : 0) || 21.67;
+/** Valeur d'un JDD : salaire mensuel brut (fixe annuel ÷ 13) ÷ jddDiv(). */
+export const jddJour = (nni: string) => EMP[nni].fixe / MOIS / jddDiv();
+/** Montant en euros d'un nombre de JDD (ou le montant forcé par une exception RH). */
+export const jddEur = (nni: string, j: number) => {
+  const x = +j ? excOf(nni, 'montant', 'jd') : undefined;
+  return x ? Math.round(+(x.v as number) || 0) : Math.round(jddJour(nni) * (+j || 0));
+};
+
+/* ---------- exceptions par salarié (RH) ---------- */
+
+export const EXC_LIB: Record<ExcKind, string> = {
+  fj: 'Forfait jours',
+  date: 'Date d’effet forcée',
+  montant: 'Montant forcé',
+  env: 'Hors enveloppe',
+};
+/** Exceptions de la campagne en cours (le forfait jours vaut pour toutes les campagnes). */
+export const excs = (nni?: string): Exception[] =>
+  (S?.exc || []).filter((x) => (!x.c || x.c === S.cur) && (!nni || x.nni === nni) && !!EMP[x.nni]);
+export const excOf = (nni: string, k: ExcKind, t?: MType) =>
+  (S?.exc || []).find((x) => x.nni === nni && x.k === k && (!t || x.t === t) && (!x.c || x.c === S?.cur));
+/** Exceptions qui touchent une mesure (et le forfait jours pour les JDD). */
+export const excsOfM = (m: { nni: string; t: MType }) =>
+  excs(m.nni).filter((x) => x.t === m.t || (m.t === 'jd' && x.k === 'fj'));
+/** Libellé court de la valeur d'une exception. */
+export function excVal(x: Exception): string {
+  if (x.k === 'fj') return x.v ? 'au forfait jours' : 'hors forfait jours';
+  const t = x.t ? TYPES[x.t].lib : '';
+  if (x.k === 'date') return `${t} au ${fD(String(x.v))}`;
+  if (x.k === 'montant') return `${t} : ${fE(+(x.v as number) || 0)}${x.t === 'jd' ? ' versés' : ' par an'}`;
+  return t;
+}
+export const excTxt = (x: Exception) => `${EXC_LIB[x.k]} : ${excVal(x)}`;
+/**
+ * Pose une exception (RH seulement, motif obligatoire). Une exception du même genre sur la même mesure
+ * est remplacée. Une date forcée s'applique tout de suite à la mesure, même validée.
+ */
+export function addExc(x: { nni: string; k: ExcKind; t?: MType; v?: string | number | boolean; motif: string }, notify: Notify) {
+  const motif = (x.motif || '').trim();
+  if (user().role !== 'rh' || !EMP[x.nni]) return false;
+  if (!motif) {
+    notify('Indiquez le motif de l’exception.');
+    return false;
+  }
+  if (x.k !== 'fj' && !x.t) return false;
+  if (x.k === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(String(x.v || ''))) {
+    notify('Choisissez la date d’effet forcée.');
+    return false;
+  }
+  if (x.k === 'montant' && !(+(x.v as number) >= 0 && String(x.v ?? '') !== '')) {
+    notify('Indiquez le montant forcé.');
+    return false;
+  }
+  snap();
+  S.exc = (S.exc || []).filter(
+    (o) => !(o.nni === x.nni && o.k === x.k && o.t === x.t && (!o.c || o.c === S.cur)),
+  );
+  const e: Exception = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    nni: x.nni,
+    k: x.k,
+    motif,
+    by: user().nom,
+    at: now(),
+  };
+  if (x.t) e.t = x.t;
+  if (x.k !== 'env') e.v = x.k === 'montant' ? Math.round(+(x.v as number)) : x.v;
+  if (x.k !== 'fj') e.c = S.cur;
+  S.exc.push(e);
+  if (x.k === 'fj' && S.fj) delete S.fj[x.nni];
+  const m = x.t ? gm(x.nni, x.t) : undefined;
+  if (m) {
+    if (x.k === 'date' && m.date !== e.v) {
+      logM(m, 'Date d’effet forcée par les RH', fD(m.date), fD(String(e.v)), motif);
+      m.date = String(e.v);
+    } else logM(m, 'Exception RH posée', '', excTxt(e), motif);
+  }
+  save();
+  notify('Exception enregistrée.', true);
+  return true;
+}
+export function removeExc(id: string, notify: Notify) {
+  const x = (S.exc || []).find((o) => o.id === id);
+  if (user().role !== 'rh' || !x) return;
+  snap();
+  S.exc = (S.exc || []).filter((o) => o.id !== id);
+  const m = x.t ? gm(x.nni, x.t) : undefined;
+  if (m) logM(m, 'Exception RH retirée', excTxt(x), '');
+  save();
+  notify('Exception retirée.', true);
+}
+/** Correction du forfait jours par les RH (null rétablit la valeur de l'extraction). Passe par une exception. */
+export function setForfait(nni: string, v: boolean | null, notify: Notify, motif = '') {
+  if (user().role !== 'rh' || !EMP[nni]) return;
+  if (v == null) {
+    const x = excOf(nni, 'fj');
+    if (x) removeExc(x.id, notify);
+    else if (S.fj?.[nni] != null) {
+      snap();
+      delete S.fj[nni];
+      save();
+      notify('Temps de travail repris de l’extraction.', true);
+    }
+    return;
+  }
+  addExc({ nni, k: 'fj', v, motif }, notify);
+}
+
 export const isMod = (m: Measure) => m.st === 'transmise' && m.sent !== undefined && m.sent !== m.val;
 export function disp(t: MType, v: number | boolean | undefined, nni: string) {
   if (t === 'nr') return '+' + (+(v || 0) || 0) + ' NR';
   if (t === 'rs') return '+' + (+(v || 0) || 0) + ' NR stratégique' + ((+(v || 0) || 0) > 1 ? 's' : '');
+  if (t === 'jd') {
+    const j = +(v || 0) || 0;
+    return `${frDec(j)} JDD (${fE(jddEur(nni, j))})`;
+  }
   if (t === 'gf') {
     const g = EMP[nni].gf;
     return v ? `GF ${g} à ${g + 1}, +2 NR` : 'Aucun changement de GF';
@@ -381,6 +638,8 @@ export const scopeMeasures = () => {
   const t = scopeTeams();
   return Object.values(S.m).filter((m) => EMP[m.nni] && t.includes(EMP[m.nni].team) && visible(m));
 };
+/** La mesure compte-t-elle dans son enveloppe ? Non si la règle de son type ou une exception RH l'en sort. */
+export const compte = (m: Measure) => regle(m).env && !excOf(m.nni, 'env', m.t);
 /** Dotation, proposé et validé d'un dispositif sur un ensemble d'équipes. */
 export function env(teamIds: string[], k: EnvKey): EnvTotals {
   let dot = 0,
@@ -392,7 +651,7 @@ export function env(teamIds: string[], k: EnvKey): EnvTotals {
     if (!canRes()) return { dot: 0, prop: 0, val: 0 };
     dot = +camp().cfg.rs.v['*'] || 0;
     Object.values(S.m).forEach((m) => {
-      if (m.t !== 'rs' || !m.val || !EMP[m.nni]) return;
+      if (m.t !== 'rs' || !m.val || !EMP[m.nni] || !compte(m)) return;
       prop += units(m);
       if (m.st === 'validee') val += units(m);
     });
@@ -402,6 +661,7 @@ export function env(teamIds: string[], k: EnvKey): EnvTotals {
     // en année pleine : NR et GF des statutaires, augmentations des non statutaires
     Object.values(S.m).forEach((m) => {
       if (!['nr', 'gf', 'ai'].includes(m.t) || !m.val || !EMP[m.nni] || !teamIds.includes(EMP[m.nni].team)) return;
+      if (!compte(m)) return;
       const a = deltaFull(m);
       prop += a;
       if (m.st === 'validee') val += a;
@@ -409,7 +669,7 @@ export function env(teamIds: string[], k: EnvKey): EnvTotals {
     return { dot, prop, val };
   }
   Object.values(S.m).forEach((m) => {
-    if (TYPES[m.t].env !== k || !EMP[m.nni] || !teamIds.includes(EMP[m.nni].team) || !inCamp(m)) return;
+    if (TYPES[m.t].env !== k || !EMP[m.nni] || !teamIds.includes(EMP[m.nni].team) || !inCamp(m) || !compte(m)) return;
     const a = amount(m);
     prop += a;
     if (m.st === 'validee') val += a;
@@ -422,12 +682,14 @@ export function canEdit(nni: string, t: MType) {
   if (camp().statut !== 'ouverte') return false;
   if (m && m.st === 'validee') return false;
   if (t === 'rs') return canRes() && !EMP[nni].ns;
+  if (t === 'jd' && !jddOk(nni) && !(m && m.val)) return false;
   if (u.role === 'manager')
     return myTeams(u).includes(EMP[nni].team) && (!locked(EMP[nni].team) || (!!m && m.st === 'renvoyee'));
   return u.role === 'dir' && readyForDecision(EMP[nni].team) && !!m && m.st === 'transmise';
 }
 /** Part de l'année restant après la date d'effet (proratisation au jour). */
 export const yearFrac = (d: string) => {
+  if (!d) return 0;
   const x = pd(d),
     end = new Date(Y(), 11, 31),
     st = new Date(Y(), 0, 1);
@@ -440,6 +702,8 @@ export const deltaFull = (m: Measure) => {
   const e = EMP[m.nni],
     k = e.coeff || 1;
   if (!inCamp(m)) return 0;
+  const f = m.val && m.t !== 'ai' ? excOf(m.nni, 'montant', m.t) : undefined;
+  if (f) return Math.round(+(f.v as number) || 0);
   if (m.t === 'ai') return Math.round(+m.val || 0);
   if (m.t === 'gf') return m.val ? Math.round((sal(lvl(e.nr, 2), e.ech) - sal(e.nr, e.ech)) * k) : 0;
   if (m.t === 'rs') {
@@ -676,6 +940,8 @@ export interface Dash {
   masse: { tot: number; hausse: number; dot: number };
   rvi: { k: string; lib: string; masse: number; taux: number; dot: number; cons: number }[];
   pv: { dot: number; taux: number; cons: number };
+  /** JDD : salariés hors forfait jours, bénéficiaires, jours et montant proposés (P1 compris). */
+  jdd: { elig: number; ben: number; jours: number; eur: number };
   eg: { f: number; h: number; bf: number; bh: number };
 }
 /**
@@ -718,7 +984,8 @@ export function dash(ids: string[]): Dash {
           return { k: 'pp', lib: ENVS.pp.lib, masse: masseRvi, taux: masseRvi ? (d.dot / masseRvi) * 100 : 0, dot: d.dot, cons: d.prop };
         })(),
       ];
-  const pe = env(ids, 'pe');
+  const pe = env(ids, 'pe'),
+    jd = ms.filter((m) => m.t === 'jd');
   const ben = new Set(ms.filter((m) => m.t === 'nr' || m.t === 'gf' || m.t === 'ai' || m.t === 'rs').map((m) => m.nni));
   const cnt = (l: Employee[], s: string) => l.filter((e) => sexeOf(e) === s).length;
   const bl = emps.filter((e) => ben.has(e.nni));
@@ -728,6 +995,12 @@ export function dash(ids: string[]): Dash {
     masse: { tot: masse, hausse: gl.prop, dot: gl.dot },
     rvi,
     pv: { dot: pe.dot, taux: massePv ? (pe.dot / massePv) * 100 : 0, cons: pe.prop },
+    jdd: {
+      elig: emps.filter((e) => jddOk(e.nni)).length,
+      ben: jd.length,
+      jours: sum(jd.map((m) => +m.val)),
+      eur: sum(jd.map((m) => jddEur(m.nni, +m.val))),
+    },
     eg: { f: cnt(emps, 'F'), h: cnt(emps, 'H'), bf: cnt(bl, 'F'), bh: cnt(bl, 'H') },
   };
 }
@@ -830,6 +1103,9 @@ function seed(): AppState {
     P = '2027-03-01',
     s3 = '3 déc. 10:02';
   add('H40218', 'pp', 2000, P, 'transmise', { ok: 1 });
+  add('H40218', 'jd', 3, P, 'transmise');
+  add('H70533', 'jd', 2, P, 'validee', { ok: 1 });
+  add('H45190', 'jd', 1.5, P, 'transmise');
   add('H40218', 'nr', 1, J, 'transmise');
   add('H51377', 'nr', 1, J, 'transmise', { ok: 1 });
   add('H51377', 'pp', 1600, P, 'transmise');
@@ -1038,6 +1314,15 @@ export function load() {
     s = seed();
   }
   S = s;
+  // corrections de forfait jours d'avant les exceptions : reprises comme exceptions RH
+  if (S.fj && Object.keys(S.fj).length) {
+    S.exc = S.exc || [];
+    Object.entries(S.fj).forEach(([nni, v]) => {
+      if (!S.exc!.some((x) => x.nni === nni && x.k === 'fj'))
+        S.exc!.push({ id: 'fj-' + nni, nni, k: 'fj', v, motif: 'Correction RH (reprise)', by: 'RH', at: '' });
+    });
+    delete S.fj;
+  }
   hydrate();
 }
 
@@ -1094,7 +1379,8 @@ export function setVal(nni: string, t: MType, v: number | boolean, notify: Notif
       t,
       nni,
       val: v,
-      date: t === 'pp' || t === 'pe' ? camp().effetPrime : t === 'ai' ? `${Y()}-01-01` : camp().effet,
+      // selon la règle du type de mesure : imposée, à saisir (vide) ou date de la campagne ; forcée par une exception RH
+      date: dateDefaut(nni, t),
       st: 'brouillon',
       log: [],
     };
@@ -1154,13 +1440,17 @@ export function setMot(nni: string, t: MType, v: string, notify: Notify) {
   const b = motOf(m)!.l;
   m.mot = v;
   logM(m, 'Type de mesure modifié', b, o.l);
-  if (o.jan && m.date !== `${Y()}-01-01`) {
-    const d0 = m.date;
-    m.date = `${Y()}-01-01`;
-    logM(m, 'Date d’effet modifiée', fD(d0), fD(m.date));
-  }
+  const r = regle(m),
+    d0 = m.date;
+  if (dateForcee(m)) {
+    // date forcée par les RH : le type n'y touche pas
+  } else if (r.date === 'imposee') m.date = `${Y()}-${r.jour || '01-01'}`;
+  else if (r.saisie && m.date) m.date = ''; // pas de date par défaut, le manager la saisit
+  else if (!m.date && !r.saisie) m.date = dateDefaut(nni, t, v);
+  else if (r.date === 'mois' && m.date) m.date = m.date.slice(0, 8) + '01';
+  if (m.date !== d0) logM(m, m.date ? 'Date d’effet modifiée' : 'Date d’effet à saisir', fD(d0), m.date ? fD(m.date) : '');
   save();
-  notify('Type de mesure enregistré.', true);
+  notify(!m.date ? 'Type enregistré. Saisissez la date d’effet.' : 'Type de mesure enregistré.', true);
 }
 
 export function setDate(nni: string, types: MType[], d: string, notify: Notify) {
@@ -1169,10 +1459,11 @@ export function setDate(nni: string, types: MType[], d: string, notify: Notify) 
   snap();
   types.forEach((t) => {
     const m = gm(nni, t);
-    if (m && m.st !== 'validee' && m.date !== d && !dateFixe(m)) {
+    const d1 = m && dateMois(m) ? d.slice(0, 8) + '01' : d;
+    if (m && m.st !== 'validee' && m.date !== d1 && !dateBloquee(m)) {
       const b = m.date;
-      m.date = d;
-      logM(m, 'Date d’effet modifiée', fD(b), fD(d));
+      m.date = d1;
+      logM(m, 'Date d’effet modifiée', fD(b), fD(d1));
     }
   });
   save();
@@ -1233,6 +1524,8 @@ export function submitTeam(id: string, notify: Notify) {
   const ms = teamMeasures(id);
   const missing = ms.filter(m => m.val && m.st !== 'validee' && needsPri(m.t) && !m.pri);
   if (missing.length) return notify('Priorité à choisir pour ' + [...new Set(missing.map(m => EMP[m.nni].nom))].join(', ') + '.');
+  const sansDate = ms.filter(m => m.st !== 'validee' && dateManque(m));
+  if (sansDate.length) return notify('Date d’effet à saisir pour ' + [...new Set(sansDate.map(m => EMP[m.nni].nom))].join(', ') + '.');
   clearUndo();
   const c = camp();
   const history = dossier(id)?.history || [];
@@ -1270,6 +1563,8 @@ export function resendReturned(id: string, notify: Notify) {
   if (!ms.length) return;
   const missing = ms.filter((m) => m.val && needsPri(m.t) && !m.pri);
   if (missing.length) return notify('Priorité à choisir pour ' + [...new Set(missing.map((m) => EMP[m.nni].nom))].join(', ') + '.');
+  const sansDate = ms.filter(dateManque);
+  if (sansDate.length) return notify('Date d’effet à saisir pour ' + [...new Set(sansDate.map((m) => EMP[m.nni].nom))].join(', ') + '.');
   clearUndo();
   let n = 0;
   for (const m of ms) {
@@ -1576,6 +1871,7 @@ export function setCampField(f: keyof Campaign, raw: string, num: (v: unknown) =
   snap();
   if (f === 'plafond' || f === 'delai' || f === 'annee') (c[f] as number) = num(raw);
   else if (f === 'moisMasse') c.moisMasse = Math.max(1, Math.min(12, Math.round(num(raw)) || 12));
+  else if (f === 'jddDiv') c.jddDiv = Math.max(1, Math.min(31, Math.round(num(raw) * 100) / 100 || 21.67));
   else if (f === 'snb') c.snb = Math.max(-20, Math.min(20, Math.round(num(raw) * 1000) / 1000 || 0));
   else (c[f] as string) = raw.trim();
   if (f === 'nom' && !c.nom) c.nom = 'Campagne ' + c.annee;
@@ -1798,7 +2094,7 @@ export function bilanData(mode: 'prop' | 'val', filter?: ReportFilter): Bilan {
     pick = (m: Measure) => mode === 'prop' || m.st === 'validee';
   const res: Bilan = { yr: 0, full: 0, pr: 0, ben: new Set(), teams: {} };
   tids.forEach(
-    (id) => (res.teams[id] = { yr: 0, full: 0, pr: 0, cnt: { nr: 0, gf: 0, ai: 0, pp: 0, pe: 0, rs: 0 }, ben: new Set() }),
+    (id) => (res.teams[id] = { yr: 0, full: 0, pr: 0, cnt: { nr: 0, gf: 0, ai: 0, pp: 0, pe: 0, rs: 0, jd: 0 }, ben: new Set() }),
   );
   scopeMeasures().forEach((m) => {
     if (!m.val || !matchesReport(m, filter) || !pick(m) || !inCamp(m)) return;
@@ -1814,8 +2110,9 @@ export function bilanData(mode: 'prop' | 'val', filter?: ReportFilter): Bilan {
       T.full += f;
       T.yr += y;
     } else {
-      res.pr += +m.val;
-      T.pr += +m.val;
+      const a = m.t === 'jd' ? jddEur(m.nni, +m.val) : +m.val;
+      res.pr += a;
+      T.pr += a;
     }
   });
   return res;
@@ -1828,7 +2125,7 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
     .sort((a, b) => a.nni.localeCompare(b.nni));
   if (k === 'csv')
     return [
-      'NNI;Nom;DUM;SDUM;Service;Équipe;Mesure;Mesure à attribuer;Priorité;Valeur;Date d’effet;Statut;Contrôle RH;Justification',
+      'NNI;Nom;DUM;SDUM;Service;Équipe;Mesure;Mesure à attribuer;Priorité;Valeur;Date d’effet;Statut;Contrôle RH;Justification;Exception RH;Motif de l’exception',
       ...ms.map((m) => {
         const e = EMP[m.nni];
         return [
@@ -1846,6 +2143,8 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
           stM(m).l,
           alerts(m).length ? (m.ovr ? 'Alerte outrepassée' : 'Alerte') : m.rhOk ? 'Conforme' : 'À contrôler',
           m.ovr ? m.ovr.j : '',
+          excsOfM(m).map(excTxt).join(' | '),
+          excsOfM(m).map((x) => x.motif.replace(/[;\n]/g, ' ')).join(' | '),
         ].join(';');
       }),
     ].join('\n');
@@ -1862,9 +2161,10 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
         nr = e.nr;
       return [...new Set(l.map((m) => m.date))].sort().map((d) => {
         const ld = l.filter((m) => m.date === d),
-          g = ld.some((m) => m.t === 'gf' && m.val),
+          g = ld.find((m) => m.t === 'gf' && m.val),
           u = ld.reduce((a, m) => a + units(m), 0);
-        const row = [n, g ? 'REC' : 'AVC', gf, nr, gf + (g ? 1 : 0), lvl(nr, u), d];
+        // motif ACR : celui du changement de GF s'il y en a un à cette date, sinon celui des NR (règles des mesures)
+        const row = [n, regle(g || ld[0]).code || (g ? 'REC' : 'AVC'), gf, nr, gf + (g ? 1 : 0), lvl(nr, u), d];
         gf += g ? 1 : 0;
         nr = lvl(nr, u);
         return row.join(';');
@@ -1875,12 +2175,19 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
       const x = pd(d);
       return new Date(x.getFullYear(), x.getMonth() + 1, 0).toLocaleDateString('sv-SE');
     };
+    // JDD : rubrique de paie à confirmer, montant valorisé (jours × salaire mensuel ÷ jours de la campagne)
     const evic = v
-      .filter((m) => m.t === 'pp' || m.t === 'pe')
+      .filter((m) => m.t === 'pp' || m.t === 'pe' || m.t === 'jd')
       .map((m) =>
-        [m.nni, m.date.slice(0, 8) + '01', eom(m.date), m.date, m.t === 'pe' ? '34F' : RUB[EMP[m.nni].rvid || ''] || 312, m.val].join(
-          ';',
-        ),
+        [
+          m.nni,
+          m.date.slice(0, 8) + '01',
+          eom(m.date),
+          m.date,
+          // rubrique de la règle du type de mesure ; RVI sans rubrique réglée : selon le dispositif
+          regle(m).code || (m.t === 'pp' ? RUB[EMP[m.nni].rvid || ''] || 312 : m.t === 'pe' ? '34F' : 'JDD'),
+          m.t === 'jd' ? jddEur(m.nni, +m.val) : m.val,
+        ].join(';'),
       );
     const nst = v
       .filter((m) => m.t === 'ai' && m.val)
@@ -1890,7 +2197,7 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
         return [
           m.nni,
           e.nom,
-          motOf(m)?.jan ? 'AI REC' : 'AI PROF',
+          regle(m).code || motOf(m)?.v || 'AI',
           Math.round(e.fixe / k2),
           Math.round((e.fixe + +m.val) / k2),
           m.date.split('-').reverse().join('/'),
@@ -1901,13 +2208,22 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
       'NNI - N° de Contrat;MOTIF SPRINT A PASSER;ANCIEN GF;ANCIEN NR;NOUVEAU GF;NOUVEAU NR;DATE D’EFFET',
       ...acr,
       '',
-      '# FG Ariel EVIC (RVI et PVPA)',
+      '# FG Ariel EVIC (RVI, PVPA et JDD)',
       'NNI - N° de Contrat;Date de début DSN;Date de fin DSN;Date d’effet;Rubrique de paie;Montant',
       ...evic,
       '',
       '# FG Non Stat (augmentations individuelles des non statutaires)',
       'NNI;Nom - Prénom;Motif;Salaire de base ETP au 31/12;Nouveau Salaire de base ETP;Date d’effet',
       ...nst,
+      '',
+      '# Exceptions RH (à contrôler avant intégration)',
+      'NNI;Nom - Prénom;Exception;Valeur;Motif;Posée par;Le',
+      ...excs()
+        .filter((x) => inScope(x.nni))
+        .sort((a, b) => a.nni.localeCompare(b.nni))
+        .map((x) =>
+          [x.nni, EMP[x.nni].nom, EXC_LIB[x.k], excVal(x), x.motif.replace(/[;\n]/g, ' '), x.by, x.at].join(';'),
+        ),
     ].join('\n');
   }
   const b = bilanData('prop'),

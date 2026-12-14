@@ -88,6 +88,32 @@ describe('type et priorité des mesures', () => {
     expect(M.newSit(e.nni).nr).toBe(e.nr);
     expect(M.mLib(M.gm(e.nni, 'nr')!)).toBe('NR individuel (au choix)');
   });
+  it('NR mobilité et changement de GF : pas de date par défaut, saisie obligatoire', () => {
+    M.setUser('sf');
+    const es = M.E.filter((x) => !x.ns && x.team === 'auto' && !M.gm(x.nni, 'nr') && !M.gm(x.nni, 'gf'));
+    const [a, b] = es;
+    M.setVal(a.nni, 'nr', 1, noop);
+    const nr = M.gm(a.nni, 'nr')!;
+    expect(nr.date).toBe(M.camp().effet);
+    M.setMot(a.nni, 'nr', 'NR mobilité', noop);
+    expect(nr.date).toBe('');
+    M.setDate(a.nni, ['nr'], '2027-05-17', noop);
+    expect(nr.date).toBe('2027-05-01');
+    M.setVal(b.nni, 'gf', true, noop);
+    const gf = M.gm(b.nni, 'gf')!;
+    expect(gf.date).toBe('');
+    expect(M.projection(b.nni).an).toBe(M.projection(b.nni, true).an);
+    for (const m of Object.values(M.S.m)) if (M.EMP[m.nni]?.team === 'auto' && M.needsPri(m.t) && m.val && !m.pri) m.pri = 'P1';
+    let msg = '';
+    M.submitTeam('auto', (s) => (msg = s));
+    expect(msg).toMatch(/Date d’effet à saisir pour/);
+    expect(msg).toContain(b.nom);
+    expect(gf.st).toBe('brouillon');
+    M.setDate(b.nni, ['gf'], '2027-04-15', noop);
+    expect(gf.date).toBe('2027-04-01');
+    M.submitTeam('auto', (s) => (msg = s));
+    expect(gf.st).toBe('transmise');
+  });
 });
 
 describe('réserve CODIR et NR stratégiques', () => {

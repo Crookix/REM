@@ -62,7 +62,7 @@ export interface ModalOpts {
   onOk: (v: string) => boolean | void;
 }
 
-export type AdminTab = 'campagnes' | 'param' | 'env' | 'bareme' | 'donnees' | 'delegations' | 'droits';
+export type AdminTab = 'campagnes' | 'param' | 'regles' | 'exceptions' | 'env' | 'bareme' | 'donnees' | 'delegations' | 'droits';
 export type SaisieTab = 'av' | 'pr';
 
 export const ui = {

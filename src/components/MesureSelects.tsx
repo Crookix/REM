@@ -1,6 +1,9 @@
+import { useEffect, useState } from 'react';
 import type { MType } from '../domain/types';
 import {
   canEdit,
+  excs,
+  excTxt,
   gm,
   MOTIFS,
   motOf,
@@ -9,7 +12,9 @@ import {
   plageOf,
   plagesCibles,
   PRIOS,
+  setDate,
   setMot,
+  Y,
   setPlageCible,
   setPri,
 } from '../state/model';
@@ -113,5 +118,75 @@ export function PlageField({ n, id, sm }: { n: string; id: string; sm?: boolean 
         cur && L.length > 1 && <span className="sub">reste en plage {cur.m3e}</span>
       )}
     </>
+  );
+}
+
+/**
+ * Date d'effet d'une mesure. Vide = à saisir (NR mobilité, changement de GF) : le champ est signalé.
+ * mois : NR mobilité, saisie d'un mois, l'effet est toujours le 1er.
+ */
+export function DateField({
+  id,
+  value,
+  types,
+  n,
+  disabled,
+  mois,
+  sm,
+  label,
+}: {
+  id: string;
+  value: string;
+  types: MType[];
+  n: string;
+  disabled: boolean;
+  mois?: boolean;
+  sm?: boolean;
+  label?: string;
+}) {
+  const shown = mois ? value.slice(0, 7) : value;
+  const [v, setV] = useState(shown);
+  useEffect(() => setV(shown), [shown]);
+  const lo = mois ? `${Y()}-01` : `${Y()}-01-01`,
+    hi = mois ? `${Y()}-12` : `${Y()}-12-31`;
+  const save = () => {
+    if (v === shown) return;
+    if (!v || v < lo || v > hi) {
+      setV(shown);
+      notify(`Choisissez une date en ${Y()}.`);
+      return;
+    }
+    setDate(n, types, mois ? v + '-01' : v, notify);
+    emit();
+  };
+  const need = !disabled && !value;
+  return (
+    <input
+      type={mois ? 'month' : 'date'}
+      className={'cell d' + (sm ? ' sm' : '') + (need ? ' need' : '')}
+      id={id}
+      aria-label={label}
+      aria-invalid={need || undefined}
+      title={need ? 'Date d’effet à saisir' : undefined}
+      placeholder={mois ? 'aaaa-mm' : undefined}
+      value={v}
+      min={lo}
+      max={hi}
+      disabled={disabled}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => e.key === 'Enter' && save()}
+    />
+  );
+}
+
+/** Repère des exceptions RH d'un salarié, avec leur détail au survol. */
+export function ExcBadge({ n }: { n: string }) {
+  const l = excs(n);
+  if (!l.length) return null;
+  return (
+    <span className="exc-b" title={l.map((x) => `${excTxt(x)} (${x.motif})`).join('\n')}>
+      {l.length} exception{l.length > 1 ? 's' : ''} RH
+    </span>
   );
 }

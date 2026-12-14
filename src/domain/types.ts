@@ -1,9 +1,10 @@
 export type Role = 'manager' | 'mdm' | 'rh' | 'dir' | 'coord';
 /**
  * nr : NR individuels, gf : changement de GF, ai : augmentation individuelle (non statutaires), pp/pe : primes,
- * rs : NR stratégiques pris sur la réserve CODIR (RH et direction seulement).
+ * rs : NR stratégiques pris sur la réserve CODIR (RH et direction seulement),
+ * jd : JDD à verser, en jours, pour les salariés qui ne sont pas au forfait jours.
  */
-export type MType = 'nr' | 'gf' | 'ai' | 'pp' | 'pe' | 'rs';
+export type MType = 'nr' | 'gf' | 'ai' | 'pp' | 'pe' | 'rs' | 'jd';
 /** rc : enveloppe de reconnaissance des non statutaires. rs : réserve CODIR (NR stratégiques), au niveau de l'unité. */
 export type EnvKey = 'nr' | 'pp' | 'pe' | 'rc' | 'gl' | 'rs';
 export type MStatus = 'brouillon' | 'transmise' | 'validee' | 'renvoyee';
@@ -70,6 +71,8 @@ export interface Employee {
   unite?: string;
   m3e?: string;
   college?: string;
+  /** Forfait jours lu dans l'extraction (true : au forfait jours, false : hors forfait). Absent : déduit du collège. */
+  fj?: boolean | null;
   rvid?: string;
   rvit?: number | null;
   rvim?: number | null;
@@ -153,12 +156,50 @@ export interface Campaign {
   snbEffet?: string;
   /** Nombre de mois de l'année couverts par les masses salariales RVI et PVPA de l'extraction (10 par défaut). */
   moisMasse?: number;
+  /** Valeur d'un JDD : salaire mensuel ÷ ce nombre de jours (21,67 par défaut). */
+  jddDiv?: number;
   /** Taux d'enveloppe de RVI par dispositif (RPC, RPEM…), en % de la masse des salariés concernés. */
   rvi?: Record<string, number>;
   /** Plages de GF par position M3E (A à I) : GF mini et GF maxi (butée). */
   plages?: Plage[];
+  /** Règles par type de mesure, réglées par les RH (clé : type de mesure, ex. « NR mobilité », ou pp, pe, jd, rs). */
+  regles?: Record<string, Partial<Regle>>;
   lib: Record<EnvKey, string>;
   cfg: Record<EnvKey, EnvCfg>;
+}
+
+/**
+ * Règle d'un type de mesure. date : imposée (jour fixe), toujours un 1er du mois, ou libre.
+ * saisie : date obligatoire, sans valeur par défaut. env : compte dans son enveloppe.
+ * code : motif ACR ou rubrique EVIC de l'export. jdd : qui peut recevoir des JDD (type jd seulement).
+ */
+export interface Regle {
+  date: 'imposee' | 'mois' | 'libre';
+  /** Jour imposé, au format mm-jj (ex. 01-01). */
+  jour?: string;
+  saisie: boolean;
+  env: boolean;
+  code: string;
+  jdd?: 'hf' | 'tous';
+}
+
+/**
+ * Exception posée par les RH sur un salarié, avec un motif obligatoire.
+ * fj : forfait jours forcé (v : true ou false). date : date d'effet forcée d'une mesure (v : aaaa-mm-jj).
+ * montant : montant forcé en € (JDD versés, ou surcoût annuel d'un NR ou d'un GF). env : mesure hors enveloppe.
+ */
+export type ExcKind = 'fj' | 'date' | 'montant' | 'env';
+export interface Exception {
+  id: string;
+  nni: string;
+  k: ExcKind;
+  t?: MType;
+  v?: string | number | boolean;
+  motif: string;
+  by: string;
+  at: string;
+  /** Campagne concernée (absente pour le forfait jours, qui vaut pour toutes). */
+  c?: string;
 }
 
 export interface Delegation {
@@ -213,6 +254,10 @@ export interface AppState {
   rev?: Record<string, Record<string, string>>;
   /** Par campagne : annonces faites aux salariés (NNI -> date). */
   ann?: Record<string, Record<string, string>>;
+  /** Forfait jours corrigé par les RH (NNI -> au forfait jours ou non), prioritaire sur l'extraction. */
+  fj?: Record<string, boolean>;
+  /** Exceptions par salarié posées par les RH. */
+  exc?: Exception[];
 }
 
 export interface EnvTotals {
