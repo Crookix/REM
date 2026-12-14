@@ -2,7 +2,7 @@ import { CommitInput } from '../../components/CommitInput';
 import { Icon } from '../../components/Icon';
 import { frDec, num } from '../../domain/format';
 import type { Campaign, EnvKey } from '../../domain/types';
-import { camp, canAdm, canRes, E, plages, rviTaux, setPlage, setRviTaux, setCampField, setCampLib } from '../../state/model';
+import { camp, canAdm, canRes, E, moisMasse, plages, rviTaux, setPlage, setRviTaux, setCampField, setCampLib } from '../../state/model';
 import { emit, notify } from '../../state/ui';
 
 const LIB_LABEL: Record<EnvKey, string> = {
@@ -86,6 +86,24 @@ export function Param() {
             Le taux revalorise toute la grille IEG à partir de cette date. Il entre dans la projection de la fiche
             salarié et du bilan, pas dans le coût des mesures ni dans les enveloppes. Laissez 0 % si la grille chargée
             dans le barème intègre déjà la revalorisation de l’année.
+          </p>
+          <h3 style={{ marginTop: 18 }}>Assiette des primes</h3>
+          <div className="fgrid">
+            <label className="field" htmlFor="p-moisMasse">
+              Mois couverts par l’extraction
+              <CommitInput
+                id="p-moisMasse"
+                inputMode="numeric"
+                value={String(moisMasse())}
+                disabled={!ok}
+                onCommit={(v) => field('moisMasse', v)}
+              />
+            </label>
+          </div>
+          <p className="note">
+            Les taux de RVI et de PVPA se calculent sur la masse salariale RVI et la masse salariale PVPA de
+            l’extraction. L’extraction étant faite avant la fin de l’année, ces masses sont projetées sur 12 mois :
+            avec 10 mois couverts, elles sont multipliées par 12/10. Mettez 12 si l’extraction couvre l’année entière.
           </p>
         </section>
         <section>

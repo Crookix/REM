@@ -175,13 +175,18 @@ describe('primes de l’an dernier', () => {
 });
 
 describe('assiette des primes', () => {
-  it('calcule le taux de RVI sur la masse salariale RVI, celui de PVPA sur la masse PVPA, sinon sur le fixe', () => {
+  it('calcule le taux de RVI sur la masse salariale RVI projetée, celui de PVPA sur la masse PVPA, sinon sur le fixe', () => {
     const e = M.EMP['H51377'];
     expect(M.rate(e.nni, e.fixe / 10, 'pp')).toBeCloseTo(10);
-    e.msrvi = 60000;
-    e.mspv = 57000;
+    e.msrvi = 50000;
+    e.mspv = 47500;
+    // masses de l'extraction sur 10 mois, projetées sur 12
+    expect(M.primeBase(e.nni, 'pp')).toBe(60000);
     expect(M.rate(e.nni, 6000, 'pp')).toBeCloseTo(10);
     expect(M.rate(e.nni, 5700, 'pe')).toBeCloseTo(10);
+    M.setCampField('moisMasse', '12', Number);
+    expect(M.primeBase(e.nni, 'pp')).toBe(50000);
+    M.setCampField('moisMasse', '10', Number);
     expect(M.baseLib(e.nni, 'pp')).toBe('de la masse RVI');
     expect(M.rate(e.nni, e.fixe / 20)).toBeCloseTo(5);
     delete e.msrvi;

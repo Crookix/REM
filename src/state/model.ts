@@ -279,14 +279,19 @@ export const units = (m: { t: MType; val: number | boolean | undefined }) =>
   m.t === 'nr' || m.t === 'rs' ? +(m.val || 0) || 0 : m.t === 'gf' ? (m.val ? 2 : 0) : 0;
 export const amount = (m: Measure) => (TYPES[m.t].env === 'nr' ? units(m) : +m.val || 0);
 /**
- * Assiette du taux d'une prime, comme dans l'outil Excel : la RVI se calcule sur la « Masse salariale RVI »
- * et la PVPA sur la « Masse salariale PVPA » de l'extraction. Sans ces colonnes (démo, NS), on prend le fixe.
+ * Assiette du taux d'une prime : la RVI se calcule sur la « Masse salariale RVI » et la PVPA sur la « Masse
+ * salariale PVPA » de l'extraction, projetées sur l'année. Sans ces colonnes (démo, NS), on prend le fixe.
  */
 export function primeBase(nni: string, t?: MType): number {
   const e = EMP[nni],
     b = t === 'pp' ? e.msrvi : t === 'pe' ? e.mspv : null;
-  return b && b > 0 ? b : e.fixe;
+  return b && b > 0 ? Math.round((b * 12) / moisMasse()) : e.fixe;
 }
+/**
+ * L'extraction est faite avant la fin de l'année : ses masses RVI et PVPA ne couvrent que les premiers mois.
+ * On les projette sur 12 mois (× 12 / mois couverts). 10 mois par défaut, réglable dans Paramétrage.
+ */
+export const moisMasse = () => camp().moisMasse || 10;
 /** Libellé de l'assiette, pour l'unité affichée à côté du taux. */
 export function baseLib(nni: string, t?: MType): string {
   const e = EMP[nni];
@@ -1407,6 +1412,7 @@ export function setCampField(f: keyof Campaign, raw: string, num: (v: unknown) =
   const c = camp();
   snap();
   if (f === 'plafond' || f === 'delai' || f === 'annee') (c[f] as number) = num(raw);
+  else if (f === 'moisMasse') c.moisMasse = Math.max(1, Math.min(12, Math.round(num(raw)) || 12));
   else if (f === 'snb') c.snb = Math.max(-20, Math.min(20, Math.round(num(raw) * 1000) / 1000 || 0));
   else (c[f] as string) = raw.trim();
   if (f === 'nom' && !c.nom) c.nom = 'Campagne ' + c.annee;

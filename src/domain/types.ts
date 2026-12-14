@@ -133,6 +133,8 @@ export interface Campaign {
   snb?: number;
   /** Date d'effet de la revalorisation du SNB (aaaa-mm-jj). */
   snbEffet?: string;
+  /** Nombre de mois de l'année couverts par les masses salariales RVI et PVPA de l'extraction (10 par défaut). */
+  moisMasse?: number;
   /** Taux d'enveloppe de RVI par dispositif (RPC, RPEM…), en % de la masse des salariés concernés. */
   rvi?: Record<string, number>;
   /** Plages de GF par position M3E (A à I) : GF mini et GF maxi (butée). */
