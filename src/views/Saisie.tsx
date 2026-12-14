@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { CommitInput } from '../components/CommitInput';
 import { EnvStrip, Gauge, Meter } from '../components/Gauge';
 import { Icon } from '../components/Icon';
+import { MotSelect, PlageField, PriSelect } from '../components/MesureSelects';
 import { Stepper } from '../components/Stepper';
 import { fD, fE, fL, fP, frDec, ini, num, plural as s } from '../domain/format';
-import type { Employee, MType } from '../domain/types';
+import type { Employee, Measure, MType } from '../domain/types';
 import {
   alertOpen,
   ANC,
@@ -20,12 +21,17 @@ import {
   gOf,
   hints,
   measuresOf,
+  motOf,
+  primeA1,
+  Y,
   myTeams,
   newSit,
   nrCost,
   phase,
   progress,
   rate,
+  primeBase,
+  baseLib,
   type RowKey,
   S,
   scopeEmps,
@@ -225,6 +231,9 @@ function Status({ n }: { n: string }) {
   );
 }
 
+/** Type et priorité d'une mesure, en lecture. */
+const sub = (m: Measure) => `${motOf(m)!.l}${m.pri ? ', ' + m.pri : ''}${m.pri && m.pri !== 'P1' ? ' hors enveloppe' : ''}`;
+
 function Hints({ n }: { n: string }) {
   const h = hints(n);
   if (!h.length) return <span className="mut">–</span>;
@@ -295,6 +304,15 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
               <span className="sub">{ai ? `+${fP(rate(n, ai))} du fixe` : 'Augmentation en € par an'}</span>
             )}
           </div>
+          {ai > 0 &&
+            (ed ? (
+              <div className="inl">
+                <MotSelect sm n={n} t="ai" id={`c-${n}-ai-t`} label={`${e.nom}, type d’augmentation`} />
+                <PriSelect sm n={n} t="ai" id={`c-${n}-ai-p`} label={`${e.nom}, priorité de l’augmentation`} />
+              </div>
+            ) : (
+              <span className="sub">{sub(gm(n, 'ai')!)}</span>
+            ))}
         </td>
         <td>
           <After e={e} />
@@ -324,16 +342,25 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
       <td className="r num">{fE(e.fixe)}</td>
       <td className="grp">
         {ed ? (
-          <Stepper
-            id={`c-${n}-nr`}
-            value={nr}
-            disabled={!canEdit(n, 'nr')}
-            label={`${e.nom}, NR individuels`}
-            onCommit={(v) => commit(n, 'nr', v)}
-          />
+          <>
+            <Stepper
+              id={`c-${n}-nr`}
+              value={nr}
+              disabled={!canEdit(n, 'nr')}
+              label={`${e.nom}, NR individuels`}
+              onCommit={(v) => commit(n, 'nr', v)}
+            />
+            {nr > 0 && (
+              <>
+                <MotSelect sm n={n} t="nr" id={`c-${n}-nr-t`} label={`${e.nom}, type d’avancement en NR`} />
+                <PriSelect sm n={n} t="nr" id={`c-${n}-nr-p`} label={`${e.nom}, priorité des NR`} />
+              </>
+            )}
+          </>
         ) : (
           <span className={'num' + (nr ? ' chg' : ' mut')}>{nr ? `+${nr} NR` : '–'}</span>
         )}
+        {!ed && nr > 0 && <span className="sub">{sub(gm(n, 'nr')!)}</span>}
       </td>
       <td>
         {ed ? (
@@ -355,6 +382,19 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
         ) : (
           <span className="mut">–</span>
         )}
+        {gfv &&
+          (ed ? (
+            <>
+              <MotSelect sm n={n} t="gf" id={`c-${n}-gf-t`} label={`${e.nom}, type de changement de GF`} />
+              <PriSelect sm n={n} t="gf" id={`c-${n}-gf-p`} label={`${e.nom}, priorité du changement de GF`} />
+              <PlageField sm n={n} id={`c-${n}-gf-pl`} />
+            </>
+          ) : (
+            <>
+              <span className="sub">{sub(gm(n, 'gf')!)}</span>
+              <PlageField sm n={n} id={`c-${n}-gf-pl`} />
+            </>
+          ))}
       </td>
       <td>
         <After e={e} />
@@ -369,10 +409,32 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
   );
 }
 
-function RowPr({ e, list, team }: { e: Employee; list: string[]; team: boolean }) {
+/** Prime de l'an dernier, en petit sous le champ. */
+function A1({ n, t, pct }: { n: string; t: 'pp' | 'pe'; pct?: boolean }) {
+  const a = primeA1(n, t);
+  return a ? <span className="sub">{Y() - 1} : {pct ? fP(a.pct) : fE(a.eur)}</span> : null;
+}
+
+/** Taux d'une prime (sur la masse RVI ou PVPA, sinon le fixe), lié au montant en euros : modifier l'un recalcule l'autre. */
+function Pct({ e, t, label }: { e: Employee; t: MType; label: string }) {
   const n = e.nni,
-    pp = +vv(n, 'pp') || 0,
-    ed = typer();
+    v = +vv(n, t) || 0;
+  if (!typer()) return <span className="num">{v ? fP(rate(n, v, t)) : '–'}</span>;
+  return (
+    <CommitInput
+      className="cell pct"
+      id={`c-${n}-${t}P`}
+      value={v ? frDec(Math.round(rate(n, v, t) * 100) / 100) : ''}
+      disabled={!canEdit(n, t)}
+      inputMode="decimal"
+      aria-label={`${e.nom}, ${label}, en pourcentage ${baseLib(n, t)}`}
+      onCommit={(x) => commit(n, t, Math.max(0, Math.round((primeBase(n, t) * num(x)) / 100)))}
+    />
+  );
+}
+
+function RowPr({ e, list, team }: { e: Employee; list: string[]; team: boolean }) {
+  const n = e.nni;
   const dt = (gm(n, 'pp') || gm(n, 'pe'))?.date;
   return (
     <tr>
@@ -380,24 +442,19 @@ function RowPr({ e, list, team }: { e: Employee; list: string[]; team: boolean }
       <td className="r num">{fE(e.fixe)}</td>
       <td className="grp r">
         <Euro e={e} t="pp" label={TYPES.pp.lib} />
+        <A1 n={n} t="pp" />
       </td>
       <td className="r">
-        {ed ? (
-          <CommitInput
-            className="cell pct"
-            id={`c-${n}-ppP`}
-            value={pp ? frDec(Math.round(rate(n, pp) * 100) / 100) : ''}
-            disabled={!canEdit(n, 'pp')}
-            inputMode="decimal"
-            aria-label={`${e.nom}, taux de prime de performance, en pourcentage du fixe`}
-            onCommit={(v) => commit(n, 'pp', Math.max(0, Math.round((e.fixe * num(v)) / 100)))}
-          />
-        ) : (
-          <span className="num">{pp ? fP(rate(n, pp)) : '–'}</span>
-        )}
+        <Pct e={e} t="pp" label={`taux de ${TYPES.pp.lib.toLowerCase()}`} />
+        <A1 n={n} t="pp" pct />
       </td>
       <td className="r">
         <Euro e={e} t="pe" label={TYPES.pe.lib} />
+        <A1 n={n} t="pe" />
+      </td>
+      <td className="r">
+        <Pct e={e} t="pe" label={`taux de ${TYPES.pe.lib.toLowerCase()}`} />
+        <A1 n={n} t="pe" pct />
       </td>
       <td className="num">{dt ? fD(dt) : <span className="mut">–</span>}</td>
       <td className="grp">
@@ -643,6 +700,7 @@ export function Saisie() {
                 <th className="grp r">{TYPES.pp.lib}</th>
                 <th className="r">Taux</th>
                 <th className="r">{TYPES.pe.lib}</th>
+                <th className="r">Taux</th>
                 <th>Versement</th>
                 <th className="grp">Où en est-il</th>
               </tr>

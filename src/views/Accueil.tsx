@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { EnvStrip, Gauge, gaugeLabel, Meter } from '../components/Gauge';
+import { Dashboard } from '../components/Dashboard';
 import { Icon } from '../components/Icon';
 import { Ruler } from '../components/Ruler';
 import { fE, fL, plural, lc } from '../domain/format';
@@ -549,6 +550,61 @@ function Prep() {
   );
 }
 
+/** Consommation des enveloppes, avec le choix du périmètre : tout, un regroupement ou une équipe. */
+function EnvConso({ all }: { all: string[] }) {
+  const grs = [...new Set(all.map(gOf))].sort((a, b) => a.localeCompare(b));
+  const v = ui.HP;
+  let ids = all;
+  if (v.startsWith('g:')) ids = all.filter((t) => gOf(t) === v.slice(2));
+  else if (v.startsWith('t:') && all.includes(v.slice(2))) ids = [v.slice(2)];
+  if (!ids.length) ids = all;
+  const titre =
+    ids === all ? 'tout votre périmètre' : ids.length === 1 ? TEAM[ids[0]].nom : v.slice(2);
+  return (
+    <section className="sec" aria-labelledby="h-conso">
+      <div className="sec-h">
+        <h2 id="h-conso">Tableau de bord</h2>
+        {all.length > 1 && (
+          <label className="scope-sel" htmlFor="h-scope">
+            Périmètre
+            <select
+              id="h-scope"
+              value={ids === all ? '' : v}
+              onChange={(e) => {
+                ui.HP = e.target.value;
+                emit();
+              }}
+            >
+              <option value="">Tout le périmètre ({all.length} équipes)</option>
+              {grs.length > 1 && (
+                <optgroup label="Regroupements">
+                  {grs.map((g) => (
+                    <option key={g} value={'g:' + g}>
+                      {g}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              <optgroup label="Équipes">
+                {all.map((t) => (
+                  <option key={t} value={'t:' + t}>
+                    {TEAM[t].nom}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+          </label>
+        )}
+      </div>
+      <p className="sr">Indicateurs de {titre}</p>
+      <Dashboard ids={ids} />
+      <button className="btn sm mt3" onClick={() => go('enveloppes')}>
+        Détail par équipe
+      </button>
+    </section>
+  );
+}
+
 function PilotageHome() {
   const u = user(),
     r = u.role,
@@ -556,8 +612,7 @@ function PilotageHome() {
     ph = phase(),
     ids = scopeTeams(),
     ms = scopeMeasures(),
-    p = progress(ids),
-    g = env(ids, 'gl');
+    p = progress(ids);
   const toArb = ms.filter((m) => m.st === 'transmise'),
     toCtl = ms.filter(rhTodo),
     al = toArb.filter(alertOpen),
@@ -616,6 +671,7 @@ function PilotageHome() {
       </div>
       <Ruler c={c} />
       {(r === 'rh' || r === 'coord') && c.statut === 'preparation' && <Prep />}
+      <EnvConso all={ids} />
 
       <div className="tiles mt7">
         <div className="tile">
@@ -651,16 +707,6 @@ function PilotageHome() {
           </span>
           <span className="tile-s">{p.back ? `${p.back} renvoyée${s(p.back)} aux managers` : 'Aucune renvoyée'}</span>
         </div>
-        <div className="tile">
-          <span className="tile-l">{ENVS.gl.lib}</span>
-          <span className="tile-v">
-            {fE(g.prop)} <small>sur {fE(g.dot)}</small>
-          </span>
-          <span className={'tile-s' + (g.prop > g.dot ? ' over' : '')}>
-            {g.prop > g.dot ? `Dépassement de ${fE(g.prop - g.dot)}` : `Reste ${fE(g.dot - g.prop)}`}
-          </span>
-          <Gauge d={g} u="eur" sm />
-        </div>
       </div>
 
       <section className="sec" aria-labelledby="h-teams">
@@ -671,15 +717,8 @@ function PilotageHome() {
         <TeamsTable ids={ids} />
       </section>
 
-      <div className="cols sec">
+      <div className="sec">
         <Attention ids={ids} />
-        <section aria-labelledby="h-envs">
-          <h2 id="h-envs">Enveloppes par dispositif</h2>
-          <EnvStrip ids={ids} col noGl />
-          <button className="btn sm mt3" onClick={() => go('enveloppes')}>
-            Détail par équipe
-          </button>
-        </section>
       </div>
     </>
   );

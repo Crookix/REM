@@ -17,6 +17,7 @@ import {
   myTeams,
   newSit,
   rate,
+  baseLib,
   rhBatchable,
   rhOkMany,
   rhTodo,
@@ -25,6 +26,7 @@ import {
   scopeTeams,
   stM,
   TEAM,
+  mLib,
   TYPES,
   units,
   user,
@@ -392,7 +394,6 @@ export function Arbitrage() {
                           {gain > 0 && <> ; {fE(ns.fixe)} après campagne</>}
                         </span>
                       </div>
-                      {S.com[n] && <p className="ecom">« {S.com[n]} »</p>}
                     </th>
                   </tr>
                   {byEmp.get(n)!.map((m) => {
@@ -412,10 +413,13 @@ export function Arbitrage() {
                             />
                           </td>
                         )}
-                        <td>{TYPES[m.t].lib}</td>
+                        <td>
+                          {mLib(m)}
+                          {m.pri && <span className="sub">{m.pri === 'P1' ? 'P1' : `${m.pri}, indicative, hors enveloppe`}</span>}
+                        </td>
                         <td className="num">
                           <span className={m.st === 'validee' ? '' : 'chg'}>{val(m, m.val)}</span>
-                          {m.t === 'pp' && <span className="delta">{fP(rate(m.nni, +m.val))} du fixe</span>}
+                          {m.t === 'pp' && <span className="delta">{fP(rate(m.nni, +m.val, 'pp'))} {baseLib(m.nni, 'pp')}</span>}
                           {isMod(m) && <span className="before">Transmis : {val(m, m.sent)}</span>}
                         </td>
                         <td className="num">{fD(m.date)}</td>

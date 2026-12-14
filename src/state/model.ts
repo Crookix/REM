@@ -10,12 +10,14 @@ import {
   NAIS,
   RC_LIB,
   GL_LIB,
+  RS_LIB,
+  SEXE_DEMO,
   TEAMS_DEMO,
   USERS_DEMO,
 } from '../domain/demo';
 import { ANNEE_DONNEES as AD, today } from '../domain/calendar';
 import { fD, fE, fP, now, pd } from '../domain/format';
-import { echFromAge, ECH_SEUILS, lvl, sal, setGrid } from '../domain/grille';
+import { echFromAge, echNextDemo, ECH_SEUILS, lvl, sal, setGrid } from '../domain/grille';
 import { pretty } from '../domain/importRH';
 import type {
   AppState,
@@ -29,6 +31,7 @@ import type {
   LogEntry,
   Measure,
   MType,
+  Plage,
   Team,
   User,
 } from '../domain/types';
@@ -48,6 +51,7 @@ export const TYPES: Record<MType, { lib: string; env: EnvKey; code: string }> = 
   pp: { lib: 'Prime de performance', env: 'pp', code: 'PPERF' },
   pe: { lib: 'Prime exceptionnelle', env: 'pe', code: 'PEXC' },
   ai: { lib: 'Augmentation individuelle', env: 'rc', code: 'AIREC' },
+  rs: { lib: 'NR stratégique', env: 'rs', code: 'AVNR' },
 };
 export const ENVS: Record<EnvKey, { lib: string; u: 'nr' | 'eur' }> = {
   nr: { lib: 'Enveloppe NR', u: 'nr' },
@@ -55,13 +59,69 @@ export const ENVS: Record<EnvKey, { lib: string; u: 'nr' | 'eur' }> = {
   pe: { lib: 'Prime exceptionnelle', u: 'eur' },
   rc: { lib: RC_LIB, u: 'eur' },
   gl: { lib: GL_LIB, u: 'eur' },
+  rs: { lib: RS_LIB, u: 'nr' },
 };
+/**
+ * Types de mesure, repris des listes de la colonne « Mesure à attribuer » de l'extraction.
+ * Statutaires : NR au choix ou mobilité, GF ADP ou mobilité. Non statutaires : AI reconnaissance
+ * (effet au 1er janvier, imposé) ou AI professionnalisation (date d'effet libre).
+ */
+export const MOTIFS: Partial<Record<MType, { v: string; l: string; jan?: boolean }[]>> = {
+  nr: [
+    { v: 'NR avt choix', l: 'Au choix' },
+    { v: 'NR mobilité', l: 'Mobilité' },
+  ],
+  gf: [
+    { v: 'GF ADP', l: 'ADP' },
+    { v: 'GF mobilité', l: 'Mobilité' },
+  ],
+  ai: [
+    { v: 'AI Reconnaissance', l: 'Reconnaissance', jan: true },
+    { v: 'AI Professionnalisation', l: 'Professionnalisation' },
+  ],
+};
+/** Type d'une mesure (le premier de la liste par défaut). */
+export const motOf = (m: { t: MType; mot?: string }) => {
+  const l = MOTIFS[m.t];
+  return l ? l.find((x) => x.v === m.mot) || l[0] : undefined;
+};
+/** Libellé d'une mesure avec son type : « NR individuel (mobilité) ». */
+export const mLib = (m: { t: MType; mot?: string }) => {
+  const o = motOf(m);
+  return TYPES[m.t].lib + (o ? ` (${o.l.charAt(0).toLowerCase() + o.l.slice(1)})` : '');
+};
+/** Le type impose-t-il la date d'effet au 1er janvier ? */
+export const dateFixe = (m: { t: MType; mot?: string } | undefined) => !!(m && motOf(m)?.jan);
+
+/** Priorités des avancements (colonne « Priorité » de l'extraction). */
+export const PRIOS: { v: 'P1' | 'P2' | 'P3'; l: string }[] = [
+  { v: 'P1', l: 'P1' },
+  { v: 'P2', l: 'P2 (indicatif)' },
+  { v: 'P3', l: 'P3 (indicatif)' },
+];
+/** Types de mesure qui portent une priorité : les avancements, pas les primes. */
+export const needsPri = (t: MType) => t === 'nr' || t === 'gf' || t === 'ai';
+/** Mesure retenue dans la campagne : tout sauf les avancements classés P2 ou P3. */
+export const inCamp = (m: Measure) => !needsPri(m.t) || !m.pri || m.pri === 'P1';
+/** Valeur d'une mesure comptée dans la campagne (P2 et P3 exclues). */
+export const vc = (nni: string, t: MType) => {
+  const m = gm(nni, t);
+  return m && inCamp(m) && visible(m) ? m.val : t === 'gf' ? false : 0;
+};
+
 export const STATUTS: Record<CampStatus, string> = {
   preparation: 'En préparation',
   ouverte: 'Ouverte',
   cloturee: 'Clôturée',
 };
-export const MTYPES: MType[] = ['nr', 'gf', 'ai', 'pp', 'pe'];
+export const MTYPES: MType[] = ['nr', 'gf', 'ai', 'pp', 'pe', 'rs'];
+/** Réserve CODIR et NR stratégiques : visible et attribuable par les RH et la direction seulement. */
+export const canRes = () => {
+  const r = S && USERS.find((u) => u.id === S.user)?.role;
+  return r === 'rh' || r === 'dir';
+};
+/** Mesure visible par l'utilisateur courant (les NR stratégiques sont réservés aux RH et à la direction). */
+export const visible = (m: { t: MType }) => m.t !== 'rs' || canRes();
 
 /* ---------- âge, ancienneté, échelon ---------- */
 
@@ -119,6 +179,8 @@ function buildDemo(): { E: Employee[]; T: Team[]; U: User[]; ENT: string } {
   emps.forEach((e) => (tmp[e.nni] = e));
   emps.forEach((e) => {
     e.ech = echFromAge(AD - (NAIS[e.nni] || 1985));
+    e.sexe = SEXE_DEMO[e.nni] || '';
+    if (!e.ns) e.echNext = echNextDemo(AD - (NAIS[e.nni] || 1985), AD, e.nni);
     e.hist = e.hist.map(([y, t]) => {
       const m = t.match(/^\+(\d+) NR \(NR \d+ à (\d+)\)/);
       return m ? [y, `+${m[1]} NR (NR ${lvl(+m[2], -m[1])} à ${m[2]})`] : [y, t];
@@ -157,6 +219,10 @@ export const camp = (): Campaign => {
     c.cfg.gl = { mode: 'pct', pct: 3, v: {} };
     c.lib.gl = c.lib.gl || GL_LIB;
   }
+  if (c && !c.cfg.rs) {
+    c.cfg.rs = { mode: 'u', v: { '*': 0 } };
+    c.lib.rs = c.lib.rs || RS_LIB;
+  }
   return c;
 };
 export const Y = () => camp().annee;
@@ -164,6 +230,7 @@ export const Y = () => camp().annee;
 /** Dotation d'une équipe pour un dispositif. */
 export function dotOf(t: string, k: EnvKey) {
   const c = camp().cfg[k];
+  if (k === 'rs') return 0;
   if (k === 'nr') return c.mode === 'ratio' ? Math.round(headsSt(t) * (c.ratio || 0)) : +c.v[t] || 0;
   return c.mode === 'pct'
     ? Math.round((((k === 'rc' ? masseNS(t) : masse(t)) * (c.pct || 0)) / 100 / 100)) * 100
@@ -171,7 +238,7 @@ export function dotOf(t: string, k: EnvKey) {
 }
 export function applyCamp() {
   const c = camp();
-  (['nr', 'pp', 'pe', 'rc', 'gl'] as EnvKey[]).forEach((k) => (ENVS[k].lib = c.lib[k] || ENVS[k].lib));
+  (['nr', 'pp', 'pe', 'rc', 'gl', 'rs'] as EnvKey[]).forEach((k) => (ENVS[k].lib = c.lib[k] || ENVS[k].lib));
   TYPES.pp.lib = c.lib.pp;
   TYPES.pe.lib = c.lib.pe;
 }
@@ -209,17 +276,40 @@ export const vv = (nni: string, t: MType) => {
   return m ? m.val : t === 'gf' ? false : 0;
 };
 export const units = (m: { t: MType; val: number | boolean | undefined }) =>
-  m.t === 'nr' ? +(m.val || 0) || 0 : m.t === 'gf' ? (m.val ? 2 : 0) : 0;
+  m.t === 'nr' || m.t === 'rs' ? +(m.val || 0) || 0 : m.t === 'gf' ? (m.val ? 2 : 0) : 0;
 export const amount = (m: Measure) => (TYPES[m.t].env === 'nr' ? units(m) : +m.val || 0);
-export const rate = (nni: string, eur: number) => (eur / EMP[nni].fixe) * 100;
+/**
+ * Assiette du taux d'une prime : la RVI se calcule sur la « Masse salariale RVI » et la PVPA sur la « Masse
+ * salariale PVPA » de l'extraction, projetées sur l'année. Sans ces colonnes (démo, NS), on prend le fixe.
+ */
+export function primeBase(nni: string, t?: MType): number {
+  const e = EMP[nni],
+    b = t === 'pp' ? e.msrvi : t === 'pe' ? e.mspv : null;
+  return b && b > 0 ? Math.round((b * 12) / moisMasse()) : e.fixe;
+}
+/**
+ * L'extraction est faite avant la fin de l'année : ses masses RVI et PVPA ne couvrent que les premiers mois.
+ * On les projette sur 12 mois (× 12 / mois couverts). 10 mois par défaut, réglable dans Paramétrage.
+ */
+export const moisMasse = () => camp().moisMasse || 10;
+/** Libellé de l'assiette, pour l'unité affichée à côté du taux. */
+export function baseLib(nni: string, t?: MType): string {
+  const e = EMP[nni];
+  if (t === 'pp' && e.msrvi && e.msrvi > 0) return 'de la masse RVI';
+  if (t === 'pe' && e.mspv && e.mspv > 0) return 'de la masse PVPA';
+  return 'du fixe';
+}
+/** Taux en % : sur le fixe pour une augmentation, sur l'assiette de la prime pour la RVI et la PVPA. */
+export const rate = (nni: string, eur: number, t?: MType) => (eur / primeBase(nni, t)) * 100;
 export const isMod = (m: Measure) => m.st === 'transmise' && m.sent !== undefined && m.sent !== m.val;
 export function disp(t: MType, v: number | boolean | undefined, nni: string) {
   if (t === 'nr') return '+' + (+(v || 0) || 0) + ' NR';
+  if (t === 'rs') return '+' + (+(v || 0) || 0) + ' NR stratégique' + ((+(v || 0) || 0) > 1 ? 's' : '');
   if (t === 'gf') {
     const g = EMP[nni].gf;
     return v ? `GF ${g} à ${g + 1}, +2 NR` : 'Aucun changement de GF';
   }
-  return fE(+(v || 0) || 0) + ' (' + fP(rate(nni, +(v || 0) || 0)) + ')';
+  return fE(+(v || 0) || 0) + ' (' + fP(rate(nni, +(v || 0) || 0, t)) + ')';
 }
 export function alerts(m: Measure) {
   const e = EMP[m.nni],
@@ -227,19 +317,23 @@ export function alerts(m: Measure) {
   if ((m.t === 'nr' || m.t === 'gf') && units(m) > 0 && Y() - e.last < camp().delai)
     a.push(`Dernier avancement en ${e.last}, il y a moins de ${camp().delai} ans.`);
   if (m.t === 'nr' && +m.val >= 3) a.push('3 NR individuels ou plus : justification attendue.');
-  if (m.t === 'pp' && rate(m.nni, +m.val) > camp().plafond)
+  if (m.t === 'gf' && m.val && !m.rhOk) {
+    const p = plageChg(m.nni);
+    if (p) a.push(`Changement de plage (${p.de.m3e} vers ${p.a.m3e}) : à valider par les RH.`);
+  }
+  if (m.t === 'pp' && rate(m.nni, +m.val, 'pp') > camp().plafond)
     a.push(
-      `Taux de ${fP(rate(m.nni, +m.val))}, au-dessus du repère de ${String(camp().plafond).replace('.', ',')} %.`,
+      `Taux de ${fP(rate(m.nni, +m.val, 'pp'))}, au-dessus du repère de ${String(camp().plafond).replace('.', ',')} %.`,
     );
   if (m.rh) a.push(m.rh);
   return a;
 }
 export const alertOpen = (m: Measure) => alerts(m).length > 0 && !m.ovr;
 export const measuresOf = (nni: string) =>
-  MTYPES.map((t) => gm(nni, t)).filter((m): m is Measure => !!m);
+  MTYPES.map((t) => gm(nni, t)).filter((m): m is Measure => !!m && visible(m));
 export const scopeMeasures = () => {
   const t = scopeTeams();
-  return Object.values(S.m).filter((m) => EMP[m.nni] && t.includes(EMP[m.nni].team));
+  return Object.values(S.m).filter((m) => EMP[m.nni] && t.includes(EMP[m.nni].team) && visible(m));
 };
 /** Dotation, proposé et validé d'un dispositif sur un ensemble d'équipes. */
 export function env(teamIds: string[], k: EnvKey): EnvTotals {
@@ -247,6 +341,17 @@ export function env(teamIds: string[], k: EnvKey): EnvTotals {
     prop = 0,
     val = 0;
   teamIds.forEach((id) => (dot += dotOf(id, k)));
+  if (k === 'rs') {
+    // réserve de l'unité : la même quel que soit le périmètre affiché
+    if (!canRes()) return { dot: 0, prop: 0, val: 0 };
+    dot = +camp().cfg.rs.v['*'] || 0;
+    Object.values(S.m).forEach((m) => {
+      if (m.t !== 'rs' || !m.val || !EMP[m.nni]) return;
+      prop += units(m);
+      if (m.st === 'validee') val += units(m);
+    });
+    return { dot, prop, val };
+  }
   if (k === 'gl') {
     // en année pleine : NR et GF des statutaires, augmentations des non statutaires
     Object.values(S.m).forEach((m) => {
@@ -258,7 +363,7 @@ export function env(teamIds: string[], k: EnvKey): EnvTotals {
     return { dot, prop, val };
   }
   Object.values(S.m).forEach((m) => {
-    if (TYPES[m.t].env !== k || !EMP[m.nni] || !teamIds.includes(EMP[m.nni].team)) return;
+    if (TYPES[m.t].env !== k || !EMP[m.nni] || !teamIds.includes(EMP[m.nni].team) || !inCamp(m)) return;
     const a = amount(m);
     prop += a;
     if (m.st === 'validee') val += a;
@@ -270,6 +375,7 @@ export function canEdit(nni: string, t: MType) {
     m = gm(nni, t);
   if (camp().statut !== 'ouverte') return false;
   if (m && m.st === 'validee') return false;
+  if (t === 'rs') return canRes() && !EMP[nni].ns;
   if (u.role === 'manager') return myTeams(u).includes(EMP[nni].team);
   return u.role === 'dir';
 }
@@ -286,12 +392,298 @@ export const yearFrac = (d: string) => {
 export const deltaFull = (m: Measure) => {
   const e = EMP[m.nni],
     k = e.coeff || 1;
+  if (!inCamp(m)) return 0;
   if (m.t === 'ai') return Math.round(+m.val || 0);
   if (m.t === 'gf') return m.val ? Math.round((sal(lvl(e.nr, 2), e.ech) - sal(e.nr, e.ech)) * k) : 0;
+  if (m.t === 'rs') {
+    const b2 = lvl(vc(m.nni, 'gf') ? lvl(e.nr, 2) : e.nr, units({ t: 'nr', val: vc(m.nni, 'nr') }));
+    return Math.round((sal(lvl(b2, units(m)), e.ech) - sal(b2, e.ech)) * k);
+  }
   if (m.t !== 'nr') return 0;
-  const b = vv(m.nni, 'gf') ? lvl(e.nr, 2) : e.nr;
+  const b = vc(m.nni, 'gf') ? lvl(e.nr, 2) : e.nr;
   return Math.round((sal(lvl(b, units(m)), e.ech) - sal(b, e.ech)) * k);
 };
+/* ---------- SNB, échelon et projection de l'année ---------- */
+
+/** Taux de revalorisation du SNB de la campagne, en %. */
+export const snb = () => camp().snb || 0;
+/** Date d'effet du SNB : à défaut, celle des avancements. */
+export const snbEffet = () => camp().snbEffet || camp().effet;
+
+export interface EchPass {
+  de: number;
+  a: number;
+  date: string;
+}
+/** Passage d'échelon prévu pendant l'année de la campagne, d'après la date du prochain échelon. */
+export function echPass(nni: string): EchPass | null {
+  const e = EMP[nni];
+  if (!e || e.ns || !e.echNext || e.ech >= 12) return null;
+  const y = Y();
+  if (e.echNext < `${y}-01-01` || e.echNext > `${y}-12-31`) return null;
+  return { de: e.ech, a: e.ech + 1, date: e.echNext };
+}
+
+export interface Projection {
+  /** Fixe annuel brut actuel. */
+  base: number;
+  /** Effet en année pleine de chaque élément, au 31 décembre. */
+  ech: number;
+  mes: number;
+  snb: number;
+  /** Fixe annuel brut au 31 décembre, tous éléments appliqués. */
+  fin: number;
+  /** Salaire fixe réellement versé sur l'année, au prorata des dates d'effet. */
+  an: number;
+  pass: EchPass | null;
+}
+/**
+ * Projection du fixe sur l'année de la campagne : passage d'échelon, mesures de la campagne
+ * (à leur date d'effet) et revalorisation du SNB. valOnly : ne compte que les mesures validées.
+ * Le SNB s'applique à la grille, donc aux statutaires seulement.
+ */
+export function projection(nni: string, valOnly = false): Projection {
+  const e = EMP[nni],
+    y = Y(),
+    k = e.coeff || 1,
+    K = 1 + snb() / 100,
+    d0 = `${y}-01-01`;
+  const pick = (t: MType) => {
+    const m = gm(nni, t);
+    return m && m.val && inCamp(m) && visible(m) && (!valOnly || m.st === 'validee') ? m : undefined;
+  };
+  const pass = echPass(nni);
+  const at = (d: string) => (x: string | undefined) => !!x && x <= d;
+  if (e.ns) {
+    const m = pick('ai'),
+      a = m ? Math.round(+m.val || 0) : 0;
+    const an = e.fixe + a * yearFrac(m ? m.date : d0);
+    return { base: e.fixe, ech: 0, mes: a, snb: 0, fin: e.fixe + a, an: Math.round(an), pass: null };
+  }
+  const mn = pick('nr'),
+    mg = pick('gf'),
+    mr = pick('rs'),
+    se = snbEffet();
+  const rate = (d: string) => {
+    const on = at(d);
+    const u = (mn && on(mn.date) ? units(mn) : 0) + (mg && on(mg.date) ? 2 : 0) + (mr && on(mr.date) ? units(mr) : 0);
+    const ech = pass && on(pass.date) ? pass.a : e.ech;
+    const r = e.fixe + (sal(lvl(e.nr, u), ech) - sal(e.nr, e.ech)) * k;
+    return on(se) ? r * K : r;
+  };
+  // découpage de l'année aux dates de changement
+  const cuts = [d0, se, pass?.date, mn?.date, mg?.date, mr?.date]
+    .filter((d): d is string => !!d && d >= d0 && d <= `${y}-12-31`)
+    .sort();
+  const pts = [...new Set(cuts)];
+  let an = 0;
+  pts.forEach((d, i) => {
+    const f = yearFrac(d) - (i + 1 < pts.length ? yearFrac(pts[i + 1]) : 0);
+    an += rate(d) * f;
+  });
+  const fin = rate(`${y}-12-31`);
+  const u = (mn ? units(mn) : 0) + (mg ? 2 : 0) + (mr ? units(mr) : 0),
+    ech = pass ? pass.a : e.ech;
+  const r1 = e.fixe + (sal(e.nr, ech) - sal(e.nr, e.ech)) * k,
+    r2 = e.fixe + (sal(lvl(e.nr, u), ech) - sal(e.nr, e.ech)) * k;
+  return {
+    base: e.fixe,
+    ech: Math.round(r1 - e.fixe),
+    mes: Math.round(r2 - r1),
+    snb: Math.round(fin - r2),
+    fin: Math.round(fin),
+    an: Math.round(an),
+    pass,
+  };
+}
+
+/** Somme des projections du périmètre : masse fixe actuelle, effets et masse au 31 décembre. */
+export function masseProj(valOnly = false) {
+  const t = { base: 0, ech: 0, mes: 0, snb: 0, fin: 0, an: 0, nPass: 0 };
+  scopeEmps().forEach((e) => {
+    const p = projection(e.nni, valOnly);
+    t.base += p.base;
+    t.ech += p.ech;
+    t.mes += p.mes;
+    t.snb += p.snb;
+    t.fin += p.fin;
+    t.an += p.an;
+    if (p.pass) t.nPass++;
+  });
+  return t;
+}
+
+/* ---------- tableau de bord de l'accueil ---------- */
+
+/* ---------- primes de l'an dernier ---------- */
+
+/**
+ * Prime versée l'an dernier (RVI ou PVPA) : montant et taux lus dans l'extraction (RVI A-1, PVPA A-1),
+ * sinon retrouvés dans l'historique de la démo. null si rien n'est connu.
+ */
+export function primeA1(nni: string, t: 'pp' | 'pe'): { eur: number; pct: number } | null {
+  const e = EMP[nni];
+  if (!e) return null;
+  const eur0 = t === 'pp' ? e.rvim : e.pvm,
+    tx0 = t === 'pp' ? e.rvit : e.pvt;
+  const pctOf = (x: number) => (x > 0 && x < 1 ? x * 100 : x);
+  if (eur0 != null || tx0 != null) {
+    const b = primeBase(nni, t),
+      eur = eur0 ?? (b * pctOf(tx0 || 0)) / 100;
+    return { eur: Math.round(eur), pct: tx0 != null ? pctOf(tx0) : b ? (eur / b) * 100 : 0 };
+  }
+  const re = t === 'pp' ? /^Prime de performance ([\d\s\u202f\u00a0]+) €/ : /^Prime exceptionnelle ([\d\s\u202f\u00a0]+) €/;
+  const h = e.hist.find((x) => +x[0] === Y() - 1 && re.test(x[1]));
+  if (!h) return null;
+  const eur = +h[1].match(re)![1].replace(/\D/g, '');
+  return { eur, pct: rate(nni, eur, t) };
+}
+
+/* ---------- plages de GF ---------- */
+
+/** Plages de GF par position M3E, reprises de la feuille Data de l'outil Excel actuel. */
+export const PLAGES0: Plage[] = [
+  { m3e: 'A', min: 17, max: 19 },
+  { m3e: 'B', min: 15, max: 17 },
+  { m3e: 'C', min: 13, max: 15 },
+  { m3e: 'D', min: 11, max: 13 },
+  { m3e: 'E', min: 10, max: 12 },
+  { m3e: 'F', min: 9, max: 11 },
+  { m3e: 'G', min: 7, max: 9 },
+  { m3e: 'H', min: 3, max: 7 },
+  { m3e: 'I', min: 1, max: 4 },
+];
+export const plages = () => camp().plages || PLAGES0;
+export function setPlage(m3e: string, f: 'min' | 'max', v: number) {
+  snap();
+  const c = camp();
+  c.plages = plages().map((p) => (p.m3e === m3e ? { ...p, [f]: Math.max(1, Math.min(25, Math.round(v))) } : p));
+  save();
+}
+/**
+ * Plage d'un salarié : sa position M3E si l'extraction la donne, sinon la plage la plus basse qui contient
+ * son GF (cas de la démo).
+ */
+export function plageOf(nni: string): Plage | null {
+  const e = EMP[nni];
+  if (!e || e.ns) return null;
+  const L = plages(),
+    k = (e.m3e || '').trim().toUpperCase().charAt(0);
+  const p = L.find((x) => x.m3e === k);
+  if (p) return p;
+  const c = L.filter((x) => e.gf >= x.min && e.gf <= x.max).sort((a, b) => a.max - b.max);
+  return c[0] || null;
+}
+/** Plages possibles pour le GF visé par un changement de GF (deux quand le GF est à cheval). */
+export const plagesCibles = (nni: string) => {
+  const g = EMP[nni].gf + 1;
+  return plages()
+    .filter((x) => g >= x.min && g <= x.max)
+    .sort((a, b) => a.max - b.max);
+};
+/** Plage visée : celle choisie par le manager, sinon la plage actuelle si elle contient le nouveau GF. */
+export function plageCible(nni: string): Plage | null {
+  const L = plagesCibles(nni),
+    m = gm(nni, 'gf'),
+    cur = plageOf(nni);
+  return L.find((x) => x.m3e === m?.plage) || L.find((x) => x.m3e === cur?.m3e) || L[0] || null;
+}
+/** Le changement de GF fait-il changer de plage ? Renvoie la plage actuelle et la plage visée. */
+export function plageChg(nni: string): { de: Plage; a: Plage } | null {
+  const de = plageOf(nni),
+    a = plageCible(nni);
+  return de && a && de.m3e !== a.m3e ? { de, a } : null;
+}
+/** Le manager choisit la plage visée par le changement de GF. */
+export function setPlageCible(nni: string, m3e: string, notify: Notify) {
+  const m = gm(nni, 'gf');
+  if (!m || m.st === 'validee' || !plagesCibles(nni).some((x) => x.m3e === m3e)) return;
+  snap();
+  const b = plageCible(nni)?.m3e || '';
+  m.plage = m3e;
+  m.rhOk = false;
+  logM(m, 'Plage visée modifiée', b, m3e);
+  save();
+  notify(plageChg(nni) ? 'Changement de plage, à valider par les RH.' : 'Plage enregistrée.', true);
+}
+
+/** Taux d'enveloppe de RVI par dispositif, par défaut (repris de l'outil Excel actuel). */
+export const RVI_TAUX: Record<string, number> = { RPC: 8, RPM: 6, RPEM: 3.5, PAC: 4, PC2A: 5, ICH: 10 };
+export const rviTaux = (d: string) => camp().rvi?.[d] ?? RVI_TAUX[d] ?? 0;
+export function setRviTaux(d: string, v: number) {
+  snap();
+  const c = camp();
+  c.rvi = { ...(c.rvi || {}), [d]: Math.max(0, Math.min(30, v)) };
+  save();
+}
+/** F, H ou '' à partir de la colonne Sexe. */
+export const sexeOf = (e: Employee) => {
+  const x = (e.sexe || '').trim().toLowerCase();
+  return /^f/.test(x) ? 'F' : /^(m|h)/.test(x) ? 'H' : '';
+};
+
+export interface Dash {
+  st: { masse: number; dotNR: number; dotEur: number; consNR: number; consEur: number };
+  ns: { n: number; dot: number; cons: number };
+  masse: { tot: number; hausse: number; dot: number };
+  rvi: { k: string; lib: string; masse: number; taux: number; dot: number; cons: number }[];
+  pv: { dot: number; taux: number; cons: number };
+  eg: { f: number; h: number; bf: number; bh: number };
+}
+/**
+ * Indicateurs de l'accueil pour un périmètre d'équipes : avancements des statutaires et des non statutaires
+ * (P1 et sans priorité), hausse de la masse salariale, RVI par dispositif, PVPA et égalité professionnelle.
+ */
+export function dash(ids: string[]): Dash {
+  const emps = E.filter((e) => ids.includes(e.team)),
+    st = emps.filter((e) => !e.ns),
+    ms = Object.values(S.m).filter((m) => m.val && EMP[m.nni] && ids.includes(EMP[m.nni].team) && visible(m) && inCamp(m));
+  const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+  const masseSt = sum(st.map((e) => e.fixe)),
+    nr = env(ids, 'nr'),
+    rc = env(ids, 'rc'),
+    gl = env(ids, 'gl');
+  const consEur = sum(ms.filter((m) => m.t === 'nr' || m.t === 'gf').map(deltaFull));
+  // RVI : un bloc par dispositif présent, sinon l'enveloppe de prime telle que paramétrée
+  const disp = [...new Set(emps.map((e) => e.rvid || '').filter(Boolean))].sort();
+  const pp = ms.filter((m) => m.t === 'pp');
+  const masse = sum(emps.map((e) => e.fixe)),
+    masseRvi = sum(emps.map((e) => primeBase(e.nni, 'pp'))),
+    massePv = sum(emps.map((e) => primeBase(e.nni, 'pe')));
+  const rvi = disp.length
+    ? disp.map((k) => {
+        const es = emps.filter((e) => e.rvid === k),
+          mk = sum(es.map((e) => primeBase(e.nni, 'pp'))),
+          taux = rviTaux(k);
+        return {
+          k,
+          lib: k,
+          masse: mk,
+          taux,
+          dot: Math.round((mk * taux) / 100),
+          cons: sum(pp.filter((m) => EMP[m.nni].rvid === k).map((m) => +m.val)),
+        };
+      })
+    : [
+        (() => {
+          const d = env(ids, 'pp');
+          return { k: 'pp', lib: ENVS.pp.lib, masse: masseRvi, taux: masseRvi ? (d.dot / masseRvi) * 100 : 0, dot: d.dot, cons: d.prop };
+        })(),
+      ];
+  const pe = env(ids, 'pe');
+  const ben = new Set(ms.filter((m) => m.t === 'nr' || m.t === 'gf' || m.t === 'ai' || m.t === 'rs').map((m) => m.nni));
+  const cnt = (l: Employee[], s: string) => l.filter((e) => sexeOf(e) === s).length;
+  const bl = emps.filter((e) => ben.has(e.nni));
+  return {
+    st: { masse: masseSt, dotNR: nr.dot, dotEur: Math.round(nr.dot * nrCost()), consNR: nr.prop, consEur },
+    ns: { n: emps.length - st.length, dot: rc.dot, cons: rc.prop },
+    masse: { tot: masse, hausse: gl.prop, dot: gl.dot },
+    rvi,
+    pv: { dot: pe.dot, taux: massePv ? (pe.dot / massePv) * 100 : 0, cons: pe.prop },
+    eg: { f: cnt(emps, 'F'), h: cnt(emps, 'H'), bf: cnt(bl, 'F'), bh: cnt(bl, 'H') },
+  };
+}
+
 export interface NewSit {
   gf: number | null;
   nr: number | null;
@@ -303,13 +695,13 @@ export interface NewSit {
 export function newSit(nni: string): NewSit {
   const e = EMP[nni];
   if (e.ns) {
-    const a = Math.round(+vv(nni, 'ai') || 0);
+    const a = Math.round(+vc(nni, 'ai') || 0);
     return { gf: null, nr: null, u: 0, ai: a, fixe: e.fixe + a };
   }
-  const u = units({ t: 'nr', val: vv(nni, 'nr') }) + (vv(nni, 'gf') ? 2 : 0);
+  const u = units({ t: 'nr', val: vc(nni, 'nr') }) + (vc(nni, 'gf') ? 2 : 0) + units({ t: 'rs', val: vc(nni, 'rs') });
   const nr = lvl(e.nr, u);
   return {
-    gf: e.gf + (vv(nni, 'gf') ? 1 : 0),
+    gf: e.gf + (vc(nni, 'gf') ? 1 : 0),
     nr,
     u,
     fixe: e.fixe + Math.round((sal(nr, e.ech) - sal(e.nr, e.ech)) * (e.coeff || 1)),
@@ -355,15 +747,17 @@ function seed(): AppState {
       af,
       j,
     });
-  type Opt = { c?: string; s?: string; sent?: number | boolean; ret?: string; rh?: string; ok?: 1 };
+  type Opt = { c?: string; s?: string; sent?: number | boolean; ret?: string; rh?: string; ok?: 1; pri?: 'P1' | 'P2' | 'P3' };
   const add = (nni: string, t: MType, val: number | boolean, date: string, st: Measure['st'], o: Opt = {}) => {
     const k = nni + ':' + t;
     const tm = TEAM[EMP[nni].team];
-    const log = [L(o.c || '2 déc. 09:10', tm.mgr, 'Proposition créée', '', disp(t, val, nni))];
+    const who = t === 'rs' ? 'Inès Gauthier' : tm.mgr;
+    const log = [L(o.c || '2 déc. 09:10', who, 'Proposition créée', '', disp(t, val, nni))];
     const x: Measure = { t, nni, val, date, st, log };
+    if (needsPri(t) && st !== 'brouillon') x.pri = o.pri || 'P1';
     if (st !== 'brouillon') {
       x.sent = o.sent !== undefined ? o.sent : val;
-      log.push(L(o.s || '5 déc. 16:20', tm.mgr, 'Transmise à la direction', '', disp(t, x.sent, nni)));
+      log.push(L(o.s || '5 déc. 16:20', who, 'Transmise à la direction', '', disp(t, x.sent, nni)));
     }
     if (o.sent !== undefined && o.sent !== val)
       log.push(L('8 déc. 11:05', tm.mgr, 'Modifiée après transmission', disp(t, o.sent, nni), disp(t, val, nni)));
@@ -424,7 +818,9 @@ function seed(): AppState {
     s: s3,
     ret: 'Merci de préciser le lien avec l’entretien annuel avant arbitrage.',
   });
-  add('H64239', 'nr', 1, J, 'transmise', { s: s3 });
+  add('H64239', 'nr', 1, J, 'transmise', { s: s3, pri: 'P2' });
+  add('H36254', 'rs', 1, J, 'transmise', { s: s3 });
+  add('H58812', 'rs', 1, J, 'validee', { s: s3, ok: 1 });
   add('H50974', 'nr', 1, '2027-04-01', 'validee', { s: s3, ok: 1 });
   add('H50974', 'pp', 1500, P, 'transmise', { s: s3 });
   return {
@@ -634,13 +1030,16 @@ export function setVal(nni: string, t: MType, v: number | boolean, notify: Notif
       t,
       nni,
       val: v,
-      date:
-        (gm(nni, t === 'nr' ? 'gf' : 'nr') || ({} as Measure)).date ||
-        (t === 'pp' || t === 'pe' ? camp().effetPrime : camp().effet),
+      date: t === 'pp' || t === 'pe' ? camp().effetPrime : t === 'ai' ? `${Y()}-01-01` : camp().effet,
       st: 'brouillon',
       log: [],
     };
     logM(m, 'Proposition créée', '', disp(t, v, nni));
+    if (t === 'rs') {
+      // attribuée par les RH ou la direction : directement en arbitrage
+      m.st = 'transmise';
+      m.sent = v;
+    }
   } else {
     snap();
     if (!v && m.st === 'brouillon' && m.sent === undefined) {
@@ -652,6 +1051,7 @@ export function setVal(nni: string, t: MType, v: number | boolean, notify: Notif
     m.val = v;
     delete m.ovr;
     m.rhOk = false;
+    if (t === 'rs') m.sent = v;
     if (u.role === 'dir') {
       if (m.st === 'transmise') m.sent = v;
       logM(m, 'Modifiée directement par la direction', disp(t, before, nni), disp(t, v, nni));
@@ -666,12 +1066,43 @@ export function setVal(nni: string, t: MType, v: number | boolean, notify: Notif
   return true;
 }
 
+/** Fixe la priorité d'un avancement. P2 et P3 sortent la mesure de l'enveloppe. */
+export function setPri(nni: string, t: MType, v: string, notify: Notify) {
+  const m = gm(nni, t),
+    o = PRIOS.find((x) => x.v === v);
+  if (!m || !o || m.st === 'validee' || m.pri === o.v) return;
+  snap();
+  const b = m.pri || 'non renseignée';
+  m.pri = o.v;
+  logM(m, 'Priorité modifiée', b, o.v);
+  save();
+  notify(o.v === 'P1' ? 'Priorité enregistrée.' : `Priorité ${o.v} : mesure indicative, hors enveloppe.`, true);
+}
+
+/** Change le type d'une mesure. AI reconnaissance remet la date d'effet au 1er janvier. */
+export function setMot(nni: string, t: MType, v: string, notify: Notify) {
+  const m = gm(nni, t),
+    o = MOTIFS[t]?.find((x) => x.v === v);
+  if (!m || !o || m.st === 'validee' || motOf(m)?.v === v) return;
+  snap();
+  const b = motOf(m)!.l;
+  m.mot = v;
+  logM(m, 'Type de mesure modifié', b, o.l);
+  if (o.jan && m.date !== `${Y()}-01-01`) {
+    const d0 = m.date;
+    m.date = `${Y()}-01-01`;
+    logM(m, 'Date d’effet modifiée', fD(d0), fD(m.date));
+  }
+  save();
+  notify('Type de mesure enregistré.', true);
+}
+
 export function setDate(nni: string, types: MType[], d: string, notify: Notify) {
   if (!d) return;
   snap();
   types.forEach((t) => {
     const m = gm(nni, t);
-    if (m && m.st !== 'validee' && m.date !== d) {
+    if (m && m.st !== 'validee' && m.date !== d && !dateFixe(m)) {
       const b = m.date;
       m.date = d;
       logM(m, 'Date d’effet modifiée', fD(b), fD(d));
@@ -681,8 +1112,19 @@ export function setDate(nni: string, types: MType[], d: string, notify: Notify) 
   notify('Date d’effet enregistrée.', true);
 }
 
+/** Avancements à transmettre sans priorité (la priorité est obligatoire). */
+export const missingPri = () => toSend().filter((m) => needsPri(m.t) && !m.pri);
+
 export function transmit(notify: Notify) {
   const u = user();
+  const mp = missingPri();
+  if (mp.length) {
+    const noms = [...new Set(mp.map((m) => EMP[m.nni].nom))];
+    notify(
+      `Priorité à choisir avant de transmettre pour ${noms.length > 3 ? noms.length + ' salariés' : noms.join(', ')}.`,
+    );
+    return;
+  }
   snap();
   let n = 0;
   Object.values(S.m).forEach((m) => {
@@ -867,6 +1309,8 @@ export function hints(n: string): Hint[] {
   if (!e) return out;
   // non statutaire : hors grille, rien à comparer
   if (e.ns) return out;
+  const p = echPass(n);
+  if (p) out.push({ t: `Échelon ${p.a} le ${fD(p.date)}`, k: 'i' });
   const gap = Y() - e.last;
   if (e.last && gap < camp().delai) out.push({ t: `Avancé en ${e.last}, délai de ${camp().delai} ans`, k: 'w' });
   else if (e.last && gap >= 4) out.push({ t: `Pas d’avancement depuis ${e.last}`, k: 'i' });
@@ -945,6 +1389,8 @@ export function createCamp(x: NewCampInput, notify: Notify): string | null {
     ...d,
     effet: an + '-01-01',
     effetPrime: an + '-03-01',
+    snb: 0,
+    snbEffet: an + '-01-01',
     statut: 'preparation',
     plafond: cp ? src.plafond : 8,
     delai: cp ? src.delai : 2,
@@ -966,6 +1412,8 @@ export function setCampField(f: keyof Campaign, raw: string, num: (v: unknown) =
   const c = camp();
   snap();
   if (f === 'plafond' || f === 'delai' || f === 'annee') (c[f] as number) = num(raw);
+  else if (f === 'moisMasse') c.moisMasse = Math.max(1, Math.min(12, Math.round(num(raw)) || 12));
+  else if (f === 'snb') c.snb = Math.max(-20, Math.min(20, Math.round(num(raw) * 1000) / 1000 || 0));
   else (c[f] as string) = raw.trim();
   if (f === 'nom' && !c.nom) c.nom = 'Campagne ' + c.annee;
   save();
@@ -1040,7 +1488,7 @@ export function commitImport(file: string, sheet: string, res: { emps: ImportDat
   S.rev = {};
   S.ann = {};
   S.camps.forEach((c) => {
-    c.lib = { nr: 'Enveloppe NR', pp: 'RVI', pe: 'PVPA', rc: RC_LIB, gl: GL_LIB };
+    c.lib = { nr: 'Enveloppe NR', pp: 'RVI', pe: 'PVPA', rc: RC_LIB, gl: GL_LIB, rs: RS_LIB };
     c.plafond = 15;
     c.cfg = {
       nr: { mode: 'ratio', ratio: 0.6, v: {} },
@@ -1048,6 +1496,7 @@ export function commitImport(file: string, sheet: string, res: { emps: ImportDat
       pe: { mode: 'pct', pct: 1, v: {} },
       rc: { mode: 'pct', pct: 2.5, v: {} },
       gl: { mode: 'pct', pct: 3, v: {} },
+      rs: { mode: 'u', v: { '*': 0 } },
     };
   });
   applyImport();
@@ -1142,15 +1591,15 @@ export function bilanData(mode: 'prop' | 'val'): Bilan {
     pick = (m: Measure) => mode === 'prop' || m.st === 'validee';
   const res: Bilan = { yr: 0, full: 0, pr: 0, ben: new Set(), teams: {} };
   tids.forEach(
-    (id) => (res.teams[id] = { yr: 0, full: 0, pr: 0, cnt: { nr: 0, gf: 0, ai: 0, pp: 0, pe: 0 }, ben: new Set() }),
+    (id) => (res.teams[id] = { yr: 0, full: 0, pr: 0, cnt: { nr: 0, gf: 0, ai: 0, pp: 0, pe: 0, rs: 0 }, ben: new Set() }),
   );
   scopeMeasures().forEach((m) => {
-    if (!m.val || !pick(m)) return;
+    if (!m.val || !pick(m) || !inCamp(m)) return;
     const T = res.teams[EMP[m.nni].team];
     T.cnt[m.t]++;
     T.ben.add(m.nni);
     res.ben.add(m.nni);
-    if (m.t === 'nr' || m.t === 'gf' || m.t === 'ai') {
+    if (m.t === 'nr' || m.t === 'gf' || m.t === 'ai' || m.t === 'rs') {
       const f = deltaFull(m),
         y = f * yearFrac(m.date);
       res.full += f;
@@ -1172,7 +1621,7 @@ export function exportTxt(k: ExportKind) {
     .sort((a, b) => a.nni.localeCompare(b.nni));
   if (k === 'csv')
     return [
-      'NNI;Nom;Équipe;Mesure;Valeur;Date d’effet;Statut;Contrôle RH;Justification',
+      'NNI;Nom;Équipe;Mesure;Mesure à attribuer;Priorité;Valeur;Date d’effet;Statut;Contrôle RH;Justification',
       ...ms.map((m) => {
         const e = EMP[m.nni];
         return [
@@ -1180,6 +1629,8 @@ export function exportTxt(k: ExportKind) {
           e.nom,
           TEAM[e.team].nom,
           TYPES[m.t].lib,
+          motOf(m)?.v || '',
+          m.pri || '',
           disp(m.t, m.val, m.nni),
           m.date,
           stM(m).l,
@@ -1189,17 +1640,25 @@ export function exportTxt(k: ExportKind) {
       }),
     ].join('\n');
   if (k === 'si') {
-    const v = ms.filter((m) => m.st === 'validee'),
+    const v = ms.filter((m) => m.st === 'validee' && inCamp(m)),
       by: Record<string, Measure[]> = {};
-    v.filter((m) => m.t === 'nr' || m.t === 'gf').forEach((m) => {
+    // une ligne par salarié et par date d'effet : NR et GF à des dates différentes donnent deux lignes
+    v.filter((m) => m.t === 'nr' || m.t === 'gf' || m.t === 'rs').forEach((m) => {
       (by[m.nni] = by[m.nni] || []).push(m);
     });
-    const acr = Object.entries(by).map(([n, l]) => {
-      const e = EMP[n],
-        g = l.some((m) => m.t === 'gf' && m.val),
-        u = l.reduce((a, m) => a + units(m), 0),
-        d = l.map((m) => m.date).sort()[0];
-      return [n, g ? 'REC' : 'AVC', e.gf, e.nr, e.gf + (g ? 1 : 0), lvl(e.nr, u), d].join(';');
+    const acr = Object.entries(by).flatMap(([n, l]) => {
+      const e = EMP[n];
+      let gf = e.gf,
+        nr = e.nr;
+      return [...new Set(l.map((m) => m.date))].sort().map((d) => {
+        const ld = l.filter((m) => m.date === d),
+          g = ld.some((m) => m.t === 'gf' && m.val),
+          u = ld.reduce((a, m) => a + units(m), 0);
+        const row = [n, g ? 'REC' : 'AVC', gf, nr, gf + (g ? 1 : 0), lvl(nr, u), d];
+        gf += g ? 1 : 0;
+        nr = lvl(nr, u);
+        return row.join(';');
+      });
     });
     const RUB: Record<string, number> = { RPC: 312, RPM: 312, RPEM: 92, PAC: 460, PC2A: 460, ICH: 583 };
     const eom = (d: string) => {
@@ -1221,7 +1680,7 @@ export function exportTxt(k: ExportKind) {
         return [
           m.nni,
           e.nom,
-          'AI REC',
+          motOf(m)?.jan ? 'AI REC' : 'AI PROF',
           Math.round(e.fixe / k2),
           Math.round((e.fixe + +m.val) / k2),
           m.date.split('-').reverse().join('/'),

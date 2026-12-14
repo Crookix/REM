@@ -1,8 +1,11 @@
 export type Role = 'manager' | 'mdm' | 'rh' | 'dir' | 'coord';
-/** nr : NR individuels, gf : changement de GF, ai : augmentation individuelle (non statutaires), pp/pe : primes. */
-export type MType = 'nr' | 'gf' | 'ai' | 'pp' | 'pe';
-/** rc : enveloppe de reconnaissance des non statutaires. */
-export type EnvKey = 'nr' | 'pp' | 'pe' | 'rc' | 'gl';
+/**
+ * nr : NR individuels, gf : changement de GF, ai : augmentation individuelle (non statutaires), pp/pe : primes,
+ * rs : NR stratégiques pris sur la réserve CODIR (RH et direction seulement).
+ */
+export type MType = 'nr' | 'gf' | 'ai' | 'pp' | 'pe' | 'rs';
+/** rc : enveloppe de reconnaissance des non statutaires. rs : réserve CODIR (NR stratégiques), au niveau de l'unité. */
+export type EnvKey = 'nr' | 'pp' | 'pe' | 'rc' | 'gl' | 'rs';
 export type MStatus = 'brouillon' | 'transmise' | 'validee' | 'renvoyee';
 export type CampStatus = 'preparation' | 'ouverte' | 'cloturee';
 
@@ -42,6 +45,8 @@ export interface Employee {
   last: number;
   hist: HistEntry[];
   ech: number;
+  /** Date (aaaa-mm-jj) du passage à l'échelon suivant, lue dans l'extraction. */
+  echNext?: string | null;
   // Champs présents après import de l'extraction RH
   age?: number | null;
   ech0?: number | null;
@@ -61,6 +66,9 @@ export interface Employee {
   rvim?: number | null;
   pvt?: number | null;
   pvm?: number | null;
+  /** Assiettes de la RVI et de la PVPA lues dans l'extraction (Masse salariale RVI, Masse salariale PVPA). */
+  msrvi?: number | null;
+  mspv?: number | null;
   com?: string;
   abs?: string;
   sexe?: string;
@@ -81,6 +89,12 @@ export interface Measure {
   val: number | boolean;
   date: string;
   st: MStatus;
+  /** Type de mesure, repris de la colonne « Mesure à attribuer » de l'extraction (ex. « NR avt choix »). */
+  mot?: string;
+  /** Priorité des avancements : P1 = campagne, P2 et P3 = indicatives, hors enveloppe. Obligatoire pour transmettre. */
+  pri?: 'P1' | 'P2' | 'P3';
+  /** Changement de GF : position M3E visée quand le nouveau GF est à cheval sur deux plages. */
+  plage?: string;
   log: LogEntry[];
   sent?: number | boolean;
   ret?: string;
@@ -96,6 +110,12 @@ export interface EnvCfg {
   v: Record<string, number>;
 }
 
+export interface Plage {
+  m3e: string;
+  min: number;
+  max: number;
+}
+
 export interface Campaign {
   id: string;
   nom: string;
@@ -109,6 +129,16 @@ export interface Campaign {
   statut: CampStatus;
   plafond: number;
   delai: number;
+  /** Revalorisation du salaire national de base (SNB), en %. Appliquée à la grille IEG. */
+  snb?: number;
+  /** Date d'effet de la revalorisation du SNB (aaaa-mm-jj). */
+  snbEffet?: string;
+  /** Nombre de mois de l'année couverts par les masses salariales RVI et PVPA de l'extraction (10 par défaut). */
+  moisMasse?: number;
+  /** Taux d'enveloppe de RVI par dispositif (RPC, RPEM…), en % de la masse des salariés concernés. */
+  rvi?: Record<string, number>;
+  /** Plages de GF par position M3E (A à I) : GF mini et GF maxi (butée). */
+  plages?: Plage[];
   lib: Record<EnvKey, string>;
   cfg: Record<EnvKey, EnvCfg>;
 }

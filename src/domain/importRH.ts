@@ -24,6 +24,8 @@ export const XCOL: Record<string, string[]> = {
   rvim: ['Montant Réel de RVI A-1'],
   pvt: ['Taux PVPA A-1'],
   pvm: ['Montant PVPA A-1'],
+  msrvi: ['Masse salariale RVI'],
+  mspv: ['Masse salariale PVPA'],
   com: ['Commentaire 1'],
   unite: ['Unité (Libellé)'],
   dum: ['DUM (Libellé)'],
@@ -32,6 +34,7 @@ export const XCOL: Record<string, string[]> = {
   sexe: ['Sexe'],
   age: ['Âge'],
   ech: ['Echelon', 'Échelon'],
+  echNext: ['Date du prochain échelon', 'Date prochain échelon', 'Date de passage au prochain échelon'],
   last: ['Date du dernier NR'],
   coeff: ['Coeff temps de travail'],
   ancgf: ['Ancienneté dans le GF'],
@@ -48,6 +51,19 @@ export const xyear = (v: Cell): number | null => {
   if (typeof v === 'number') return new Date(Date.UTC(1899, 11, 30) + v * 864e5).getUTCFullYear();
   const m = String(v).match(/(19|20)\d{2}/);
   return m ? +m[0] : null;
+};
+
+/** Date d'une cellule (numéro de série Excel, jj/mm/aaaa ou aaaa-mm-jj), au format aaaa-mm-jj. */
+export const xdate = (v: Cell | Date): string | null => {
+  if (v == null || v === '') return null;
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  if (v instanceof Date) return isNaN(v.getTime()) ? null : iso(new Date(Date.UTC(v.getFullYear(), v.getMonth(), v.getDate())));
+  if (typeof v === 'number') return v > 3000 ? iso(new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 864e5)) : null;
+  const t = String(v).trim();
+  const f = t.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
+  if (f) return iso(new Date(Date.UTC(+f[3], +f[2] - 1, +f[1])));
+  const i = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return i ? `${i[1]}-${i[2]}-${i[3]}` : null;
 };
 
 /** Ancienneté en années : années, mois, date ou « X ans Y mois ». */
@@ -157,6 +173,7 @@ export function parseSheet(rows: Cell[][], inGrid: (nr: number) => boolean): Par
       ns: isNS,
       masse: xnum(g(r, 'masse')) || (isNS ? nsb : null) || null,
       ech0: xnum(g(r, 'ech')),
+      echNext: isNS ? null : xdate(g(r, 'echNext')),
       age: xnum(g(r, 'age')),
       coeff: xnum(g(r, 'coeff')) || 1,
       ancgf: xanc(g(r, 'ancgf')),
@@ -169,6 +186,8 @@ export function parseSheet(rows: Cell[][], inGrid: (nr: number) => boolean): Par
       rvim: xnum(g(r, 'rvim')),
       pvt: xnum(g(r, 'pvt')),
       pvm: xnum(g(r, 'pvm')),
+      msrvi: xnum(g(r, 'msrvi')),
+      mspv: xnum(g(r, 'mspv')),
       com: s(r, 'com'),
       abs: s(r, 'abs'),
       sexe: s(r, 'sexe'),

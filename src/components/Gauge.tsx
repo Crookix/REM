@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { fE } from '../domain/format';
 import type { EnvKey, EnvTotals } from '../domain/types';
-import { env, envKeys, ENVS } from '../state/model';
+import { canRes, env, envKeys, ENVS } from '../state/model';
 import { Icon } from './Icon';
 
 const fmt = (u: 'nr' | 'eur', x: number) => (u === 'nr' ? `${x} NR` : fE(x));
@@ -84,9 +84,10 @@ export function EnvCell({ k, ids }: { k: EnvKey; ids: string[] }) {
     u = ENVS[k].u,
     over = d.prop > d.dot;
   return (
-    <div className={'env' + (k === 'gl' ? ' gl' : '')}>
+    <div className={'env' + (k === 'gl' ? ' gl' : k === 'rs' ? ' rs' : '')}>
       <div className="env-l">
         <span>{ENVS[k].lib}</span>
+        {k === 'rs' && <span className="env-p">Toute l’unité, RH et direction seulement</span>}
       </div>
       <div className="env-f">
         {u === 'nr' ? d.prop : fE(d.prop)}
@@ -109,21 +110,25 @@ export function EnvStrip({
   sticky,
   col,
   noGl,
+  res,
   label = 'Enveloppes du périmètre',
 }: {
   ids: string[];
   sticky?: boolean;
   col?: boolean;
   noGl?: boolean;
+  /** Ajoute la réserve CODIR, pour les RH et la direction seulement. */
+  res?: boolean;
   label?: string;
 }) {
   const ks: EnvKey[] = noGl ? envKeys(ids) : ['gl', ...envKeys(ids)];
+  if (res && canRes()) ks.push('rs');
   const cells = ks.map((k) => <EnvCell key={k} k={k} ids={ids} />);
   // en colonne, la bande vit dans une section déjà titrée : pas de second repère
   return col ? (
     <div className="envs col">{cells}</div>
   ) : (
-    <section className={'envs' + (sticky ? ' stick' : '')} aria-label={label}>
+    <section className={'envs' + (sticky ? ' stick' : '') + (ks.length > 5 ? ' many' : '')} aria-label={label}>
       {cells}
     </section>
   );

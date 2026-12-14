@@ -64,6 +64,20 @@ export const echFromAge = (age: number) => {
   return 4 + ECH_SEUILS.filter((t) => anc >= t).length;
 };
 
+/**
+ * Date fictive du prochain échelon, pour la démo seulement : même hypothèse d'entrée à 23 ans
+ * que echFromAge, avec un mois et un jour tirés du NNI pour étaler les dates.
+ * Avec une extraction réelle, la date vient de la colonne « Date du prochain échelon ».
+ */
+export const echNextDemo = (age: number, annee: number, nni: string): string | null => {
+  const anc = Math.max(0, age - 23);
+  const t = ECH_SEUILS.find((x) => x > anc);
+  if (t === undefined) return null;
+  const h = [...nni].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0;
+  const y = annee + Math.max(1, Math.ceil(t - anc));
+  return `${y}-${String(1 + (h % 12)).padStart(2, '0')}-${String(1 + ((h >>> 4) % 28)).padStart(2, '0')}`;
+};
+
 /** Lit une grille collée depuis Excel : une ligne par NR, puis 9 montants. */
 export function parseGrid(text: string, num: (v: unknown) => number) {
   const g: Grid = {};

@@ -200,8 +200,8 @@ export function Donnees() {
           <p className="note" style={{ marginTop: 0 }}>
             Obligatoires : <b>Nom-Prénom - NNI</b> (le NNI est extrait), <b>GF</b>, <b>NR</b>. Utilisées si présentes :
             Nom - Prénom, Manager-NNI (manager de l’équipe), Emploi, Position M3E, Collège, Masse salariale annuelle
-            réelle (fixe), Echelon, Âge, Ancienneté dans le GF et dans le NR, Date du dernier NR, Coeff temps de travail,
-            Dispositif et montants de RVI A-1, PVPA A-1, DUM, SDUM et FSDUM (libellés), Sexe, Commentaire 1, absences.
+            réelle (fixe), Echelon, Date du prochain échelon, Âge, Ancienneté dans le GF et dans le NR, Date du dernier NR, Coeff temps de travail,
+            Dispositif et montants de RVI A-1, PVPA A-1, Masse salariale RVI et PVPA (assiette des taux de prime, projetée sur 12 mois), DUM, SDUM et FSDUM (libellés), Sexe, Commentaire 1, absences.
             Les autres colonnes sont ignorées.
           </p>
         </section>

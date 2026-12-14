@@ -584,6 +584,41 @@
   .cell.pct {
     width: 5.6em;
   }
+  .cell.sel {
+    width: auto;
+    min-width: 9.8em;
+    text-align: left;
+  }
+  .cell.sel.need {
+    border-color: var(--act);
+    border-width: 2px;
+    color: var(--blue-ink);
+    font-weight: 600;
+  }
+  .prop-g.avs {
+    width: 100%;
+    grid-template-columns: auto repeat(3, minmax(0, 1fr));
+    gap: var(--s3) var(--s4);
+  }
+  @media (max-width: 720px) {
+    .prop-g.avs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .prop-g.avs .cell.sel,
+  .prop-g.avs .cell.d {
+    width: 100%;
+    min-width: 0;
+  }
+  .sai .cell.sel.sm {
+    display: block;
+  }
+  .cell.sel.sm {
+    min-width: 0;
+    height: 30px;
+    font-size: var(--t-sm);
+    margin-top: 4px;
+  }
   .cell:hover:not(:disabled) {
     border-color: var(--ink);
   }
@@ -1234,6 +1269,9 @@
     background: var(--sheet);
     margin-bottom: var(--s5);
   }
+  .envs.many {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
   .envs.stick {
     position: sticky;
     top: 0;
@@ -1248,6 +1286,161 @@
   }
   .env + .env {
     border-left: 1px solid var(--line);
+  }
+  .env.rs {
+    background: var(--sunk);
+  }
+  .env-l .env-p {
+    display: block;
+    font-weight: 400;
+    font-size: 12px;
+  }
+  .env.rs .env-l {
+    flex-direction: column;
+    gap: 2px;
+  }
+  /* tableau de bord de l'accueil */
+  .dash {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s4);
+  }
+  .dash .wide {
+    grid-column: 1 / -1;
+  }
+  @media (max-width: 960px) {
+    .dash {
+      grid-template-columns: 1fr;
+    }
+  }
+  .dcard {
+    border: 1px solid var(--line);
+    border-radius: var(--r-blk);
+    background: var(--sheet);
+    padding: var(--s4);
+  }
+  .dcard h3 {
+    margin: 0 0 var(--s3);
+  }
+  .dgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--s4) var(--s5);
+  }
+  .dsub + .dsub {
+    margin-top: var(--s3);
+  }
+  .dgrid .dsub + .dsub {
+    margin-top: 0;
+  }
+  .dsub .note {
+    margin-top: 6px;
+  }
+  .dash + .btn {
+    margin-top: var(--s4);
+  }
+  .dsub h4 {
+    margin: 0 0 6px;
+    font-size: var(--t-sm);
+    color: var(--mut);
+    font-weight: 600;
+  }
+  .dsub.rs .env {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .dfig {
+    font-size: 26px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 6px;
+  }
+  .dfig small {
+    font-size: var(--t-sm);
+    font-weight: 500;
+    color: var(--mut);
+  }
+  .dl {
+    margin: 0 0 var(--s2);
+    font-size: var(--t-sm);
+  }
+  .dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s3);
+    padding: 3px 0;
+    border-bottom: 1px dashed var(--line);
+  }
+  .dl dt {
+    color: var(--mut);
+  }
+  .dl dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .dl dd .mut {
+    font-weight: 400;
+  }
+  .eg-bar {
+    display: flex;
+    height: 10px;
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--sunk);
+  }
+  .eg-f,
+  .sw-f {
+    background: #4b5563;
+  }
+  .eg-h,
+  .sw-h {
+    background: #a3acb9;
+  }
+  .eg-l {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px var(--s4);
+    margin-top: 6px;
+    font-size: var(--t-sm);
+  }
+  .sw-f,
+  .sw-h {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    margin-right: 6px;
+    vertical-align: -1px;
+  }
+  .plg {
+    max-width: 360px;
+  }
+  .plg td,
+  .plg th {
+    padding: 4px 8px;
+  }
+  .sai .hint.w {
+    display: block;
+    margin-top: 4px;
+  }
+  .scope-sel {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    font-size: var(--t-sm);
+    color: var(--mut);
+  }
+  .scope-sel select {
+    min-height: 36px;
+    border: 1px solid var(--edge);
+    border-radius: var(--r-ctl);
+    background: var(--sheet);
+    padding: 0 10px;
+    font-size: var(--t-md);
+    color: var(--ink);
   }
   .env-l {
     font-size: 13px;
@@ -1753,6 +1946,42 @@
   .kv dd {
     margin: 0;
     font-weight: 600;
+  }
+
+  /* projection de l'année dans la fiche */
+  .proj {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--t-sm);
+  }
+  .proj th {
+    text-align: left;
+    font-weight: 500;
+    background: none;
+    color: var(--ink);
+    font-size: var(--t-sm);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .proj th,
+  .proj td {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .proj td.mut {
+    padding: 6px var(--s3);
+  }
+  .proj.w-md {
+    max-width: 560px;
+  }
+  .proj td .mut {
+    margin-left: 6px;
+    font-weight: 400;
+  }
+  .proj tr.tot th,
+  .proj tr.tot td {
+    font-weight: 600;
+    border-bottom: 0;
   }
 
   /* bloc de proposition dans la fiche */

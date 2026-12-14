@@ -81,7 +81,20 @@ export function Aide({ onClose }: { onClose: () => void }) {
             l’unité.
           </dd>
           <dt>Échelon</dt>
-          <dd>Ancienneté dans la grille ; il change tout seul avec les années.</dd>
+          <dd>
+            Ancienneté dans la grille ; il change tout seul avec les années. La date du prochain échelon vient de
+            l’extraction RH : un passage dans l’année apparaît dans les repères et dans la projection de la fiche.
+          </dd>
+          <dt>SNB</dt>
+          <dd>
+            Salaire national de base : sa revalorisation, en %, s’applique à toute la grille IEG à partir de la date
+            fixée par les RH.
+          </dd>
+          <dt>Priorité</dt>
+          <dd>
+            Obligatoire pour transmettre un avancement. P1 compte dans la campagne ; P2 et P3 sont des intentions pour la
+            suite de l’année, hors enveloppe.
+          </dd>
           <dt>Changement de GF</dt>
           <dd>Passage au GF suivant. Il ajoute 2 NR et compte pour 2 dans l’enveloppe NR.</dd>
           <dt>{ENVS.gl.lib}</dt>

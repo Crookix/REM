@@ -14,7 +14,7 @@ import {
   scopeTeams,
   setAnn,
   TEAM,
-  TYPES,
+  mLib,
   user,
 } from '../state/model';
 import { emit, go, notify, openFiche } from '../state/ui';
@@ -52,7 +52,7 @@ function Line({ e, list, own }: { e: Employee; list: string[]; own: boolean }) {
           <ul>
             {ms.map((m) => (
               <li key={m.t}>
-                {TYPES[m.t].lib} : {disp(m.t, m.val, n)}
+                {mLib(m)} : {disp(m.t, m.val, n)}
                 {g === 'wait' && m.st === 'validee' && <span className="va-t">, validée</span>}
                 {m.st === 'renvoyee' && <span className="mut">, renvoyée au manager</span>}
               </li>
