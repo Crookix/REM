@@ -22,10 +22,16 @@ export function Param() {
     notify('Paramètre enregistré.', true);
     emit();
   };
-  const df = (f: 'ouv' | 'trans' | 'arb' | 'clo' | 'effet' | 'effetPrime', l: string) => (
+  const df = (f: 'ouv' | 'trans' | 'arb' | 'clo' | 'effet' | 'effetPrime' | 'snbEffet', l: string) => (
     <label className="field" htmlFor={`p-${f}`}>
       {l}
-      <input id={`p-${f}`} type="date" value={c[f]} disabled={!ok} onChange={(e) => field(f, e.target.value)} />
+      <input
+        id={`p-${f}`}
+        type="date"
+        value={c[f] || c.effet}
+        disabled={!ok}
+        onChange={(e) => field(f, e.target.value)}
+      />
     </label>
   );
   return (
@@ -59,6 +65,25 @@ export function Param() {
           </div>
           <p className="note">
             Les managers peuvent changer la date d’effet de chaque mesure ; ces valeurs servent de point de départ.
+          </p>
+          <h3 style={{ marginTop: 18 }}>Salaire national de base (SNB)</h3>
+          <div className="fgrid">
+            <label className="field" htmlFor="p-snb">
+              Revalorisation du SNB (%)
+              <CommitInput
+                id="p-snb"
+                inputMode="decimal"
+                value={frDec(c.snb || 0)}
+                disabled={!ok}
+                onCommit={(v) => field('snb', v)}
+              />
+            </label>
+            {df('snbEffet', 'Date d’effet du SNB')}
+          </div>
+          <p className="note">
+            Le taux revalorise toute la grille IEG à partir de cette date. Il entre dans la projection de la fiche
+            salarié et du bilan, pas dans le coût des mesures ni dans les enveloppes. Laissez 0 % si la grille chargée
+            dans le barème intègre déjà la revalorisation de l’année.
           </p>
         </section>
         <section>
@@ -115,6 +140,12 @@ export function Param() {
             <li>Nouveau salaire calculé avec le barème RH.</li>
             <li>Prime : montant = fixe annuel brut de référence × taux ÷ 100, sur le fixe avant campagne.</li>
             <li>Un dépassement d’enveloppe déclenche une alerte sans bloquer la transmission.</li>
+            <li>
+              Chaque avancement porte une priorité, obligatoire pour transmettre. P1 compte dans la campagne ; P2 et P3
+              sont indicatives pour la suite de l’année : hors enveloppe, hors bilan et hors fichier SI RH.
+            </li>
+            <li>Non statutaires : l’AI reconnaissance prend effet au 1er janvier, l’AI professionnalisation à la date saisie.</li>
+            <li>Un passage d’échelon prévu dans l’année (date du prochain échelon) entre dans la projection du fixe.</li>
           </ul>
           <p className="note">
             Ces règles viennent du cahier des charges. Les règles d’arrondi et de proratisation restent à confirmer.

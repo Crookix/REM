@@ -24,3 +24,21 @@ describe('import « Outil Reconnaissance »', () => {
     expect(parseSheet([['a', 'b'], [1, 2]], inGrid)).toBeNull();
   });
 });
+
+describe('date du prochain échelon', () => {
+  it('accepte un numéro de série Excel, jj/mm/aaaa et aaaa-mm-jj', async () => {
+    const { xdate } = await import('../src/domain/importRH');
+    expect(xdate(46143)).toBe('2026-05-01');
+    expect(xdate('12/05/2027')).toBe('2027-05-12');
+    expect(xdate('2027-05-12')).toBe('2027-05-12');
+    expect(xdate('')).toBeNull();
+    expect(xdate(7)).toBeNull();
+  });
+  it('lit la colonne « Date du prochain échelon »', () => {
+    const rows = [
+      ['Nom-Prénom - NNI', 'GF', 'NR', 'Echelon', 'Date du prochain échelon'],
+      ['DUPONT Jean - A12345', 9, 200, 6, '15/09/2027'],
+    ];
+    expect(parseSheet(rows, inGrid)!.emps[0]).toMatchObject({ ech0: 6, echNext: '2027-09-15' });
+  });
+});

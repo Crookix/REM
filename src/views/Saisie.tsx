@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { CommitInput } from '../components/CommitInput';
 import { EnvStrip, Gauge, Meter } from '../components/Gauge';
 import { Icon } from '../components/Icon';
+import { MotSelect, PriSelect } from '../components/MesureSelects';
 import { Stepper } from '../components/Stepper';
 import { fD, fE, fL, fP, frDec, ini, num, plural as s } from '../domain/format';
-import type { Employee, MType } from '../domain/types';
+import type { Employee, Measure, MType } from '../domain/types';
 import {
   alertOpen,
   ANC,
@@ -20,6 +21,7 @@ import {
   gOf,
   hints,
   measuresOf,
+  motOf,
   myTeams,
   newSit,
   nrCost,
@@ -225,6 +227,9 @@ function Status({ n }: { n: string }) {
   );
 }
 
+/** Type et priorité d'une mesure, en lecture. */
+const sub = (m: Measure) => `${motOf(m)!.l}${m.pri ? ', ' + m.pri : ''}${m.pri && m.pri !== 'P1' ? ' hors enveloppe' : ''}`;
+
 function Hints({ n }: { n: string }) {
   const h = hints(n);
   if (!h.length) return <span className="mut">–</span>;
@@ -295,6 +300,15 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
               <span className="sub">{ai ? `+${fP(rate(n, ai))} du fixe` : 'Augmentation en € par an'}</span>
             )}
           </div>
+          {ai > 0 &&
+            (ed ? (
+              <div className="inl">
+                <MotSelect sm n={n} t="ai" id={`c-${n}-ai-t`} label={`${e.nom}, type d’augmentation`} />
+                <PriSelect sm n={n} t="ai" id={`c-${n}-ai-p`} label={`${e.nom}, priorité de l’augmentation`} />
+              </div>
+            ) : (
+              <span className="sub">{sub(gm(n, 'ai')!)}</span>
+            ))}
         </td>
         <td>
           <After e={e} />
@@ -324,16 +338,25 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
       <td className="r num">{fE(e.fixe)}</td>
       <td className="grp">
         {ed ? (
-          <Stepper
-            id={`c-${n}-nr`}
-            value={nr}
-            disabled={!canEdit(n, 'nr')}
-            label={`${e.nom}, NR individuels`}
-            onCommit={(v) => commit(n, 'nr', v)}
-          />
+          <>
+            <Stepper
+              id={`c-${n}-nr`}
+              value={nr}
+              disabled={!canEdit(n, 'nr')}
+              label={`${e.nom}, NR individuels`}
+              onCommit={(v) => commit(n, 'nr', v)}
+            />
+            {nr > 0 && (
+              <>
+                <MotSelect sm n={n} t="nr" id={`c-${n}-nr-t`} label={`${e.nom}, type d’avancement en NR`} />
+                <PriSelect sm n={n} t="nr" id={`c-${n}-nr-p`} label={`${e.nom}, priorité des NR`} />
+              </>
+            )}
+          </>
         ) : (
           <span className={'num' + (nr ? ' chg' : ' mut')}>{nr ? `+${nr} NR` : '–'}</span>
         )}
+        {!ed && nr > 0 && <span className="sub">{sub(gm(n, 'nr')!)}</span>}
       </td>
       <td>
         {ed ? (
@@ -355,6 +378,15 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
         ) : (
           <span className="mut">–</span>
         )}
+        {gfv &&
+          (ed ? (
+            <>
+              <MotSelect sm n={n} t="gf" id={`c-${n}-gf-t`} label={`${e.nom}, type de changement de GF`} />
+              <PriSelect sm n={n} t="gf" id={`c-${n}-gf-p`} label={`${e.nom}, priorité du changement de GF`} />
+            </>
+          ) : (
+            <span className="sub">{sub(gm(n, 'gf')!)}</span>
+          ))}
       </td>
       <td>
         <After e={e} />

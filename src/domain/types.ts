@@ -42,6 +42,8 @@ export interface Employee {
   last: number;
   hist: HistEntry[];
   ech: number;
+  /** Date (aaaa-mm-jj) du passage à l'échelon suivant, lue dans l'extraction. */
+  echNext?: string | null;
   // Champs présents après import de l'extraction RH
   age?: number | null;
   ech0?: number | null;
@@ -81,6 +83,10 @@ export interface Measure {
   val: number | boolean;
   date: string;
   st: MStatus;
+  /** Type de mesure, repris de la colonne « Mesure à attribuer » de l'extraction (ex. « NR avt choix »). */
+  mot?: string;
+  /** Priorité des avancements : P1 = campagne, P2 et P3 = indicatives, hors enveloppe. Obligatoire pour transmettre. */
+  pri?: 'P1' | 'P2' | 'P3';
   log: LogEntry[];
   sent?: number | boolean;
   ret?: string;
@@ -109,6 +115,10 @@ export interface Campaign {
   statut: CampStatus;
   plafond: number;
   delai: number;
+  /** Revalorisation du salaire national de base (SNB), en %. Appliquée à la grille IEG. */
+  snb?: number;
+  /** Date d'effet de la revalorisation du SNB (aaaa-mm-jj). */
+  snbEffet?: string;
   lib: Record<EnvKey, string>;
   cfg: Record<EnvKey, EnvCfg>;
 }

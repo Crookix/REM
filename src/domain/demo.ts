@@ -105,6 +105,8 @@ export const CAMP0: Campaign = {
   clo: '2027-03-31',
   effet: '2027-01-01',
   effetPrime: '2027-03-01',
+  snb: 1,
+  snbEffet: '2027-01-01',
   statut: 'ouverte',
   plafond: 8,
   delai: 2,

@@ -3,6 +3,7 @@ import { Actions, hasActions } from '../components/Actions';
 import { AgeChart, EvoChart } from '../components/Charts';
 import { CommitInput } from '../components/CommitInput';
 import { Icon } from '../components/Icon';
+import { MotSelect, PriSelect } from '../components/MesureSelects';
 import { Stepper } from '../components/Stepper';
 import { fAn, fD, fE, fP, frDec, ini, num, plural as s, lc } from '../domain/format';
 import { ECHL, MOIS, mens } from '../domain/grille';
@@ -25,8 +26,14 @@ import {
   inScope,
   isMod,
   isRev,
+  dateFixe,
+  echPass,
   liveMeasures,
   measuresOf,
+  mLib,
+  projection,
+  snb,
+  snbEffet,
   myTeams,
   newSit,
   progress,
@@ -50,6 +57,15 @@ import {
 import { emit, notify, openFiche, ui } from '../state/ui';
 import { prepareAnnonce } from './annonce';
 
+/** Aide sous la priorité d'un avancement. */
+const priNote = (m: Measure | undefined) =>
+  !m || !m.val
+    ? 'après une proposition'
+    : !m.pri
+      ? 'obligatoire pour transmettre'
+      : m.pri === 'P1'
+        ? 'décomptée de l’enveloppe'
+        : 'indicative, hors enveloppe';
 const first = (nom: string) => nom.split(' ')[0];
 const commit = (n: string, t: MType, v: number | boolean) => {
   setVal(n, t, v, notify);
@@ -128,8 +144,19 @@ function Situation({ e }: { e: Employee }) {
       </div>
       <div>
         <dt>Âge</dt>
+        <dd>{age(n)} ans</dd>
+      </div>
+      <div>
+        <dt>Échelon</dt>
         <dd>
-          {age(n)} ans<span className="delta">échelon {e.ech}, {ECHL[e.ech - 4]}</span>
+          {e.ech}
+          <span className="delta">
+            {e.ech >= 12
+              ? 'dernier échelon'
+              : e.echNext
+                ? `${echPass(n) ? 'passe à l’échelon ' + (e.ech + 1) : 'prochain'} le ${fD(e.echNext)}`
+                : ECHL[e.ech - 4]}
+          </span>
         </dd>
       </div>
       <div>
@@ -260,8 +287,9 @@ function Proposition({ e }: { e: Employee }) {
     pp = +vv(n, 'pp') || 0,
     pe = +vv(n, 'pe') || 0,
     ai = +vv(n, 'ai') || 0;
-  const avT: MType[] = e.ns ? ['ai'] : ['nr', 'gf'];
-  const avM = avT.map((t) => gm(n, t)).find(Boolean),
+  const nrM = gm(n, 'nr'),
+    gfM = gm(n, 'gf'),
+    aiM = gm(n, 'ai'),
     prM = gm(n, 'pp') || gm(n, 'pe');
   const gain = ns.fixe - e.fixe;
   const val = live.filter((m) => m.st === 'validee').length;
@@ -307,10 +335,13 @@ function Proposition({ e }: { e: Employee }) {
           <dl className="kv mt0">
             {live.map((m) => (
               <div key={m.t}>
-                <dt>{TYPES[m.t].lib}</dt>
+                <dt>{mLib(m)}</dt>
                 <dd>
                   {m.t === 'gf' ? `GF ${e.gf} à ${e.gf + 1}` : m.t === 'nr' ? `+${m.val} NR` : fE(+m.val)}
-                  <span className="delta">effet le {fD(m.date)}</span>
+                  <span className="delta">
+                    effet le {fD(m.date)}
+                    {m.pri ? `, ${m.pri}${m.pri !== 'P1' ? ' hors enveloppe' : ''}` : ''}
+                  </span>
                 </dd>
               </div>
             ))}
@@ -352,13 +383,37 @@ function Proposition({ e }: { e: Employee }) {
         </p>
       )}
 
-      <div className="prop-g">
+      <div className="prop-g avs">
         {e.ns ? (
-          <div className="pf">
-            <label htmlFor="p-ai">{TYPES.ai.lib}</label>
-            <EuroField e={e} t="ai" id="p-ai" label={TYPES.ai.lib} />
-            <span className="sub">{ai ? `+${fP(rate(n, ai))} du fixe, par an` : 'Montant annuel brut, hors grille'}</span>
-          </div>
+          <>
+            <div className="pf">
+              <label htmlFor="p-ai">{TYPES.ai.lib}</label>
+              <EuroField e={e} t="ai" id="p-ai" label={TYPES.ai.lib} />
+              <span className="sub">{ai ? `+${fP(rate(n, ai))} du fixe, par an` : 'Montant annuel brut, hors grille'}</span>
+            </div>
+            <div className="pf">
+              <label htmlFor="p-ai-t">Type</label>
+              <MotSelect n={n} t="ai" id="p-ai-t" label={`Type d’augmentation pour ${e.nom}`} />
+            </div>
+            <div className="pf">
+              <label htmlFor="p-ai-p">Priorité</label>
+              <PriSelect n={n} t="ai" id="p-ai-p" label={`Priorité de la mesure pour ${e.nom}`} />
+              <span className="sub">{priNote(aiM)}</span>
+            </div>
+            <div className="pf">
+              <label htmlFor="p-d-ai">Date d’effet</label>
+              <DateField
+                id="p-d-ai"
+                n={n}
+                types={['ai']}
+                value={aiM ? aiM.date : `${c.annee}-01-01`}
+                disabled={!aiM || !canEdit(n, 'ai') || dateFixe(aiM)}
+              />
+              <span className="sub">
+                {!aiM ? 'après une proposition' : dateFixe(aiM) ? 'toujours au 1er janvier' : 'proratisée au jour dans l’année'}
+              </span>
+            </div>
+          </>
         ) : (
           <>
             <div className="pf">
@@ -374,6 +429,26 @@ function Proposition({ e }: { e: Employee }) {
               <span className="sub">de 0 à 5, 1 unité d’enveloppe par NR</span>
             </div>
             <div className="pf">
+              <label htmlFor="p-nr-t">Type</label>
+              <MotSelect n={n} t="nr" id="p-nr-t" label={`Type d’avancement en NR pour ${e.nom}`} />
+            </div>
+            <div className="pf">
+              <label htmlFor="p-nr-p">Priorité</label>
+              <PriSelect n={n} t="nr" id="p-nr-p" label={`Priorité de la mesure pour ${e.nom}`} />
+              <span className="sub">{priNote(nrM)}</span>
+            </div>
+            <div className="pf">
+              <label htmlFor="p-d-nr">Date d’effet</label>
+              <DateField
+                id="p-d-nr"
+                n={n}
+                types={['nr']}
+                value={nrM ? nrM.date : c.effet}
+                disabled={!nrM || !canEdit(n, 'nr')}
+              />
+              <span className="sub">{nrM ? 'proratisée au jour dans l’année' : 'après une proposition'}</span>
+            </div>
+            <div className="pf">
               <span>Changement de GF</span>
               <label className="chk" htmlFor="p-gf">
                 <input
@@ -387,19 +462,28 @@ function Proposition({ e }: { e: Employee }) {
               </label>
               <span className="sub">ajoute 2 NR, soit 2 unités</span>
             </div>
+            <div className="pf">
+              <label htmlFor="p-gf-t">Type</label>
+              <MotSelect n={n} t="gf" id="p-gf-t" label={`Type de changement de GF pour ${e.nom}`} />
+            </div>
+            <div className="pf">
+              <label htmlFor="p-gf-p">Priorité</label>
+              <PriSelect n={n} t="gf" id="p-gf-p" label={`Priorité de la mesure pour ${e.nom}`} />
+              <span className="sub">{priNote(gfM)}</span>
+            </div>
+            <div className="pf">
+              <label htmlFor="p-d-gf">Date d’effet</label>
+              <DateField
+                id="p-d-gf"
+                n={n}
+                types={['gf']}
+                value={gfM ? gfM.date : c.effet}
+                disabled={!gfM || !canEdit(n, 'gf')}
+              />
+              <span className="sub">{gfM ? 'propre au changement de GF' : 'après une proposition'}</span>
+            </div>
           </>
         )}
-        <div className="pf">
-          <label htmlFor="p-d1">Date d’effet</label>
-          <DateField
-            id="p-d1"
-            n={n}
-            types={avT}
-            value={avM ? avM.date : c.effet}
-            disabled={!avM || !avT.some((t) => canEdit(n, t))}
-          />
-          <span className="sub">{avM ? 'proratisée au jour dans l’année' : 'après une proposition'}</span>
-        </div>
       </div>
 
       <h4 className="prop-sub">Primes</h4>
@@ -462,6 +546,51 @@ function Proposition({ e }: { e: Employee }) {
   );
 }
 
+/* ---------- projection de l'année ---------- */
+
+function Projection({ e }: { e: Employee }) {
+  const n = e.nni,
+    p = projection(n),
+    y = Y(),
+    t = snb();
+  if (!p.ech && !p.mes && !p.snb) return null;
+  const sg = (x: number) => (x >= 0 ? '+' : '−') + fE(Math.abs(x));
+  const rows: [string, string, number][] = [];
+  if (p.pass) rows.push([`Passage à l’échelon ${p.pass.a}`, `le ${fD(p.pass.date)}`, p.ech]);
+  if (p.mes) rows.push(['Mesures de la campagne', 'à leurs dates d’effet', p.mes]);
+  if (p.snb) rows.push([`SNB ${t.toLocaleString('fr-FR')} %`, `le ${fD(snbEffet())}`, p.snb]);
+  return (
+    <section aria-labelledby="h-proj">
+      <h3 id="h-proj">Projection {y}</h3>
+      <table className="proj">
+        <caption className="sr">Fixe annuel brut projeté au 31 décembre {y}</caption>
+        <tbody>
+          <tr>
+            <th scope="row">Fixe actuel</th>
+            <td />
+            <td className="r num">{fE(p.base)}</td>
+          </tr>
+          {rows.map(([l, d, v]) => (
+            <tr key={l}>
+              <th scope="row">{l}</th>
+              <td className="mut">{d}</td>
+              <td className="r num">{sg(v)}</td>
+            </tr>
+          ))}
+          <tr className="tot">
+            <th scope="row">Fixe au 31 décembre</th>
+            <td />
+            <td className="r num">{fE(p.fin)}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="note">
+        Montants annuels bruts sur 13 mois. Versé sur {y}, au prorata des dates : <b>{fE(p.an)}</b>.
+      </p>
+    </section>
+  );
+}
+
 /* ---------- décisions et contrôles ---------- */
 
 function MBlock({ m }: { m: Measure }) {
@@ -470,7 +599,7 @@ function MBlock({ m }: { m: Measure }) {
   return (
     <div className="ms">
       <div className="l1">
-        <b>{TYPES[m.t].lib}</b>
+        <b>{mLib(m)}</b>
         <span className="num">{m.t === 'gf' ? `GF ${EMP[m.nni].gf} à ${EMP[m.nni].gf + 1}` : m.t === 'nr' ? `+${m.val} NR` : fE(+m.val)}</span>
         <span className={'pill ' + s2.c}>{s2.l}</span>
       </div>
@@ -905,6 +1034,7 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
         )}
         <AncNote n={n} />
         <Proposition e={e} />
+        <Projection e={e} />
         <Decisions e={e} />
         <Comment e={e} />
         <FicheRH e={e} />

@@ -1,5 +1,5 @@
-import { fE } from '../domain/format';
-import { bilanData, exportTxt, scopeEmps, scopeTeams, TEAM, Y, type ExportKind } from '../state/model';
+import { fD, fE, fP } from '../domain/format';
+import { bilanData, exportTxt, masseProj, snb, snbEffet, scopeEmps, scopeTeams, TEAM, Y, type ExportKind } from '../state/model';
 import { copy } from '../state/clipboard';
 import { emit, openFiche, ui } from '../state/ui';
 
@@ -146,6 +146,7 @@ export function Bilan() {
           </div>
         </section>
       </div>
+      <MasseProj />
       <section className="sec">
         <h2>Sorties</h2>
         <p className="lede">
@@ -185,5 +186,60 @@ export function Bilan() {
         </p>
       </section>
     </>
+  );
+}
+
+/** Masse salariale fixe projetée : échelons, mesures de la campagne et SNB. */
+function MasseProj() {
+  const p = masseProj(ui.BM === 'val'),
+    y = Y(),
+    t = snb();
+  const sg = (x: number) => (x >= 0 ? '+' : '−') + fE(Math.abs(x));
+  const pc = (x: number) => (p.base ? ` (${fP((x / p.base) * 100)})` : '');
+  return (
+    <section className="sec">
+      <h2>Masse salariale fixe projetée au 31 décembre {y}</h2>
+      <table className="proj w-md">
+        <tbody>
+          <tr>
+            <th scope="row">Masse fixe actuelle</th>
+            <td className="r num">{fE(p.base)}</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              Passages d’échelon <span className="mut">({p.nPass} salarié{p.nPass > 1 ? 's' : ''})</span>
+            </th>
+            <td className="r num">
+              {sg(p.ech)}
+              <span className="mut">{pc(p.ech)}</span>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Mesures de la campagne</th>
+            <td className="r num">
+              {sg(p.mes)}
+              <span className="mut">{pc(p.mes)}</span>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">
+              SNB {t.toLocaleString('fr-FR')} % <span className="mut">au {fD(snbEffet())}</span>
+            </th>
+            <td className="r num">
+              {sg(p.snb)}
+              <span className="mut">{pc(p.snb)}</span>
+            </td>
+          </tr>
+          <tr className="tot">
+            <th scope="row">Masse fixe au 31 décembre</th>
+            <td className="r num">{fE(p.fin)}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="note">
+        En année pleine, hors primes et hors charges employeur. Versé réellement sur {y}, au prorata des dates d’effet :{' '}
+        {fE(p.an)}. Le SNB revalorise la grille IEG, il ne s’applique pas aux non statutaires.
+      </p>
+    </section>
   );
 }

@@ -25,6 +25,7 @@ import {
   scopeTeams,
   stM,
   TEAM,
+  mLib,
   TYPES,
   units,
   user,
@@ -412,7 +413,10 @@ export function Arbitrage() {
                             />
                           </td>
                         )}
-                        <td>{TYPES[m.t].lib}</td>
+                        <td>
+                          {mLib(m)}
+                          {m.pri && <span className="sub">{m.pri === 'P1' ? 'P1' : `${m.pri}, indicative, hors enveloppe`}</span>}
+                        </td>
                         <td className="num">
                           <span className={m.st === 'validee' ? '' : 'chg'}>{val(m, m.val)}</span>
                           {m.t === 'pp' && <span className="delta">{fP(rate(m.nni, +m.val))} du fixe</span>}
