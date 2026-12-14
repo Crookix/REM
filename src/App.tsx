@@ -222,6 +222,7 @@ function Rail() {
               {S.imp
                 ? `Données importées le ${S.imp.date}, gardées dans ce navigateur.`
                 : 'Démonstration avec des données fictives, gardées dans ce navigateur.'}{' '}
+              {__RECETTE__ ? `Version de recette du ${__RECETTE__.date.split('-').reverse().join('/')} (${__RECETTE__.commit}). ` : ''}
               <button
                 className="linkbtn"
                 onClick={() => {
