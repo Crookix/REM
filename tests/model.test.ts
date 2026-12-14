@@ -19,9 +19,11 @@ beforeAll(async () => {
 describe('enveloppes de la démo', () => {
   it('retrouve les dotations de la maquette pour la direction', () => {
     const ids = M.TEAMS.map((t) => t.id);
-    expect(M.env(ids, 'nr').dot).toBe(31);
+    expect(M.env(ids.filter(id => id !== 'vas'), 'nr').dot).toBe(31);
+    expect(M.env(ids, 'nr').dot).toBe(33);
     expect(M.env(ids, 'pp').dot).toBe(52500);
-    expect(M.env(ids, 'pe').dot).toBe(17100);
+    expect(M.env(ids.filter(id => id !== 'vas'), 'pe').dot).toBe(17100);
+    expect(M.env(ids, 'pe').dot).toBe(18500);
     expect(M.env(ids, 'rc').dot).toBe(3800);
   });
   it('exclut les non statutaires de l’enveloppe NR', () => {

@@ -78,9 +78,9 @@ describe('type et priorité des mesures', () => {
     const before = M.env(['auto'], 'nr').prop;
     M.setVal(e.nni, 'nr', 1, noop);
     expect(M.env(['auto'], 'nr').prop).toBe(before + 1);
-    expect(M.missingPri().some((m) => m.nni === e.nni)).toBe(true);
+    expect(M.toSend().some((m) => m.nni === e.nni && m.t === 'nr' && !m.pri)).toBe(true);
     let msg = '';
-    M.transmit((s) => (msg = s));
+    M.submitTeam(e.team, (s) => (msg = s));
     expect(msg).toMatch(/Priorité à choisir/);
     expect(M.gm(e.nni, 'nr')!.st).toBe('brouillon');
     M.setPri(e.nni, 'nr', 'P2', noop);
