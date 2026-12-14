@@ -25,6 +25,7 @@ import {
   dateVide,
   gOf,
   hints,
+  empAlerts,
   jddEur,
   jddOk,
   measuresOf,
@@ -470,7 +471,7 @@ export function Saisie() {
       (!F.gf || (F.gf === 'NS' ? e.ns : String(e.gf) === F.gf && !e.ns)) &&
       (!F.anc || (!e.ns && ancK(ancGF(e.nni)!) === F.anc)) &&
       (!F.st || stEmp(e.nni).k === F.st) &&
-      (!F.al || measuresOf(e.nni).some(alertOpen)),
+      (!F.al || measuresOf(e.nni).some(alertOpen) || empAlerts(e.nni).length > 0),
   );
   const ids = fl.map((e) => e.nni);
   const p = progress(tids),
@@ -597,7 +598,7 @@ export function Saisie() {
         </label>
         <label className="chk" htmlFor="fa">
           <input id="fa" type="checkbox" checked={F.al} onChange={(e) => setF('al', e.target.checked)} />
-          Avec une alerte RH
+          Avec une alerte
         </label>
         {filtered && (
           <button className="btn quiet sm" onClick={clear}>

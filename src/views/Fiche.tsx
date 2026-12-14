@@ -1,6 +1,6 @@
 import { locked, isDum, disp, forfaitSrc, jddEur, jddJour, jddOk } from '../state/model';
 import { useEffect, useRef, useState } from 'react';
-import { addExc, dateBloquee, dateNote, EXC_LIB, excOf, excs, excVal, removeExc } from '../state/model';
+import { addExc, dateBloquee, dateNote, EXC_LIB, EXC_POSABLES, excOf, excs, excVal, exclu, removeExc } from '../state/model';
 import { Actions, hasActions } from '../components/Actions';
 import { AgeChart, EvoChart } from '../components/Charts';
 import { CommitInput } from '../components/CommitInput';
@@ -9,7 +9,7 @@ import { DateField, MotSelect, PlageField, PriSelect } from '../components/Mesur
 import { Stepper } from '../components/Stepper';
 import { fAn, fD, fE, fP, frDec, ini, num, plural as s, lc } from '../domain/format';
 import { ECHL, MOIS, mens } from '../domain/grille';
-import type { Employee, Measure, MType } from '../domain/types';
+import type { Employee, ExcKind, Measure, MType } from '../domain/types';
 import {
   age,
   alerts,
@@ -265,7 +265,8 @@ function JddField({ e }: { e: Employee }) {
   const n = e.nni,
     v = +vv(n, 'jd') || 0,
     ok = jddOk(n),
-    fx = excOf(n, 'fj');
+    fx = excOf(n, 'fj'),
+    xj = excOf(n, 'jdd');
   return (
     <div className="pf">
       <label htmlFor="p-jd">JDD à verser</label>
@@ -285,13 +286,19 @@ function JddField({ e }: { e: Employee }) {
           </span>
           <span className="sub">
             {v ? `${fE(jddEur(n, v))}, ` : ''}
-            {excOf(n, 'montant', 'jd') && v ? 'montant forcé par les RH' : ok ? `${fE(Math.round(jddJour(n)))} le jour` : 'au forfait jours : à retirer'}
+            {excOf(n, 'montant', 'jd') && v ? 'montant forcé par les RH' : ok ? `${fE(Math.round(jddJour(n)))} le jour` : 'non éligible : à retirer'}
           </span>
         </>
       ) : (
-        <span className="sub">Au forfait jours : pas de JDD.</span>
+        <span className="sub">{xj ? 'Non éligible aux JDD (exception RH).' : 'Au forfait jours : pas de JDD.'}</span>
       )}
-      <span className="sub">{fx ? `${fx.v ? 'Au forfait jours' : 'Hors forfait jours'} (exception RH)` : `Temps de travail : ${forfaitSrc(n)}`}</span>
+      <span className="sub">
+        {xj
+          ? `${xj.v ? 'Éligible' : 'Non éligible'} aux JDD (exception RH)`
+          : fx
+            ? `${fx.v ? 'Au forfait jours' : 'Hors forfait jours'} (exception RH)`
+            : `Temps de travail : ${forfaitSrc(n)}`}
+      </span>
     </div>
   );
 }
@@ -1048,6 +1055,12 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
           </ul>
         )}
         <AncNote n={n} />
+        {exclu(n) && (
+          <div className="callout">
+            <Icon n="info" s={18} />
+            <div>Exclu de {camp().nom} par les RH : aucune mesure ne peut lui être proposée.</div>
+          </div>
+        )}
         <Proposition e={e} />
         <Reserve e={e} />
         <Exceptions e={e} />
@@ -1064,35 +1077,17 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
 
 /* ---------- exceptions par salarié (posées par les RH) ---------- */
 
-/** Mesures sur lesquelles une exception a du sens pour ce salarié. */
-function excTypes(e: Employee, k: 'date' | 'montant' | 'env'): MType[] {
-  if (k === 'montant') return e.ns ? [] : ['nr', 'gf', 'jd'];
-  const l: MType[] = e.ns ? ['ai', 'pp', 'pe'] : ['nr', 'gf', 'pp', 'pe', 'jd'];
-  return k === 'env' ? l.filter((t) => TYPES[t].env) : l;
-}
-
 function Exceptions({ e }: { e: Employee }) {
   const n = e.nni,
     l = excs(n),
     rh = user().role === 'rh';
-  const [k, setK] = useState<'fj' | 'date' | 'montant' | 'env'>('fj');
-  const types = k === 'fj' ? [] : excTypes(e, k);
-  const [t, setT] = useState<MType>('nr');
-  const tt = types.includes(t) ? t : types[0];
-  const [v, setV] = useState('');
+  const [k, setK] = useState<ExcKind>('jdd');
+  const [v, setV] = useState('oui');
+  const [perm, setPerm] = useState(false);
   const [motif, setMotif] = useState('');
   if (!rh && !l.length) return null;
-  const kinds = (['fj', 'date', 'montant', 'env'] as const).filter((x) => x !== 'montant' || !e.ns);
   const add = () => {
-    const val = k === 'fj' ? v !== 'hf' : k === 'montant' ? num(v) : v;
-    if (k === 'montant' && v.trim() === '') {
-      notify('Indiquez le montant forcé.');
-      return;
-    }
-    if (addExc({ nni: n, k, t: k === 'fj' ? undefined : tt, v: val, motif }, notify)) {
-      setV('');
-      setMotif('');
-    }
+    if (addExc({ nni: n, k, v: k === 'jdd' ? v === 'oui' : undefined, motif, perm }, notify)) setMotif('');
     emit();
   };
   return (
@@ -1102,7 +1097,7 @@ function Exceptions({ e }: { e: Employee }) {
       </div>
       <p className="note mt0">
         {rh
-          ? 'Pour un cas qui sort des règles : posez une exception avec son motif. Elle s’applique à ce salarié seulement, apparaît dans la liste des exceptions et dans l’export.'
+          ? 'Pour un cas qui sort des règles : posez une exception avec son motif. Elle s’applique à ce salarié seulement et figure dans la liste des exceptions et dans l’export.'
           : 'Posées par les RH pour ce salarié. Elles priment sur les règles de la campagne.'}
       </p>
       {l.length > 0 && (
@@ -1111,11 +1106,14 @@ function Exceptions({ e }: { e: Employee }) {
             <li key={x.id}>
               <div>
                 <b>{EXC_LIB[x.k]}</b> : {excVal(x)}
-                <div className="sub">
-                  {x.motif}
-                  {x.by ? `, par ${x.by}` : ''}
-                  {x.at ? ` le ${x.at}` : ''}
-                </div>
+                {!x.c && ' (permanente)'}
+                {rh && (
+                  <div className="sub">
+                    {x.motif}
+                    {x.by ? `, par ${x.by}` : ''}
+                    {x.at ? ` le ${x.at}` : ''}
+                  </div>
+                )}
               </div>
               {rh && (
                 <button
@@ -1136,60 +1134,36 @@ function Exceptions({ e }: { e: Employee }) {
         <div className="bar" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <label className="field" htmlFor="x-k">
             Exception
-            <select
-              id="x-k"
-              value={k}
-              onChange={(ev) => {
-                setK(ev.target.value as typeof k);
-                setV('');
-              }}
-            >
-              {kinds.map((x) => (
+            <select id="x-k" value={k} onChange={(ev) => setK(ev.target.value as ExcKind)}>
+              {EXC_POSABLES.map((x) => (
                 <option key={x} value={x}>
                   {EXC_LIB[x]}
                 </option>
               ))}
             </select>
           </label>
-          {k !== 'fj' && (
-            <label className="field" htmlFor="x-t">
-              Mesure
-              <select id="x-t" value={tt} onChange={(ev) => setT(ev.target.value as MType)}>
-                {types.map((x) => (
-                  <option key={x} value={x}>
-                    {TYPES[x].lib}
-                  </option>
-                ))}
+          {k === 'jdd' && (
+            <label className="field" htmlFor="x-v">
+              JDD
+              <select id="x-v" value={v} onChange={(ev) => setV(ev.target.value)}>
+                <option value="oui">Éligible aux JDD</option>
+                <option value="non">Non éligible aux JDD</option>
               </select>
             </label>
           )}
-          {k === 'fj' && (
-            <label className="field" htmlFor="x-v">
-              Temps de travail
-              <select id="x-v" value={v || 'hf'} onChange={(ev) => setV(ev.target.value)}>
-                <option value="hf">Hors forfait jours (JDD possibles)</option>
-                <option value="fj">Au forfait jours (pas de JDD)</option>
-              </select>
-            </label>
-          )}
-          {k === 'date' && (
-            <label className="field" htmlFor="x-v">
-              Date d’effet
-              <input id="x-v" type="date" value={v} onChange={(ev) => setV(ev.target.value)} />
-            </label>
-          )}
-          {k === 'montant' && (
-            <label className="field" htmlFor="x-v">
-              {tt === 'jd' ? 'Montant versé (€)' : 'Surcoût annuel (€)'}
-              <input id="x-v" type="text" inputMode="decimal" value={v} onChange={(ev) => setV(ev.target.value)} />
-            </label>
-          )}
+          <label className="field" htmlFor="x-d">
+            Durée
+            <select id="x-d" value={perm ? 'p' : 'c'} onChange={(ev) => setPerm(ev.target.value === 'p')}>
+              <option value="c">Cette campagne</option>
+              <option value="p">Permanente</option>
+            </select>
+          </label>
           <label className="field" htmlFor="x-m" style={{ flex: '1 1 220px' }}>
             Motif (obligatoire)
             <input
               id="x-m"
               type="text"
-              placeholder="Accord individuel, décision CODIR, temps partiel…"
+              placeholder={k === 'exclu' ? 'Absence longue, départ, détachement…' : 'Régime horaire, accord individuel…'}
               value={motif}
               onChange={(ev) => setMotif(ev.target.value)}
             />
@@ -1198,15 +1172,6 @@ function Exceptions({ e }: { e: Employee }) {
             Poser l’exception
           </button>
         </div>
-      )}
-      {rh && k !== 'fj' && (
-        <p className="note">
-          {k === 'date'
-            ? 'La date s’impose à la mesure, même validée, quelle que soit la règle du type (1er du mois, date imposée). Le manager ne peut plus la changer.'
-            : k === 'montant'
-              ? 'Remplace le montant calculé : JDD versés en €, ou surcoût annuel en année pleine d’un NR ou d’un GF (bilan et enveloppe globale).'
-              : 'La mesure reste proposée et exportée, mais ne compte plus dans son enveloppe ni dans l’enveloppe globale.'}
-        </p>
       )}
     </section>
   );

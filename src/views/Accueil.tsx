@@ -503,7 +503,7 @@ function Prep() {
       done: order,
       t: 'Calendrier',
       sub: order ? `Du ${fL(c.ouv)} au ${fL(c.clo)}.` : 'Les dates ne se suivent pas encore.',
-      tab: 'param',
+      tab: 'campagne',
     },
     {
       done: tot('nr') > 0 && tot('gl') > 0,
@@ -511,7 +511,7 @@ function Prep() {
       sub: `${tot('nr')} NR, ${fE(tot('pp'))} de ${lc(ENVS.pp.lib)}, enveloppe globale ${fE(tot('gl'))}.`,
       tab: 'env',
     },
-    { done: true, t: 'Barème', sub: S.grid ? 'Grille importée.' : 'Grille IEG au 1er janvier 2027.', tab: 'bareme' },
+    { done: true, t: 'Référentiels', sub: S.grid ? 'Grille importée.' : 'Grille IEG au 1er janvier 2027.', tab: 'referentiels' },
     {
       done: !!S.imp,
       t: 'Données des salariés',
@@ -611,7 +611,7 @@ function PilotageHome() {
           {cta}
           <button className={cta ? 'btn lg' : 'btn pri lg'} onClick={() => go('bilan')}>Reportings</button>
           {r !== 'mdm' && r !== 'manager' && <button className="btn lg" onClick={() => {
-            ui.AT = r === 'coord' ? 'param' : 'env';
+            ui.AT = r === 'coord' ? 'campagne' : 'env';
             go('admin');
           }}>{isDum(u) ? 'Répartir les NR' : r === 'dir' ? 'Voir les dotations' : r === 'rh' ? 'Attribuer les NR' : 'Paramètres'}</button>}
         </div>

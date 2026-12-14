@@ -1,6 +1,7 @@
 const R2: [string, ...string[]][] = [
   ['Créer, ouvrir et clôturer une campagne', 'rh', 'coord'],
-  ['Paramétrer calendrier, dispositifs et alertes', 'rh', 'coord'],
+  ['Paramétrer calendrier, mesures salariales, alertes et référentiels', 'rh', 'coord'],
+  ['Poser une exception sur un salarié', 'rh'],
   ['Attribuer les NR aux directions', 'rh'],
   ['Répartir les NR de sa direction', 'dum'],
   ['Valider ou renvoyer un dossier', 'mdm', 'dum', 'dir'],

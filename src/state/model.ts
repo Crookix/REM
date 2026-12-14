@@ -99,7 +99,7 @@ export const mLib = (m: { t: MType; mot?: string }) => {
 
 /**
  * Règles par défaut : le comportement historique de l'application. Les RH les modifient par campagne
- * dans Paramètres > Règles des mesures ; un nouveau cas devient un réglage, sans toucher au code.
+ * dans Paramètres > Mesures salariales ; un nouveau cas devient un réglage, sans toucher au code.
  */
 export const REGLES0: Record<string, Regle> = {
   'NR avt choix': { date: 'libre', saisie: false, env: true, code: 'AVC' },
@@ -148,6 +148,9 @@ export function setRegle(k: string, patch: Partial<Regle>, notify: Notify) {
   if (Object.keys(r).length) c.regles[k] = r;
   else delete c.regles[k];
   const R = regleOf(k);
+  const lib = REGLE_KEYS.find((x) => x.k === k)?.l || k;
+  if (Object.keys(patch).length === 1 && 'code' in patch) trace(`Codes d’export · ${lib} : ${R.code || 'selon le dispositif'}`);
+  else trace(`Mesures salariales · ${lib} : ${regleTxt(R, k)}`);
   let n = 0;
   Object.values(S.m).forEach((m) => {
     if (regleKey(m) !== k || m.st === 'validee' || !m.val || dateForcee(m)) return;
@@ -168,8 +171,49 @@ export function resetRegles(notify: Notify) {
   if (!canAdm()) return;
   snap();
   delete camp().regles;
+  trace('Mesures salariales : règles par défaut rétablies');
   save();
   notify('Règles par défaut rétablies.', true);
+}
+/** La règle en clair, pour l'historique. */
+export function regleTxt(r: Regle, k: string): string {
+  const j = r.jour ? fD(`${Y()}-${r.jour}`) : '';
+  const d =
+    r.date === 'imposee'
+      ? `date imposée au ${j || fD(`${Y()}-01-01`)}`
+      : r.saisie
+        ? `date à saisir par le manager${r.date === 'mois' ? ', un 1er du mois' : ''}`
+        : `date proposée${j ? ` au ${j}` : ''}${r.date === 'mois' ? ', toujours un 1er du mois' : ', modifiable'}`;
+  const e = TYPES[REGLE_KEYS.find((x) => x.k === k)?.t || 'nr'].env;
+  return d + (e ? (r.env ? ', compte dans l’enveloppe' : ', hors enveloppe') : '') + (k === 'jd' ? (r.jdd === 'tous' ? ', JDD ouverts à tous' : ', JDD pour les hors forfait jours') : '');
+}
+/** Mode de date d'une règle, tel que les RH le choisissent : un seul réglage au lieu de trois. */
+export type DateMode = 'defaut' | 'defautMois' | 'imposee' | 'saisie' | 'saisieMois';
+export const dateMode = (r: Regle): DateMode =>
+  r.date === 'imposee' ? 'imposee' : r.saisie ? (r.date === 'mois' ? 'saisieMois' : 'saisie') : r.date === 'mois' ? 'defautMois' : 'defaut';
+export const DATE_MODES: { v: DateMode; l: string }[] = [
+  { v: 'defaut', l: 'Proposée, modifiable' },
+  { v: 'defautMois', l: 'Proposée, un 1er du mois' },
+  { v: 'imposee', l: 'Imposée à tous' },
+  { v: 'saisieMois', l: 'À saisir, un 1er du mois' },
+  { v: 'saisie', l: 'À saisir, date libre' },
+];
+/** Réglage d'une règle correspondant à un mode de date. */
+export const modePatch = (m: DateMode): Partial<Regle> =>
+  ({
+    defaut: { date: 'libre', saisie: false },
+    defautMois: { date: 'mois', saisie: false },
+    imposee: { date: 'imposee', saisie: false },
+    saisie: { date: 'libre', saisie: true },
+    saisieMois: { date: 'mois', saisie: true },
+  })[m] as Partial<Regle>;
+/** Date proposée ou imposée d'un type (aaaa-mm-jj), avec les dates de la campagne quand la règle n'en fixe pas. */
+export function regleDate(k: string): string {
+  const r = regleOf(k),
+    t = REGLE_KEYS.find((x) => x.k === k)?.t || 'nr';
+  if (r.jour) return `${Y()}-${r.jour}`;
+  if (r.date === 'imposee') return `${Y()}-01-01`;
+  return t === 'pp' || t === 'pe' || t === 'jd' ? camp().effetPrime : t === 'ai' ? `${Y()}-01-01` : camp().effet;
 }
 /** Le type impose-t-il la date d'effet (ex. AI reconnaissance au 1er janvier) ? */
 export const dateFixe = (m: { t: MType; mot?: string } | undefined) => !!(m && regle(m).date === 'imposee');
@@ -191,7 +235,7 @@ export function dateDefaut(nni: string, t: MType, mot?: string): string {
   const r = regle({ t, mot });
   if (r.date === 'imposee') return `${Y()}-${r.jour || '01-01'}`;
   if (r.saisie) return '';
-  const d = t === 'pp' || t === 'pe' || t === 'jd' ? camp().effetPrime : t === 'ai' ? `${Y()}-01-01` : camp().effet;
+  const d = regleDate(regleKey({ t, mot }));
   return r.date === 'mois' ? d.slice(0, 8) + '01' : d;
 }
 /** Sous-titre du champ de date d'une mesure. */
@@ -448,7 +492,7 @@ export function primeBase(nni: string, t?: MType): number {
 }
 /**
  * L'extraction est faite avant la fin de l'année : ses masses RVI et PVPA ne couvrent que les premiers mois.
- * On les projette sur 12 mois (× 12 / mois couverts). 10 mois par défaut, réglable dans Paramétrage.
+ * On les projette sur 12 mois (× 12 / mois couverts). 10 mois par défaut, réglable dans Paramètres > Référentiels.
  */
 export const moisMasse = () => camp().moisMasse || 10;
 /** Libellé de l'assiette, pour l'unité affichée à côté du taux. */
@@ -489,7 +533,11 @@ export function forfaitSrc(nni: string): string {
   return (forfaitBase(nni) ? 'forfait jours' : 'hors forfait') + src;
 }
 /** Les JDD ne concernent que les salariés qui ne sont pas au forfait jours, sauf si la règle des JDD les ouvre à tous. */
-export const jddOk = (nni: string) => regleOf('jd').jdd === 'tous' || !forfait(nni);
+export const jddOk = (nni: string) => {
+  const x = excOf(nni, 'jdd');
+  if (x) return !!x.v;
+  return regleOf('jd').jdd === 'tous' || !forfait(nni);
+};
 /** Nombre de jours de la division du salaire mensuel pour valoriser un JDD. */
 export const jddDiv = () => (S?.camps?.length ? camp().jddDiv : 0) || 21.67;
 /** Valeur d'un JDD : salaire mensuel brut (fixe annuel ÷ 13) ÷ jddDiv(). */
@@ -503,11 +551,17 @@ export const jddEur = (nni: string, j: number) => {
 /* ---------- exceptions par salarié (RH) ---------- */
 
 export const EXC_LIB: Record<ExcKind, string> = {
+  jdd: 'Éligibilité aux JDD',
+  exclu: 'Exclu de la campagne',
   fj: 'Forfait jours',
   date: 'Date d’effet forcée',
   montant: 'Montant forcé',
   env: 'Hors enveloppe',
 };
+/** Genres d'exception que les RH peuvent poser aujourd'hui (les autres restent lus pour l'existant). */
+export const EXC_POSABLES: ExcKind[] = ['jdd', 'exclu'];
+/** Le salarié est-il exclu de la campagne en cours par une exception RH ? */
+export const exclu = (nni: string) => !!excOf(nni, 'exclu');
 /** Exceptions de la campagne en cours (le forfait jours vaut pour toutes les campagnes). */
 export const excs = (nni?: string): Exception[] =>
   (S?.exc || []).filter((x) => (!x.c || x.c === S.cur) && (!nni || x.nni === nni) && !!EMP[x.nni]);
@@ -515,10 +569,12 @@ export const excOf = (nni: string, k: ExcKind, t?: MType) =>
   (S?.exc || []).find((x) => x.nni === nni && x.k === k && (!t || x.t === t) && (!x.c || x.c === S?.cur));
 /** Exceptions qui touchent une mesure (et le forfait jours pour les JDD). */
 export const excsOfM = (m: { nni: string; t: MType }) =>
-  excs(m.nni).filter((x) => x.t === m.t || (m.t === 'jd' && x.k === 'fj'));
+  excs(m.nni).filter((x) => x.t === m.t || (m.t === 'jd' && (x.k === 'fj' || x.k === 'jdd')));
 /** Libellé court de la valeur d'une exception. */
 export function excVal(x: Exception): string {
   if (x.k === 'fj') return x.v ? 'au forfait jours' : 'hors forfait jours';
+  if (x.k === 'jdd') return x.v ? 'éligible' : 'non éligible';
+  if (x.k === 'exclu') return 'aucune mesure';
   const t = x.t ? TYPES[x.t].lib : '';
   if (x.k === 'date') return `${t} au ${fD(String(x.v))}`;
   if (x.k === 'montant') return `${t} : ${fE(+(x.v as number) || 0)}${x.t === 'jd' ? ' versés' : ' par an'}`;
@@ -529,14 +585,25 @@ export const excTxt = (x: Exception) => `${EXC_LIB[x.k]} : ${excVal(x)}`;
  * Pose une exception (RH seulement, motif obligatoire). Une exception du même genre sur la même mesure
  * est remplacée. Une date forcée s'applique tout de suite à la mesure, même validée.
  */
-export function addExc(x: { nni: string; k: ExcKind; t?: MType; v?: string | number | boolean; motif: string }, notify: Notify) {
+export function addExc(
+  x: { nni: string; k: ExcKind; t?: MType; v?: string | number | boolean; motif: string; perm?: boolean },
+  notify: Notify,
+) {
   const motif = (x.motif || '').trim();
   if (user().role !== 'rh' || !EMP[x.nni]) return false;
   if (!motif) {
     notify('Indiquez le motif de l’exception.');
     return false;
   }
-  if (x.k !== 'fj' && !x.t) return false;
+  const sansType = x.k === 'fj' || x.k === 'jdd' || x.k === 'exclu';
+  if (!sansType && !x.t) return false;
+  if (x.k === 'exclu') {
+    const n = Object.values(S.m).filter((m) => m.nni === x.nni && m.val && inCamp(m)).length;
+    if (n) {
+      notify(`${EMP[x.nni].nom} a déjà ${n > 1 ? n + ' mesures' : 'une mesure'} dans la campagne : retirez-les avant de l’exclure.`);
+      return false;
+    }
+  }
   if (x.k === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(String(x.v || ''))) {
     notify('Choisissez la date d’effet forcée.');
     return false;
@@ -545,7 +612,7 @@ export function addExc(x: { nni: string; k: ExcKind; t?: MType; v?: string | num
     notify('Indiquez le montant forcé.');
     return false;
   }
-  snap();
+  if (!enLot) snap();
   S.exc = (S.exc || []).filter(
     (o) => !(o.nni === x.nni && o.k === x.k && o.t === x.t && (!o.c || o.c === S.cur)),
   );
@@ -557,10 +624,13 @@ export function addExc(x: { nni: string; k: ExcKind; t?: MType; v?: string | num
     by: user().nom,
     at: now(),
   };
-  if (x.t) e.t = x.t;
-  if (x.k !== 'env') e.v = x.k === 'montant' ? Math.round(+(x.v as number)) : x.v;
-  if (x.k !== 'fj') e.c = S.cur;
+  if (x.t && !sansType) e.t = x.t;
+  if (x.k === 'jdd') e.v = !!x.v;
+  else if (x.k !== 'env' && x.k !== 'exclu') e.v = x.k === 'montant' ? Math.round(+(x.v as number)) : x.v;
+  // le forfait jours vaut pour toutes les campagnes ; JDD et exclusion : pour la campagne, sauf si permanente
+  if (x.k !== 'fj' && !(sansType && x.perm)) e.c = S.cur;
   S.exc.push(e);
+  trace(`Exception · ${EMP[x.nni].nom} : ${excTxt(e)}${e.c ? '' : ' (permanente)'}, motif « ${motif} »`);
   if (x.k === 'fj' && S.fj) delete S.fj[x.nni];
   const m = x.t ? gm(x.nni, x.t) : undefined;
   if (m) {
@@ -573,11 +643,32 @@ export function addExc(x: { nni: string; k: ExcKind; t?: MType; v?: string | num
   notify('Exception enregistrée.', true);
   return true;
 }
+let enLot = false;
+/** Pose la même exception sur plusieurs salariés, annulable d'un coup. Renvoie le nombre posé et les refus. */
+export function addExcs(
+  nnis: string[],
+  x: { k: ExcKind; v?: string | number | boolean; motif: string; perm?: boolean },
+): { n: number; refus: string[] } {
+  const refus: string[] = [];
+  let n = 0;
+  if (user().role !== 'rh') return { n, refus };
+  snap();
+  enLot = true;
+  try {
+    nnis.forEach((nni) => {
+      if (addExc({ nni, ...x }, (m) => m !== 'Exception enregistrée.' && refus.push(m))) n++;
+    });
+  } finally {
+    enLot = false;
+  }
+  return { n, refus };
+}
 export function removeExc(id: string, notify: Notify) {
   const x = (S.exc || []).find((o) => o.id === id);
   if (user().role !== 'rh' || !x) return;
   snap();
   S.exc = (S.exc || []).filter((o) => o.id !== id);
+  trace(`Exception retirée · ${EMP[x.nni]?.nom || x.nni} : ${excTxt(x)}`);
   const m = x.t ? gm(x.nni, x.t) : undefined;
   if (m) logM(m, 'Exception RH retirée', excTxt(x), '');
   save();
@@ -615,19 +706,12 @@ export function disp(t: MType, v: number | boolean | undefined, nni: string) {
   return fE(+(v || 0) || 0) + ' (' + fP(rate(nni, +(v || 0) || 0, t)) + ')';
 }
 export function alerts(m: Measure) {
-  const e = EMP[m.nni],
-    a: string[] = [];
-  if ((m.t === 'nr' || m.t === 'gf') && units(m) > 0 && Y() - e.last < camp().delai)
-    a.push(`Dernier avancement en ${e.last}, il y a moins de ${camp().delai} ans.`);
+  const a: string[] = [];
   if (m.t === 'nr' && +m.val >= 3) a.push('3 NR individuels ou plus : justification attendue.');
   if (m.t === 'gf' && m.val && !m.rhOk) {
     const p = plageChg(m.nni);
     if (p) a.push(`Changement de plage (${p.de.m3e} vers ${p.a.m3e}) : à valider par les RH.`);
   }
-  if (m.t === 'pp' && rate(m.nni, +m.val, 'pp') > camp().plafond)
-    a.push(
-      `Taux de ${fP(rate(m.nni, +m.val, 'pp'))}, au-dessus du repère de ${String(camp().plafond).replace('.', ',')} %.`,
-    );
   if (m.rh) a.push(m.rh);
   return a;
 }
@@ -681,6 +765,7 @@ export function canEdit(nni: string, t: MType) {
     m = gm(nni, t);
   if (camp().statut !== 'ouverte') return false;
   if (m && m.st === 'validee') return false;
+  if (exclu(nni)) return false;
   if (t === 'rs') return canRes() && !EMP[nni].ns;
   if (t === 'jd' && !jddOk(nni) && !(m && m.val)) return false;
   if (u.role === 'manager')
@@ -869,6 +954,7 @@ export function setPlage(m3e: string, f: 'min' | 'max', v: number) {
   snap();
   const c = camp();
   c.plages = plages().map((p) => (p.m3e === m3e ? { ...p, [f]: Math.max(1, Math.min(25, Math.round(v))) } : p));
+  trace(`Référentiels · plage ${m3e}, GF ${f === 'min' ? 'mini' : 'maxi'} : ${c.plages.find((p) => p.m3e === m3e)![f]}`);
   save();
 }
 /**
@@ -926,6 +1012,7 @@ export function setRviTaux(d: string, v: number) {
   snap();
   const c = camp();
   c.rvi = { ...(c.rvi || {}), [d]: Math.max(0, Math.min(30, v)) };
+  trace(`Mesures salariales · taux de RVI ${d} : ${frDec(c.rvi[d])} %`);
   save();
 }
 /** F, H ou '' à partir de la colonne Sexe. */
@@ -1037,6 +1124,7 @@ export type RowKey = 'todo' | 'none' | 'draft' | 'sent' | 'back' | 'mod' | 'val'
 /** Où en est un salarié : à examiner, sans mesure, brouillon, en arbitrage, renvoyé, validé. */
 export function stEmp(nni: string): Pill & { k: RowKey } {
   const ms = liveMeasures(nni);
+  if (!ms.length && exclu(nni)) return { l: 'Exclu de la campagne', c: 'rev', k: 'none' };
   if (!ms.length) return isRev(nni) ? { l: 'Sans mesure', c: 'rev', k: 'none' } : { l: 'À examiner', c: '', k: 'todo' };
   if (ms.some((m) => m.st === 'renvoyee')) return { l: 'Renvoyé', c: 'rv', k: 'back' };
   if (pendingFor(EMP[nni].team) && ms.some(m => m.st === 'transmise' && m.t !== 'rs'))
@@ -1338,6 +1426,17 @@ export function resetDemo() {
 
 /* ---------- annulation ---------- */
 
+/* ---------- historique des changements de paramétrage ---------- */
+
+/** Note un changement de paramétrage dans l'historique de la campagne en cours (à appeler avant save). */
+export function trace(txt: string) {
+  S.jp = S.jp || [];
+  S.jp.push({ c: S.cur, at: now(), by: user().nom, txt });
+  if (S.jp.length > 2000) S.jp = S.jp.slice(-2000);
+}
+/** Historique des changements de la campagne en cours, du plus récent au plus ancien. */
+export const journal = () => (S.jp || []).filter((x) => x.c === S.cur).reverse();
+
 let undo: string | null = null;
 export const snap = () => {
   undo = JSON.stringify(S);
@@ -1478,7 +1577,8 @@ export const isDum = (u: User) => u.role === 'dir' && u.id !== directorId();
 const sectionId=(t:Team)=> t.sdum ? 'sdum:'+JSON.stringify([t.grp,t.parentCode || t.sdum]) : '';
 export const dumOwner = (group:string) => camp().nrGroups?.find(a=>a.group===group)?.owner ||
   (!S.imp ? ({COPM:'cl',Maintenance:'cl',Exploitation:'jl'} as Record<string,string>)[group] : 'dum:'+group);
-export const supervisorId = (id:string) => camp().supervisors?.[id] ?? S.org?.tm?.[id] ??
+/** N+1 d'une équipe : le rattachement de l'organisation (Administration), sinon la hiérarchie importée. */
+export const supervisorId = (id:string) => S.org?.tm?.[id] ??
   (S.imp ? sectionId(TEAM[id]) : id === 'expl' ? 'nm' : id === 'vas' ? 'vp' : 'hm');
 export function roleLabel(u:User) {
   if (u.role === 'dir') return isDum(u) ? 'Direction' : 'Directrice';
@@ -1688,7 +1788,7 @@ export interface Progress {
 }
 /** Avancement de la campagne sur un ensemble d'équipes. */
 export function progress(teamIds: string[]): Progress {
-  const es = E.filter((e) => teamIds.includes(e.team));
+  const es = E.filter((e) => teamIds.includes(e.team) && !exclu(e.nni));
   const p: Progress = { n: es.length, exam: 0, withM: 0, draft: 0, sent: 0, back: 0, val: 0 };
   es.forEach((e) => {
     const ms = liveMeasures(e.nni);
@@ -1767,15 +1867,36 @@ export function hints(n: string): Hint[] {
   if (e.ns) return out;
   const p = echPass(n);
   if (p) out.push({ t: `Échelon ${p.a} le ${fD(p.date)}`, k: 'i' });
-  const gap = Y() - e.last;
-  if (e.last && gap < camp().delai) out.push({ t: `Avancé en ${e.last}, délai de ${camp().delai} ans`, k: 'w' });
-  else if (e.last && gap >= 4) out.push({ t: `Pas d’avancement depuis ${e.last}`, k: 'i' });
-  const peers = E.filter((x) => !x.ns && x.gf === e.gf && x.nni !== n).map((x) => ancGF(x.nni)!);
-  if (peers.length >= 2) {
-    const med = peers.sort((a, b) => a - b)[Math.floor((peers.length - 1) / 2)],
-      a = ancGF(n)!;
-    if (a - med >= 2) out.push({ t: `${Math.floor(a)} ans en GF ${e.gf} (médiane ${Math.floor(med)} ans)`, k: 'i' });
-  }
+  empAlerts(n).forEach((t) => out.push({ t, k: 'w' }));
+  return out;
+}
+
+/* ---------- alertes sur les salariés (réglées par les RH) ---------- */
+
+/** Seuils par défaut, en années : durée sans NR et temps dans le GF. */
+export const ALERTES0 = { sansNR: 4, tempsGF: 6 };
+export const alerteCfg = () => ({ ...ALERTES0, ...(camp().alertes || {}) });
+export const ALERTE_LIB = { sansNR: 'Durée sans NR', tempsGF: 'Temps dans le GF' } as const;
+/** Règle une alerte : seuil en années, 0 pour la désactiver. */
+export function setAlerte(k: 'sansNR' | 'tempsGF', v: number) {
+  if (!canAdm()) return;
+  snap();
+  const c = camp(),
+    x = Math.max(0, Math.min(40, Math.round(v * 2) / 2 || 0));
+  c.alertes = { ...(c.alertes || {}), [k]: x };
+  trace(`Alertes · ${ALERTE_LIB[k]} : ${x ? `à partir de ${frDec(x)} ans` : 'désactivée'}`);
+  save();
+}
+/** Alertes d'un salarié statutaire : sans NR ou dans le même GF depuis au moins le seuil réglé. */
+export function empAlerts(n: string): string[] {
+  const e = EMP[n];
+  if (!e || e.ns || exclu(n)) return [];
+  const a = alerteCfg(),
+    out: string[] = [],
+    nr = ancNR(n),
+    gf = ancGF(n);
+  if (a.sansNR && nr != null && nr >= a.sansNR) out.push(`Sans NR depuis ${Math.floor(nr)} ans`);
+  if (a.tempsGF && gf != null && gf >= a.tempsGF) out.push(`${Math.floor(gf)} ans en GF ${e.gf}`);
   return out;
 }
 
@@ -1857,13 +1978,17 @@ export function createCamp(x: NewCampInput, notify: Notify): string | null {
   if (!cp) c.cfg.nr = { mode: 'u', v: {} };
   S.camps.push(c);
   switchCamp(c.id);
+  trace(`Campagne créée : ${nom}${cp ? `, paramétrage repris de ${src.nom}` : ''}`);
   save();
   notify(`${nom} créée. Vérifiez le paramétrage puis ouvrez la saisie aux managers.`, true);
   return null;
 }
 export function setCampStatus(id: string, st: CampStatus) {
   snap();
-  S.camps.find((c) => c.id === id)!.statut = st;
+  const c = S.camps.find((c) => c.id === id)!;
+  c.statut = st;
+  S.jp = S.jp || [];
+  S.jp.push({ c: id, at: now(), by: user().nom, txt: `Campagne · statut : ${STATUTS[st].toLowerCase()}` });
   save();
 }
 export function setCampField(f: keyof Campaign, raw: string, num: (v: unknown) => number) {
@@ -1875,6 +2000,54 @@ export function setCampField(f: keyof Campaign, raw: string, num: (v: unknown) =
   else if (f === 'snb') c.snb = Math.max(-20, Math.min(20, Math.round(num(raw) * 1000) / 1000 || 0));
   else (c[f] as string) = raw.trim();
   if (f === 'nom' && !c.nom) c.nom = 'Campagne ' + c.annee;
+  const v = c[f];
+  trace(`${FIELD_LIB[f as string] || String(f)} : ${typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? fD(v) : typeof v === 'number' ? frDec(v) : String(v)}`);
+  save();
+}
+const FIELD_LIB: Record<string, string> = {
+  nom: 'Campagne · nom',
+  ouv: 'Campagne · ouverture de la saisie',
+  trans: 'Campagne · limite de transmission',
+  arb: 'Campagne · arbitrage final',
+  clo: 'Campagne · clôture',
+  snb: 'Référentiels · revalorisation du SNB (%)',
+  snbEffet: 'Référentiels · date d’effet du SNB',
+  moisMasse: 'Référentiels · mois couverts par l’extraction',
+  jddDiv: 'Référentiels · jours pour valoriser un JDD',
+};
+/** Jalons ajoutés au calendrier par les RH. */
+export const jalons = () => [...(camp().jalons || [])].sort((a, b) => a.date.localeCompare(b.date));
+export function addJalon(lib: string, date: string, notify: Notify) {
+  if (!canAdm()) return false;
+  if (!lib.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    notify('Indiquez le nom et la date du jalon.');
+    return false;
+  }
+  snap();
+  const c = camp();
+  c.jalons = [...(c.jalons || []), { id: Date.now().toString(36), lib: lib.trim(), date }];
+  trace(`Campagne · date ajoutée : ${lib.trim()} le ${fD(date)}`);
+  save();
+  notify('Date ajoutée au calendrier.', true);
+  return true;
+}
+export function setJalon(id: string, patch: { lib?: string; date?: string }) {
+  const c = camp(),
+    j = c.jalons?.find((x) => x.id === id);
+  if (!canAdm() || !j) return;
+  snap();
+  if (patch.lib !== undefined && patch.lib.trim()) j.lib = patch.lib.trim();
+  if (patch.date) j.date = patch.date;
+  trace(`Campagne · ${j.lib} : ${fD(j.date)}`);
+  save();
+}
+export function removeJalon(id: string) {
+  const c = camp(),
+    j = c.jalons?.find((x) => x.id === id);
+  if (!canAdm() || !j) return;
+  snap();
+  c.jalons = c.jalons!.filter((x) => x.id !== id);
+  trace(`Campagne · date retirée : ${j.lib}`);
   save();
 }
 export function setCampLib(k: EnvKey, raw: string) {
@@ -1887,18 +2060,21 @@ export function setEnvMode(k: EnvKey, mode: string) {
   if (k === 'nr') return;
   snap();
   camp().cfg[k].mode = mode;
+  trace(`Enveloppes · ${ENVS[k].lib} : ${mode === 'pct' ? '% de la masse salariale' : 'montant par équipe'}`);
   save();
 }
 export function setEnvValue(k: EnvKey, team: string, v: number) {
   if (k === 'nr') return;
   snap();
   camp().cfg[k].v[team] = Math.max(0, v);
+  trace(`Enveloppes · ${ENVS[k].lib}, ${team === '*' ? 'unité' : TEAM[team]?.nom || team} : ${ENVS[k].u === 'nr' ? v + ' NR' : fE(Math.max(0, v))}`);
   save();
 }
 export function setEnvParam(k: EnvKey, f: 'pct' | 'ratio', v: number) {
   if (k === 'nr') return;
   snap();
   camp().cfg[k][f] = Math.max(0, v);
+  trace(`Enveloppes · ${ENVS[k].lib} : ${frDec(Math.max(0, v))}${f === 'pct' ? ' % de la masse salariale' : ''}`);
   save();
 }
 export function nrGroup(group: string) {
@@ -1925,6 +2101,7 @@ export function grantNR(group: string, owner: string, limit: number, reset: bool
   }
   if (reset) g.members.forEach(id => { c.cfg.nr.v[id] = 0; });
   c.nrGroups = [...(c.nrGroups || []).filter(x => x.group !== group), {group, owner, limit, members:g.members}];
+  trace(`Enveloppes · dotation NR de ${group} : ${limit} NR, confiée à ${reviewerName(owner)}`);
   save();
   return true;
 }
@@ -1935,6 +2112,7 @@ export function allocateNR(group: string, values: Record<string,number>) {
       members.some(id => !validNR(values[id])) || members.reduce((sum,id) => sum + values[id],0) > grant.limit) return false;
   snap();
   members.forEach(id => { c.cfg.nr.v[id] = values[id]; });
+  trace(`Enveloppes · répartition des NR de ${group} : ${members.map(id => `${TEAM[id]?.nom || id} ${values[id]}`).join(', ')}`);
   save();
   return true;
 }

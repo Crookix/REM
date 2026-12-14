@@ -130,9 +130,9 @@ describe('repères', () => {
     const e = M.E.find((x) => x.ns)!;
     expect(M.hints(e.nni)).toEqual([]);
   });
-  it('signale un délai d’avancement non atteint', () => {
-    const e = M.E.find((x) => !x.ns && x.last && M.Y() - x.last < M.camp().delai);
-    if (e) expect(M.hints(e.nni).some((h) => h.k === 'w')).toBe(true);
+  it('signale un salarié sans NR depuis le seuil réglé', () => {
+    const e = M.E.find((x) => !x.ns && (M.ancNR(x.nni) ?? 0) >= M.alerteCfg().sansNR)!;
+    expect(M.hints(e.nni).some((h) => h.k === 'w' && h.t.startsWith('Sans NR'))).toBe(true);
   });
 });
 

@@ -1,31 +1,5 @@
-import { selectedPath, hierarchy, scopeTeams, selectTeam, teamPath, camp, canAdm, configureReview, dossier, gOf, locked, myTeams, orgMdms, pendingFor, progress,
-  readyForDecision, resendReturned, returnedAfterReview, reviewerName, reviewRoute, reviewTeam, supervisorId, grps, dumOwner, submitTeam, TEAM, TEAMS, user, USERS } from '../state/model';
+import { selectedPath, hierarchy, scopeTeams, selectTeam, teamPath, camp, dossier, gOf, locked, myTeams, pendingFor, progress, readyForDecision, resendReturned, returnedAfterReview, reviewerName, reviewRoute, reviewTeam, submitTeam, TEAM, TEAMS, user } from '../state/model';
 import { emit, go, notify, openModal, ui } from '../state/ui';
-
-export function ReviewSettings() {
-  const c = camp();
-  const disabled = !canAdm() || c.statut === 'cloturee';
-  const dirs = USERS.filter(u => u.role === 'dir');
-  return <details className="review-settings">
-    <summary>CODIR et circuit de validation</summary>
-    <div className="nr-fields">
-      <label>Directrice · validation finale<select disabled={disabled || TEAMS.some(t => locked(t.id))}
-        value={c.director || dirs[0]?.id} onChange={e => {configureReview('',e.target.value);emit();}}>
-        {dirs.map(u => <option key={u.id} value={u.id} disabled={grps().some(g => dumOwner(g) === u.id)}>{u.nom}</option>)}
-      </select></label>
-    </div>
-    {grps().map(g => <p key={g}><b>{g}</b>{dumOwner(g) ? (reviewerName(dumOwner(g)!) !== g ? ' · '+reviewerName(dumOwner(g)!) : '') : ' · Responsable à affecter dans Enveloppes'}</p>)}
-    {TEAMS.map(t => <div key={t.id} className="nr-fields">
-      <label>{teamPath(t.id)} · N+1<select disabled={disabled || locked(t.id)}
-        value={supervisorId(t.id)}
-        onChange={e => {configureReview(t.id,e.target.value);emit();}}>
-        <option value="">Rattachement direct à la direction</option>
-        {orgMdms().map(u => <option key={u.id} value={u.id}>{u.nom}</option>)}
-      </select></label>
-      <span>{(locked(t.id) ? dossier(t.id)!.route : reviewRoute(t.id)).map(reviewerName).join(' → ')}</span>
-    </div>)}
-  </details>;
-}
 
 function inspect(id:string) {
   selectTeam(id);

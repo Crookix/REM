@@ -1,6 +1,22 @@
 import { useState } from 'react';
 import { fD, num } from '../../domain/format';
-import { camp, canAdm, createCamp, S, setCampStatus, STATUTS, switchCamp } from '../../state/model';
+import { CommitInput } from '../../components/CommitInput';
+import { Icon } from '../../components/Icon';
+import type { Campaign } from '../../domain/types';
+import {
+  addJalon,
+  camp,
+  canAdm,
+  createCamp,
+  jalons,
+  removeJalon,
+  S,
+  setCampField,
+  setCampStatus,
+  setJalon,
+  STATUTS,
+  switchCamp,
+} from '../../state/model';
 import { emit, notify, openModal, ui } from '../../state/ui';
 import { openCamp } from '../Admin';
 
@@ -39,7 +55,7 @@ function NewCampForm() {
           setErr(msg);
           return;
         }
-        ui.AT = 'param';
+        ui.AT = 'campagne';
         emit();
       }}
     >
@@ -71,7 +87,7 @@ function NewCampForm() {
       </div>
       <label className="chk" htmlFor="nc-copy">
         <input id="nc-copy" type="checkbox" checked={f.copy} onChange={upd('copy')} />
-        Reprendre les libellés, règles et enveloppes de {camp().nom}
+        Reprendre le paramétrage des mesures et les enveloppes de {camp().nom}
       </label>
       <div className="err" role="alert">
         {err}
@@ -85,13 +101,13 @@ function NewCampForm() {
   );
 }
 
-export function Campagnes() {
+function Liste() {
   const cnt = (id: string) => Object.keys(id === S.cur ? S.m : S.store[id] || {}).length;
   const nx = Math.max(...S.camps.map((c) => c.annee)) + 1;
   return (
     <>
-      <section>
-        <h2>Campagnes</h2>
+      <section className="sec">
+        <h2>Toutes les campagnes</h2>
         <div className="scroll">
           <table>
             <thead>
@@ -182,5 +198,169 @@ export function Campagnes() {
         </section>
       )}
     </>
+  );
+}
+
+/** Calendrier de la campagne affichée : les quatre dates de pilotage, puis les dates ajoutées par les RH. */
+function Calendrier() {
+  const c = camp(),
+    ok = canAdm() && c.statut !== 'cloturee';
+  const [lib, setLib] = useState('');
+  const [date, setDate] = useState('');
+  const order = c.ouv < c.trans && c.trans < c.arb && c.arb <= c.clo;
+  const field = (f: keyof Campaign, v: string) => {
+    setCampField(f, v, num);
+    notify('Enregistré.', true);
+    emit();
+  };
+  const df = (f: 'ouv' | 'trans' | 'arb' | 'clo', l: string, d: string) => (
+    <tr>
+      <td>
+        <b>{l}</b>
+        <span className="sub">{d}</span>
+      </td>
+      <td>
+        <input
+          className="cell d"
+          type="date"
+          aria-label={l}
+          value={c[f]}
+          disabled={!ok}
+          onChange={(e) => e.target.value && field(f, e.target.value)}
+        />
+      </td>
+      <td />
+    </tr>
+  );
+  return (
+    <section>
+      <h2>{c.nom}</h2>
+      <div className="fgrid">
+        <label className="field" htmlFor="p-nom">
+          Nom de la campagne
+          <CommitInput id="p-nom" value={c.nom} disabled={!ok} onCommit={(v) => field('nom', v)} />
+        </label>
+        <div className="field">
+          Statut
+          <span>
+            <span className={'pill ' + (c.statut === 'ouverte' ? 'tr' : c.statut === 'cloturee' ? 'va' : '')}>
+              {STATUTS[c.statut]}
+            </span>
+          </span>
+        </div>
+      </div>
+      <h3 style={{ marginTop: 18 }}>Calendrier</h3>
+      {!order && (
+        <div className="callout">
+          <Icon n="alert" s={18} />
+          <div>Les dates ne se suivent pas : l’ouverture précède la transmission, puis l’arbitrage et la clôture.</div>
+        </div>
+      )}
+      <div className="scroll">
+        <table className="rg-t">
+          <thead>
+            <tr>
+              <th>Étape</th>
+              <th>Date</th>
+              <th aria-label="Actions" />
+            </tr>
+          </thead>
+          <tbody>
+            {df('ouv', 'Ouverture de la saisie', 'Les managers peuvent proposer.')}
+            {df('trans', 'Limite de transmission', 'Chaque manager valide sa saisie et la transmet à son N+1.')}
+            {df('arb', 'Arbitrage final', 'Décisions de la direction.')}
+            {df('clo', 'Clôture', 'Plus aucune modification, exports seulement.')}
+            {jalons().map((j) => (
+              <tr key={j.id}>
+                <td>
+                  <CommitInput
+                    className="cell"
+                    aria-label="Nom de la date"
+                    value={j.lib}
+                    disabled={!ok}
+                    onCommit={(v) => {
+                      setJalon(j.id, { lib: v });
+                      emit();
+                    }}
+                  />
+                </td>
+                <td>
+                  <input
+                    className="cell d"
+                    type="date"
+                    aria-label={j.lib}
+                    value={j.date}
+                    disabled={!ok}
+                    onChange={(e) => {
+                      if (!e.target.value) return;
+                      setJalon(j.id, { date: e.target.value });
+                      emit();
+                    }}
+                  />
+                </td>
+                <td>
+                  {ok && (
+                    <button
+                      className="btn sm"
+                      onClick={() => {
+                        removeJalon(j.id);
+                        notify('Date retirée.', true);
+                        emit();
+                      }}
+                    >
+                      Retirer
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {ok && (
+        <form
+          className="bar"
+          style={{ alignItems: 'flex-end', marginTop: 12 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (addJalon(lib, date, notify)) {
+              setLib('');
+              setDate('');
+            }
+            emit();
+          }}
+        >
+          <label className="field" htmlFor="j-lib" style={{ flex: '1 1 220px' }}>
+            Ajouter une date
+            <input
+              id="j-lib"
+              placeholder="Réunion CODIR, annonces aux salariés…"
+              value={lib}
+              onChange={(e) => setLib(e.target.value)}
+            />
+          </label>
+          <label className="field" htmlFor="j-date">
+            Le
+            <input id="j-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          </label>
+          <button className="btn" disabled={!lib.trim() || !date}>
+            Ajouter
+          </button>
+        </form>
+      )}
+      <p className="note">
+        Chaque manager rend compte à son N+1, défini dans Administration, Imports et organisation. Les dates d’effet
+        des mesures se règlent dans Mesures salariales.
+      </p>
+    </section>
+  );
+}
+
+export function Campagne() {
+  return (
+    <div className="adm one">
+      <Calendrier />
+      <Liste />
+    </div>
   );
 }

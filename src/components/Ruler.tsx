@@ -47,7 +47,10 @@ export function Ruler({ c }: { c: Campaign }) {
     now = pc(t),
     weeks: number[] = [];
   for (let d = a + 7 * 864e5; d < b; d += 7 * 864e5) weeks.push(((d - a) / (b - a)) * 100);
-  const label = `Calendrier de ${c.nom} : ${MS.map(([k, l]) => `${l} le ${fL(c[k] as string)}`).join(', ')}. Aujourd’hui : ${fL(t)}.`;
+  const label = `Calendrier de ${c.nom} : ${[
+    ...MS.map(([k, l]) => `${l} le ${fL(c[k] as string)}`),
+    ...(c.jalons || []).map((j) => `${j.lib} le ${fL(j.date)}`),
+  ].join(', ')}. Aujourd’hui : ${fL(t)}.`;
   return (
     <div className="ruler" role="img" aria-label={label}>
       <div className="ruler-t">
@@ -57,6 +60,9 @@ export function Ruler({ c }: { c: Campaign }) {
         ))}
         {MS.slice(1, 3).map(([k]) => (
           <i key={k} className="ruler-ph" style={{ left: pc(c[k] as string) + '%' }} />
+        ))}
+        {(c.jalons || []).map((j) => (
+          <i key={j.id} className="ruler-jl" style={{ left: pc(j.date) + '%' }} title={`${j.lib}, ${fL(j.date)}`} />
         ))}
         {MS.map(([k, l], i) => (
           <span
