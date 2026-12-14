@@ -37,9 +37,9 @@ export function navFor(r: Role): NavSection[] {
   if (r === 'manager') camp.push({ id: 'annonces', l: 'Annonces' });
   const suivi: NavItem[] = [];
   if (r !== 'manager') suivi.push({ id: 'enveloppes', l: 'Enveloppes' });
-  suivi.push({ id: 'bilan', l: 'Bilan et exports' });
+  suivi.push({ id: 'bilan', l: 'Reportings' });
   const ref: NavItem[] = [{ id: 'orga', l: 'Organigramme' }];
-  if (['rh', 'dir', 'coord'].includes(r)) ref.push({ id: 'admin', l: 'Administration' });
+  if (['rh', 'dir', 'coord'].includes(r)) ref.push({ id: 'admin', l: 'Paramètres' });
   return [
     { l: 'Campagne', items: camp },
     { l: 'Suivi', items: suivi },
@@ -81,7 +81,7 @@ export const ui = {
   BM: 'prop' as 'prop' | 'val',
   /** Périmètre des enveloppes à l'accueil : '' (tout), 'g:<regroupement>' ou 't:<équipe>'. */
   HP: '',
-  AT: 'campagnes' as AdminTab,
+  AT: 'param' as AdminTab,
   /** Filtres de l'organigramme et de la liste des rattachements. */
   OF: { t: '', d: 'equipes', aq: '', at: '' },
   /** Nuage de la fiche : NR ou GF selon l'âge. */

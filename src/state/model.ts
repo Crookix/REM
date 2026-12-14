@@ -498,9 +498,9 @@ export function projection(nni: string, valOnly = false): Projection {
 }
 
 /** Somme des projections du périmètre : masse fixe actuelle, effets et masse au 31 décembre. */
-export function masseProj(valOnly = false) {
+export function masseProj(valOnly = false, team = '') {
   const t = { base: 0, ech: 0, mes: 0, snb: 0, fin: 0, an: 0, nPass: 0 };
-  scopeEmps().forEach((e) => {
+  scopeEmps().filter(e => !team || e.team === team).forEach((e) => {
     const p = projection(e.nni, valOnly);
     t.base += p.base;
     t.ech += p.ech;
@@ -1586,7 +1586,11 @@ export interface Bilan {
   teams: Record<string, TeamBilan>;
 }
 /** Surcoûts (sur l'année et en année pleine), primes et bénéficiaires du périmètre. */
-export function bilanData(mode: 'prop' | 'val'): Bilan {
+export interface ReportFilter { team: string; type: string; status: string }
+function matchesReport(m: Measure, f?: ReportFilter) {
+  return !f || ((!f.team || EMP[m.nni].team === f.team) && (!f.type || m.t === f.type) && (!f.status || m.st === f.status));
+}
+export function bilanData(mode: 'prop' | 'val', filter?: ReportFilter): Bilan {
   const tids = scopeTeams(),
     pick = (m: Measure) => mode === 'prop' || m.st === 'validee';
   const res: Bilan = { yr: 0, full: 0, pr: 0, ben: new Set(), teams: {} };
@@ -1594,7 +1598,7 @@ export function bilanData(mode: 'prop' | 'val'): Bilan {
     (id) => (res.teams[id] = { yr: 0, full: 0, pr: 0, cnt: { nr: 0, gf: 0, ai: 0, pp: 0, pe: 0, rs: 0 }, ben: new Set() }),
   );
   scopeMeasures().forEach((m) => {
-    if (!m.val || !pick(m) || !inCamp(m)) return;
+    if (!m.val || !matchesReport(m, filter) || !pick(m) || !inCamp(m)) return;
     const T = res.teams[EMP[m.nni].team];
     T.cnt[m.t]++;
     T.ben.add(m.nni);
@@ -1615,9 +1619,9 @@ export function bilanData(mode: 'prop' | 'val'): Bilan {
 }
 
 export type ExportKind = 'csv' | 'si' | 'dir';
-export function exportTxt(k: ExportKind) {
+export function exportTxt(k: ExportKind, filter?: ReportFilter) {
   const ms = scopeMeasures()
-    .filter((m) => m.val)
+    .filter((m) => m.val && matchesReport(m, filter))
     .sort((a, b) => a.nni.localeCompare(b.nni));
   if (k === 'csv')
     return [

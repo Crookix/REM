@@ -1,7 +1,8 @@
 import { Gauge, Legend } from '../components/Gauge';
 import { fE } from '../domain/format';
 import type { EnvKey, EnvTotals } from '../domain/types';
-import { env, envKeys, ENVS, scopeTeams, TEAM } from '../state/model';
+import { ui } from '../state/ui';
+import { canEnv, env, envKeys, ENVS, scopeTeams, TEAM } from '../state/model';
 
 /** Suivi des enveloppes : un tableau par dispositif, une ligne par équipe et le total du périmètre. */
 export function Enveloppes() {
@@ -11,11 +12,9 @@ export function Enveloppes() {
       <div className="head">
         <div>
           <h1>Suivi des enveloppes</h1>
-          <p className="lede">
-            Dotation, propositions et mesures validées par dispositif. Le total proposé inclut les mesures déjà validées :
-            une mesure n’est jamais comptée deux fois.
-          </p>
+          <p className="lede">Les propositions incluent les mesures validées.</p>
         </div>
+        {canEnv() && <a className="btn" href="#admin" onClick={() => { ui.AT = 'env'; }}>Répartir les enveloppes</a>}
       </div>
       <Legend />
       {(['gl'] as EnvKey[]).concat(envKeys(tids)).map((k) => {

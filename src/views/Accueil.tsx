@@ -124,13 +124,14 @@ function ManagerHome() {
     <>
       <div className="hello">
         <div>
-          <h1>Bonjour {first(u.nom)}</h1>
+          <h1>Mon équipe</h1>
           <p className="lede">{lede}</p>
         </div>
         <div className="hello-acts">
           {primary}
+          <button className="btn lg" onClick={() => go('bilan')}>Reportings</button>
           <button className="btn lg" onClick={() => go('saisie')}>
-            Voir le tableau
+            Mes propositions
           </button>
         </div>
       </div>
@@ -619,17 +620,10 @@ function PilotageHome() {
     flagged = ms.filter((m) => m.rh && m.st !== 'validee'),
     sent = ids.filter(teamSent).length;
   const lede = (() => {
-    if (ph === 'preparation')
-      return r === 'rh' || r === 'coord'
-        ? `${c.nom} est en préparation. Vérifiez chaque étape puis ouvrez la saisie aux managers.`
-        : `${c.nom} est en préparation par les RH. La saisie ouvrira le ${fL(c.ouv)}.`;
-    if (ph === 'cloturee') return `${c.nom} est clôturée. Les résultats et les exports restent disponibles.`;
-    const until = ph === 'saisie' ? `Les managers transmettent jusqu’au ${fL(c.trans)}.` : `Arbitrage jusqu’au ${fL(c.arb)}.`;
-    if (r === 'dir')
-      return `${until} ${toArb.length ? `${toArb.length} mesure${s(toArb.length)} vous attend${toArb.length > 1 ? 'ent' : ''}.` : 'Aucune mesure ne vous attend.'}`;
-    if (r === 'rh' || r === 'coord')
-      return `${until} ${toCtl.length ? `${toCtl.length} mesure${s(toCtl.length)} à contrôler.` : 'Tous les contrôles sont faits.'}`;
-    return `${until} Vous suivez ${ids.length} équipe${s(ids.length)}.`;
+    if (ph === 'preparation') return `Ouverture le ${fL(c.ouv)}`;
+    if (ph === 'cloturee') return 'Campagne clôturée';
+    if (ph === 'annonces') return 'Campagne en phase d’annonce';
+    return ph === 'saisie' ? `Transmission avant le ${fL(c.trans)}` : `Arbitrage jusqu’au ${fL(c.arb)}`;
   })();
   const cta =
     r === 'dir' && toArb.length ? (
@@ -648,25 +642,21 @@ function PilotageHome() {
       <button className="btn pri lg" onClick={() => go('saisie')}>
         Voir les propositions
       </button>
-    ) : ph === 'cloturee' || ph === 'annonces' ? (
-      <button className="btn pri lg" onClick={() => go('bilan')}>
-        Bilan et exports
-      </button>
     ) : null;
   return (
     <>
       <div className="hello">
         <div>
-          <h1>Bonjour {first(u.nom)}</h1>
+          <h1>{r === 'dir' ? 'Arbitrage de la campagne' : r === 'rh' ? 'Contrôle RH' : r === 'coord' ? 'Coordination de la campagne' : 'Suivi des équipes'}</h1>
           <p className="lede">{lede}</p>
         </div>
         <div className="hello-acts">
           {cta}
-          {r !== 'mdm' && ph !== 'cloturee' && ph !== 'annonces' && (
-            <button className="btn lg" onClick={() => go('bilan')}>
-              Bilan et exports
-            </button>
-          )}
+          <button className={cta ? 'btn lg' : 'btn pri lg'} onClick={() => go('bilan')}>Reportings</button>
+          {r !== 'mdm' && <button className="btn lg" onClick={() => {
+            ui.AT = r === 'dir' ? 'env' : 'param';
+            go('admin');
+          }}>{r === 'dir' ? 'Répartir les enveloppes' : 'Paramètres'}</button>}
         </div>
       </div>
       <Ruler c={c} />

@@ -1,54 +1,77 @@
+import { useState } from 'react';
 import { fD, fE, fP } from '../domain/format';
-import { bilanData, exportTxt, masseProj, snb, snbEffet, scopeEmps, scopeTeams, TEAM, Y, type ExportKind } from '../state/model';
+import { TYPES, S, bilanData, exportTxt, masseProj, snb, snbEffet, scopeEmps, scopeTeams, TEAM, Y, type ExportKind } from '../state/model';
 import { copy } from '../state/clipboard';
-import { emit, openFiche, ui } from '../state/ui';
+import { openFiche } from '../state/ui';
 
 const OUTPUTS: [ExportKind | 'fiche', string, string][] = [
-  ['csv', 'Excel consolidé', 'Toutes les mesures, décisions et contrôles, une ligne par mesure.'],
+  ['csv', 'Mesures consolidées', 'Une ligne par mesure, y compris les priorités indicatives.'],
   [
     'si',
-    'Fichier d’intégration SI RH',
+    'Intégration SI RH',
     'Mesures validées, aux formats Ariel ACR (NR, GF), EVIC (RVI, PVPA) et FG Non Stat de l’outil actuel. Codes motif à confirmer.',
   ],
   ['dir', 'Bilan pour la direction', 'Synthèse chiffrée de la campagne, prête à coller dans une note.'],
   [
     'fiche',
     'Fiche individuelle',
-    'Pour préparer l’annonce au salarié : ouvrez une fiche salarié puis « Préparer l’annonce ».',
+    'Salariés de l’équipe ou du périmètre.',
   ],
 ];
 
 export function Bilan() {
-  const b = bilanData(ui.BM),
-    tids = scopeTeams(),
-    mx = Math.max(1, ...tids.map((id) => b.teams[id].full));
-  const seg = (k: 'prop' | 'val', l: string) => (
-    <button
-      aria-pressed={ui.BM === k}
-      onClick={() => {
-        ui.BM = k;
-        emit();
-      }}
-    >
-      {l}
-    </button>
-  );
-  const first = scopeEmps()[0];
+  return <Report key={S.user + '/' + S.cur} />;
+}
+
+const statuses: Record<string,string> = { brouillon: 'Brouillon', transmise: 'Transmise', validee: 'Validée', renvoyee: 'Renvoyée' };
+
+function Report() {
+  const [team,setTeam] = useState('');
+  const [type,setType] = useState('');
+  const [status,setStatus] = useState('');
+  const filter = {team,type,status};
+  const allTeams = scopeTeams();
+  const tids = allTeams.filter(id => !team || team === id);
+  const employees = scopeEmps().filter(e => !team || e.team === team).sort((a,b) => a.nom.localeCompare(b.nom));
+  const b = bilanData('prop', filter);
+  const mx = Math.max(1, ...tids.map(id => b.teams[id].full));
+  const filtered = !!(team || type || status);
+  const summary = [team && TEAM[team].nom, type && TYPES[type as keyof typeof TYPES].lib, statuses[status]].filter(Boolean).join(' · ');
+  function output(k: ExportKind) {
+    if (k === 'dir' && filtered) return [
+      `${S.camps.find(c => c.id === S.cur)?.nom} · ${summary}`,
+      `Surcoût brut ${Y()} : ${fE(b.yr)}`,
+      `Année pleine : ${fE(b.full)}`,
+      `Primes : ${fE(b.pr)}`,
+      `Bénéficiaires : ${b.ben.size} sur ${employees.length}`,
+    ].join('\n');
+    return exportTxt(k, filter);
+  }
   return (
     <>
       <div className="head">
         <div>
-          <h1>Bilan de campagne</h1>
-          <p className="lede">
-            Surcoût de rémunération brute uniquement, hors charges employeur. Les primes sont présentées à part des
-            augmentations pérennes.
-          </p>
+          <h1>Reportings</h1>
+          <p className="lede">Surcoût brut hors charges employeur · Primes séparées</p>
         </div>
-        <div className="seg" role="group" aria-label="Mesures prises en compte">
-          {seg('prop', 'Toutes les propositions')}
-          {seg('val', 'Validées seulement')}
-        </div>
+        <button className="btn" onClick={() => document.getElementById('exports')?.focus()}>Accéder aux exports</button>
       </div>
+      <div className="report-filters">
+        <label>Équipe<select value={team} onChange={e => setTeam(e.target.value)}>
+          <option value="">Toutes les équipes</option>
+          {allTeams.map(id => <option key={id} value={id}>{TEAM[id].nom}</option>)}
+        </select></label>
+        <label>Dispositif<select value={type} onChange={e => setType(e.target.value)}>
+          <option value="">Tous les dispositifs</option>
+          {Object.entries(TYPES).map(([id,t]) => <option key={id} value={id}>{t.lib}</option>)}
+        </select></label>
+        <label>Statut<select value={status} onChange={e => setStatus(e.target.value)}>
+          <option value="">Tous les statuts</option>
+          {Object.entries(statuses).map(([id,l]) => <option key={id} value={id}>{l}</option>)}
+        </select></label>
+        <button className="btn" disabled={!filtered} onClick={() => {setTeam('');setType('');setStatus('');}}>Réinitialiser</button>
+      </div>
+      {!b.ben.size && <p role="status" className="note">Aucune mesure comptabilisée pour cette sélection.</p>}
       <div className="figs">
         <div>
           <div className="ilab">Surcoût sur {Y()}</div>
@@ -75,7 +98,7 @@ export function Bilan() {
           <div className="ilab">Bénéficiaires</div>
           <div className="ifig">
             {b.ben.size}
-            <small> sur {scopeEmps().length}</small>
+            <small> sur {employees.length}</small>
           </div>
           <div className="isub">
             Au moins une mesure
@@ -146,34 +169,34 @@ export function Bilan() {
           </div>
         </section>
       </div>
-      <MasseProj />
+      <MasseProj team={team} validated={status === 'validee'} partial={!!type || (!!status && status !== 'validee')} />
       <section className="sec">
-        <h2>Sorties</h2>
-        <p className="lede">
-          Chaque sortie ne contient que les salariés de votre périmètre.
-        </p>
+        <h2 id="exports" tabIndex={-1}>Exports</h2>
+        {filtered && <p className="note">{summary}</p>}
         <div className="out">
           {OUTPUTS.map(([k, t, p]) => (
             <div key={k}>
               <h3>{t}</h3>
               <p>{p}</p>
-              {k === 'fiche' ? (
-                first && (
-                  <button className="btn sm" onClick={() => openFiche(first.nni)}>
-                    Ouvrir une fiche
-                  </button>
-                )
+              {k === 'si' && (type || (status && status !== 'validee')) ? (
+                <p>Pour le SI RH, sélectionnez tous les dispositifs et le statut « Validée ».</p>
+              ) : k === 'fiche' ? (
+                <select aria-label="Choisir un salarié" value="" disabled={!employees.length}
+                  onChange={(e) => { if (e.target.value) openFiche(e.target.value); }}>
+                  <option value="">Choisir un salarié</option>
+                  {employees.map((e) => <option key={e.nni} value={e.nni}>{e.nom} · {e.nni}</option>)}
+                </select>
               ) : (
                 <>
                   <button
                     className="btn sm"
-                    onClick={() => copy(exportTxt(k), 'Contenu copié. Collez-le dans Excel ou dans votre note.')}
+                    onClick={() => copy(output(k), 'Contenu copié. Collez-le dans Excel ou dans votre note.')}
                   >
                     Copier le contenu
                   </button>
                   <details>
                     <summary>Aperçu</summary>
-                    <pre>{exportTxt(k).split('\n').slice(0, 8).join('\n')}</pre>
+                    <pre>{output(k).split('\n').slice(0, 8).join('\n')}</pre>
                   </details>
                 </>
               )}
@@ -181,8 +204,7 @@ export function Bilan() {
           ))}
         </div>
         <p className="note">
-          Le prototype copie le contenu dans le presse-papiers. La version de production générera de vrais fichiers .xlsx
-          et le format du SI RH.
+          Copie dans le presse-papiers uniquement.
         </p>
       </section>
     </>
@@ -190,14 +212,15 @@ export function Bilan() {
 }
 
 /** Masse salariale fixe projetée : échelons, mesures de la campagne et SNB. */
-function MasseProj() {
-  const p = masseProj(ui.BM === 'val'),
+function MasseProj({team, validated, partial}: {team:string; validated:boolean; partial:boolean}) {
+  const p = masseProj(validated, team),
     y = Y(),
     t = snb();
   const sg = (x: number) => (x >= 0 ? '+' : '−') + fE(Math.abs(x));
   const pc = (x: number) => (p.base ? ` (${fP((x / p.base) * 100)})` : '');
   return (
     <section className="sec">
+      {partial && <p className="note">Projection globale de l’équipe ou du périmètre, tous dispositifs et statuts confondus.</p>}
       <h2>Masse salariale fixe projetée au 31 décembre {y}</h2>
       <table className="proj w-md">
         <tbody>

@@ -508,7 +508,7 @@ export function Saisie() {
     ? open
       ? `${p.exam} salarié${s(p.exam)} examiné${s(p.exam)} sur ${p.n}. ${
           ph === 'saisie'
-            ? `Transmettez avant le ${fL(c.trans)} ; vous pourrez encore ajuster jusqu’à la validation.`
+            ? `Transmission avant le ${fL(c.trans)}.`
             : 'Vous pouvez encore ajuster ce qui n’est pas validé.'
         }`
       : `${p.n} salariés dans votre équipe.`

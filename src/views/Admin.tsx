@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Icon } from '../components/Icon';
-import { camp, canAdm, setCampStatus, setUser, STATUTS, user } from '../state/model';
+import { camp, canAdm, setCampStatus, setUser, user } from '../state/model';
 import { connecte } from '../state/session';
 import { emit, notify, ui, type AdminTab } from '../state/ui';
 import { Bareme } from './admin/Bareme';
@@ -13,10 +13,10 @@ import { Param } from './admin/Param';
 
 const TABS: [AdminTab, string][] = [
   ['campagnes', 'Campagnes'],
-  ['param', 'Paramétrage'],
+  ['param', 'Règles et dates'],
   ['env', 'Enveloppes'],
   ['bareme', 'Barème'],
-  ['donnees', 'Données et rattachements'],
+  ['donnees', 'Données RH'],
   ['delegations', 'Délégations'],
   ['droits', 'Droits'],
 ];
@@ -49,7 +49,7 @@ export function Admin() {
   if (!['rh', 'dir', 'coord'].includes(u.role))
     return (
       <div className="empty">
-        <h1 className="h-s">Administration</h1>
+        <h1 className="h-s">Paramètres</h1>
         <b>L’administration est réservée aux RH, à la direction et à la coordination.</b>
         {connecte() ? (
           <p>Si vous en avez besoin, demandez une habilitation à votre correspondant RH.</p>
@@ -68,15 +68,8 @@ export function Admin() {
     <>
       <div className="head">
         <div>
-          <h1>Administration</h1>
-          <p className="lede">
-            Vous travaillez sur <b>{c.nom}</b>, {STATUTS[c.statut].toLowerCase()}.{' '}
-            {canAdm()
-              ? 'Chaque modification est enregistrée immédiatement et peut être annulée.'
-              : u.role === 'dir'
-                ? 'Vous pouvez ajuster les enveloppes ; le reste du paramétrage est géré par les RH.'
-                : ''}
-          </p>
+          <h1>Paramètres</h1>
+          <p className="lede">{canAdm() ? 'Enregistrement automatique' : 'Seules les enveloppes sont modifiables.'}</p>
         </div>
       </div>
       {c.statut === 'preparation' && canAdm() && (
@@ -96,27 +89,23 @@ export function Admin() {
           </button>
         </div>
       )}
-      <div className="atabs" role="tablist" aria-label="Rubriques d’administration">
-        {TABS.map(([k, l]) => (
-          <button
-            key={k}
-            role="tab"
-            id={`tab-${k}`}
-            aria-selected={ui.AT === k}
-            aria-controls="apanel"
-            tabIndex={ui.AT === k ? 0 : -1}
-            ref={ui.AT === k ? tabRef : undefined}
-            onClick={() => {
-              ui.AT = k;
-              focusTab.current = true;
-              emit();
-            }}
-          >
-            {l}
-          </button>
+      <nav className="settings-nav" aria-label="Paramètres">
+        {[
+          {title: 'Campagne', keys: ['param', 'campagnes']},
+          {title: 'Budget', keys: ['env', 'bareme']},
+          {title: 'Organisation et accès', keys: ['donnees', 'delegations', 'droits']},
+        ].map(({title, keys}) => (
+          <div key={title}>
+            <strong>{title}</strong>
+            {TABS.filter(([k]) => keys.includes(k)).map(([k, l]) => (
+              <button key={k} id={`tab-${k}`} aria-pressed={ui.AT === k}
+                ref={ui.AT === k ? tabRef : undefined}
+                onClick={() => { ui.AT = k; focusTab.current = true; emit(); }}>{l}</button>
+            ))}
+          </div>
         ))}
-      </div>
-      <div id="apanel" role="tabpanel" aria-labelledby={`tab-${ui.AT}`}>
+      </nav>
+      <div id="apanel" role="region" aria-labelledby={`tab-${ui.AT}`}>
         <Panel />
       </div>
     </>
