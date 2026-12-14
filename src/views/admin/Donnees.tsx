@@ -229,13 +229,6 @@ export function Donnees() {
               </tbody>
             </table>
           </div>
-          <p className="note">
-            {d
-              ? 'Une équipe par FSDUM (à défaut SDUM), regroupée sous sa SDUM ou sa DUM. Le manager est le « Manager-NNI » le plus fréquent de l’équipe. '
-              : ''}
-            Vos changements de manager, de rattachement ou d’équipe sont gardés et appliqués par-dessus chaque import. Ils
-            apparaissent aussi dans l’organigramme.
-          </p>
         </section>
       </div>
       <Moves />

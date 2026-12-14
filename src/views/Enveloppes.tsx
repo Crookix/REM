@@ -12,7 +12,6 @@ export function Enveloppes() {
       <div className="head">
         <div>
           <h1>Suivi des enveloppes</h1>
-          <p className="lede">Les propositions incluent les mesures validées.</p>
         </div>
         {canEnv() && <a className="btn" href="#admin" onClick={() => { ui.AT = 'env'; }}>Répartir les enveloppes</a>}
       </div>

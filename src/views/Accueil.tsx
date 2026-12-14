@@ -76,16 +76,7 @@ function ManagerHome() {
   const toAnnounce = emps.filter((e) => liveMeasures(e.nni).some((m) => m.st === 'validee') && !announced(e.nni));
   const nrE = env(ts, 'nr');
   const teamName = ts.length === 1 ? TEAM[ts[0]].nom : `${ts.length} équipes`;
-  const lede =
-    ph === 'preparation'
-      ? `${c.nom} se prépare. La saisie ouvrira le ${fL(c.ouv)}.`
-      : ph === 'saisie'
-        ? `Vous avez jusqu’au ${fL(c.trans)} pour proposer les mesures de ${ts.length === 1 ? 'votre équipe, ' + teamName : 'vos ' + teamName}.`
-        : ph === 'arbitrage'
-          ? `La direction arbitre vos propositions jusqu’au ${fL(c.arb)}. La saisie est verrouillée après validation.`
-          : ph === 'annonces'
-            ? 'Les décisions sont prises : place aux annonces à vos salariés.'
-            : `${c.nom} est clôturée. Vos décisions et vos annonces restent consultables.`;
+  const lede = teamName;
 
   let primary: ReactNode = null;
   if (open && notExam.length)
@@ -237,7 +228,6 @@ function ManagerHome() {
                     <b>
                       {toAnnounce.length} annonce{s(toAnnounce.length)} à préparer
                     </b>
-                    <span className="sub">Des mesures sont validées pour ces salariés.</span>
                   </Todo>
                 )}
               </ul>
@@ -403,7 +393,6 @@ function TeamsTable({ ids }: { ids: string[] }) {
 
 function Attention({ ids }: { ids: string[] }) {
   const ms = scopeMeasures(),
-    r = user().role,
     ph = phase();
   const items: ReactNode[] = [];
   const levels=branches(ids);
@@ -439,7 +428,6 @@ function Attention({ ids }: { ids: string[] }) {
         </b>
         <span className="sub">
           {[...new Set(al.map((m) => EMP[m.nni].nom))].slice(0, 4).join(', ')}
-          {r === 'dir' ? '. Une justification sera demandée pour les valider.' : '.'}
         </span>
       </Todo>,
     );
@@ -542,7 +530,6 @@ function Prep() {
           </li>
         ))}
       </ol>
-      <p className="note">Les managers voient la campagne en lecture tant que la saisie n’est pas ouverte.</p>
     </section>
   );
 }
@@ -649,7 +636,6 @@ function PilotageHome() {
           <div className="tile">
             <span className="tile-l">Dossiers à valider</span>
             <span className="tile-v">{ids.filter(id => pendingFor(id) === u.id).length}</span>
-            <span className="tile-s">{isDum(u) ? 'Avant transmission à la Directrice' : 'Avant transmission à la direction'}</span>
           </div>
         ) : (
           <div className="tile">

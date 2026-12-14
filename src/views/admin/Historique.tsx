@@ -41,10 +41,6 @@ export function Historique() {
             </table>
           </div>
         )}
-        <p className="note">
-          Tous les changements faits dans les Paramètres sont tracés ici, même après l’ouverture de la saisie : calendrier,
-          mesures salariales, enveloppes, exceptions, alertes et référentiels.
-        </p>
       </section>
     </div>
   );

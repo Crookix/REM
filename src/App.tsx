@@ -53,16 +53,6 @@ const PAGES: Record<View, () => React.ReactNode> = {
   orga: Orga,
   admin: Admin,
 };
-const NAV_ICON: Record<View, string> = {
-  accueil: 'accueil',
-  saisie: 'saisie',
-  arbitrage: 'arbitrage',
-  annonces: 'annonces',
-  enveloppes: 'enveloppes',
-  bilan: 'bilan',
-  orga: 'orga',
-  admin: 'admin',
-};
 
 /* ---------- navigation par ancre (#accueil, #fiche-H40218…) ---------- */
 
@@ -133,65 +123,73 @@ const BADGE_TXT: Partial<Record<View, string>> = {
 
 /* ---------- cadre ---------- */
 
-function Rail() {
+function CampSelect() {
+  return (
+    <label className="camp-sel" htmlFor="camp">
+      <span>Campagne</span>
+      <select
+        id="camp"
+        value={S.cur}
+        onChange={(e) => {
+          switchCamp(e.target.value);
+          ui.F.team = ui.F.grp = ui.HP = ui.OF.t = ui.AT2 = '';
+          if (ui.drawer === 'fiche' && ui.ficheN && !inScope(ui.ficheN)) closeDrawer();
+          ui.sel.clear();
+          notify(`Vous consultez ${camp().nom}.`);
+        }}
+      >
+        {S.camps.map((x) => (
+          <option key={x.id} value={x.id}>
+            {x.nom}, {STATUTS[x.statut].toLowerCase()}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** Profil : bouton de la barre haute qui ouvre la carte d'identité (et le choix du profil en démonstration). */
+function Ident() {
   const u = user();
   const roleTxt = roleLabel(u);
   const groups = grps();
+  const box = useRef<HTMLDetailsElement>(null);
   const profiles = ['Directrice','Direction','Sous-direction','Chef de service','Manager','DRH','Coordination'];
   const area = (x:typeof u) => S.imp && isDum(x) ? '' : isDum(x) ? groups.filter(g => dumOwner(g) === x.id).join(', ') :
     x.role === 'mdm' ? [...new Set(TEAMS.filter(t => supervisorId(t.id) === x.id).map(t => t.service || t.grp))].join(', ') :
     x.team && TEAM[x.team] ? teamPath(x.team) : '';
+  useEffect(() => {
+    const out = (ev: MouseEvent) => {
+      const d = box.current;
+      if (d?.open && !d.contains(ev.target as Node)) d.open = false;
+    };
+    const esc = (ev: KeyboardEvent) => {
+      const d = box.current;
+      if (ev.key === 'Escape' && d?.open) {
+        d.open = false;
+        d.querySelector('summary')?.focus();
+      }
+    };
+    document.addEventListener('mousedown', out);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', out);
+      document.removeEventListener('keydown', esc);
+    };
+  }, []);
   return (
-    <aside className="rail">
-      <div className="brand">
-        <div className="brand-name">
-          <b>REM</b>
-          <span>Suivi de la reconnaissance</span>
-        </div>
-        <label className="camp-sel" htmlFor="camp">
-          Campagne affichée
-          <select
-            id="camp"
-            value={S.cur}
-            onChange={(e) => {
-              switchCamp(e.target.value);
-              ui.F.team = ui.F.grp = ui.HP = ui.OF.t = ui.AT2 = '';
-              if (ui.drawer === 'fiche' && ui.ficheN && !inScope(ui.ficheN)) closeDrawer();
-              ui.sel.clear();
-              notify(`Vous consultez ${camp().nom}.`);
-            }}
-          >
-            {S.camps.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.nom}, {STATUTS[x.statut].toLowerCase()}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <nav className="nav" aria-label="Navigation principale">
-        {navFor(u.role).map((s) => (
-          <div className="nav-sec" key={s.l}>
-            <span aria-hidden="true">{s.l}</span>
-            {s.items.map(({ id, l }) => {
-              const b = badge(id);
-              return (
-                <a key={id} href={'#' + id} onClick={id==='accueil' ? ()=>changeScope([]) : undefined} aria-current={ui.base === id ? 'page' : undefined}>
-                  <Icon n={NAV_ICON[id]} s={18} />
-                  <span>{isDum(u) && id === 'arbitrage' ? 'Décisions' : isDum(u) && id === 'admin' ? 'Répartition NR' : l}</span>
-                  {b > 0 && (
-                    <span className="badge">
-                      {b}
-                      <span className="sr"> {BADGE_TXT[id]}</span>
-                    </span>
-                  )}
-                </a>
-              );
-            })}
-          </div>
-        ))}
-      </nav>
-      <div className="ident">
+    <details className="ident" ref={box}>
+      <summary aria-label={`${u.nom}, ${roleTxt}. Profil et session`}>
+        <span className="av" aria-hidden="true">
+          {ini(u.nom)}
+        </span>
+        <span className="ident-short">
+          <b>{u.nom}</b>
+          <span>{roleTxt}</span>
+        </span>
+        <Icon n="chev" s={14} />
+      </summary>
+      <div className="ident-pop">
         <div className="ident-who">
           <span className="av" aria-hidden="true">
             {ini(u.nom)}
@@ -259,28 +257,75 @@ function Rail() {
           </>
         )}
       </div>
-    </aside>
+    </details>
   );
 }
 
-function Top() {
+/** Barre haute (façon Panorama) : marque, navigation, recherche, aide et profil. */
+function Bar() {
+  const u = user();
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   return (
-    <div className="top">
-      <MiniRuler c={camp()} />
-      <span className="sp" />
-      <button className="btn sm" onClick={openSearch} aria-keyshortcuts="Control+K /">
-        <Icon n="search" s={16} />
-        Rechercher
-        <kbd aria-hidden="true">{mac ? '⌘ K' : 'Ctrl K'}</kbd>
-      </button>
-      <button className="btn sm" onClick={openHelp}>
-        <Icon n="help" s={16} />
-        Aide
-      </button>
+    <header className="topbar">
+      <div className="bar-in">
+        <a className="brand" href="#accueil" onClick={() => changeScope([])} aria-label="REM, accueil">
+          <span className="logo" aria-hidden="true">EDF</span>
+          <span className="brand-name">
+            <b>REM</b>
+            <span>Suivi de la reconnaissance</span>
+          </span>
+        </a>
+        <nav className="nav" aria-label="Navigation principale">
+          {navFor(u.role).map((s, k) => (
+            <div className="nav-sec" key={s.l} role="group" aria-label={s.l}>
+              {k > 0 && <span className="nav-sep" aria-hidden="true" />}
+              {s.items.map(({ id, l }) => {
+                const b = badge(id);
+                return (
+                  <a key={id} href={'#' + id} onClick={id==='accueil' ? ()=>changeScope([]) : undefined} aria-current={ui.base === id ? 'page' : undefined}>
+                    <span>{isDum(u) && id === 'arbitrage' ? 'Décisions' : isDum(u) && id === 'admin' ? 'Répartition NR' : l}</span>
+                    {b > 0 && (
+                      <span className="badge">
+                        {b}
+                        <span className="sr"> {BADGE_TXT[id]}</span>
+                      </span>
+                    )}
+                  </a>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+        <span className="sp" />
+        <div className="bar-acts">
+          <button className="btn sm" onClick={openSearch} aria-keyshortcuts="Control+K /">
+            <Icon n="search" s={16} />
+            <span className="bar-lbl">Rechercher</span>
+            <kbd aria-hidden="true">{mac ? '⌘ K' : 'Ctrl K'}</kbd>
+          </button>
+          <button className="btn sm" onClick={openHelp}>
+            <Icon n="help" s={16} />
+            <span className="bar-lbl">Aide</span>
+          </button>
+          <Ident />
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/** Bandeau marine : la campagne affichée et où elle en est. Le titre de la page vient s'y loger. */
+function Band() {
+  return (
+    <div className="band">
+      <div className="band-in">
+        <CampSelect />
+        <MiniRuler c={camp()} />
+      </div>
     </div>
   );
 }
+
 
 function Drawer() {
   const ref = useRef<HTMLElement>(null);
@@ -481,10 +526,10 @@ export function App() {
         Aller au contenu
       </a>
       <div className="app">
-        <Rail />
+        <Bar />
         <main>
           <div className="sheet">
-            <Top />
+            <Band />
             <div className="view" id="main" tabIndex={-1}>
               <ScopePicker />
               <ReviewFlow />

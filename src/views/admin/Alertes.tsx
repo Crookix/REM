@@ -3,11 +3,6 @@ import { frDec, num } from '../../domain/format';
 import { ALERTE_LIB, alerteCfg, ancGF, ancNR, camp, canAdm, E, exclu, setAlerte } from '../../state/model';
 import { emit, notify } from '../../state/ui';
 
-const DESC = {
-  sansNR: 'Le salarié n’a pas eu de NR depuis au moins ce nombre d’années.',
-  tempsGF: 'Le salarié est dans le même GF depuis au moins ce nombre d’années.',
-};
-
 /** Paramètres > Alertes : deux seuils, en années, qui signalent les salariés à regarder en priorité. */
 export function Alertes() {
   const c = camp(),
@@ -34,7 +29,6 @@ export function Alertes() {
                 <tr key={k}>
                   <td>
                     <b>{ALERTE_LIB[k]}</b>
-                    <span className="sub">{DESC[k]}</span>
                   </td>
                   <td>
                     <CommitInput
@@ -57,11 +51,6 @@ export function Alertes() {
             </tbody>
           </table>
         </div>
-        <p className="note">
-          Les alertes concernent les statutaires. Elles s’affichent en orange dans la saisie et dans la fiche du salarié,
-          et le filtre « Avec une alerte » les retrouve. Elles n’empêchent rien. Laissez le seuil vide pour désactiver une
-          alerte.
-        </p>
       </section>
     </div>
   );

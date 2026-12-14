@@ -27,7 +27,7 @@ import {
   TYPES,
   type DateMode,
 } from '../../state/model';
-import { emit, notify, ui } from '../../state/ui';
+import { emit, notify } from '../../state/ui';
 
 /** Les mesures par famille, avec à qui elles s'adressent. */
 const FAMILLES: { titre: string; qui: string; keys: string[] }[] = [
@@ -95,17 +95,6 @@ function Carte({ k, ok }: { k: string; ok: boolean }) {
           </label>
         )}
       </div>
-      <p className="note mt0">
-        {
-          {
-            defaut: 'Le manager peut changer la date.',
-            defautMois: 'Le manager peut changer de mois ; la date reste un 1er du mois.',
-            imposee: 'Le manager ne peut pas la changer.',
-            saisieMois: 'Pas de date par défaut : le manager choisit un mois, sinon la mesure ne peut pas être transmise.',
-            saisie: 'Pas de date par défaut : le manager la saisit, sinon la mesure ne peut pas être transmise.',
-          }[mode]
-        }
-      </p>
       {e && (
         <label className="chk">
           <input type="checkbox" checked={r.env} disabled={!ok} onChange={(ev) => set({ env: ev.target.checked })} />
@@ -125,15 +114,6 @@ function Carte({ k, ok }: { k: string; ok: boolean }) {
             <option value="tous">Tous les salariés</option>
           </select>
         </label>
-      )}
-      {t === 'jd' && (
-        <p className="note">
-          Pour un salarié en particulier, posez une exception « Éligibilité aux JDD ». La valeur d’un JDD se règle dans
-          Référentiels.
-        </p>
-      )}
-      {t === 'gf' && (
-        <p className="note">Un changement de GF qui fait changer de plage est à valider par les RH (plages dans Référentiels).</p>
       )}
       {(t === 'pp' || t === 'pe') && <Preremplir t={t} ok={ok} />}
       {rvis.length > 0 && (
@@ -157,10 +137,6 @@ function Carte({ k, ok }: { k: string; ok: boolean }) {
               </label>
             ))}
           </div>
-          <p className="note">
-            Enveloppe de RVI d’un dispositif = masse RVI des salariés concernés × taux. Elle s’affiche dans le tableau de
-            bord de l’accueil.
-          </p>
         </>
       )}
     </article>
@@ -206,9 +182,6 @@ function Preremplir({ t, ok }: { t: 'pp' | 'pe'; ok: boolean }) {
           Prendre le taux du dispositif de RVI du salarié quand il en a un
         </label>
       )}
-      <p className="note mt0">
-        Les RH pré-remplissent la prime de chaque salarié à ce taux ; le manager l’ajuste ou la retire dans la saisie.
-      </p>
       {ok && (
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
           <button
@@ -247,7 +220,6 @@ export function Mesures() {
       {FAMILLES.filter((f) => !f.keys.includes('rs') || canRes()).map((f) => (
         <section key={f.titre}>
           <h2 style={{ marginBottom: 4 }}>{f.titre}</h2>
-          <p className="note mt0">{f.qui}</p>
           <div className="mes-grid">
             {f.keys.map((k) => (
               <Carte key={k} k={k} ok={ok} />
@@ -255,19 +227,6 @@ export function Mesures() {
           </div>
         </section>
       ))}
-      <p className="note">
-        Ces réglages valent pour tous les salariés de {c.nom}. Pour un salarié en particulier, passez par{' '}
-        <button
-          className="lnk"
-          onClick={() => {
-            ui.AT = 'exceptions';
-            emit();
-          }}
-        >
-          Exceptions salariés
-        </button>
-        . Une date imposée ou un 1er du mois s’applique aussi aux mesures déjà proposées et non validées.
-      </p>
       {ok && Object.keys(c.regles || {}).length > 0 && (
         <div>
           <button

@@ -87,6 +87,7 @@ const ICON: Record<string, ReactNode> = {
   ),
   prev: <path d="m14.5 6-6 6 6 6" />,
   next: <path d="m9.5 6 6 6-6 6" />,
+  chev: <path d="m6 9 6 6 6-6" />,
   plus: <path d="M12 6v12M6 12h12" />,
   minus: <path d="M6 12h12" />,
   send: (

@@ -68,7 +68,6 @@ export function Admin() {
           <p>Si vous en avez besoin, demandez une habilitation à votre correspondant RH.</p>
         ) : (
           <>
-            <p>Dans cette démo, vous pouvez prendre le profil RH pour la découvrir.</p>
             <button className="btn pri" onClick={asRH}>
               Passer au profil RH
             </button>
@@ -90,16 +89,13 @@ export function Admin() {
       <div className="head">
         <div>
           <h1>Paramètres</h1>
-          <p className="lede">
-            {canAdm() ? 'Chaque changement est enregistré tout de suite.' : 'Seules les enveloppes sont modifiables.'}
-          </p>
         </div>
       </div>
       {c.statut === 'preparation' && canAdm() && (
         <div className="callout b">
           <Icon n="info" s={18} />
           <div style={{ flex: 1 }}>
-            {c.nom} est en préparation. Les managers la verront en lecture seule tant que la saisie n’est pas ouverte.
+            {c.nom} est en préparation.
           </div>
           <button
             className="btn sm pri"
@@ -116,7 +112,7 @@ export function Admin() {
         <div className="callout w">
           <Icon n="alert" s={18} />
           <div style={{ flex: 1 }}>
-            La saisie est ouverte : un changement s’applique tout de suite aux managers. Il est tracé dans l’historique.
+            Saisie ouverte : un changement s’applique tout de suite aux managers.
           </div>
           <button
             className="btn sm"
@@ -152,9 +148,7 @@ export function Admin() {
         ))}
       </nav>
       <div id="apanel" role="region" aria-labelledby={`tab-${tab}`}>
-        <p className="lede mt0" style={{ marginBottom: 18 }}>
-          <b>{T.l}</b> · {T.d}
-        </p>
+        <h2 className="sr">{T.l}</h2>
         <T.P />
       </div>
     </>

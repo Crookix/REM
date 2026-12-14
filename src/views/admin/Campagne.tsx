@@ -93,10 +93,6 @@ function NewCampForm() {
         {err}
       </div>
       <button className="btn pri">Créer la campagne</button>
-      <p className="note">
-        La campagne démarre en préparation : les managers ne la voient qu’en lecture tant que vous n’avez pas ouvert la
-        saisie.
-      </p>
     </form>
   );
 }
@@ -213,11 +209,10 @@ function Calendrier() {
     notify('Enregistré.', true);
     emit();
   };
-  const df = (f: 'ouv' | 'trans' | 'arb' | 'clo', l: string, d: string) => (
+  const df = (f: 'ouv' | 'trans' | 'arb' | 'clo', l: string) => (
     <tr>
       <td>
         <b>{l}</b>
-        <span className="sub">{d}</span>
       </td>
       <td>
         <input
@@ -266,10 +261,10 @@ function Calendrier() {
             </tr>
           </thead>
           <tbody>
-            {df('ouv', 'Ouverture de la saisie', 'Les managers peuvent proposer.')}
-            {df('trans', 'Limite de transmission', 'Chaque manager valide sa saisie et la transmet à son N+1.')}
-            {df('arb', 'Arbitrage final', 'Décisions de la direction.')}
-            {df('clo', 'Clôture', 'Plus aucune modification, exports seulement.')}
+            {df('ouv', 'Ouverture de la saisie')}
+            {df('trans', 'Limite de transmission')}
+            {df('arb', 'Arbitrage final')}
+            {df('clo', 'Clôture')}
             {jalons().map((j) => (
               <tr key={j.id}>
                 <td>
@@ -348,10 +343,6 @@ function Calendrier() {
           </button>
         </form>
       )}
-      <p className="note">
-        Chaque manager rend compte à son N+1, défini dans Administration, Imports et organisation. Les dates d’effet
-        des mesures se règlent dans Mesures salariales.
-      </p>
     </section>
   );
 }

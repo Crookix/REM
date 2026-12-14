@@ -100,13 +100,6 @@ function tabsFor(r: Role): Tab[] {
   return [todo, rv, va, dr];
 }
 
-const INTRO: Record<Role, string> = {
-  dir: 'Validez en une fois les mesures sans alerte, et une par une celles qui demandent une justification. Pour ajuster une proposition, ouvrez la fiche du salarié ; vous pouvez aussi la renvoyer au manager.',
-  rh: 'Contrôlez les mesures transmises pendant l’arbitrage : marquez-les conformes, en lot si rien ne bloque, ou signalez une anomalie.',
-  coord: 'Vue d’ensemble des contrôles RH et des décisions de la direction.',
-  manager: 'Les décisions de la direction sur vos propositions, mesure par mesure. Corrigez ce qui vous est renvoyé puis transmettez de nouveau.',
-  mdm: 'Les propositions de vos équipes et les décisions de la direction, en lecture.',
-};
 
 /** Contrôle RH d'une mesure ; « À contrôler » est tu quand il n'apprend rien (onglet des contrôles, managers). */
 function RhCell({ m, pending }: { m: Measure; pending: boolean }) {
@@ -256,7 +249,6 @@ export function Arbitrage() {
       <div className="head">
         <div>
           <h1>{isDum(u) ? "Décisions de ma direction" : arbLabel(r)}</h1>
-          <p className="lede">{isDum(u) ? 'Arbitrage final par la Directrice' : INTRO[r]}</p>
         </div>
         {(r === 'dir' || r === 'coord' || r === 'rh') && (
           <div className="head-acts">
@@ -437,13 +429,7 @@ export function Arbitrage() {
       ) : (
         <div className="empty">
           <b>{tab.empty[0]}</b>
-          {tab.empty[1]}
         </div>
-      )}
-      {r === 'dir' && list.some((m) => m.st === 'transmise' && alertOpen(m)) && (
-        <p className="note">
-          Une mesure avec une alerte RH ouverte se valide seule, avec une justification gardée dans son historique.
-        </p>
       )}
     </>
   );

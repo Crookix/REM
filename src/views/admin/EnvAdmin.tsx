@@ -89,9 +89,6 @@ function EurSection({ k, ok }: { k: EnvKey; ok: boolean }) {
             />{' '}
             %
           </label>
-          <span className="mut" style={{ fontSize: 14 }}>
-            Montants arrondis à la centaine d’euros.
-          </span>
         </div>
       )}
       <div className="scroll">
@@ -196,10 +193,6 @@ function ReserveSection({ ok }: { ok: boolean }) {
           {d.prop} NR attribués, dont {d.val} validés. Coût indicatif : {fE(d.prop * nrCost())} en année pleine.
         </span>
       </div>
-      <p className="note">
-        Cette réserve n’est visible que des RH et de la direction, qui l’attribuent depuis la fiche salarié. Elle ne
-        compte ni dans l’enveloppe NR des équipes ni dans l’enveloppe globale.
-      </p>
     </section>
   );
 }

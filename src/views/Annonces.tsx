@@ -11,14 +11,12 @@ import {
   examined,
   liveMeasures,
   myTeams,
-  phase,
   scopeTeams,
   setAnn,
-  TEAM,
   mLib,
   user,
 } from '../state/model';
-import { emit, go, notify, openFiche } from '../state/ui';
+import { emit, notify, openFiche } from '../state/ui';
 import { prepareAnnonce } from './annonce';
 
 type Grp = 'ready' | 'wait' | 'none' | 'todo';
@@ -110,7 +108,6 @@ function Line({ e, list, own }: { e: Employee; list: string[]; own: boolean }) {
 export function Annonces() {
   const u = user(),
     c = camp(),
-    ph = phase(),
     own = u.role === 'manager',
     ts = own ? myTeams(u).filter(t=>scopeTeams().includes(t)) : scopeTeams(),
     emps = E.filter((e) => ts.includes(e.team)).sort((a, b) => a.nom.localeCompare(b.nom)),
@@ -123,7 +120,6 @@ export function Annonces() {
   const canAnn = [...ready, ...none];
   const done = canAnn.filter((e) => announced(e.nni)).length;
   const sorted = (xs: Employee[]) => [...xs].sort((a, b) => +!!announced(a.nni) - +!!announced(b.nni));
-  const early = ph === 'saisie' || ph === 'preparation';
   const gain = ready.reduce(
     (a, e) =>
       a +
@@ -137,22 +133,9 @@ export function Annonces() {
       <div className="head">
         <div>
           <h1>Annonces</h1>
-          <p className="lede">
-            Chaque salarié apprend de vous ce qui a été décidé pour lui, mesure ou pas. Préparez le texte, menez
-            l’entretien, puis notez-le comme fait.
-          </p>
         </div>
       </div>
 
-      {early && (
-        <div className="callout b">
-          <Icon n="info" s={18} />
-          <div>
-            L’arbitrage se termine le {fL(c.arb)}. Vous pouvez préparer vos annonces dès qu’une mesure est validée, mais
-            mieux vaut annoncer une fois toutes les décisions prises.
-          </div>
-        </div>
-      )}
 
       <div className="tiles">
         <div className="tile">
@@ -165,14 +148,11 @@ export function Annonces() {
         <div className="tile">
           <span className="tile-l">Prêts à annoncer</span>
           <span className="tile-v">{ready.length}</span>
-          <span className="tile-s">
-            {ready.length ? `toutes leurs mesures sont validées${gain ? `, dont ${fE(gain)} de primes` : ''}` : 'aucun pour l’instant'}
-          </span>
+          {gain > 0 && <span className="tile-s">dont {fE(gain)} de primes</span>}
         </div>
         <div className="tile">
           <span className="tile-l">En attente de décision</span>
           <span className="tile-v">{wait.length}</span>
-          <span className="tile-s">au moins une mesure pas encore validée</span>
         </div>
       </div>
 
@@ -187,8 +167,6 @@ export function Annonces() {
               <h2 id={'h-' + k}>
                 {l as string} <span className="mut">({(xs as Employee[]).length})</span>
               </h2>
-              {k === 'wait' && <p>Vous pourrez les annoncer quand la direction aura tout décidé.</p>}
-              {k === 'none' && <p>Leur expliquer la décision compte autant qu’annoncer une mesure.</p>}
             </div>
             {(xs as Employee[]).length ? (
               <ul className="ann-list">
@@ -219,14 +197,6 @@ export function Annonces() {
             )}
           </p>
         </section>
-      )}
-      {!own && (
-        <p className="note">
-          Seul le manager de l’équipe note ses annonces. Vous voyez ici où en sont {ts.length > 1 ? `les ${ts.length} équipes` : TEAM[ts[0]]?.nom}.{' '}
-          <button className="linkbtn" onClick={() => go('accueil')}>
-            Retour à l’accueil
-          </button>
-        </p>
       )}
       {own && done > 0 && done === canAnn.length && !wait.length && (
         <div className="done-msg mt7">
