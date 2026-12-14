@@ -1415,6 +1415,17 @@
     margin-right: 6px;
     vertical-align: -1px;
   }
+  .plg {
+    max-width: 360px;
+  }
+  .plg td,
+  .plg th {
+    padding: 4px 8px;
+  }
+  .sai .hint.w {
+    display: block;
+    margin-top: 4px;
+  }
   .scope-sel {
     display: flex;
     align-items: center;

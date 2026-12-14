@@ -3,7 +3,7 @@ import { Actions, hasActions } from '../components/Actions';
 import { AgeChart, EvoChart } from '../components/Charts';
 import { CommitInput } from '../components/CommitInput';
 import { Icon } from '../components/Icon';
-import { MotSelect, PriSelect } from '../components/MesureSelects';
+import { MotSelect, PlageField, PriSelect } from '../components/MesureSelects';
 import { Stepper } from '../components/Stepper';
 import { fAn, fD, fE, fP, frDec, ini, num, plural as s, lc } from '../domain/format';
 import { ECHL, MOIS, mens } from '../domain/grille';
@@ -42,7 +42,6 @@ import {
   rate,
   S,
   scopeEmps,
-  setComment,
   setDate,
   setRev,
   setVal,
@@ -462,7 +461,7 @@ function Proposition({ e }: { e: Employee }) {
                 />
                 Passer en GF {e.gf + 1}
               </label>
-              <span className="sub">ajoute 2 NR, soit 2 unités</span>
+              {gfv ? <PlageField n={n} id="p-gf-pl" /> : <span className="sub">ajoute 2 NR, soit 2 unités</span>}
             </div>
             <div className="pf">
               <label htmlFor="p-gf-t">Type</label>
@@ -715,47 +714,7 @@ function Decisions({ e }: { e: Employee }) {
   );
 }
 
-/* ---------- commentaire ---------- */
-
-function CommentArea({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
-  const [v, setV] = useState(value);
-  useEffect(() => setV(value), [value]);
-  return (
-    <textarea
-      id="com"
-      aria-describedby="com-h"
-      value={v}
-      onChange={(e) => setV(e.target.value)}
-      onBlur={() => v !== value && onCommit(v)}
-    />
-  );
-}
-
-function Comment({ e }: { e: Employee }) {
-  const n = e.nni,
-    u = user(),
-    can = u.role === 'manager' && myTeams(u).includes(e.team);
-  return (
-    <section aria-labelledby="h-com">
-      <h3 id="h-com">{can ? 'Ce qui motive votre proposition' : 'Commentaire du manager'}</h3>
-      {can ? (
-        <>
-          <p className="note mt0" id="com-h">
-            Visible par la direction et les RH, et repris dans le texte d’annonce.
-          </p>
-          <label htmlFor="com" className="sr">
-            Commentaire pour {e.nom}
-          </label>
-          <CommentArea value={S.com[n] || ''} onCommit={(v) => setComment(n, v, notify)} />
-        </>
-      ) : (
-        <p className="mt0">{S.com[n] ? S.com[n] : <span className="mut">Pas de commentaire.</span>}</p>
-      )}
-    </section>
-  );
-}
-
-/* ---------- parcours et repères ---------- */
+/* ---------- parcours ---------- */
 
 function ageNote(n: string) {
   const e = EMP[n],
@@ -1081,7 +1040,6 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
         <Reserve e={e} />
         <Projection e={e} />
         <Decisions e={e} />
-        <Comment e={e} />
         <FicheRH e={e} />
         <Parcours e={e} />
         <Journal e={e} />

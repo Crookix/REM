@@ -2,7 +2,7 @@ import { CommitInput } from '../../components/CommitInput';
 import { Icon } from '../../components/Icon';
 import { frDec, num } from '../../domain/format';
 import type { Campaign, EnvKey } from '../../domain/types';
-import { camp, canAdm, canRes, E, rviTaux, setRviTaux, setCampField, setCampLib } from '../../state/model';
+import { camp, canAdm, canRes, E, plages, rviTaux, setPlage, setRviTaux, setCampField, setCampLib } from '../../state/model';
 import { emit, notify } from '../../state/ui';
 
 const LIB_LABEL: Record<EnvKey, string> = {
@@ -134,6 +134,45 @@ export function Param() {
               </p>
             </>
           )}
+          <h3 style={{ marginTop: 18 }}>Plages de GF par position M3E</h3>
+          <div className="scroll">
+            <table className="plg">
+              <thead>
+                <tr>
+                  <th>Position</th>
+                  <th className="r">GF mini</th>
+                  <th className="r">GF maxi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {plages().map((p) => (
+                  <tr key={p.m3e}>
+                    <td>{p.m3e}</td>
+                    {(['min', 'max'] as const).map((f) => (
+                      <td className="r" key={f}>
+                        <CommitInput
+                          className="cell"
+                          inputMode="numeric"
+                          aria-label={`Plage ${p.m3e}, GF ${f === 'min' ? 'mini' : 'maxi'}`}
+                          value={p[f]}
+                          disabled={!ok}
+                          onCommit={(v) => {
+                            setPlage(p.m3e, f, num(v));
+                            notify('Plage enregistrée.', true);
+                            emit();
+                          }}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="note">
+            Un changement de GF qui sort de la plage du salarié (sa position M3E) déclenche « Changement de plage, à
+            valider par RH ». Quand le nouveau GF appartient à deux plages, le manager choisit la plage visée.
+          </p>
           <h3 style={{ marginTop: 18 }}>Alertes RH automatiques</h3>
           <div className="fgrid">
             <label className="field" htmlFor="p-pl">

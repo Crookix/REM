@@ -1,11 +1,11 @@
 import { fD, fE, pd, lc } from '../domain/format';
-import { camp, deltaFull, EMP, liveMeasures, S, TYPES } from '../state/model';
+import { camp, deltaFull, EMP, liveMeasures, TYPES } from '../state/model';
 import { copy } from '../state/clipboard';
 import { openModal } from '../state/ui';
 
 const first = (nom: string) => nom.split(' ')[0];
 
-/** Texte d'entretien d'annonce : mesures validées, nouveau fixe, motivation du manager. */
+/** Texte d'entretien d'annonce : mesures validées, nouveau fixe, puis une place pour la motivation. */
 export function annonceText(n: string) {
   const e = EMP[n],
     ms = liveMeasures(n),
@@ -28,11 +28,9 @@ export function annonceText(n: string) {
         ? `\n\nVotre salaire fixe annuel brut passe de ${fE(e.fixe)} à ${fE(e.fixe + gain)} une fois ces mesures appliquées.`
         : '')
     : `Dans le cadre de la ${cn}, aucune mesure individuelle n’a été retenue pour vous cette année.`;
-  const why = S.com[n]
-    ? `Ce qui a motivé ${ok.length ? 'ces décisions' : 'cette décision'} : ${S.com[n]}`
-    : ok.length
-      ? '[Ajoutez ici ce qui a motivé ces décisions.]'
-      : '[Expliquez ici ce qui a guidé cette décision et ce qui pourrait la faire évoluer.]';
+  const why = ok.length
+    ? '[Ajoutez ici ce qui a motivé ces décisions.]'
+    : '[Expliquez ici ce qui a guidé cette décision et ce qui pourrait la faire évoluer.]';
   return `Entretien d’annonce, ${cn}\n${e.nom} (NNI ${e.nni}), ${e.poste}\n\nBonjour ${first(e.nom)},\n\n${body}\n\n${why}`;
 }
 

@@ -137,3 +137,26 @@ describe('tableau de bord de l’accueil', () => {
     es.forEach((e) => delete e.rvid);
   });
 });
+
+describe('changement de plage', () => {
+  it('alerte quand le nouveau GF sort de la plage, et laisse choisir entre deux plages', () => {
+    M.setUser('kb');
+    const e = M.EMP['H40218']; // GF 9 : plage G (7 à 9) dans la démo
+    e.m3e = 'G';
+    M.setVal(e.nni, 'gf', true, noop);
+    expect(M.plagesCibles(e.nni).map((p) => p.m3e)).toEqual(['F', 'E']);
+    expect(M.plageChg(e.nni)).toMatchObject({ de: { m3e: 'G' }, a: { m3e: 'F' } });
+    expect(M.alerts(M.gm(e.nni, 'gf')!).some((a) => a.includes('à valider par les RH'))).toBe(true);
+    M.setPlageCible(e.nni, 'E', noop);
+    expect(M.plageCible(e.nni)!.m3e).toBe('E');
+    M.gm(e.nni, 'gf')!.rhOk = true;
+    expect(M.alerts(M.gm(e.nni, 'gf')!).some((a) => a.includes('plage'))).toBe(false);
+  });
+  it('n’alerte pas quand le nouveau GF reste dans la plage', () => {
+    const e = M.EMP['H51377']; // GF 7
+    e.m3e = 'G';
+    M.setUser('kb');
+    M.setVal(e.nni, 'gf', true, noop);
+    expect(M.plageChg(e.nni)).toBeNull();
+  });
+});

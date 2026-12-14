@@ -393,7 +393,6 @@ export function Arbitrage() {
                           {gain > 0 && <> ; {fE(ns.fixe)} après campagne</>}
                         </span>
                       </div>
-                      {S.com[n] && <p className="ecom">« {S.com[n]} »</p>}
                     </th>
                   </tr>
                   {byEmp.get(n)!.map((m) => {

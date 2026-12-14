@@ -90,6 +90,8 @@ export interface Measure {
   mot?: string;
   /** Priorité des avancements : P1 = campagne, P2 et P3 = indicatives, hors enveloppe. Obligatoire pour transmettre. */
   pri?: 'P1' | 'P2' | 'P3';
+  /** Changement de GF : position M3E visée quand le nouveau GF est à cheval sur deux plages. */
+  plage?: string;
   log: LogEntry[];
   sent?: number | boolean;
   ret?: string;
@@ -103,6 +105,12 @@ export interface EnvCfg {
   ratio?: number;
   pct?: number;
   v: Record<string, number>;
+}
+
+export interface Plage {
+  m3e: string;
+  min: number;
+  max: number;
 }
 
 export interface Campaign {
@@ -124,6 +132,8 @@ export interface Campaign {
   snbEffet?: string;
   /** Taux d'enveloppe de RVI par dispositif (RPC, RPEM…), en % de la masse des salariés concernés. */
   rvi?: Record<string, number>;
+  /** Plages de GF par position M3E (A à I) : GF mini et GF maxi (butée). */
+  plages?: Plage[];
   lib: Record<EnvKey, string>;
   cfg: Record<EnvKey, EnvCfg>;
 }

@@ -31,6 +31,7 @@ import type {
   LogEntry,
   Measure,
   MType,
+  Plage,
   Team,
   User,
 } from '../domain/types';
@@ -294,6 +295,10 @@ export function alerts(m: Measure) {
   if ((m.t === 'nr' || m.t === 'gf') && units(m) > 0 && Y() - e.last < camp().delai)
     a.push(`Dernier avancement en ${e.last}, il y a moins de ${camp().delai} ans.`);
   if (m.t === 'nr' && +m.val >= 3) a.push('3 NR individuels ou plus : justification attendue.');
+  if (m.t === 'gf' && m.val && !m.rhOk) {
+    const p = plageChg(m.nni);
+    if (p) a.push(`Changement de plage (${p.de.m3e} vers ${p.a.m3e}) : à valider par les RH.`);
+  }
   if (m.t === 'pp' && rate(m.nni, +m.val) > camp().plafond)
     a.push(
       `Taux de ${fP(rate(m.nni, +m.val))}, au-dessus du repère de ${String(camp().plafond).replace('.', ',')} %.`,
@@ -487,6 +492,74 @@ export function masseProj(valOnly = false) {
 }
 
 /* ---------- tableau de bord de l'accueil ---------- */
+
+/* ---------- plages de GF ---------- */
+
+/** Plages de GF par position M3E, reprises de la feuille Data de l'outil Excel actuel. */
+export const PLAGES0: Plage[] = [
+  { m3e: 'A', min: 17, max: 19 },
+  { m3e: 'B', min: 15, max: 17 },
+  { m3e: 'C', min: 13, max: 15 },
+  { m3e: 'D', min: 11, max: 13 },
+  { m3e: 'E', min: 10, max: 12 },
+  { m3e: 'F', min: 9, max: 11 },
+  { m3e: 'G', min: 7, max: 9 },
+  { m3e: 'H', min: 3, max: 7 },
+  { m3e: 'I', min: 1, max: 4 },
+];
+export const plages = () => camp().plages || PLAGES0;
+export function setPlage(m3e: string, f: 'min' | 'max', v: number) {
+  snap();
+  const c = camp();
+  c.plages = plages().map((p) => (p.m3e === m3e ? { ...p, [f]: Math.max(1, Math.min(25, Math.round(v))) } : p));
+  save();
+}
+/**
+ * Plage d'un salarié : sa position M3E si l'extraction la donne, sinon la plage la plus basse qui contient
+ * son GF (cas de la démo).
+ */
+export function plageOf(nni: string): Plage | null {
+  const e = EMP[nni];
+  if (!e || e.ns) return null;
+  const L = plages(),
+    k = (e.m3e || '').trim().toUpperCase().charAt(0);
+  const p = L.find((x) => x.m3e === k);
+  if (p) return p;
+  const c = L.filter((x) => e.gf >= x.min && e.gf <= x.max).sort((a, b) => a.max - b.max);
+  return c[0] || null;
+}
+/** Plages possibles pour le GF visé par un changement de GF (deux quand le GF est à cheval). */
+export const plagesCibles = (nni: string) => {
+  const g = EMP[nni].gf + 1;
+  return plages()
+    .filter((x) => g >= x.min && g <= x.max)
+    .sort((a, b) => a.max - b.max);
+};
+/** Plage visée : celle choisie par le manager, sinon la plage actuelle si elle contient le nouveau GF. */
+export function plageCible(nni: string): Plage | null {
+  const L = plagesCibles(nni),
+    m = gm(nni, 'gf'),
+    cur = plageOf(nni);
+  return L.find((x) => x.m3e === m?.plage) || L.find((x) => x.m3e === cur?.m3e) || L[0] || null;
+}
+/** Le changement de GF fait-il changer de plage ? Renvoie la plage actuelle et la plage visée. */
+export function plageChg(nni: string): { de: Plage; a: Plage } | null {
+  const de = plageOf(nni),
+    a = plageCible(nni);
+  return de && a && de.m3e !== a.m3e ? { de, a } : null;
+}
+/** Le manager choisit la plage visée par le changement de GF. */
+export function setPlageCible(nni: string, m3e: string, notify: Notify) {
+  const m = gm(nni, 'gf');
+  if (!m || m.st === 'validee' || !plagesCibles(nni).some((x) => x.m3e === m3e)) return;
+  snap();
+  const b = plageCible(nni)?.m3e || '';
+  m.plage = m3e;
+  m.rhOk = false;
+  logM(m, 'Plage visée modifiée', b, m3e);
+  save();
+  notify(plageChg(nni) ? 'Changement de plage, à valider par les RH.' : 'Plage enregistrée.', true);
+}
 
 /** Taux d'enveloppe de RVI par dispositif, par défaut (repris de l'outil Excel actuel). */
 export const RVI_TAUX: Record<string, number> = { RPC: 8, RPM: 6, RPEM: 3.5, PAC: 4, PC2A: 5, ICH: 10 };

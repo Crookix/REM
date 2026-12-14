@@ -1,6 +1,6 @@
 import type { Measure } from '../domain/types';
 import { lc } from '../domain/format';
-import { alertOpen, alerts, EMP, rhFlag, rhOk, S, sendBack, TYPES, user, validate } from '../state/model';
+import { alertOpen, alerts, EMP, plageChg, rhFlag, rhOk, S, sendBack, TYPES, user, validate } from '../state/model';
 import { emit, notify, openModal } from '../state/ui';
 
 /** Actions possibles sur une mesure selon le profil : la direction valide ou renvoie, les RH contrôlent. */
@@ -91,7 +91,7 @@ export function Actions({ m }: { m: Measure; inFiche?: boolean }) {
             emit();
           }}
         >
-          Conforme
+          {m.t === 'gf' && plageChg(m.nni) ? 'Valider le changement de plage' : 'Conforme'}
         </button>,
       );
     out.push(

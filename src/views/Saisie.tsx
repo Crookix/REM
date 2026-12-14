@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CommitInput } from '../components/CommitInput';
 import { EnvStrip, Gauge, Meter } from '../components/Gauge';
 import { Icon } from '../components/Icon';
-import { MotSelect, PriSelect } from '../components/MesureSelects';
+import { MotSelect, PlageField, PriSelect } from '../components/MesureSelects';
 import { Stepper } from '../components/Stepper';
 import { fD, fE, fL, fP, frDec, ini, num, plural as s } from '../domain/format';
 import type { Employee, Measure, MType } from '../domain/types';
@@ -383,9 +383,13 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
             <>
               <MotSelect sm n={n} t="gf" id={`c-${n}-gf-t`} label={`${e.nom}, type de changement de GF`} />
               <PriSelect sm n={n} t="gf" id={`c-${n}-gf-p`} label={`${e.nom}, priorité du changement de GF`} />
+              <PlageField sm n={n} id={`c-${n}-gf-pl`} />
             </>
           ) : (
-            <span className="sub">{sub(gm(n, 'gf')!)}</span>
+            <>
+              <span className="sub">{sub(gm(n, 'gf')!)}</span>
+              <PlageField sm n={n} id={`c-${n}-gf-pl`} />
+            </>
           ))}
       </td>
       <td>
