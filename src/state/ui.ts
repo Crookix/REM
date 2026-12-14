@@ -79,6 +79,8 @@ export const ui = {
   sel: new Set<string>(),
   /** Bilan : toutes les propositions ou validées seulement. */
   BM: 'prop' as 'prop' | 'val',
+  /** Périmètre des enveloppes à l'accueil : '' (tout), 'g:<regroupement>' ou 't:<équipe>'. */
+  HP: '',
   AT: 'campagnes' as AdminTab,
   /** Filtres de l'organigramme et de la liste des rattachements. */
   OF: { t: '', d: 'equipes', aq: '', at: '' },

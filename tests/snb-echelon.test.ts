@@ -89,3 +89,30 @@ describe('type et priorité des mesures', () => {
     expect(M.mLib(M.gm(e.nni, 'nr')!)).toBe('NR individuel (au choix)');
   });
 });
+
+describe('réserve CODIR et NR stratégiques', () => {
+  it('reste invisible pour les managers', () => {
+    M.setUser('sf');
+    expect(M.canRes()).toBe(false);
+    expect(M.env(['auto'], 'rs')).toEqual({ dot: 0, prop: 0, val: 0 });
+    expect(M.scopeMeasures().some((m) => m.t === 'rs')).toBe(false);
+    expect(M.measuresOf('H36254').some((m) => m.t === 'rs')).toBe(false);
+    expect(M.newSit('H36254').nr).toBe(M.EMP['H36254'].nr);
+    expect(M.canEdit('H36254', 'rs')).toBe(false);
+  });
+  it('se voit et s’attribue par les RH, hors enveloppe NR des équipes', () => {
+    M.setUser('ig');
+    expect(M.canRes()).toBe(true);
+    const ids = M.TEAMS.map((t) => t.id);
+    const r0 = M.env(ids, 'rs'),
+      nr0 = M.env(ids, 'nr').prop;
+    expect(r0.dot).toBe(4);
+    expect(r0.prop).toBe(2);
+    const e = M.E.find((x) => !x.ns && !M.gm(x.nni, 'rs') && x.team === 'expl')!;
+    M.setVal(e.nni, 'rs', 1, noop);
+    expect(M.gm(e.nni, 'rs')!.st).toBe('transmise');
+    expect(M.env(ids, 'rs').prop).toBe(3);
+    expect(M.env(ids, 'nr').prop).toBe(nr0);
+    expect(M.newSit(e.nni).nr).toBe(G.lvl(e.nr, 1 + (+M.vc(e.nni, 'nr') || 0) + (M.vc(e.nni, 'gf') ? 2 : 0)));
+  });
+});

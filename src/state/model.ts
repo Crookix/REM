@@ -10,6 +10,7 @@ import {
   NAIS,
   RC_LIB,
   GL_LIB,
+  RS_LIB,
   TEAMS_DEMO,
   USERS_DEMO,
 } from '../domain/demo';
@@ -48,6 +49,7 @@ export const TYPES: Record<MType, { lib: string; env: EnvKey; code: string }> = 
   pp: { lib: 'Prime de performance', env: 'pp', code: 'PPERF' },
   pe: { lib: 'Prime exceptionnelle', env: 'pe', code: 'PEXC' },
   ai: { lib: 'Augmentation individuelle', env: 'rc', code: 'AIREC' },
+  rs: { lib: 'NR stratégique', env: 'rs', code: 'AVNR' },
 };
 export const ENVS: Record<EnvKey, { lib: string; u: 'nr' | 'eur' }> = {
   nr: { lib: 'Enveloppe NR', u: 'nr' },
@@ -55,6 +57,7 @@ export const ENVS: Record<EnvKey, { lib: string; u: 'nr' | 'eur' }> = {
   pe: { lib: 'Prime exceptionnelle', u: 'eur' },
   rc: { lib: RC_LIB, u: 'eur' },
   gl: { lib: GL_LIB, u: 'eur' },
+  rs: { lib: RS_LIB, u: 'nr' },
 };
 /**
  * Types de mesure, repris des listes de la colonne « Mesure à attribuer » de l'extraction.
@@ -101,7 +104,7 @@ export const inCamp = (m: Measure) => !needsPri(m.t) || !m.pri || m.pri === 'P1'
 /** Valeur d'une mesure comptée dans la campagne (P2 et P3 exclues). */
 export const vc = (nni: string, t: MType) => {
   const m = gm(nni, t);
-  return m && inCamp(m) ? m.val : t === 'gf' ? false : 0;
+  return m && inCamp(m) && visible(m) ? m.val : t === 'gf' ? false : 0;
 };
 
 export const STATUTS: Record<CampStatus, string> = {
@@ -109,7 +112,14 @@ export const STATUTS: Record<CampStatus, string> = {
   ouverte: 'Ouverte',
   cloturee: 'Clôturée',
 };
-export const MTYPES: MType[] = ['nr', 'gf', 'ai', 'pp', 'pe'];
+export const MTYPES: MType[] = ['nr', 'gf', 'ai', 'pp', 'pe', 'rs'];
+/** Réserve CODIR et NR stratégiques : visible et attribuable par les RH et la direction seulement. */
+export const canRes = () => {
+  const r = S && USERS.find((u) => u.id === S.user)?.role;
+  return r === 'rh' || r === 'dir';
+};
+/** Mesure visible par l'utilisateur courant (les NR stratégiques sont réservés aux RH et à la direction). */
+export const visible = (m: { t: MType }) => m.t !== 'rs' || canRes();
 
 /* ---------- âge, ancienneté, échelon ---------- */
 
@@ -206,6 +216,10 @@ export const camp = (): Campaign => {
     c.cfg.gl = { mode: 'pct', pct: 3, v: {} };
     c.lib.gl = c.lib.gl || GL_LIB;
   }
+  if (c && !c.cfg.rs) {
+    c.cfg.rs = { mode: 'u', v: { '*': 0 } };
+    c.lib.rs = c.lib.rs || RS_LIB;
+  }
   return c;
 };
 export const Y = () => camp().annee;
@@ -213,6 +227,7 @@ export const Y = () => camp().annee;
 /** Dotation d'une équipe pour un dispositif. */
 export function dotOf(t: string, k: EnvKey) {
   const c = camp().cfg[k];
+  if (k === 'rs') return 0;
   if (k === 'nr') return c.mode === 'ratio' ? Math.round(headsSt(t) * (c.ratio || 0)) : +c.v[t] || 0;
   return c.mode === 'pct'
     ? Math.round((((k === 'rc' ? masseNS(t) : masse(t)) * (c.pct || 0)) / 100 / 100)) * 100
@@ -220,7 +235,7 @@ export function dotOf(t: string, k: EnvKey) {
 }
 export function applyCamp() {
   const c = camp();
-  (['nr', 'pp', 'pe', 'rc', 'gl'] as EnvKey[]).forEach((k) => (ENVS[k].lib = c.lib[k] || ENVS[k].lib));
+  (['nr', 'pp', 'pe', 'rc', 'gl', 'rs'] as EnvKey[]).forEach((k) => (ENVS[k].lib = c.lib[k] || ENVS[k].lib));
   TYPES.pp.lib = c.lib.pp;
   TYPES.pe.lib = c.lib.pe;
 }
@@ -258,12 +273,13 @@ export const vv = (nni: string, t: MType) => {
   return m ? m.val : t === 'gf' ? false : 0;
 };
 export const units = (m: { t: MType; val: number | boolean | undefined }) =>
-  m.t === 'nr' ? +(m.val || 0) || 0 : m.t === 'gf' ? (m.val ? 2 : 0) : 0;
+  m.t === 'nr' || m.t === 'rs' ? +(m.val || 0) || 0 : m.t === 'gf' ? (m.val ? 2 : 0) : 0;
 export const amount = (m: Measure) => (TYPES[m.t].env === 'nr' ? units(m) : +m.val || 0);
 export const rate = (nni: string, eur: number) => (eur / EMP[nni].fixe) * 100;
 export const isMod = (m: Measure) => m.st === 'transmise' && m.sent !== undefined && m.sent !== m.val;
 export function disp(t: MType, v: number | boolean | undefined, nni: string) {
   if (t === 'nr') return '+' + (+(v || 0) || 0) + ' NR';
+  if (t === 'rs') return '+' + (+(v || 0) || 0) + ' NR stratégique' + ((+(v || 0) || 0) > 1 ? 's' : '');
   if (t === 'gf') {
     const g = EMP[nni].gf;
     return v ? `GF ${g} à ${g + 1}, +2 NR` : 'Aucun changement de GF';
@@ -285,10 +301,10 @@ export function alerts(m: Measure) {
 }
 export const alertOpen = (m: Measure) => alerts(m).length > 0 && !m.ovr;
 export const measuresOf = (nni: string) =>
-  MTYPES.map((t) => gm(nni, t)).filter((m): m is Measure => !!m);
+  MTYPES.map((t) => gm(nni, t)).filter((m): m is Measure => !!m && visible(m));
 export const scopeMeasures = () => {
   const t = scopeTeams();
-  return Object.values(S.m).filter((m) => EMP[m.nni] && t.includes(EMP[m.nni].team));
+  return Object.values(S.m).filter((m) => EMP[m.nni] && t.includes(EMP[m.nni].team) && visible(m));
 };
 /** Dotation, proposé et validé d'un dispositif sur un ensemble d'équipes. */
 export function env(teamIds: string[], k: EnvKey): EnvTotals {
@@ -296,6 +312,17 @@ export function env(teamIds: string[], k: EnvKey): EnvTotals {
     prop = 0,
     val = 0;
   teamIds.forEach((id) => (dot += dotOf(id, k)));
+  if (k === 'rs') {
+    // réserve de l'unité : la même quel que soit le périmètre affiché
+    if (!canRes()) return { dot: 0, prop: 0, val: 0 };
+    dot = +camp().cfg.rs.v['*'] || 0;
+    Object.values(S.m).forEach((m) => {
+      if (m.t !== 'rs' || !m.val || !EMP[m.nni]) return;
+      prop += units(m);
+      if (m.st === 'validee') val += units(m);
+    });
+    return { dot, prop, val };
+  }
   if (k === 'gl') {
     // en année pleine : NR et GF des statutaires, augmentations des non statutaires
     Object.values(S.m).forEach((m) => {
@@ -319,6 +346,7 @@ export function canEdit(nni: string, t: MType) {
     m = gm(nni, t);
   if (camp().statut !== 'ouverte') return false;
   if (m && m.st === 'validee') return false;
+  if (t === 'rs') return canRes() && !EMP[nni].ns;
   if (u.role === 'manager') return myTeams(u).includes(EMP[nni].team);
   return u.role === 'dir';
 }
@@ -338,6 +366,10 @@ export const deltaFull = (m: Measure) => {
   if (!inCamp(m)) return 0;
   if (m.t === 'ai') return Math.round(+m.val || 0);
   if (m.t === 'gf') return m.val ? Math.round((sal(lvl(e.nr, 2), e.ech) - sal(e.nr, e.ech)) * k) : 0;
+  if (m.t === 'rs') {
+    const b2 = lvl(vc(m.nni, 'gf') ? lvl(e.nr, 2) : e.nr, units({ t: 'nr', val: vc(m.nni, 'nr') }));
+    return Math.round((sal(lvl(b2, units(m)), e.ech) - sal(b2, e.ech)) * k);
+  }
   if (m.t !== 'nr') return 0;
   const b = vc(m.nni, 'gf') ? lvl(e.nr, 2) : e.nr;
   return Math.round((sal(lvl(b, units(m)), e.ech) - sal(b, e.ech)) * k);
@@ -389,7 +421,7 @@ export function projection(nni: string, valOnly = false): Projection {
     d0 = `${y}-01-01`;
   const pick = (t: MType) => {
     const m = gm(nni, t);
-    return m && m.val && inCamp(m) && (!valOnly || m.st === 'validee') ? m : undefined;
+    return m && m.val && inCamp(m) && visible(m) && (!valOnly || m.st === 'validee') ? m : undefined;
   };
   const pass = echPass(nni);
   const at = (d: string) => (x: string | undefined) => !!x && x <= d;
@@ -401,16 +433,17 @@ export function projection(nni: string, valOnly = false): Projection {
   }
   const mn = pick('nr'),
     mg = pick('gf'),
+    mr = pick('rs'),
     se = snbEffet();
   const rate = (d: string) => {
     const on = at(d);
-    const u = (mn && on(mn.date) ? units(mn) : 0) + (mg && on(mg.date) ? 2 : 0);
+    const u = (mn && on(mn.date) ? units(mn) : 0) + (mg && on(mg.date) ? 2 : 0) + (mr && on(mr.date) ? units(mr) : 0);
     const ech = pass && on(pass.date) ? pass.a : e.ech;
     const r = e.fixe + (sal(lvl(e.nr, u), ech) - sal(e.nr, e.ech)) * k;
     return on(se) ? r * K : r;
   };
   // découpage de l'année aux dates de changement
-  const cuts = [d0, se, pass?.date, mn?.date, mg?.date]
+  const cuts = [d0, se, pass?.date, mn?.date, mg?.date, mr?.date]
     .filter((d): d is string => !!d && d >= d0 && d <= `${y}-12-31`)
     .sort();
   const pts = [...new Set(cuts)];
@@ -420,7 +453,7 @@ export function projection(nni: string, valOnly = false): Projection {
     an += rate(d) * f;
   });
   const fin = rate(`${y}-12-31`);
-  const u = (mn ? units(mn) : 0) + (mg ? 2 : 0),
+  const u = (mn ? units(mn) : 0) + (mg ? 2 : 0) + (mr ? units(mr) : 0),
     ech = pass ? pass.a : e.ech;
   const r1 = e.fixe + (sal(e.nr, ech) - sal(e.nr, e.ech)) * k,
     r2 = e.fixe + (sal(lvl(e.nr, u), ech) - sal(e.nr, e.ech)) * k;
@@ -465,7 +498,7 @@ export function newSit(nni: string): NewSit {
     const a = Math.round(+vc(nni, 'ai') || 0);
     return { gf: null, nr: null, u: 0, ai: a, fixe: e.fixe + a };
   }
-  const u = units({ t: 'nr', val: vc(nni, 'nr') }) + (vc(nni, 'gf') ? 2 : 0);
+  const u = units({ t: 'nr', val: vc(nni, 'nr') }) + (vc(nni, 'gf') ? 2 : 0) + units({ t: 'rs', val: vc(nni, 'rs') });
   const nr = lvl(e.nr, u);
   return {
     gf: e.gf + (vc(nni, 'gf') ? 1 : 0),
@@ -518,12 +551,13 @@ function seed(): AppState {
   const add = (nni: string, t: MType, val: number | boolean, date: string, st: Measure['st'], o: Opt = {}) => {
     const k = nni + ':' + t;
     const tm = TEAM[EMP[nni].team];
-    const log = [L(o.c || '2 déc. 09:10', tm.mgr, 'Proposition créée', '', disp(t, val, nni))];
+    const who = t === 'rs' ? 'Inès Gauthier' : tm.mgr;
+    const log = [L(o.c || '2 déc. 09:10', who, 'Proposition créée', '', disp(t, val, nni))];
     const x: Measure = { t, nni, val, date, st, log };
     if (needsPri(t) && st !== 'brouillon') x.pri = o.pri || 'P1';
     if (st !== 'brouillon') {
       x.sent = o.sent !== undefined ? o.sent : val;
-      log.push(L(o.s || '5 déc. 16:20', tm.mgr, 'Transmise à la direction', '', disp(t, x.sent, nni)));
+      log.push(L(o.s || '5 déc. 16:20', who, 'Transmise à la direction', '', disp(t, x.sent, nni)));
     }
     if (o.sent !== undefined && o.sent !== val)
       log.push(L('8 déc. 11:05', tm.mgr, 'Modifiée après transmission', disp(t, o.sent, nni), disp(t, val, nni)));
@@ -585,6 +619,8 @@ function seed(): AppState {
     ret: 'Merci de préciser le lien avec l’entretien annuel avant arbitrage.',
   });
   add('H64239', 'nr', 1, J, 'transmise', { s: s3, pri: 'P2' });
+  add('H36254', 'rs', 1, J, 'transmise', { s: s3 });
+  add('H58812', 'rs', 1, J, 'validee', { s: s3, ok: 1 });
   add('H50974', 'nr', 1, '2027-04-01', 'validee', { s: s3, ok: 1 });
   add('H50974', 'pp', 1500, P, 'transmise', { s: s3 });
   return {
@@ -799,6 +835,11 @@ export function setVal(nni: string, t: MType, v: number | boolean, notify: Notif
       log: [],
     };
     logM(m, 'Proposition créée', '', disp(t, v, nni));
+    if (t === 'rs') {
+      // attribuée par les RH ou la direction : directement en arbitrage
+      m.st = 'transmise';
+      m.sent = v;
+    }
   } else {
     snap();
     if (!v && m.st === 'brouillon' && m.sent === undefined) {
@@ -810,6 +851,7 @@ export function setVal(nni: string, t: MType, v: number | boolean, notify: Notif
     m.val = v;
     delete m.ovr;
     m.rhOk = false;
+    if (t === 'rs') m.sent = v;
     if (u.role === 'dir') {
       if (m.st === 'transmise') m.sent = v;
       logM(m, 'Modifiée directement par la direction', disp(t, before, nni), disp(t, v, nni));
@@ -1245,7 +1287,7 @@ export function commitImport(file: string, sheet: string, res: { emps: ImportDat
   S.rev = {};
   S.ann = {};
   S.camps.forEach((c) => {
-    c.lib = { nr: 'Enveloppe NR', pp: 'RVI', pe: 'PVPA', rc: RC_LIB, gl: GL_LIB };
+    c.lib = { nr: 'Enveloppe NR', pp: 'RVI', pe: 'PVPA', rc: RC_LIB, gl: GL_LIB, rs: RS_LIB };
     c.plafond = 15;
     c.cfg = {
       nr: { mode: 'ratio', ratio: 0.6, v: {} },
@@ -1253,6 +1295,7 @@ export function commitImport(file: string, sheet: string, res: { emps: ImportDat
       pe: { mode: 'pct', pct: 1, v: {} },
       rc: { mode: 'pct', pct: 2.5, v: {} },
       gl: { mode: 'pct', pct: 3, v: {} },
+      rs: { mode: 'u', v: { '*': 0 } },
     };
   });
   applyImport();
@@ -1347,7 +1390,7 @@ export function bilanData(mode: 'prop' | 'val'): Bilan {
     pick = (m: Measure) => mode === 'prop' || m.st === 'validee';
   const res: Bilan = { yr: 0, full: 0, pr: 0, ben: new Set(), teams: {} };
   tids.forEach(
-    (id) => (res.teams[id] = { yr: 0, full: 0, pr: 0, cnt: { nr: 0, gf: 0, ai: 0, pp: 0, pe: 0 }, ben: new Set() }),
+    (id) => (res.teams[id] = { yr: 0, full: 0, pr: 0, cnt: { nr: 0, gf: 0, ai: 0, pp: 0, pe: 0, rs: 0 }, ben: new Set() }),
   );
   scopeMeasures().forEach((m) => {
     if (!m.val || !pick(m) || !inCamp(m)) return;
@@ -1355,7 +1398,7 @@ export function bilanData(mode: 'prop' | 'val'): Bilan {
     T.cnt[m.t]++;
     T.ben.add(m.nni);
     res.ben.add(m.nni);
-    if (m.t === 'nr' || m.t === 'gf' || m.t === 'ai') {
+    if (m.t === 'nr' || m.t === 'gf' || m.t === 'ai' || m.t === 'rs') {
       const f = deltaFull(m),
         y = f * yearFrac(m.date);
       res.full += f;
@@ -1399,7 +1442,7 @@ export function exportTxt(k: ExportKind) {
     const v = ms.filter((m) => m.st === 'validee' && inCamp(m)),
       by: Record<string, Measure[]> = {};
     // une ligne par salarié et par date d'effet : NR et GF à des dates différentes donnent deux lignes
-    v.filter((m) => m.t === 'nr' || m.t === 'gf').forEach((m) => {
+    v.filter((m) => m.t === 'nr' || m.t === 'gf' || m.t === 'rs').forEach((m) => {
       (by[m.nni] = by[m.nni] || []).push(m);
     });
     const acr = Object.entries(by).flatMap(([n, l]) => {

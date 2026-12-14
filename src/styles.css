@@ -1269,6 +1269,9 @@
     background: var(--sheet);
     margin-bottom: var(--s5);
   }
+  .envs.many {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
   .envs.stick {
     position: sticky;
     top: 0;
@@ -1283,6 +1286,34 @@
   }
   .env + .env {
     border-left: 1px solid var(--line);
+  }
+  .env.rs {
+    background: var(--sunk);
+  }
+  .env-l .env-p {
+    display: block;
+    font-weight: 400;
+    font-size: 12px;
+  }
+  .env.rs .env-l {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .scope-sel {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    font-size: var(--t-sm);
+    color: var(--mut);
+  }
+  .scope-sel select {
+    min-height: 36px;
+    border: 1px solid var(--edge);
+    border-radius: var(--r-ctl);
+    background: var(--sheet);
+    padding: 0 10px;
+    font-size: var(--t-md);
+    color: var(--ink);
   }
   .env-l {
     font-size: 13px;

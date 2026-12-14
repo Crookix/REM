@@ -26,8 +26,10 @@ import {
   inScope,
   isMod,
   isRev,
+  canRes,
   dateFixe,
   echPass,
+  env,
   liveMeasures,
   measuresOf,
   mLib,
@@ -546,6 +548,48 @@ function Proposition({ e }: { e: Employee }) {
   );
 }
 
+/* ---------- réserve CODIR (RH et direction) ---------- */
+
+function Reserve({ e }: { e: Employee }) {
+  if (!canRes() || e.ns) return null;
+  const n = e.nni,
+    m = gm(n, 'rs'),
+    v = +vv(n, 'rs') || 0,
+    d = env([], 'rs'),
+    ok = canEdit(n, 'rs');
+  return (
+    <section className="prop res-b" aria-labelledby="h-res">
+      <div className="prop-h">
+        <h3 id="h-res">{ENVS.rs.lib}</h3>
+        {m && m.val ? <span className={'pill ' + stM(m).c}>{stM(m).l}</span> : null}
+      </div>
+      <p className="note mt0">
+        Visible des RH et de la direction seulement. Le manager ne voit ni la réserve ni ces NR. Reste {d.dot - d.prop}{' '}
+        NR sur {d.dot} dans l’unité.
+      </p>
+      <div className="prop-g">
+        <div className="pf">
+          <label htmlFor="p-rs">NR stratégiques</label>
+          <Stepper
+            id="p-rs"
+            big
+            value={v}
+            disabled={!ok}
+            label={`NR stratégiques pour ${e.nom}`}
+            onCommit={(x) => commit(n, 'rs', x)}
+          />
+          <span className="sub">pris sur la réserve, pas sur l’enveloppe de l’équipe</span>
+        </div>
+        <div className="pf">
+          <label htmlFor="p-d-rs">Date d’effet</label>
+          <DateField id="p-d-rs" n={n} types={['rs']} value={m ? m.date : camp().effet} disabled={!m || !m.val || !ok} />
+          <span className="sub">{m && m.val ? 'proratisée au jour dans l’année' : 'après une attribution'}</span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /* ---------- projection de l'année ---------- */
 
 function Projection({ e }: { e: Employee }) {
@@ -1034,6 +1078,7 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
         )}
         <AncNote n={n} />
         <Proposition e={e} />
+        <Reserve e={e} />
         <Projection e={e} />
         <Decisions e={e} />
         <Comment e={e} />

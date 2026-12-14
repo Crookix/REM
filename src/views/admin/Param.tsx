@@ -2,7 +2,7 @@ import { CommitInput } from '../../components/CommitInput';
 import { Icon } from '../../components/Icon';
 import { frDec, num } from '../../domain/format';
 import type { Campaign, EnvKey } from '../../domain/types';
-import { camp, canAdm, setCampField, setCampLib } from '../../state/model';
+import { camp, canAdm, canRes, setCampField, setCampLib } from '../../state/model';
 import { emit, notify } from '../../state/ui';
 
 const LIB_LABEL: Record<EnvKey, string> = {
@@ -11,6 +11,7 @@ const LIB_LABEL: Record<EnvKey, string> = {
   pe: 'Second type de prime',
   rc: 'Enveloppe de reconnaissance (non statutaires)',
   gl: 'Enveloppe globale (NR + non statutaires)',
+  rs: 'Réserve de la direction (NR stratégiques)',
 };
 
 export function Param() {
@@ -89,7 +90,7 @@ export function Param() {
         <section>
           <h2>Dispositifs</h2>
           <div className="fgrid">
-            {(['nr', 'pp', 'pe', 'rc', 'gl'] as EnvKey[]).map((k) => (
+            {(['nr', 'pp', 'pe', 'rc', 'gl', ...(canRes() ? ['rs'] : [])] as EnvKey[]).map((k) => (
               <label className="field" htmlFor={`p-l-${k}`} key={k}>
                 {LIB_LABEL[k]}
                 <CommitInput

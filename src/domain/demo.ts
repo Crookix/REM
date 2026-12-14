@@ -94,6 +94,7 @@ export const NAIS: Record<string, number> = {H40218:1981,H51377:1990,H33902:1993
 
 export const RC_LIB = 'Reconnaissance (non statutaires)';
 export const GL_LIB = 'Enveloppe globale de reconnaissance';
+export const RS_LIB = 'Réserve CODIR et NR stratégiques';
 
 export const CAMP0: Campaign = {
   id: 'c2027',
@@ -110,13 +111,14 @@ export const CAMP0: Campaign = {
   statut: 'ouverte',
   plafond: 8,
   delai: 2,
-  lib: { nr: 'Enveloppe NR', pp: 'Prime de performance', pe: 'Prime exceptionnelle', rc: RC_LIB, gl: GL_LIB },
+  lib: { nr: 'Enveloppe NR', pp: 'Prime de performance', pe: 'Prime exceptionnelle', rc: RC_LIB, gl: GL_LIB, rs: RS_LIB },
   cfg: {
     nr: { mode: 'u', ratio: 1.3, v: { meca: 12, auto: 10, expl: 9 } },
     pp: { mode: 'eur', pct: 4.5, v: { meca: 21000, auto: 17500, expl: 14000 } },
     pe: { mode: 'pct', pct: 1.2, v: { meca: 6000, auto: 5000, expl: 4000 } },
     rc: { mode: 'pct', pct: 2.5, v: {} },
     gl: { mode: 'pct', pct: 3, v: {} },
+    rs: { mode: 'u', v: { '*': 4 } },
   },
 };
 

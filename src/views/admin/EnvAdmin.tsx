@@ -5,6 +5,7 @@ import type { EnvKey } from '../../domain/types';
 import {
   camp,
   canEnv,
+  canRes,
   dotOf,
   env,
   headsSt,
@@ -169,6 +170,41 @@ function EurSection({ k, ok }: { k: EnvKey; ok: boolean }) {
   );
 }
 
+/** Réserve CODIR et NR stratégiques : une dotation en NR pour toute l'unité, vue des RH et de la direction seulement. */
+function ReserveSection({ ok }: { ok: boolean }) {
+  const c = camp(),
+    d = env([], 'rs');
+  return (
+    <section className="sec">
+      <div className="head" style={{ marginBottom: 12 }}>
+        <h2 style={{ margin: 0 }}>{c.lib.rs} (en NR)</h2>
+      </div>
+      <div className="stline">
+        <label className="field" htmlFor="e-rs" style={{ maxWidth: 260 }}>
+          Dotation de l’unité (NR)
+          <CommitInput
+            id="e-rs"
+            inputMode="numeric"
+            value={+c.cfg.rs.v['*'] || 0}
+            disabled={!ok}
+            onCommit={(v) => {
+              setEnvValue('rs', '*', Math.round(num(v)));
+              saved();
+            }}
+          />
+        </label>
+        <span>
+          {d.prop} NR attribués, dont {d.val} validés. Coût indicatif : {fE(d.prop * nrCost())} en année pleine.
+        </span>
+      </div>
+      <p className="note">
+        Cette réserve n’est visible que des RH et de la direction, qui l’attribuent depuis la fiche salarié. Elle ne
+        compte ni dans l’enveloppe NR des équipes ni dans l’enveloppe globale.
+      </p>
+    </section>
+  );
+}
+
 export function EnvAdmin() {
   const c = camp(),
     ok = canEnv() && c.statut !== 'cloturee',
@@ -328,6 +364,7 @@ export function EnvAdmin() {
       <EurSection k="pe" ok={ok} />
       <EurSection k="rc" ok={ok} />
       <EurSection k="gl" ok={ok} />
+      {canRes() && <ReserveSection ok={ok} />}
       <p className="note">
         L’enveloppe globale se compare au coût en année pleine des NR et GF proposés (grille IEG) et des augmentations
         des non statutaires. Elle ne remplace pas les deux enveloppes : elle les additionne en masse salariale.
