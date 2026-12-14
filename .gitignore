@@ -13,3 +13,4 @@ dist
 # Serveur : base SQLite et configuration locale
 var/
 .env
+dist-recette
