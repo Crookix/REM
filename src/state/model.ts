@@ -115,7 +115,7 @@ export const STATUTS: Record<CampStatus, string> = {
   cloturee: 'Clôturée',
 };
 export const MTYPES: MType[] = ['nr', 'gf', 'ai', 'pp', 'pe', 'rs'];
-/** Réserve CODIR et NR stratégiques : visible et attribuable par les RH et la direction seulement. */
+/** Réserve CODIR et NR stratégiques : visible et attribuable par les RH et la Directrice seulement (pas par les autres membres du CODIR). */
 export const canRes = () => {
   const r = S && USERS.find((u) => u.id === S.user)?.role;
   return r === 'rh' || (r === 'dir' && S.user === directorId());
@@ -422,7 +422,8 @@ export function canEdit(nni: string, t: MType) {
   if (camp().statut !== 'ouverte') return false;
   if (m && m.st === 'validee') return false;
   if (t === 'rs') return canRes() && !EMP[nni].ns;
-  if (u.role === 'manager') return myTeams(u).includes(EMP[nni].team) && !locked(EMP[nni].team);
+  if (u.role === 'manager')
+    return myTeams(u).includes(EMP[nni].team) && (!locked(EMP[nni].team) || (!!m && m.st === 'renvoyee'));
   return u.role === 'dir' && readyForDecision(EMP[nni].team) && !!m && m.st === 'transmise';
 }
 /** Part de l'année restant après la date d'effet (proratisation au jour). */
@@ -955,7 +956,7 @@ export function applyImport() {
   USERS.length = 0;
   TEAMS.forEach((t, i) => USERS.push({ id: 'm' + (i + 1), nom: t.mgr, role: 'manager', team: t.id }));
   DEMO.U.filter(u=>['rh','coord'].includes(u.role)).forEach(u=>USERS.push({...u}));
-  USERS.push({id:'pa',nom:'Directrice · Démo',role:'dir'});
+  USERS.push({id:'pa',nom:'Directrice',role:'dir'});
   for(const group of grps()) USERS.push({id:'dum:'+group,nom:group,role:'dir'});
   const sections=new Set<string>();
   for(const t of TEAMS){
@@ -992,8 +993,7 @@ export function restoreDemo() {
 
 /* ---------- persistance ---------- */
 
-const embedded = typeof document !== 'undefined' && location.protocol === 'file:' ? document.getElementById('rem-initial')?.textContent : null;
-const KEY = embedded ? 'rem-local-2027-v8' : 'rem-demo-v1';
+const KEY = 'rem-demo-v1';
 
 /** Avec le serveur d'entreprise, la personne connectée reste sélectionnée après un import ou une remise à zéro. */
 let fixeIdentite: (() => void) | null = null;
@@ -1022,11 +1022,10 @@ export function hydrate() {
 export function load() {
   let s: AppState | null = null;
   try {
-    s = JSON.parse(localStorage.getItem(KEY) || embedded || 'null');
+    s = JSON.parse(localStorage.getItem(KEY) || 'null');
   } catch {
     s = null;
   }
-  if (!s && embedded) s = JSON.parse(embedded);
   const legacy = s as unknown as { v?: number } | null;
   if (legacy && (legacy.v === 2 || legacy.v === 3)) {
     (s as AppState).v = 4;
@@ -1040,7 +1039,6 @@ export function load() {
   }
   S = s;
   hydrate();
-
 }
 
 /** Remet la démo à zéro (et efface les données importées). */
@@ -1048,7 +1046,7 @@ export function resetDemo() {
   selectPath([]);
   setGrid(null);
   restoreDemo();
-  S = embedded ? JSON.parse(embedded) : seed();
+  S = seed();
   hydrate();
   save();
 }
@@ -1262,6 +1260,31 @@ function returnTeam(id:string, reason:string) {
   }
 }
 
+/** Mesures renvoyées une à une par la Directrice après validation du dossier de l'équipe. */
+export const returnedAfterReview = (id: string) =>
+  locked(id) ? teamMeasures(id).filter((m) => m.st === 'renvoyee') : [];
+/** Le manager retransmet directement à la Directrice les mesures corrigées (le dossier reste validé). */
+export function resendReturned(id: string, notify: Notify) {
+  if (camp().statut !== 'ouverte' || !myTeams(user()).includes(id)) return;
+  const ms = returnedAfterReview(id);
+  if (!ms.length) return;
+  const missing = ms.filter((m) => m.val && needsPri(m.t) && !m.pri);
+  if (missing.length) return notify('Priorité à choisir pour ' + [...new Set(missing.map((m) => EMP[m.nni].nom))].join(', ') + '.');
+  clearUndo();
+  let n = 0;
+  for (const m of ms) {
+    if (!m.val) { delete S.m[m.nni + ':' + m.t]; continue; }
+    m.st = 'transmise';
+    m.sent = m.val;
+    delete m.ret;
+    logM(m, 'Corrigée et retransmise à la Directrice', '', disp(m.t, m.val, m.nni));
+    n++;
+  }
+  dossier(id)!.history.push({ by: user().nom, at: now(), action: n + ' mesure' + (n > 1 ? 's' : '') + ' corrigée' + (n > 1 ? 's' : '') + ' retransmise' + (n > 1 ? 's' : '') });
+  save();
+  notify(n ? (n > 1 ? n + ' mesures retransmises' : 'Mesure retransmise') + ' à ' + reviewerName(directorId()!) + '.' : 'Mesures retirées.');
+}
+
 export function reviewTeam(id:string, reason:string | null, notify:Notify) {
   const d = dossier(id);
   if (!d || pendingFor(id) !== user().id || camp().statut !== 'ouverte') return;
@@ -1297,7 +1320,7 @@ export function sendBack(k: string, c: string, notify: Notify) {
   if (!S.m[k] || !canDecide(S.m[k])) return;
   const m = S.m[k];
   snap();
-  if (m.t !== 'rs') returnTeam(EMP[m.nni].team,c);
+  // Seule cette mesure revient au manager : le reste du dossier de l'équipe reste validé.
   m.st = 'renvoyee';
   m.ret = c;
   logM(m, 'Renvoyée au manager', '', '', c);

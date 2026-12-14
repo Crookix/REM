@@ -56,16 +56,25 @@ Le `Dockerfile` construit une image Node qui écoute sur le port 8080 et répond
 
 ## Habilitations
 
-Chaque personne connectée a besoin d’une habilitation : son NNI, son rôle et, pour un manager, son équipe. Rôles : `manager`, `mdm` (manager de managers), `dir` (direction), `rh`, `coord` (coordination).
+Chaque personne connectée a besoin d’une habilitation : son NNI, son rôle et son périmètre. Rôles : `manager`, `mdm` (chef de service, N+1 des managers), `dir` (direction), `rh`, `coord` (coordination).
+
+Le périmètre place la personne dans le circuit de validation :
+
+- `manager` : son équipe, avec le libellé FSDUM de l’extraction RH (ou de la SDUM, si l’équipe n’a pas de FSDUM) ;
+- `mdm` : la SDUM ou le service dont il valide les dossiers ;
+- `dir` : la DUM dont il est responsable au CODIR, ou `-` pour la Directrice, qui fait la validation finale et l’arbitrage.
 
 ```bat
 npm run habilitations -- lister
 npm run habilitations -- ajouter A12345 manager "Mécanique" Karim Benali
+npm run habilitations -- ajouter C24680 mdm "CPO" Hélène Marchetti
+npm run habilitations -- ajouter D13579 dir "COPM" Camille Laurent
+npm run habilitations -- ajouter E97531 dir - Pauline Arnaud
 npm run habilitations -- ajouter B67890 rh Inès Gauthier
 npm run habilitations -- retirer A12345
 ```
 
-L’équipe d’un manager reprend le libellé FSDUM de l’extraction RH (ou de la SDUM, si l’équipe n’a pas de FSDUM). Chaque changement est écrit dans le journal de la base, avec le compte Windows qui l’a fait.
+Un `dir` ou un `mdm` dont le périmètre ne correspond à aucune DUM, SDUM ou service de l’extraction ne voit aucune équipe : vérifiez le libellé. Chaque changement est écrit dans le journal de la base, avec le compte Windows qui l’a fait.
 
 Une personne sans habilitation voit une page « Votre accès à REM n’est pas encore ouvert » qui lui donne son NNI à transmettre aux RH.
 

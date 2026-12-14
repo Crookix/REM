@@ -677,6 +677,8 @@ function PilotageHome() {
 }
 
 export function Accueil() {
-  const mine = user().role === 'manager' && !branches(scopeTeams()).length;
-  return <><HomePath />{mine ? <ManagerHome /> : <PilotageHome />}</>;
+  const u = user(), ids = scopeTeams();
+  // Un manager garde son accueil d'équipe ; la vue de pilotage ne sert que s'il suit aussi d'autres équipes (délégation en lecture).
+  const mine = u.role === 'manager' && (ids.every((id) => myTeams(u).includes(id)) || !branches(ids).length);
+  return mine ? <ManagerHome /> : <><HomePath /><PilotageHome /></>;
 }

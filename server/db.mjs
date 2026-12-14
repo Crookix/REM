@@ -91,6 +91,7 @@ function creerDepot(db) {
       if (!nniValide(nni)) throw new Error(`NNI invalide : « ${nni} ».`);
       if (!ROLES.includes(role)) throw new Error(`Rôle inconnu : « ${role} ». Rôles : ${ROLES.join(', ')}.`);
       if (role === 'manager' && !equipe) throw new Error("Un manager doit être rattaché à une équipe (code FSDUM ou SDUM).");
+      if (role === 'mdm' && !equipe) throw new Error('Un chef de service doit être rattaché à une SDUM ou un service.');
       q.habSet.run(nni.toUpperCase(), nom, role, equipe, new Date().toISOString(), par);
       q.log.run(new Date().toISOString(), par, 'habilitation', `${nni.toUpperCase()} → ${role}${equipe ? ' / ' + equipe : ''}`);
     },

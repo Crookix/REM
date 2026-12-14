@@ -1,5 +1,5 @@
 import { selectedPath, hierarchy, scopeTeams, selectTeam, teamPath, camp, canAdm, configureReview, dossier, gOf, locked, myTeams, orgMdms, pendingFor, progress,
-  readyForDecision, reviewerName, reviewRoute, reviewTeam, supervisorId, grps, dumOwner, submitTeam, TEAM, TEAMS, user, USERS } from '../state/model';
+  readyForDecision, resendReturned, returnedAfterReview, reviewerName, reviewRoute, reviewTeam, supervisorId, grps, dumOwner, submitTeam, TEAM, TEAMS, user, USERS } from '../state/model';
 import { emit, go, notify, openModal, ui } from '../state/ui';
 
 export function ReviewSettings() {
@@ -39,7 +39,7 @@ function submit(id:string) {
   const remaining = p.n-p.exam;
   openModal({
     title:'Valider ma saisie',
-    text:`${TEAM[id].nom} · ${p.exam} sur ${p.n} salariés examinés. ${remaining ? remaining + ' non examinés resteront sans proposition. ' : ''}La saisie sera verrouillée et transmise à ${reviewerName(reviewRoute(id)[0])}.`,
+    text:`${TEAM[id].nom} · ${p.exam} sur ${p.n} salariés examinés. ${remaining > 1 ? remaining + ' salariés non examinés resteront sans proposition. ' : remaining ? '1 salarié non examiné restera sans proposition. ' : ''}La saisie sera verrouillée et transmise à ${reviewerName(reviewRoute(id)[0])}.`,
     noInput:true,ok:'Valider et verrouiller',
     onOk:() => {submitTeam(id,notify);emit();}
   });
@@ -87,12 +87,14 @@ export function ReviewFlow() {
       const p=progress([id]);
       const focused=table && ui.F.team===id;
       const route=locked(id) ? d!.route : reviewRoute(id);
+      const back=mgr ? returnedAfterReview(id).length : 0;
       return <article className="review-item" key={id}>
         <div>
           <strong>{teamPath(id)}</strong>
           <div className="review-state">{d?.reason ? 'Correction demandée · '+d.reason :
             mine ? 'À valider · transmis par '+d?.history.at(-1)?.by :
             pending ? (mgr ? 'Saisie verrouillée · ' : '') + 'En attente · '+reviewerName(pending) :
+            back ? `Dossier validé · ${back} mesure${back>1?'s':''} renvoyée${back>1?'s':''} par la Directrice, à corriger` :
             d ? 'Dossier validé par la Directrice' : `${p.exam} / ${p.n} salariés examinés`}</div>
           <details>
             <summary>Circuit de validation</summary>
@@ -102,6 +104,7 @@ export function ReviewFlow() {
         </div>
         <div className="review-actions">
           {mgr && open && !locked(id) && <button className="btn pri" onClick={()=>submit(id)}>Valider ma saisie</button>}
+          {back > 0 && open && <button className="btn pri" onClick={()=>{resendReturned(id,notify);emit();}}>Retransmettre {back > 1 ? 'les '+back+' mesures corrigées' : 'la mesure corrigée'}</button>}
           {mine && !focused && <button className="btn pri" onClick={()=>inspect(id)}>Examiner le dossier</button>}
           {mine && focused && open && <>
             <button className="btn" onClick={()=>decide(id,true)}>Renvoyer au manager</button>
@@ -114,6 +117,7 @@ export function ReviewFlow() {
   </section>;
   if (home && rows.some(id=>hierarchy(id).length>selectedPath().length)) {
     if (mgr && !rows.some(id=>dossier(id))) return null;
+    if (mgr && rows.some(id=>returnedAfterReview(id).length)) return content;
     return <details className="review-settings" key={u.id+JSON.stringify(selectedPath())}>
       <summary>{mgr ? 'Suivi des validations' : waiting.length+' dossier'+(waiting.length>1?'s':'')+' à valider'}</summary>
       {content}

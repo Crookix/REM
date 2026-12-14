@@ -10,7 +10,7 @@ export function changeScope(next:string[]) {
 }
 export function ScopePicker(){
   const ids=allowedTeams(), path=selectedPath();
-  if(!ids.length || ui.base==='admin') return null;
+  if(ids.length<2 || ui.base==='admin') return null;
   let candidates=ids;
   const fields=[];
   for(let i=0;i<=path.length;i++){
