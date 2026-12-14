@@ -405,10 +405,26 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
   );
 }
 
-function RowPr({ e, list, team }: { e: Employee; list: string[]; team: boolean }) {
+/** Taux d'une prime en % du fixe, lié au montant en euros : modifier l'un recalcule l'autre. */
+function Pct({ e, t, label }: { e: Employee; t: MType; label: string }) {
   const n = e.nni,
-    pp = +vv(n, 'pp') || 0,
-    ed = typer();
+    v = +vv(n, t) || 0;
+  if (!typer()) return <span className="num">{v ? fP(rate(n, v)) : '–'}</span>;
+  return (
+    <CommitInput
+      className="cell pct"
+      id={`c-${n}-${t}P`}
+      value={v ? frDec(Math.round(rate(n, v) * 100) / 100) : ''}
+      disabled={!canEdit(n, t)}
+      inputMode="decimal"
+      aria-label={`${e.nom}, ${label}, en pourcentage du fixe`}
+      onCommit={(x) => commit(n, t, Math.max(0, Math.round((e.fixe * num(x)) / 100)))}
+    />
+  );
+}
+
+function RowPr({ e, list, team }: { e: Employee; list: string[]; team: boolean }) {
+  const n = e.nni;
   const dt = (gm(n, 'pp') || gm(n, 'pe'))?.date;
   return (
     <tr>
@@ -418,22 +434,13 @@ function RowPr({ e, list, team }: { e: Employee; list: string[]; team: boolean }
         <Euro e={e} t="pp" label={TYPES.pp.lib} />
       </td>
       <td className="r">
-        {ed ? (
-          <CommitInput
-            className="cell pct"
-            id={`c-${n}-ppP`}
-            value={pp ? frDec(Math.round(rate(n, pp) * 100) / 100) : ''}
-            disabled={!canEdit(n, 'pp')}
-            inputMode="decimal"
-            aria-label={`${e.nom}, taux de prime de performance, en pourcentage du fixe`}
-            onCommit={(v) => commit(n, 'pp', Math.max(0, Math.round((e.fixe * num(v)) / 100)))}
-          />
-        ) : (
-          <span className="num">{pp ? fP(rate(n, pp)) : '–'}</span>
-        )}
+        <Pct e={e} t="pp" label={`taux de ${TYPES.pp.lib.toLowerCase()}`} />
       </td>
       <td className="r">
         <Euro e={e} t="pe" label={TYPES.pe.lib} />
+      </td>
+      <td className="r">
+        <Pct e={e} t="pe" label={`taux de ${TYPES.pe.lib.toLowerCase()}`} />
       </td>
       <td className="num">{dt ? fD(dt) : <span className="mut">–</span>}</td>
       <td className="grp">
@@ -679,6 +686,7 @@ export function Saisie() {
                 <th className="grp r">{TYPES.pp.lib}</th>
                 <th className="r">Taux</th>
                 <th className="r">{TYPES.pe.lib}</th>
+                <th className="r">Taux</th>
                 <th>Versement</th>
                 <th className="grp">Où en est-il</th>
               </tr>

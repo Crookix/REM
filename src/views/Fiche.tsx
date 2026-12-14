@@ -253,6 +253,26 @@ function DateField({
   );
 }
 
+/** Taux d'une prime en % du fixe, lié au montant : modifier l'un recalcule l'autre. */
+function PctField({ e, t, id }: { e: Employee; t: MType; id: string }) {
+  const n = e.nni,
+    v = +vv(n, t) || 0;
+  return (
+    <span className="row">
+      <CommitInput
+        className="cell pct"
+        id={id}
+        value={v ? frDec(Math.round(rate(n, v) * 100) / 100) : ''}
+        disabled={!canEdit(n, t)}
+        inputMode="decimal"
+        aria-label={`Taux de ${lc(TYPES[t].lib)} pour ${e.nom}, en pourcentage du fixe`}
+        onCommit={(x) => commit(n, t, Math.max(0, Math.round((e.fixe * num(x)) / 100)))}
+      />
+      <span className="unit">% du fixe</span>
+    </span>
+  );
+}
+
 function EuroField({ e, t, id, label }: { e: Employee; t: MType; id: string; label: string }) {
   const n = e.nni,
     v = +vv(n, t) || 0;
@@ -488,29 +508,22 @@ function Proposition({ e }: { e: Employee }) {
       </div>
 
       <h4 className="prop-sub">Primes</h4>
-      <div className="prop-g">
+      <div className="prop-g avs">
         <div className="pf">
           <label htmlFor="p-pp">{TYPES.pp.lib}</label>
           <EuroField e={e} t="pp" id="p-pp" label={TYPES.pp.lib} />
         </div>
         <div className="pf">
           <label htmlFor="p-ppt">Taux</label>
-          <span className="row">
-            <CommitInput
-              className="cell pct"
-              id="p-ppt"
-              value={pp ? frDec(Math.round(rate(n, pp) * 100) / 100) : ''}
-              disabled={!canEdit(n, 'pp')}
-              inputMode="decimal"
-              aria-label={`Taux de prime de performance pour ${e.nom}, en pourcentage du fixe`}
-              onCommit={(v) => commit(n, 'pp', Math.max(0, Math.round((e.fixe * num(v)) / 100)))}
-            />
-            <span className="unit">% du fixe</span>
-          </span>
+          <PctField e={e} t="pp" id="p-ppt" />
         </div>
         <div className="pf">
           <label htmlFor="p-pe">{TYPES.pe.lib}</label>
           <EuroField e={e} t="pe" id="p-pe" label={TYPES.pe.lib} />
+        </div>
+        <div className="pf">
+          <label htmlFor="p-pet">Taux</label>
+          <PctField e={e} t="pe" id="p-pet" />
         </div>
         <div className="pf">
           <label htmlFor="p-d2">Versement</label>
