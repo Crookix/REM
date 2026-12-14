@@ -4,7 +4,7 @@
  * SSO a le rôle de son habilitation et ne peut plus changer de profil.
  */
 import type { Role, User } from '../domain/types';
-import { S, save, surIdentite, TEAM, TEAMS, USERS } from './model';
+import { directorId, dumOwner, grps, S, save, supervisorId, surIdentite, TEAM, TEAMS, USERS } from './model';
 
 export interface Moi {
   nni: string;
@@ -31,11 +31,37 @@ export function equipeDe(equipe: string | null): string | undefined {
   return TEAMS.find((t) => t.nom.toLowerCase() === n)?.id;
 }
 
+const memeLibelle = (a: string | undefined, b: string) => !!a && a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * Profil du circuit de validation qui correspond à une habilitation dir ou mdm :
+ * - dir sans périmètre : la Directrice (validation finale et arbitrage) ;
+ * - dir avec une DUM : le membre du CODIR responsable de cette direction ;
+ * - mdm avec une SDUM ou un service : le chef de service (N+1) des équipes concernées.
+ */
+export function profilDe(moi: Pick<Moi, 'role' | 'equipe'>): User | undefined {
+  const p = moi.equipe?.trim();
+  if (moi.role === 'dir') {
+    if (!p) return USERS.find((x) => x.id === directorId());
+    const g = grps().find((x) => memeLibelle(x, p));
+    const id = g && dumOwner(g);
+    return id ? USERS.find((x) => x.id === id && x.role === 'dir') : undefined;
+  }
+  if (moi.role === 'mdm' && p) {
+    const direct = USERS.find((x) => x.role === 'mdm' && memeLibelle(x.nom, p));
+    if (direct) return direct;
+    const t = TEAMS.find((x) => memeLibelle(x.sdum, p) || memeLibelle(x.service, p));
+    const id = t && supervisorId(t.id);
+    return id ? USERS.find((x) => x.id === id && x.role === 'mdm') : undefined;
+  }
+  return undefined;
+}
+
 /** Place la personne connectée dans les profils de l'application et la sélectionne. */
 export function appliquerMoi(moi: Moi) {
   const team = moi.role === 'manager' ? equipeDe(moi.equipe) : undefined;
   let u: User | undefined =
-    moi.role === 'manager' ? USERS.find((x) => x.role === 'manager' && x.team === team && !!team) : undefined;
+    moi.role === 'manager' ? USERS.find((x) => x.role === 'manager' && x.team === team && !!team) : profilDe(moi);
   if (!u) {
     u = USERS.find((x) => x.id === 'srv');
     if (!u) USERS.push((u = { id: 'srv', nom: '', role: moi.role }));

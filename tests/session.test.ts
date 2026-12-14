@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { load, resetDemo, S, TEAMS, user, USERS } from '../src/state/model';
+import { allowedTeams, canRes, directorId, isDum, load, resetDemo, S, TEAMS, user, USERS } from '../src/state/model';
 import { equipeDe, ouvrirSession } from '../src/state/session';
 
 const rep = (status: number, corps: unknown, type = 'application/json') =>
@@ -32,11 +32,28 @@ describe('session avec le serveur d’entreprise', () => {
   });
 
   it('garde la personne connectée après une remise à zéro', async () => {
-    await ouvrirSession(rep(200, { nni: 'R1', nom: 'Rose', role: 'dir', equipe: null, mode: 'entete' }));
+    await ouvrirSession(rep(200, { nni: 'R1', nom: 'Rose', role: 'rh', equipe: null, mode: 'entete' }));
     resetDemo();
-    expect(user()).toMatchObject({ nom: 'Rose', role: 'dir' });
+    expect(user()).toMatchObject({ nom: 'Rose', role: 'rh' });
     expect(USERS.filter((u) => u.id === 'srv')).toHaveLength(1);
     expect(S.user).toBe('srv');
+  });
+
+  it('place la Directrice, un membre du CODIR et un chef de service dans le circuit de validation', async () => {
+    await ouvrirSession(rep(200, { nni: 'D1', nom: 'Dana Directrice', role: 'dir', equipe: null, mode: 'oidc' }));
+    expect(S.user).toBe(directorId());
+    expect(isDum(user())).toBe(false);
+    expect(allowedTeams()).toHaveLength(TEAMS.length);
+    expect(canRes()).toBe(true);
+
+    await ouvrirSession(rep(200, { nni: 'D2', nom: 'Côme Codir', role: 'dir', equipe: 'copm', mode: 'oidc' }));
+    expect(isDum(user())).toBe(true);
+    expect(user().nom).toBe('Côme Codir');
+    expect(allowedTeams().sort()).toEqual(TEAMS.filter((t) => t.grp === 'COPM').map((t) => t.id).sort());
+
+    await ouvrirSession(rep(200, { nni: 'M1', nom: 'Sam Service', role: 'mdm', equipe: 'Conduite', mode: 'oidc' }));
+    expect(user().role).toBe('mdm');
+    expect(allowedTeams()).toEqual(['expl']);
   });
 
   it('signale une personne sans habilitation', async () => {

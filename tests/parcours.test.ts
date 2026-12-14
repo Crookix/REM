@@ -23,7 +23,8 @@ beforeEach(() => {
 
 describe('examen des salariés', () => {
   it('compte un salarié comme examiné dès qu’une mesure est proposée ou qu’il est noté sans mesure', () => {
-    const e = M.E.find((x) => !M.liveMeasures(x.nni).length)!;
+    M.setUser('kb');
+    const e = M.E.find((x) => x.team === 'meca' && !M.liveMeasures(x.nni).length)!;
     expect(M.examined(e.nni)).toBe(false);
     expect(M.stEmp(e.nni).k).toBe('todo');
     M.setRev(e.nni, true, quiet);
@@ -45,6 +46,12 @@ describe('examen des salariés', () => {
 
 describe('actions en lot', () => {
   it('valide d’un coup les mesures transmises sans alerte, jamais celles qui en ont une', () => {
+    M.setUser('kb');
+    M.submitTeam('meca', quiet);
+    for (const u of ['hm', 'cl', 'pa']) {
+      M.setUser(u);
+      M.reviewTeam('meca', null, quiet);
+    }
     const all = Object.values(M.S.m).filter((m) => M.EMP[m.nni] && m.st === 'transmise');
     const ok = all.filter(M.batchable),
       ko = all.filter((m) => !M.batchable(m));
@@ -64,6 +71,42 @@ describe('actions en lot', () => {
     );
     ok.forEach((m) => expect(M.S.m[m.nni + ':' + m.t].rhOk).toBeTruthy());
     expect(Object.values(M.S.m).filter((m) => M.EMP[m.nni] && M.rhBatchable(m))).toHaveLength(0);
+  });
+});
+
+describe('circuit de validation', () => {
+  it('ne renvoie au manager que la mesure refusée, puis la retransmet directement à la Directrice', () => {
+    M.setUser('kb');
+    M.submitTeam('meca', quiet);
+    expect(M.locked('meca')).toBe(true);
+    for (const u of ['hm', 'cl', 'pa']) {
+      M.setUser(u);
+      M.reviewTeam('meca', null, quiet);
+    }
+    const ms = Object.values(M.S.m).filter((m) => M.EMP[m.nni].team === 'meca' && m.st === 'transmise' && m.t !== 'rs');
+    const [refusee, ...autres] = ms;
+    const k = refusee.nni + ':' + refusee.t;
+    M.sendBack(k, 'À revoir', quiet);
+    expect(M.S.m[k].st).toBe('renvoyee');
+    autres.forEach((m) => expect(m.st).toBe('transmise'));
+    expect(M.locked('meca')).toBe(true);
+
+    M.setUser('kb');
+    expect(M.canEdit(refusee.nni, refusee.t)).toBe(true);
+    expect(M.canEdit(autres[0].nni, autres[0].t)).toBe(false);
+    expect(M.returnedAfterReview('meca')).toHaveLength(1);
+    M.resendReturned('meca', quiet);
+    expect(M.S.m[k].st).toBe('transmise');
+
+    M.setUser('pa');
+    expect(M.canDecide(M.S.m[k])).toBe(true);
+  });
+  it('montre la réserve CODIR à la Directrice et aux membres du CODIR', () => {
+    M.setUser('cl');
+    expect(M.isDum(M.user())).toBe(true);
+    expect(M.canRes()).toBe(true);
+    M.setUser('kb');
+    expect(M.canRes()).toBe(false);
   });
 });
 

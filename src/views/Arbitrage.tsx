@@ -138,7 +138,7 @@ function RhCell({ m, pending }: { m: Measure; pending: boolean }) {
 
 /** Proposition lisible : +2 NR, GF 8 à 9, 1 200 € (2,6 %). */
 function val(m: Measure, v: number | boolean | undefined) {
-  if (m.t === 'nr') return `+${+(v || 0)} NR`;
+  if (m.t === 'nr' || m.t === 'rs') return `+${+(v || 0)} NR`;
   if (m.t === 'gf') return v ? `GF ${EMP[m.nni].gf} à ${EMP[m.nni].gf + 1}` : 'Pas de changement';
   return fE(+(v || 0) || 0);
 }
