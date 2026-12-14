@@ -28,6 +28,7 @@ import {
   isRev,
   canRes,
   dateFixe,
+  primeA1,
   echPass,
   env,
   liveMeasures,
@@ -251,6 +252,13 @@ function DateField({
       onKeyDown={(e) => e.key === 'Enter' && save()}
     />
   );
+}
+
+/** Montant ou taux de la même prime l'an dernier, en petit sous le champ. */
+function A1({ n, t, pct }: { n: string; t: 'pp' | 'pe'; pct?: boolean }) {
+  const a = primeA1(n, t),
+    y = Y() - 1;
+  return <span className="sub">{a ? `${y} : ${pct ? fP(a.pct) : fE(a.eur)}` : `${y} : –`}</span>;
 }
 
 /** Taux d'une prime en % du fixe, lié au montant : modifier l'un recalcule l'autre. */
@@ -512,18 +520,22 @@ function Proposition({ e }: { e: Employee }) {
         <div className="pf">
           <label htmlFor="p-pp">{TYPES.pp.lib}</label>
           <EuroField e={e} t="pp" id="p-pp" label={TYPES.pp.lib} />
+          <A1 n={n} t="pp" />
         </div>
         <div className="pf">
           <label htmlFor="p-ppt">Taux</label>
           <PctField e={e} t="pp" id="p-ppt" />
+          <A1 n={n} t="pp" pct />
         </div>
         <div className="pf">
           <label htmlFor="p-pe">{TYPES.pe.lib}</label>
           <EuroField e={e} t="pe" id="p-pe" label={TYPES.pe.lib} />
+          <A1 n={n} t="pe" />
         </div>
         <div className="pf">
           <label htmlFor="p-pet">Taux</label>
           <PctField e={e} t="pe" id="p-pet" />
+          <A1 n={n} t="pe" pct />
         </div>
         <div className="pf">
           <label htmlFor="p-d2">Versement</label>

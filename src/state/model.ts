@@ -493,6 +493,29 @@ export function masseProj(valOnly = false) {
 
 /* ---------- tableau de bord de l'accueil ---------- */
 
+/* ---------- primes de l'an dernier ---------- */
+
+/**
+ * Prime versée l'an dernier (RVI ou PVPA) : montant et taux lus dans l'extraction (RVI A-1, PVPA A-1),
+ * sinon retrouvés dans l'historique de la démo. null si rien n'est connu.
+ */
+export function primeA1(nni: string, t: 'pp' | 'pe'): { eur: number; pct: number } | null {
+  const e = EMP[nni];
+  if (!e) return null;
+  const eur0 = t === 'pp' ? e.rvim : e.pvm,
+    tx0 = t === 'pp' ? e.rvit : e.pvt;
+  const pctOf = (x: number) => (x > 0 && x < 1 ? x * 100 : x);
+  if (eur0 != null || tx0 != null) {
+    const eur = eur0 ?? (e.fixe * pctOf(tx0 || 0)) / 100;
+    return { eur: Math.round(eur), pct: tx0 != null ? pctOf(tx0) : e.fixe ? (eur / e.fixe) * 100 : 0 };
+  }
+  const re = t === 'pp' ? /^Prime de performance ([\d\s\u202f\u00a0]+) €/ : /^Prime exceptionnelle ([\d\s\u202f\u00a0]+) €/;
+  const h = e.hist.find((x) => +x[0] === Y() - 1 && re.test(x[1]));
+  if (!h) return null;
+  const eur = +h[1].match(re)![1].replace(/\D/g, '');
+  return { eur, pct: e.fixe ? (eur / e.fixe) * 100 : 0 };
+}
+
 /* ---------- plages de GF ---------- */
 
 /** Plages de GF par position M3E, reprises de la feuille Data de l'outil Excel actuel. */

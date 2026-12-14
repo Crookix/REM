@@ -22,6 +22,8 @@ import {
   hints,
   measuresOf,
   motOf,
+  primeA1,
+  Y,
   myTeams,
   newSit,
   nrCost,
@@ -405,6 +407,12 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
   );
 }
 
+/** Prime de l'an dernier, en petit sous le champ. */
+function A1({ n, t, pct }: { n: string; t: 'pp' | 'pe'; pct?: boolean }) {
+  const a = primeA1(n, t);
+  return a ? <span className="sub">{Y() - 1} : {pct ? fP(a.pct) : fE(a.eur)}</span> : null;
+}
+
 /** Taux d'une prime en % du fixe, lié au montant en euros : modifier l'un recalcule l'autre. */
 function Pct({ e, t, label }: { e: Employee; t: MType; label: string }) {
   const n = e.nni,
@@ -432,15 +440,19 @@ function RowPr({ e, list, team }: { e: Employee; list: string[]; team: boolean }
       <td className="r num">{fE(e.fixe)}</td>
       <td className="grp r">
         <Euro e={e} t="pp" label={TYPES.pp.lib} />
+        <A1 n={n} t="pp" />
       </td>
       <td className="r">
         <Pct e={e} t="pp" label={`taux de ${TYPES.pp.lib.toLowerCase()}`} />
+        <A1 n={n} t="pp" pct />
       </td>
       <td className="r">
         <Euro e={e} t="pe" label={TYPES.pe.lib} />
+        <A1 n={n} t="pe" />
       </td>
       <td className="r">
         <Pct e={e} t="pe" label={`taux de ${TYPES.pe.lib.toLowerCase()}`} />
+        <A1 n={n} t="pe" pct />
       </td>
       <td className="num">{dt ? fD(dt) : <span className="mut">–</span>}</td>
       <td className="grp">

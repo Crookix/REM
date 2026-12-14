@@ -160,3 +160,16 @@ describe('changement de plage', () => {
     expect(M.plageChg(e.nni)).toBeNull();
   });
 });
+
+describe('primes de l’an dernier', () => {
+  it('lit la RVI A-1 de l’extraction (taux en fraction) ou l’historique de la démo', () => {
+    expect(M.primeA1('H40218', 'pp')!.eur).toBe(1900);
+    const e = M.EMP['H51377'];
+    e.rvim = 3000;
+    e.rvit = 0.06;
+    expect(M.primeA1(e.nni, 'pp')).toEqual({ eur: 3000, pct: 6 });
+    delete e.rvim;
+    delete e.rvit;
+    expect(M.primeA1('H39624', 'pe')).toBeNull();
+  });
+});
