@@ -218,7 +218,12 @@ function FicheRH({ e }: { e: Employee }) {
 function A1({ n, t, pct }: { n: string; t: 'pp' | 'pe'; pct?: boolean }) {
   const a = primeA1(n, t),
     y = Y() - 1;
-  return <span className="sub">{a ? `${y} : ${pct ? fP(a.pct) : fE(a.eur)}` : `${y} : –`}</span>;
+  return (
+    <span className="sub">
+      {a ? `${y} : ${pct ? fP(a.pct) : fE(a.eur)}` : `${y} : –`}
+      {!pct && gm(n, t)?.def ? ' · pré-remplie par les RH, à ajuster' : ''}
+    </span>
+  );
 }
 
 /** Taux d'une prime (sur la masse RVI ou PVPA, sinon le fixe), lié au montant : modifier l'un recalcule l'autre. */

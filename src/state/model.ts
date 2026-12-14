@@ -1499,6 +1499,7 @@ export function setVal(nni: string, t: MType, v: number | boolean, notify: Notif
     }
     m.val = v;
     delete m.ovr;
+    delete m.def;
     m.rhOk = false;
     if (t === 'rs') m.sent = v;
     if (u.role === 'dir') {
@@ -1869,6 +1870,66 @@ export function hints(n: string): Hint[] {
   if (p) out.push({ t: `Échelon ${p.a} le ${fD(p.date)}`, k: 'i' });
   empAlerts(n).forEach((t) => out.push({ t, k: 'w' }));
   return out;
+}
+
+/* ---------- taux pré-remplis des primes (RH) ---------- */
+
+/** Taux pré-rempli d'une prime pour un salarié, en %, ou 0 s'il n'y en a pas. */
+export function tauxDefaut(nni: string, t: 'pp' | 'pe'): number {
+  const d = camp().tauxDef || {},
+    e = EMP[nni];
+  if (t === 'pp' && d.ppDisp && e?.rvid && rviTaux(e.rvid)) return rviTaux(e.rvid);
+  return +(d[t] || 0);
+}
+export function setTauxDef(t: 'pp' | 'pe' | 'ppDisp', v: number | boolean) {
+  if (!canAdm()) return;
+  snap();
+  const c = camp();
+  c.tauxDef = { ...(c.tauxDef || {}), [t]: typeof v === 'boolean' ? v : Math.max(0, Math.min(100, Math.round(v * 100) / 100 || 0)) };
+  trace(
+    t === 'ppDisp'
+      ? `Mesures salariales · ${TYPES.pp.lib} : ${v ? 'taux pré-rempli selon le dispositif de RVI' : 'taux pré-rempli unique'}`
+      : `Mesures salariales · ${TYPES[t].lib} : taux pré-rempli ${frDec(c.tauxDef[t] as number)} %`,
+  );
+  save();
+}
+/** Salariés à qui le pré-remplissage d'une prime peut s'appliquer : sans cette prime, non exclus, équipe non verrouillée. */
+export const aPreremplir = (t: 'pp' | 'pe') =>
+  E.filter((e) => !gm(e.nni, t) && !exclu(e.nni) && !locked(e.team) && tauxDefaut(e.nni, t) > 0);
+/** Primes pré-remplies que le manager n'a pas encore ajustées. */
+export const preremplies = (t: 'pp' | 'pe') =>
+  Object.values(S.m).filter((m) => m.t === t && m.def && m.st === 'brouillon' && EMP[m.nni]);
+/** Les RH pré-remplissent une prime au taux par défaut ; le manager l'ajuste dans la saisie. */
+export function preremplir(t: 'pp' | 'pe', notify: Notify) {
+  if (!canAdm() || camp().statut === 'cloturee') return 0;
+  const l = aPreremplir(t);
+  if (!l.length) {
+    notify('Aucun salarié à pré-remplir.');
+    return 0;
+  }
+  snap();
+  l.forEach((e) => {
+    const v = Math.round((primeBase(e.nni, t) * tauxDefaut(e.nni, t)) / 100);
+    if (!v) return;
+    const m: Measure = (S.m[e.nni + ':' + t] = { t, nni: e.nni, val: v, date: dateDefaut(e.nni, t), st: 'brouillon', log: [], def: true });
+    logM(m, 'Pré-remplie par les RH', '', disp(t, v, e.nni));
+  });
+  trace(`Mesures salariales · ${TYPES[t].lib} pré-remplie pour ${l.length} salarié${l.length > 1 ? 's' : ''}`);
+  save();
+  notify(`${TYPES[t].lib} pré-remplie pour ${l.length} salarié${l.length > 1 ? 's' : ''}. Les managers l’ajustent dans la saisie.`, true);
+  return l.length;
+}
+/** Retire les primes pré-remplies que les managers n'ont pas modifiées. */
+export function retirerPreremplies(t: 'pp' | 'pe', notify: Notify) {
+  if (!canAdm()) return 0;
+  const l = preremplies(t);
+  if (!l.length) return 0;
+  snap();
+  l.forEach((m) => delete S.m[m.nni + ':' + t]);
+  trace(`Mesures salariales · ${TYPES[t].lib} : ${l.length} pré-remplissage${l.length > 1 ? 's' : ''} retiré${l.length > 1 ? 's' : ''}`);
+  save();
+  notify(`${l.length} prime${l.length > 1 ? 's' : ''} pré-remplie${l.length > 1 ? 's' : ''} retirée${l.length > 1 ? 's' : ''}.`, true);
+  return l.length;
 }
 
 /* ---------- alertes sur les salariés (réglées par les RH) ---------- */

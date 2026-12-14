@@ -2,7 +2,12 @@ import { CommitInput } from '../../components/CommitInput';
 import { frDec, num } from '../../domain/format';
 import type { MType } from '../../domain/types';
 import {
+  aPreremplir,
   camp,
+  preremplies,
+  preremplir,
+  retirerPreremplies,
+  setTauxDef,
   canAdm,
   canRes,
   DATE_MODES,
@@ -130,9 +135,10 @@ function Carte({ k, ok }: { k: string; ok: boolean }) {
       {t === 'gf' && (
         <p className="note">Un changement de GF qui fait changer de plage est à valider par les RH (plages dans Référentiels).</p>
       )}
+      {(t === 'pp' || t === 'pe') && <Preremplir t={t} ok={ok} />}
       {rvis.length > 0 && (
         <>
-          <h4 style={{ margin: '16px 0 6px' }}>Taux par défaut par dispositif de RVI (%)</h4>
+          <h4 style={{ margin: '16px 0 6px' }}>Taux d’enveloppe par dispositif de RVI (%)</h4>
           <div className="fgrid rvi-grid">
             {rvis.map((d) => (
               <label className="field" htmlFor={`p-rvi-${d}`} key={d}>
@@ -158,6 +164,77 @@ function Carte({ k, ok }: { k: string; ok: boolean }) {
         </>
       )}
     </article>
+  );
+}
+
+/** Taux pré-rempli d'une prime : les RH pré-remplissent, le manager ajuste dans la saisie. */
+function Preremplir({ t, ok }: { t: 'pp' | 'pe'; ok: boolean }) {
+  const d = camp().tauxDef || {},
+    n = aPreremplir(t).length,
+    p = preremplies(t).length;
+  return (
+    <div className="prefill">
+      <h4 style={{ margin: '6px 0 6px' }}>Taux pré-rempli</h4>
+      <div className="fgrid">
+        <label className="field" htmlFor={`m-${t}-def`}>
+          Taux par défaut (%)
+          <CommitInput
+            id={`m-${t}-def`}
+            inputMode="decimal"
+            value={d[t] ? frDec(d[t]!) : ''}
+            placeholder="aucun"
+            disabled={!ok}
+            onCommit={(v) => {
+              setTauxDef(t, num(v));
+              notify('Taux enregistré.', true);
+              emit();
+            }}
+          />
+        </label>
+      </div>
+      {t === 'pp' && (
+        <label className="chk">
+          <input
+            type="checkbox"
+            checked={!!d.ppDisp}
+            disabled={!ok}
+            onChange={(ev) => {
+              setTauxDef('ppDisp', ev.target.checked);
+              emit();
+            }}
+          />
+          Prendre le taux du dispositif de RVI du salarié quand il en a un
+        </label>
+      )}
+      <p className="note mt0">
+        Les RH pré-remplissent la prime de chaque salarié à ce taux ; le manager l’ajuste ou la retire dans la saisie.
+      </p>
+      {ok && (
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <button
+            className="btn sm pri"
+            disabled={!n}
+            onClick={() => {
+              preremplir(t, notify);
+              emit();
+            }}
+          >
+            {n ? `Pré-remplir pour ${n} salarié${n > 1 ? 's' : ''}` : 'Rien à pré-remplir'}
+          </button>
+          {p > 0 && (
+            <button
+              className="btn sm"
+              onClick={() => {
+                retirerPreremplies(t, notify);
+                emit();
+              }}
+            >
+              Retirer les {p} non ajustées
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

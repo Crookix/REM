@@ -113,6 +113,8 @@ export interface Measure {
   rh?: string;
   rhOk?: boolean;
   ovr?: { by: string; j: string; d: string };
+  /** Prime pré-remplie par les RH, pas encore ajustée par le manager. */
+  def?: boolean;
 }
 
 export interface EnvCfg {
@@ -174,6 +176,8 @@ export interface Campaign {
   jalons?: Jalon[];
   /** Alertes sur les salariés : seuils en années (0 : alerte désactivée). */
   alertes?: { sansNR?: number; tempsGF?: number };
+  /** Taux pré-remplis par les RH pour les primes, en % de l'assiette ; ppDisp : RVI au taux du dispositif du salarié. */
+  tauxDef?: { pp?: number; pe?: number; ppDisp?: boolean };
   lib: Record<EnvKey, string>;
   cfg: Record<EnvKey, EnvCfg>;
 }

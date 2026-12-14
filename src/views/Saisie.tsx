@@ -387,8 +387,15 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
 
 /** Prime de l'an dernier, en petit sous le champ. */
 function A1({ n, t, pct }: { n: string; t: 'pp' | 'pe'; pct?: boolean }) {
-  const a = primeA1(n, t);
-  return a ? <span className="sub">{Y() - 1} : {pct ? fP(a.pct) : fE(a.eur)}</span> : null;
+  const a = primeA1(n, t),
+    d = !pct && gm(n, t)?.def;
+  if (!a && !d) return null;
+  return (
+    <span className="sub">
+      {a ? `${Y() - 1} : ${pct ? fP(a.pct) : fE(a.eur)}` : ''}
+      {d ? `${a ? ' · ' : ''}pré-remplie RH` : ''}
+    </span>
+  );
 }
 
 /** Taux d'une prime (sur la masse RVI ou PVPA, sinon le fixe), lié au montant en euros : modifier l'un recalcule l'autre. */

@@ -86,6 +86,36 @@ describe('exceptions salariés', () => {
   });
 });
 
+describe('taux pré-remplis des primes', () => {
+  it('pré-remplit au taux par défaut, le manager ajuste, les non ajustées se retirent', () => {
+    M.setTauxDef('pe', 2);
+    const l = M.aPreremplir('pe');
+    expect(l.length).toBeGreaterThan(0);
+    const e = l.find((x) => x.team === 'auto')!;
+    expect(M.preremplir('pe', noop)).toBe(l.length);
+    const m = M.gm(e.nni, 'pe')!;
+    expect(m.def).toBe(true);
+    expect(m.val).toBe(Math.round(M.primeBase(e.nni, 'pe') * 0.02));
+    M.setUser('sf');
+    M.setVal(e.nni, 'pe', +m.val + 100, noop);
+    expect(M.gm(e.nni, 'pe')!.def).toBeUndefined();
+    M.setUser('ig');
+    const n = M.preremplies('pe').length;
+    expect(M.retirerPreremplies('pe', noop)).toBe(n);
+    expect(M.gm(e.nni, 'pe')).toBeDefined();
+    expect(M.preremplies('pe').length).toBe(0);
+  });
+  it('prend le taux du dispositif de RVI quand c’est demandé', () => {
+    M.setTauxDef('pp', 5);
+    const e = M.E[0];
+    expect(M.tauxDefaut(e.nni, 'pp')).toBe(5);
+    M.setTauxDef('ppDisp', true);
+    if (e.rvid) expect(M.tauxDefaut(e.nni, 'pp')).toBe(M.rviTaux(e.rvid));
+    M.setTauxDef('pp', 0);
+    M.setTauxDef('ppDisp', false);
+  });
+});
+
 describe('alertes', () => {
   it('signale durée sans NR et temps dans le GF selon les seuils, et se désactive à 0', () => {
     const e = M.E.find((x) => !x.ns && (M.ancGF(x.nni) ?? 0) >= 3)!;
