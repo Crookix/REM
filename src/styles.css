@@ -3255,6 +3255,13 @@
   }
 }
 @media (max-width: 960px) {
+  .nav-sec,
+  .nav a {
+    flex: none;
+  }
+  .bar-acts {
+    margin-left: auto;
+  }
   .band-in,
   .view {
     padding-left: var(--s4);
@@ -3274,6 +3281,10 @@
   }
 }
 @media (max-width: 620px) {
+  .brand-name span,
+  .ruler-ms b {
+    display: none;
+  }
   .tile + .tile,
   .figs > div + div {
     border-left: 0;
