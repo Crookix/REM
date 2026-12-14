@@ -113,6 +113,8 @@ export interface Measure {
   rh?: string;
   rhOk?: boolean;
   ovr?: { by: string; j: string; d: string };
+  /** Prime pré-remplie par les RH, pas encore ajustée par le manager. */
+  def?: boolean;
 }
 
 export interface EnvCfg {
@@ -120,6 +122,12 @@ export interface EnvCfg {
   ratio?: number;
   pct?: number;
   v: Record<string, number>;
+}
+
+export interface Jalon {
+  id: string;
+  lib: string;
+  date: string;
 }
 
 export interface Plage {
@@ -164,6 +172,12 @@ export interface Campaign {
   plages?: Plage[];
   /** Règles par type de mesure, réglées par les RH (clé : type de mesure, ex. « NR mobilité », ou pp, pe, jd, rs). */
   regles?: Record<string, Partial<Regle>>;
+  /** Dates ajoutées par les RH au calendrier (réunion CODIR, annonces…). */
+  jalons?: Jalon[];
+  /** Alertes sur les salariés : seuils en années (0 : alerte désactivée). */
+  alertes?: { sansNR?: number; tempsGF?: number };
+  /** Taux pré-remplis par les RH pour les primes, en % de l'assiette ; ppDisp : RVI au taux du dispositif du salarié. */
+  tauxDef?: { pp?: number; pe?: number; ppDisp?: boolean };
   lib: Record<EnvKey, string>;
   cfg: Record<EnvKey, EnvCfg>;
 }
@@ -175,7 +189,7 @@ export interface Campaign {
  */
 export interface Regle {
   date: 'imposee' | 'mois' | 'libre';
-  /** Jour imposé, au format mm-jj (ex. 01-01). */
+  /** Jour imposé ou proposé par défaut, au format mm-jj (ex. 01-01). */
   jour?: string;
   saisie: boolean;
   env: boolean;
@@ -187,8 +201,10 @@ export interface Regle {
  * Exception posée par les RH sur un salarié, avec un motif obligatoire.
  * fj : forfait jours forcé (v : true ou false). date : date d'effet forcée d'une mesure (v : aaaa-mm-jj).
  * montant : montant forcé en € (JDD versés, ou surcoût annuel d'un NR ou d'un GF). env : mesure hors enveloppe.
+ * jdd : éligibilité aux JDD forcée (v : true ou false). exclu : salarié exclu de la campagne (aucune mesure).
+ * Les RH ne posent plus que jdd et exclu ; les autres genres restent lus pour les données existantes.
  */
-export type ExcKind = 'fj' | 'date' | 'montant' | 'env';
+export type ExcKind = 'fj' | 'date' | 'montant' | 'env' | 'jdd' | 'exclu';
 export interface Exception {
   id: string;
   nni: string;
@@ -198,7 +214,7 @@ export interface Exception {
   motif: string;
   by: string;
   at: string;
-  /** Campagne concernée (absente pour le forfait jours, qui vaut pour toutes). */
+  /** Campagne concernée. Absente : exception permanente, valable pour toutes les campagnes. */
   c?: string;
 }
 
@@ -258,6 +274,8 @@ export interface AppState {
   fj?: Record<string, boolean>;
   /** Exceptions par salarié posées par les RH. */
   exc?: Exception[];
+  /** Historique des changements de paramétrage (c : campagne, at : date, by : auteur, txt : changement). */
+  jp?: { c: string; at: string; by: string; txt: string }[];
 }
 
 export interface EnvTotals {

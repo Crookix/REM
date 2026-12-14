@@ -62,7 +62,18 @@ export interface ModalOpts {
   onOk: (v: string) => boolean | void;
 }
 
-export type AdminTab = 'campagnes' | 'param' | 'regles' | 'exceptions' | 'env' | 'bareme' | 'donnees' | 'delegations' | 'droits';
+export type AdminTab =
+  | 'campagne'
+  | 'mesures'
+  | 'env'
+  | 'exceptions'
+  | 'alertes'
+  | 'referentiels'
+  | 'donnees'
+  | 'delegations'
+  | 'droits'
+  | 'codes'
+  | 'historique';
 export type SaisieTab = 'av' | 'pr';
 
 export const ui = {
@@ -81,7 +92,7 @@ export const ui = {
   BM: 'prop' as 'prop' | 'val',
   /** Périmètre des enveloppes à l'accueil : '' (tout), 'g:<regroupement>' ou 't:<équipe>'. */
   HP: '',
-  AT: 'param' as AdminTab,
+  AT: 'campagne' as AdminTab,
   /** Filtres de l'organigramme et de la liste des rattachements. */
   OF: { t: '', d: 'equipes', aq: '', at: '' },
   /** Nuage de la fiche : NR ou GF selon l'âge. */

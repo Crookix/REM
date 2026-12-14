@@ -224,7 +224,7 @@ function Rail() {
                 setUser(e.target.value);
                 ui.F = {q:'',team:'',grp:'',st:'',al:false,gf:'',anc:''};
                 ui.HP = ui.AT2 = ui.OF.t = '';
-                ui.AT = isDum(user()) ? 'env' : 'param';
+                ui.AT = isDum(user()) ? 'env' : 'campagne';
                 ui.AF = '';
                 ui.sel.clear();
                 if (ui.drawer === 'fiche' && ui.ficheN && !inScope(ui.ficheN)) closeDrawer();

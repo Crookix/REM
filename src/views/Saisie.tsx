@@ -25,6 +25,7 @@ import {
   dateVide,
   gOf,
   hints,
+  empAlerts,
   jddEur,
   jddOk,
   measuresOf,
@@ -386,8 +387,15 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
 
 /** Prime de l'an dernier, en petit sous le champ. */
 function A1({ n, t, pct }: { n: string; t: 'pp' | 'pe'; pct?: boolean }) {
-  const a = primeA1(n, t);
-  return a ? <span className="sub">{Y() - 1} : {pct ? fP(a.pct) : fE(a.eur)}</span> : null;
+  const a = primeA1(n, t),
+    d = !pct && gm(n, t)?.def;
+  if (!a && !d) return null;
+  return (
+    <span className="sub">
+      {a ? `${Y() - 1} : ${pct ? fP(a.pct) : fE(a.eur)}` : ''}
+      {d ? `${a ? ' · ' : ''}pré-remplie RH` : ''}
+    </span>
+  );
 }
 
 /** Taux d'une prime (sur la masse RVI ou PVPA, sinon le fixe), lié au montant en euros : modifier l'un recalcule l'autre. */
@@ -470,7 +478,7 @@ export function Saisie() {
       (!F.gf || (F.gf === 'NS' ? e.ns : String(e.gf) === F.gf && !e.ns)) &&
       (!F.anc || (!e.ns && ancK(ancGF(e.nni)!) === F.anc)) &&
       (!F.st || stEmp(e.nni).k === F.st) &&
-      (!F.al || measuresOf(e.nni).some(alertOpen)),
+      (!F.al || measuresOf(e.nni).some(alertOpen) || empAlerts(e.nni).length > 0),
   );
   const ids = fl.map((e) => e.nni);
   const p = progress(tids),
@@ -597,7 +605,7 @@ export function Saisie() {
         </label>
         <label className="chk" htmlFor="fa">
           <input id="fa" type="checkbox" checked={F.al} onChange={(e) => setF('al', e.target.checked)} />
-          Avec une alerte RH
+          Avec une alerte
         </label>
         {filtered && (
           <button className="btn quiet sm" onClick={clear}>

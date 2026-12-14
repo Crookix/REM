@@ -3339,3 +3339,16 @@
 .bar .seg[aria-label="Mesures affichées"]{flex-wrap:wrap;max-width:100%;min-width:0}
 .bar .seg[aria-label="Mesures affichées"] button{max-width:100%;white-space:normal}
 .home-path button[aria-current="page"]{color:var(--ink);font-weight:650;text-decoration:none}
+/* ============================================================ paramètres refondus */
+.mes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-top:12px}
+.mes-card{margin:0;display:flex;flex-direction:column;gap:10px}
+.mes-card .fgrid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.mes-card .note{margin:0}
+.exc-pick{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:10px}
+.exc-pick table{margin:0}
+.exc-pick thead th{position:sticky;top:0;background:var(--sheet);z-index:1}
+.exc-pick td.ck,.exc-pick th.ck{width:36px}
+.exc-pick tr.on td{background:var(--sunk)}
+.exc-pick label{cursor:pointer}
+.ruler-jl{position:absolute;top:-4px;bottom:-4px;width:8px;margin-left:-4px;border-radius:4px;background:var(--blue-ink);opacity:.55}
+.mes-card .fgrid.rvi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
