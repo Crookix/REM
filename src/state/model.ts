@@ -66,7 +66,7 @@ export const ENVS: Record<EnvKey, { lib: string; u: 'nr' | 'eur' }> = {
  * Statutaires : NR au choix ou mobilité, GF ADP ou mobilité. Non statutaires : AI reconnaissance
  * (effet au 1er janvier, imposé) ou AI professionnalisation (date d'effet libre).
  * Pas de date par défaut (vide) pour la NR mobilité et les changements de GF : le manager la saisit.
- * NR mobilité : toujours un 1er du mois.
+ * NR mobilité et GF : toujours un 1er du mois.
  */
 export const MOTIFS: Partial<Record<MType, { v: string; l: string; jan?: boolean; vide?: boolean; mois?: boolean }[]>> = {
   nr: [
@@ -74,8 +74,8 @@ export const MOTIFS: Partial<Record<MType, { v: string; l: string; jan?: boolean
     { v: 'NR mobilité', l: 'Mobilité', vide: true, mois: true },
   ],
   gf: [
-    { v: 'GF ADP', l: 'ADP', vide: true },
-    { v: 'GF mobilité', l: 'Mobilité', vide: true },
+    { v: 'GF ADP', l: 'ADP', vide: true, mois: true },
+    { v: 'GF mobilité', l: 'Mobilité', vide: true, mois: true },
   ],
   ai: [
     { v: 'AI Reconnaissance', l: 'Reconnaissance', jan: true },
@@ -94,7 +94,7 @@ export const mLib = (m: { t: MType; mot?: string }) => {
 };
 /** Le type impose-t-il la date d'effet au 1er janvier ? */
 export const dateFixe = (m: { t: MType; mot?: string } | undefined) => !!(m && motOf(m)?.jan);
-/** Le type impose-t-il une date saisie par le manager, au 1er d'un mois (NR mobilité) ? */
+/** Le type impose-t-il une date saisie par le manager, au 1er d'un mois (NR mobilité, GF) ? */
 export const dateMois = (m: { t: MType; mot?: string } | undefined) => !!(m && motOf(m)?.mois);
 /** Le type demande une date saisie par le manager, sans valeur par défaut (NR mobilité, changement de GF) ? */
 export const dateVide = (m: { t: MType; mot?: string } | undefined) => !!(m && motOf(m)?.vide);

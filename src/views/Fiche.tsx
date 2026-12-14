@@ -469,9 +469,10 @@ function Proposition({ e }: { e: Employee }) {
                 n={n}
                 types={['gf']}
                 value={gfM ? gfM.date : ''}
+                mois
                 disabled={!gfM || !canEdit(n, 'gf')}
               />
-              <span className="sub">{gfM ? 'à saisir, propre au changement de GF' : 'après une proposition'}</span>
+              <span className="sub">{gfM ? 'à saisir, toujours le 1er du mois' : 'après une proposition'}</span>
             </div>
           </>
         )}

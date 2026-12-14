@@ -110,9 +110,9 @@ describe('type et priorité des mesures', () => {
     expect(msg).toContain(b.nom);
     expect(gf.st).toBe('brouillon');
     M.setDate(b.nni, ['gf'], '2027-04-15', noop);
+    expect(gf.date).toBe('2027-04-01');
     M.submitTeam('auto', (s) => (msg = s));
     expect(gf.st).toBe('transmise');
-    expect(gf.date).toBe('2027-04-15');
   });
 });
 

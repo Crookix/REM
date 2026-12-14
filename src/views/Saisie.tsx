@@ -319,6 +319,7 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
               <PriSelect sm n={n} t="gf" id={`c-${n}-gf-p`} label={`${e.nom}, priorité du changement de GF`} />
               <DateField
                 sm
+                mois
                 n={n}
                 types={['gf']}
                 id={`c-${n}-gf-d`}
