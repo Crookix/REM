@@ -41,6 +41,7 @@ export const XCOL: Record<string, string[]> = {
   echNext: ['Date du prochain échelon', 'Date prochain échelon', 'Date de passage au prochain échelon'],
   last: ['Date du dernier NR'],
   coeff: ['Coeff temps de travail'],
+  fj: ['Forfait jours', 'Forfait jour', 'Salarié au forfait jours', 'Régime de temps de travail', 'Modalité de temps de travail', 'Organisation du temps de travail', 'Type de temps de travail'],
   ancgf: ['Ancienneté dans le GF'],
   nsb: ['Montant du salaire de base non statutaire'],
   ancnr: ['Ancienneté dans le NR'],
@@ -48,6 +49,20 @@ export const XCOL: Record<string, string[]> = {
 };
 
 type Cell = string | number | boolean | null | undefined;
+
+/**
+ * Forfait jours lu dans l'extraction : « Oui », « X », « Forfait jours », « FJ » valent forfait ; « Non »,
+ * « Horaire », « 35 h », « Hors forfait » valent hors forfait. Vide ou illisible : null (le collège décide).
+ */
+export const xforfait = (v: Cell): boolean | null => {
+  if (v == null || v === '') return null;
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v === 1 ? true : v === 0 ? false : null;
+  const t = String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  if (/hors|non|^n$|horaire|heure|\d+ ?h|^0$/.test(t)) return false;
+  if (/forfait|^oui$|^o$|^x$|^fj$|^1$|jour/.test(t)) return true;
+  return null;
+};
 
 /** Année d'une date Excel (numéro de série) ou d'un texte contenant une année. */
 export const xyear = (v: Cell): number | null => {
@@ -189,6 +204,7 @@ export function parseSheet(rows: Cell[][], inGrid: (nr: number) => boolean): Par
       last: xyear(g(r, 'last')) || 2020,
       m3e: s(r, 'm3e'),
       college: s(r, 'college'),
+      fj: xforfait(g(r, 'fj')),
       rvid: s(r, 'rvid'),
       rvit: xnum(g(r, 'rvit')),
       rvim: xnum(g(r, 'rvim')),

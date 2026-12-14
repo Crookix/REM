@@ -16,8 +16,8 @@ import {
   USERS_DEMO,
 } from '../domain/demo';
 import { ANNEE_DONNEES as AD, today } from '../domain/calendar';
-import { fD, fE, fP, now, pd } from '../domain/format';
-import { echFromAge, echNextDemo, ECH_SEUILS, lvl, sal, setGrid } from '../domain/grille';
+import { fD, fE, fP, frDec, now, pd } from '../domain/format';
+import { echFromAge, echNextDemo, ECH_SEUILS, lvl, MOIS, sal, setGrid } from '../domain/grille';
 import { pretty } from '../domain/importRH';
 import type {
   AppState,
@@ -45,13 +45,14 @@ export const USERS: User[] = [];
 export const EMP: Record<string, Employee> = {};
 export const TEAM: Record<string, Team> = {};
 
-export const TYPES: Record<MType, { lib: string; env: EnvKey; code: string }> = {
+export const TYPES: Record<MType, { lib: string; env: EnvKey | null; code: string }> = {
   nr: { lib: 'NR individuel', env: 'nr', code: 'AVNR' },
   gf: { lib: 'Changement de GF', env: 'nr', code: 'CHGF' },
   pp: { lib: 'Prime de performance', env: 'pp', code: 'PPERF' },
   pe: { lib: 'Prime exceptionnelle', env: 'pe', code: 'PEXC' },
   ai: { lib: 'Augmentation individuelle', env: 'rc', code: 'AIREC' },
   rs: { lib: 'NR stratégique', env: 'rs', code: 'AVNR' },
+  jd: { lib: 'JDD', env: null, code: 'JDD' },
 };
 export const ENVS: Record<EnvKey, { lib: string; u: 'nr' | 'eur' }> = {
   nr: { lib: 'Enveloppe NR', u: 'nr' },
@@ -114,7 +115,7 @@ export const STATUTS: Record<CampStatus, string> = {
   ouverte: 'Ouverte',
   cloturee: 'Clôturée',
 };
-export const MTYPES: MType[] = ['nr', 'gf', 'ai', 'pp', 'pe', 'rs'];
+export const MTYPES: MType[] = ['nr', 'gf', 'ai', 'pp', 'pe', 'jd', 'rs'];
 /** Réserve CODIR et NR stratégiques : visible et attribuable par les RH et la Directrice seulement (pas par les autres membres du CODIR). */
 export const canRes = () => {
   const r = S && USERS.find((u) => u.id === S.user)?.role;
@@ -347,10 +348,59 @@ export function baseLib(nni: string, t?: MType): string {
 }
 /** Taux en % : sur le fixe pour une augmentation, sur l'assiette de la prime pour la RVI et la PVPA. */
 export const rate = (nni: string, eur: number, t?: MType) => (eur / primeBase(nni, t)) * 100;
+/* ---------- JDD (salariés hors forfait jours) ---------- */
+
+/**
+ * Le salarié est-il au forfait jours ? Correction des RH d'abord, puis la colonne de l'extraction,
+ * sinon le collège : les cadres sont au forfait jours, la maîtrise et l'exécution non. Sans collège
+ * (démo), un GF de 12 ou plus vaut cadre ; un non statutaire est compté au forfait jours.
+ */
+export function forfait(nni: string): boolean {
+  const o = S?.fj?.[nni];
+  return o != null ? o : forfaitBase(nni);
+}
+/** Forfait jours sans la correction des RH : colonne de l'extraction, sinon collège, sinon GF. */
+function forfaitBase(nni: string): boolean {
+  const e = EMP[nni];
+  if (!e) return true;
+  if (e.fj != null) return e.fj;
+  const c = (e.college || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (c) return c.startsWith('cadre');
+  return e.ns || e.gf >= 12;
+}
+/** Libellé du forfait jours hors correction RH, avec sa source. */
+export function forfaitSrc(nni: string): string {
+  const e = EMP[nni];
+  const src = e?.fj != null ? '' : e?.college ? `, collège ${e.college}` : ', estimé';
+  return (forfaitBase(nni) ? 'forfait jours' : 'hors forfait') + src;
+}
+/** Les JDD ne concernent que les salariés qui ne sont pas au forfait jours. */
+export const jddOk = (nni: string) => !forfait(nni);
+/** Nombre de jours de la division du salaire mensuel pour valoriser un JDD. */
+export const jddDiv = () => (S?.camps?.length ? camp().jddDiv : 0) || 21.67;
+/** Valeur d'un JDD : salaire mensuel brut (fixe annuel ÷ 13) ÷ jddDiv(). */
+export const jddJour = (nni: string) => EMP[nni].fixe / MOIS / jddDiv();
+/** Montant en euros d'un nombre de JDD. */
+export const jddEur = (nni: string, j: number) => Math.round(jddJour(nni) * (+j || 0));
+/** Correction du forfait jours par les RH (null rétablit la valeur de l'extraction). */
+export function setForfait(nni: string, v: boolean | null, notify: Notify) {
+  if (user().role !== 'rh' || !EMP[nni]) return;
+  snap();
+  S.fj = S.fj || {};
+  if (v == null) delete S.fj[nni];
+  else S.fj[nni] = v;
+  save();
+  notify(v == null ? 'Temps de travail repris de l’extraction.' : v ? 'Salarié au forfait jours : pas de JDD.' : 'Salarié hors forfait jours : JDD possibles.', true);
+}
+
 export const isMod = (m: Measure) => m.st === 'transmise' && m.sent !== undefined && m.sent !== m.val;
 export function disp(t: MType, v: number | boolean | undefined, nni: string) {
   if (t === 'nr') return '+' + (+(v || 0) || 0) + ' NR';
   if (t === 'rs') return '+' + (+(v || 0) || 0) + ' NR stratégique' + ((+(v || 0) || 0) > 1 ? 's' : '');
+  if (t === 'jd') {
+    const j = +(v || 0) || 0;
+    return `${frDec(j)} JDD (${fE(jddEur(nni, j))})`;
+  }
   if (t === 'gf') {
     const g = EMP[nni].gf;
     return v ? `GF ${g} à ${g + 1}, +2 NR` : 'Aucun changement de GF';
@@ -422,6 +472,7 @@ export function canEdit(nni: string, t: MType) {
   if (camp().statut !== 'ouverte') return false;
   if (m && m.st === 'validee') return false;
   if (t === 'rs') return canRes() && !EMP[nni].ns;
+  if (t === 'jd' && !jddOk(nni) && !(m && m.val)) return false;
   if (u.role === 'manager')
     return myTeams(u).includes(EMP[nni].team) && (!locked(EMP[nni].team) || (!!m && m.st === 'renvoyee'));
   return u.role === 'dir' && readyForDecision(EMP[nni].team) && !!m && m.st === 'transmise';
@@ -676,6 +727,8 @@ export interface Dash {
   masse: { tot: number; hausse: number; dot: number };
   rvi: { k: string; lib: string; masse: number; taux: number; dot: number; cons: number }[];
   pv: { dot: number; taux: number; cons: number };
+  /** JDD : salariés hors forfait jours, bénéficiaires, jours et montant proposés (P1 compris). */
+  jdd: { elig: number; ben: number; jours: number; eur: number };
   eg: { f: number; h: number; bf: number; bh: number };
 }
 /**
@@ -718,7 +771,8 @@ export function dash(ids: string[]): Dash {
           return { k: 'pp', lib: ENVS.pp.lib, masse: masseRvi, taux: masseRvi ? (d.dot / masseRvi) * 100 : 0, dot: d.dot, cons: d.prop };
         })(),
       ];
-  const pe = env(ids, 'pe');
+  const pe = env(ids, 'pe'),
+    jd = ms.filter((m) => m.t === 'jd');
   const ben = new Set(ms.filter((m) => m.t === 'nr' || m.t === 'gf' || m.t === 'ai' || m.t === 'rs').map((m) => m.nni));
   const cnt = (l: Employee[], s: string) => l.filter((e) => sexeOf(e) === s).length;
   const bl = emps.filter((e) => ben.has(e.nni));
@@ -728,6 +782,12 @@ export function dash(ids: string[]): Dash {
     masse: { tot: masse, hausse: gl.prop, dot: gl.dot },
     rvi,
     pv: { dot: pe.dot, taux: massePv ? (pe.dot / massePv) * 100 : 0, cons: pe.prop },
+    jdd: {
+      elig: emps.filter((e) => jddOk(e.nni)).length,
+      ben: jd.length,
+      jours: sum(jd.map((m) => +m.val)),
+      eur: sum(jd.map((m) => jddEur(m.nni, +m.val))),
+    },
     eg: { f: cnt(emps, 'F'), h: cnt(emps, 'H'), bf: cnt(bl, 'F'), bh: cnt(bl, 'H') },
   };
 }
@@ -830,6 +890,9 @@ function seed(): AppState {
     P = '2027-03-01',
     s3 = '3 déc. 10:02';
   add('H40218', 'pp', 2000, P, 'transmise', { ok: 1 });
+  add('H40218', 'jd', 3, P, 'transmise');
+  add('H70533', 'jd', 2, P, 'validee', { ok: 1 });
+  add('H45190', 'jd', 1.5, P, 'transmise');
   add('H40218', 'nr', 1, J, 'transmise');
   add('H51377', 'nr', 1, J, 'transmise', { ok: 1 });
   add('H51377', 'pp', 1600, P, 'transmise');
@@ -1094,7 +1157,7 @@ export function setVal(nni: string, t: MType, v: number | boolean, notify: Notif
       t,
       nni,
       val: v,
-      date: t === 'pp' || t === 'pe' ? camp().effetPrime : t === 'ai' ? `${Y()}-01-01` : camp().effet,
+      date: t === 'pp' || t === 'pe' || t === 'jd' ? camp().effetPrime : t === 'ai' ? `${Y()}-01-01` : camp().effet,
       st: 'brouillon',
       log: [],
     };
@@ -1576,6 +1639,7 @@ export function setCampField(f: keyof Campaign, raw: string, num: (v: unknown) =
   snap();
   if (f === 'plafond' || f === 'delai' || f === 'annee') (c[f] as number) = num(raw);
   else if (f === 'moisMasse') c.moisMasse = Math.max(1, Math.min(12, Math.round(num(raw)) || 12));
+  else if (f === 'jddDiv') c.jddDiv = Math.max(1, Math.min(31, Math.round(num(raw) * 100) / 100 || 21.67));
   else if (f === 'snb') c.snb = Math.max(-20, Math.min(20, Math.round(num(raw) * 1000) / 1000 || 0));
   else (c[f] as string) = raw.trim();
   if (f === 'nom' && !c.nom) c.nom = 'Campagne ' + c.annee;
@@ -1798,7 +1862,7 @@ export function bilanData(mode: 'prop' | 'val', filter?: ReportFilter): Bilan {
     pick = (m: Measure) => mode === 'prop' || m.st === 'validee';
   const res: Bilan = { yr: 0, full: 0, pr: 0, ben: new Set(), teams: {} };
   tids.forEach(
-    (id) => (res.teams[id] = { yr: 0, full: 0, pr: 0, cnt: { nr: 0, gf: 0, ai: 0, pp: 0, pe: 0, rs: 0 }, ben: new Set() }),
+    (id) => (res.teams[id] = { yr: 0, full: 0, pr: 0, cnt: { nr: 0, gf: 0, ai: 0, pp: 0, pe: 0, rs: 0, jd: 0 }, ben: new Set() }),
   );
   scopeMeasures().forEach((m) => {
     if (!m.val || !matchesReport(m, filter) || !pick(m) || !inCamp(m)) return;
@@ -1814,8 +1878,9 @@ export function bilanData(mode: 'prop' | 'val', filter?: ReportFilter): Bilan {
       T.full += f;
       T.yr += y;
     } else {
-      res.pr += +m.val;
-      T.pr += +m.val;
+      const a = m.t === 'jd' ? jddEur(m.nni, +m.val) : +m.val;
+      res.pr += a;
+      T.pr += a;
     }
   });
   return res;
@@ -1875,12 +1940,18 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
       const x = pd(d);
       return new Date(x.getFullYear(), x.getMonth() + 1, 0).toLocaleDateString('sv-SE');
     };
+    // JDD : rubrique de paie à confirmer, montant valorisé (jours × salaire mensuel ÷ jours de la campagne)
     const evic = v
-      .filter((m) => m.t === 'pp' || m.t === 'pe')
+      .filter((m) => m.t === 'pp' || m.t === 'pe' || m.t === 'jd')
       .map((m) =>
-        [m.nni, m.date.slice(0, 8) + '01', eom(m.date), m.date, m.t === 'pe' ? '34F' : RUB[EMP[m.nni].rvid || ''] || 312, m.val].join(
-          ';',
-        ),
+        [
+          m.nni,
+          m.date.slice(0, 8) + '01',
+          eom(m.date),
+          m.date,
+          m.t === 'pe' ? '34F' : m.t === 'jd' ? 'JDD' : RUB[EMP[m.nni].rvid || ''] || 312,
+          m.t === 'jd' ? jddEur(m.nni, +m.val) : m.val,
+        ].join(';'),
       );
     const nst = v
       .filter((m) => m.t === 'ai' && m.val)
@@ -1901,7 +1972,7 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
       'NNI - N° de Contrat;MOTIF SPRINT A PASSER;ANCIEN GF;ANCIEN NR;NOUVEAU GF;NOUVEAU NR;DATE D’EFFET',
       ...acr,
       '',
-      '# FG Ariel EVIC (RVI et PVPA)',
+      '# FG Ariel EVIC (RVI, PVPA et JDD)',
       'NNI - N° de Contrat;Date de début DSN;Date de fin DSN;Date d’effet;Rubrique de paie;Montant',
       ...evic,
       '',

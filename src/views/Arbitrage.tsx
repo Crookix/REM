@@ -1,4 +1,4 @@
-import { canDecide, isDum } from '../state/model';
+import { canDecide, disp, isDum } from '../state/model';
 import { useEffect, useRef } from 'react';
 import { Actions } from '../components/Actions';
 import { EnvStrip } from '../components/Gauge';
@@ -140,6 +140,7 @@ function RhCell({ m, pending }: { m: Measure; pending: boolean }) {
 function val(m: Measure, v: number | boolean | undefined) {
   if (m.t === 'nr' || m.t === 'rs') return `+${+(v || 0)} NR`;
   if (m.t === 'gf') return v ? `GF ${EMP[m.nni].gf} à ${EMP[m.nni].gf + 1}` : 'Pas de changement';
+  if (m.t === 'jd') return disp('jd', v, m.nni);
   return fE(+(v || 0) || 0);
 }
 

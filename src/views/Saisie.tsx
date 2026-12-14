@@ -21,6 +21,8 @@ import {
   gm,
   gOf,
   hints,
+  jddEur,
+  jddOk,
   measuresOf,
   motOf,
   primeA1,
@@ -180,6 +182,35 @@ function Euro({ e, t, label }: { e: Employee; t: MType; label: string }) {
       aria-label={`${e.nom}, ${label}, en euros`}
       onCommit={(x) => commit(n, t, Math.max(0, Math.round(num(x))))}
     />
+  );
+}
+
+/** JDD à verser, en jours (par demi-journée), pour les salariés qui ne sont pas au forfait jours. */
+function Jdd({ e }: { e: Employee }) {
+  const n = e.nni,
+    v = +vv(n, 'jd') || 0;
+  if (!jddOk(n) && !v) return <span className="mut" title="Au forfait jours : pas de JDD">Forfait jours</span>;
+  const eur = v ? <span className="sub">{fE(jddEur(n, v))}</span> : null;
+  if (!typer())
+    return (
+      <>
+        <span className="num">{v ? frDec(v) + ' j' : '–'}</span>
+        {eur}
+      </>
+    );
+  return (
+    <>
+      <CommitInput
+        className={'cell w' + (v ? ' on' : '')}
+        id={`c-${n}-jd`}
+        value={v ? frDec(v) : ''}
+        disabled={!canEdit(n, 'jd')}
+        inputMode="decimal"
+        aria-label={`${e.nom}, JDD à verser, en jours`}
+        onCommit={(x) => commit(n, 'jd', Math.max(0, Math.round(num(x) * 2) / 2))}
+      />
+      {eur}
+    </>
   );
 }
 
@@ -352,7 +383,7 @@ function Pct({ e, t, label }: { e: Employee; t: MType; label: string }) {
 
 function RowPr({ e, list, team }: { e: Employee; list: string[]; team: boolean }) {
   const n = e.nni;
-  const dt = (gm(n, 'pp') || gm(n, 'pe'))?.date;
+  const dt = (gm(n, 'pp') || gm(n, 'pe') || gm(n, 'jd'))?.date;
   return (
     <tr>
       <Who e={e} list={list} team={team} />
@@ -372,6 +403,9 @@ function RowPr({ e, list, team }: { e: Employee; list: string[]; team: boolean }
       <td className="r">
         <Pct e={e} t="pe" label={`taux de ${TYPES.pe.lib.toLowerCase()}`} />
         <A1 n={n} t="pe" pct />
+      </td>
+      <td className="grp r">
+        <Jdd e={e} />
       </td>
       <td className="num">{dt ? fD(dt) : <span className="mut">–</span>}</td>
       <td className="grp">
@@ -587,6 +621,9 @@ export function Saisie() {
                 <th className="r">Taux</th>
                 <th className="r">{TYPES.pe.lib}</th>
                 <th className="r">Taux</th>
+                <th className="grp r">
+                  JDD<span className="sub">jours, hors forfait</span>
+                </th>
                 <th>Versement</th>
                 <th className="grp">Où en est-il</th>
               </tr>
@@ -621,7 +658,7 @@ export function Saisie() {
               )
             ) : (
               <tr>
-                <td colSpan={PR ? 7 : 9}>
+                <td colSpan={9}>
                   <div className="empty">
                     <b>Aucun salarié ne correspond à ces filtres.</b>
                     <button className="btn sm" onClick={clear}>
