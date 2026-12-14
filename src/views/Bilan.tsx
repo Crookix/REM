@@ -126,10 +126,6 @@ function Report() {
               Reste de l’année pleine
             </span>
           </div>
-          <p className="note">
-            Chaque mesure est proratisée depuis sa date d’effet. Un salarié avec un changement de GF au 1er janvier et un
-            NR au 1er juillet compte chaque augmentation une seule fois, à sa propre date.
-          </p>
         </section>
         <section>
           <h2>Répartition des mesures</h2>
@@ -256,7 +252,7 @@ function MasseProj({team, validated, partial}: {team:string; validated:boolean; 
       </table>
       <p className="note">
         En année pleine, hors primes et hors charges employeur. Versé réellement sur {y}, au prorata des dates d’effet :{' '}
-        {fE(p.an)}. Le SNB revalorise la grille IEG, il ne s’applique pas aux non statutaires.
+        {fE(p.an)}.
       </p>
     </section>
   );

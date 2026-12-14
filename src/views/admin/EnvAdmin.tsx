@@ -206,8 +206,7 @@ function ReserveSection({ ok }: { ok: boolean }) {
 
 export function EnvAdmin() {
   const c = camp(),
-    ok = canEnv() && !isDum(user()) && c.statut !== 'cloturee',
-    totNR = scopeTeams().reduce((a, t) => a + dotOf(t, 'nr'), 0);
+    ok = canEnv() && !isDum(user()) && c.statut !== 'cloturee';
   return (
     <>
       <NRAllocation />
@@ -216,14 +215,7 @@ export function EnvAdmin() {
       <EurSection k="rc" ok={ok} />
       <EurSection k="gl" ok={ok} />
       {canRes() && <ReserveSection ok={ok} />}
-      <p className="note">
-        L’enveloppe globale se compare au coût en année pleine des NR et GF proposés (grille IEG) et des augmentations
-        des non statutaires. Elle ne remplace pas les deux enveloppes : elle les additionne en masse salariale.
-      </p>
-      <p className="note">
-        Coût indicatif d’un NR : environ {fE(nrCost())} brut annuel (13 mois) avec la grille IEG 2027, soit{' '}
-        {fE(totNR * nrCost())} en année pleine pour l’enveloppe totale.
-      </p>
+      <p className="note">Dotation NR en année pleine · {fE(scopeTeams().reduce((a, t) => a + dotOf(t, "nr"), 0) * nrCost())}</p>
     </>
   );
 }

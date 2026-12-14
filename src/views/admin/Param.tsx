@@ -220,25 +220,7 @@ export function Param() {
             Une alerte n’empêche jamais la transmission. La direction peut l’outrepasser avec une justification.
           </p>
         </section>
-        <section>
-          <h2>Règles de calcul</h2>
-          <ul className="rules">
-            <li>Chaque NR individuel consomme 1 unité de l’enveloppe d’avancements.</li>
-            <li>Un changement de GF ajoute 2 NR et consomme 2 unités ; les NR individuels s’y ajoutent.</li>
-            <li>Nouveau salaire calculé avec le barème RH.</li>
-            <li>Prime : montant = fixe annuel brut de référence × taux ÷ 100, sur le fixe avant campagne.</li>
-            <li>Un dépassement d’enveloppe déclenche une alerte sans bloquer la transmission.</li>
-            <li>
-              Chaque avancement porte une priorité, obligatoire pour transmettre. P1 compte dans la campagne ; P2 et P3
-              sont indicatives pour la suite de l’année : hors enveloppe, hors bilan et hors fichier SI RH.
-            </li>
-            <li>Non statutaires : l’AI reconnaissance prend effet au 1er janvier, l’AI professionnalisation à la date saisie.</li>
-            <li>Un passage d’échelon prévu dans l’année (date du prochain échelon) entre dans la projection du fixe.</li>
-          </ul>
-          <p className="note">
-            Ces règles viennent du cahier des charges. Les règles d’arrondi et de proratisation restent à confirmer.
-          </p>
-        </section>
+        <p className="note">Arrondis et proratisation à confirmer.</p>
       </div>
     </>
   );

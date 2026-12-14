@@ -141,10 +141,6 @@ function ManagerHome() {
                 label={`${p.exam} salariés examinés sur ${p.n}`}
               />
               <p className="note mt0">
-                Examiner un salarié, c’est lui proposer une mesure ou noter qu’il n’en aura pas cette année. Rien
-                n’est oublié.
-              </p>
-              <p className="note mt0">
                 {p.draft} brouillon{s(p.draft)}, {p.sent} transmise{s(p.sent)}, {p.back} renvoyée{s(p.back)},{' '}
                 {p.val} validée{s(p.val)}.
               </p>
@@ -216,7 +212,6 @@ function ManagerHome() {
                       }
                     >
                       <b>{e.nom}</b> n’a pas eu d’avancement depuis {e.last}
-                      <span className="sub">Un repère pour ne pas l’oublier, pas une obligation.</span>
                     </Todo>
                   ))}
                 {open && nrE.prop > nrE.dot && (

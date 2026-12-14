@@ -27,14 +27,12 @@ import {
   Y,
   myTeams,
   newSit,
-  nrCost,
   phase,
   progress,
   rate,
   primeBase,
   baseLib,
   type RowKey,
-  S,
   scopeEmps,
   scopeTeams,
   setVal,
@@ -636,11 +634,6 @@ export function Saisie() {
           </tbody>
         </table>
       </div>
-      <p className="note">
-        {PR
-          ? 'Les primes se calculent sur le fixe annuel brut avant les mesures de la campagne : saisir le montant recalcule le taux, et l’inverse. Les dates de versement se changent dans la fiche du salarié.'
-          : `Un changement de GF ajoute 2 NR et consomme 2 unités de l’enveloppe NR. 1 NR vaut en moyenne ${fE(nrCost())} brut par an (${S.grid ? 'barème importé' : 'grille IEG au 1er janvier 2027'}, 13 mois). Les repères aident à décider, ils ne proposent rien d’eux-mêmes ; la date d’effet se change dans la fiche.`}
-      </p>
     </>
   );
 }
