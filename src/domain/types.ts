@@ -162,8 +162,44 @@ export interface Campaign {
   rvi?: Record<string, number>;
   /** Plages de GF par position M3E (A à I) : GF mini et GF maxi (butée). */
   plages?: Plage[];
+  /** Règles par type de mesure, réglées par les RH (clé : type de mesure, ex. « NR mobilité », ou pp, pe, jd, rs). */
+  regles?: Record<string, Partial<Regle>>;
   lib: Record<EnvKey, string>;
   cfg: Record<EnvKey, EnvCfg>;
+}
+
+/**
+ * Règle d'un type de mesure. date : imposée (jour fixe), toujours un 1er du mois, ou libre.
+ * saisie : date obligatoire, sans valeur par défaut. env : compte dans son enveloppe.
+ * code : motif ACR ou rubrique EVIC de l'export. jdd : qui peut recevoir des JDD (type jd seulement).
+ */
+export interface Regle {
+  date: 'imposee' | 'mois' | 'libre';
+  /** Jour imposé, au format mm-jj (ex. 01-01). */
+  jour?: string;
+  saisie: boolean;
+  env: boolean;
+  code: string;
+  jdd?: 'hf' | 'tous';
+}
+
+/**
+ * Exception posée par les RH sur un salarié, avec un motif obligatoire.
+ * fj : forfait jours forcé (v : true ou false). date : date d'effet forcée d'une mesure (v : aaaa-mm-jj).
+ * montant : montant forcé en € (JDD versés, ou surcoût annuel d'un NR ou d'un GF). env : mesure hors enveloppe.
+ */
+export type ExcKind = 'fj' | 'date' | 'montant' | 'env';
+export interface Exception {
+  id: string;
+  nni: string;
+  k: ExcKind;
+  t?: MType;
+  v?: string | number | boolean;
+  motif: string;
+  by: string;
+  at: string;
+  /** Campagne concernée (absente pour le forfait jours, qui vaut pour toutes). */
+  c?: string;
 }
 
 export interface Delegation {
@@ -220,6 +256,8 @@ export interface AppState {
   ann?: Record<string, Record<string, string>>;
   /** Forfait jours corrigé par les RH (NNI -> au forfait jours ou non), prioritaire sur l'extraction. */
   fj?: Record<string, boolean>;
+  /** Exceptions par salarié posées par les RH. */
+  exc?: Exception[];
 }
 
 export interface EnvTotals {

@@ -10,10 +10,14 @@ import { Donnees } from './admin/Donnees';
 import { Droits } from './admin/Droits';
 import { EnvAdmin } from './admin/EnvAdmin';
 import { Param } from './admin/Param';
+import { Regles } from './admin/Regles';
+import { Exceptions } from './admin/Exceptions';
 
 const TABS: [AdminTab, string][] = [
   ['campagnes', 'Campagnes'],
-  ['param', 'Règles et dates'],
+  ['param', 'Calendrier et dispositifs'],
+  ['regles', 'Règles des mesures'],
+  ['exceptions', 'Exceptions'],
   ['env', 'Enveloppes'],
   ['bareme', 'Barème'],
   ['donnees', 'Données RH'],
@@ -23,6 +27,8 @@ const TABS: [AdminTab, string][] = [
 const PANELS: Record<AdminTab, () => React.ReactNode> = {
   campagnes: Campagnes,
   param: Param,
+  regles: Regles,
+  exceptions: Exceptions,
   env: EnvAdmin,
   bareme: Bareme,
   donnees: Donnees,
@@ -92,7 +98,7 @@ export function Admin() {
       )}
       <nav className="settings-nav" aria-label="Paramètres">
         {[
-          {title: 'Campagne', keys: ['param', 'campagnes']},
+          {title: 'Campagne', keys: ['param', 'regles', 'exceptions', 'campagnes']},
           {title: 'Budget', keys: ['env', 'bareme']},
           {title: 'Organisation et accès', keys: ['donnees', 'delegations', 'droits']},
         ].map(({title, keys}) => (

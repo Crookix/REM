@@ -69,7 +69,8 @@ export function Param() {
             {df('effetPrime', 'Primes')}
           </div>
           <p className="note">
-            Les managers peuvent changer la date d’effet de chaque mesure ; ces valeurs servent de point de départ.
+            Ces valeurs servent de point de départ. Les dates imposées, au 1er du mois ou à saisir se règlent par type
+            de mesure dans Règles des mesures.
           </p>
           <h3 style={{ marginTop: 18 }}>Salaire national de base (SNB)</h3>
           <div className="fgrid">
@@ -124,7 +125,8 @@ export function Param() {
           <p className="note">
             Les JDD ne concernent que les salariés qui ne sont pas au forfait jours ({hf} dans l’unité). Un JDD vaut
             le salaire mensuel brut (fixe annuel ÷ 13) divisé par ce nombre de jours. Le forfait jours se lit dans
-            l’extraction, sinon dans le collège (cadres au forfait jours) ; les RH peuvent le corriger dans la fiche.
+            l’extraction, sinon dans le collège (cadres au forfait jours) ; les RH peuvent le corriger par une exception
+            dans la fiche. L’éligibilité aux JDD se règle dans Règles des mesures.
           </p>
         </section>
         <section>

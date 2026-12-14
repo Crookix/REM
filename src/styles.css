@@ -933,6 +933,50 @@
     background: transparent;
     box-shadow: inset 0 0 0 1px var(--line);
   }
+  /* exception RH : repère neutre, en pointillés */
+  .exc-b {
+    display: block;
+    width: fit-content;
+    margin-top: 3px;
+    font-size: var(--t-xs);
+    font-weight: 550;
+    line-height: 1;
+    padding: 3px 7px;
+    border-radius: 99px;
+    color: var(--ink);
+    border: 1px dashed var(--edge);
+    white-space: nowrap;
+  }
+  .exc-l {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .exc-l li {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px dashed var(--edge);
+    border-radius: var(--r-ctl);
+  }
+  .exc-l li .sub {
+    color: var(--mut);
+    font-size: var(--t-xs);
+  }
+  .exc-l li button {
+    margin-left: auto;
+  }
+  .rg-t td,
+  .rg-t th {
+    vertical-align: middle;
+  }
+  .rg-t select,
+  .rg-t input[type='text'] {
+    min-width: 0;
+  }
   .al {
     display: inline-flex;
     align-items: center;
@@ -2370,6 +2414,12 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s8);
+  }
+  .adm.one {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm.one .note {
+    max-width: 80ch;
   }
   .fgrid {
     display: grid;

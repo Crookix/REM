@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import type { MType } from '../domain/types';
 import {
   canEdit,
+  excs,
+  excTxt,
   gm,
   MOTIFS,
   motOf,
@@ -175,5 +177,16 @@ export function DateField({
       onBlur={save}
       onKeyDown={(e) => e.key === 'Enter' && save()}
     />
+  );
+}
+
+/** Repère des exceptions RH d'un salarié, avec leur détail au survol. */
+export function ExcBadge({ n }: { n: string }) {
+  const l = excs(n);
+  if (!l.length) return null;
+  return (
+    <span className="exc-b" title={l.map((x) => `${excTxt(x)} (${x.motif})`).join('\n')}>
+      {l.length} exception{l.length > 1 ? 's' : ''} RH
+    </span>
   );
 }

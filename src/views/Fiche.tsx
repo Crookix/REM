@@ -1,5 +1,6 @@
-import { locked, isDum, disp, forfaitSrc, jddEur, jddJour, jddOk, setForfait } from '../state/model';
-import { useEffect, useRef } from 'react';
+import { locked, isDum, disp, forfaitSrc, jddEur, jddJour, jddOk } from '../state/model';
+import { useEffect, useRef, useState } from 'react';
+import { addExc, dateBloquee, dateNote, EXC_LIB, excOf, excs, excVal, removeExc } from '../state/model';
 import { Actions, hasActions } from '../components/Actions';
 import { AgeChart, EvoChart } from '../components/Charts';
 import { CommitInput } from '../components/CommitInput';
@@ -28,7 +29,6 @@ import {
   isMod,
   isRev,
   canRes,
-  dateFixe,
   dateMois,
   primeA1,
   echPass,
@@ -260,40 +260,12 @@ function EuroField({ e, t, id, label }: { e: Employee; t: MType; id: string; lab
   );
 }
 
-/**
- * JDD à verser, en jours, pour un salarié qui n'est pas au forfait jours. Les RH peuvent corriger
- * le forfait jours lu dans l'extraction (ou déduit du collège).
- */
-/** Correction du forfait jours par les RH : selon l'extraction, au forfait jours ou hors forfait. */
-function ForfaitSelect({ e }: { e: Employee }) {
-  const n = e.nni,
-    o = S.fj?.[n];
-  return (
-    <select
-      className="sm"
-      id="p-fj"
-      style={{ maxWidth: 340 }}
-      aria-label={`Temps de travail de ${e.nom}`}
-      value={o == null ? '' : o ? 'fj' : 'hf'}
-      onChange={(ev) => {
-        const x = ev.target.value;
-        setForfait(n, x === '' ? null : x === 'fj', notify);
-        emit();
-      }}
-    >
-      <option value="">{`Selon l’extraction (${forfaitSrc(n)})`}</option>
-      <option value="fj">Au forfait jours</option>
-      <option value="hf">Hors forfait jours</option>
-    </select>
-  );
-}
-
+/** JDD à verser, en jours, pour un salarié qui n'est pas au forfait jours (ou que les RH ont mis hors forfait). */
 function JddField({ e }: { e: Employee }) {
   const n = e.nni,
     v = +vv(n, 'jd') || 0,
     ok = jddOk(n),
-    rh = user().role === 'rh';
-  const toggle = rh && <ForfaitSelect e={e} />;
+    fx = excOf(n, 'fj');
   return (
     <div className="pf">
       <label htmlFor="p-jd">JDD à verser</label>
@@ -313,13 +285,13 @@ function JddField({ e }: { e: Employee }) {
           </span>
           <span className="sub">
             {v ? `${fE(jddEur(n, v))}, ` : ''}
-            {ok ? `${fE(Math.round(jddJour(n)))} le jour` : 'au forfait jours : à retirer'}
+            {excOf(n, 'montant', 'jd') && v ? 'montant forcé par les RH' : ok ? `${fE(Math.round(jddJour(n)))} le jour` : 'au forfait jours : à retirer'}
           </span>
         </>
       ) : (
         <span className="sub">Au forfait jours : pas de JDD.</span>
       )}
-      {toggle}
+      <span className="sub">{fx ? `${fx.v ? 'Au forfait jours' : 'Hors forfait jours'} (exception RH)` : `Temps de travail : ${forfaitSrc(n)}`}</span>
     </div>
   );
 }
@@ -407,12 +379,6 @@ function Proposition({ e }: { e: Employee }) {
           </p>
         )}
         {res}
-        {user().role === 'rh' && (
-          <div className="pf" style={{ marginTop: 12 }}>
-            <label htmlFor="p-fj">Temps de travail (JDD)</label>
-            <ForfaitSelect e={e} />
-          </div>
-        )}
       </section>
     );
 
@@ -468,11 +434,10 @@ function Proposition({ e }: { e: Employee }) {
                 n={n}
                 types={['ai']}
                 value={aiM ? aiM.date : `${c.annee}-01-01`}
-                disabled={!aiM || !canEdit(n, 'ai') || dateFixe(aiM)}
+                mois={dateMois(aiM)}
+                disabled={!aiM || !canEdit(n, 'ai') || dateBloquee(aiM)}
               />
-              <span className="sub">
-                {!aiM ? 'après une proposition' : dateFixe(aiM) ? 'toujours au 1er janvier' : 'proratisée au jour dans l’année'}
-              </span>
+              <span className="sub">{dateNote(aiM)}</span>
             </div>
           </>
         ) : (
@@ -506,11 +471,9 @@ function Proposition({ e }: { e: Employee }) {
                 types={['nr']}
                 value={nrM ? nrM.date : c.effet}
                 mois={dateMois(nrM)}
-                disabled={!nrM || !canEdit(n, 'nr')}
+                disabled={!nrM || !canEdit(n, 'nr') || dateBloquee(nrM)}
               />
-              <span className="sub">
-                {!nrM ? 'après une proposition' : dateMois(nrM) ? 'à saisir, toujours le 1er du mois' : 'proratisée au jour dans l’année'}
-              </span>
+              <span className="sub">{dateNote(nrM)}</span>
             </div>
             <div className="pf">
               <span>Changement de GF</span>
@@ -542,10 +505,10 @@ function Proposition({ e }: { e: Employee }) {
                 n={n}
                 types={['gf']}
                 value={gfM ? gfM.date : ''}
-                mois
-                disabled={!gfM || !canEdit(n, 'gf')}
+                mois={!gfM || dateMois(gfM)}
+                disabled={!gfM || !canEdit(n, 'gf') || dateBloquee(gfM)}
               />
-              <span className="sub">{gfM ? 'à saisir, toujours le 1er du mois' : 'après une proposition'}</span>
+              <span className="sub">{dateNote(gfM)}</span>
             </div>
           </>
         )}
@@ -581,8 +544,9 @@ function Proposition({ e }: { e: Employee }) {
             n={n}
             types={['pp', 'pe', 'jd']}
             value={prM ? prM.date : c.effetPrime}
-            disabled={!prM || !(['pp', 'pe', 'jd'] as MType[]).some((t) => canEdit(n, t))}
+            disabled={!prM || !(['pp', 'pe', 'jd'] as MType[]).some((t) => canEdit(n, t) && !dateBloquee(gm(n, t)))}
           />
+          {prM && (dateBloquee(prM) || dateMois(prM)) && <span className="sub">{dateNote(prM)}</span>}
         </div>
       </div>
 
@@ -1086,6 +1050,7 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
         <AncNote n={n} />
         <Proposition e={e} />
         <Reserve e={e} />
+        <Exceptions e={e} />
         <Projection e={e} />
         <Decisions e={e} />
         <FicheRH e={e} />
@@ -1094,5 +1059,155 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
       </div>
       <Foot e={e} onClose={onClose} />
     </>
+  );
+}
+
+/* ---------- exceptions par salarié (posées par les RH) ---------- */
+
+/** Mesures sur lesquelles une exception a du sens pour ce salarié. */
+function excTypes(e: Employee, k: 'date' | 'montant' | 'env'): MType[] {
+  if (k === 'montant') return e.ns ? [] : ['nr', 'gf', 'jd'];
+  const l: MType[] = e.ns ? ['ai', 'pp', 'pe'] : ['nr', 'gf', 'pp', 'pe', 'jd'];
+  return k === 'env' ? l.filter((t) => TYPES[t].env) : l;
+}
+
+function Exceptions({ e }: { e: Employee }) {
+  const n = e.nni,
+    l = excs(n),
+    rh = user().role === 'rh';
+  const [k, setK] = useState<'fj' | 'date' | 'montant' | 'env'>('fj');
+  const types = k === 'fj' ? [] : excTypes(e, k);
+  const [t, setT] = useState<MType>('nr');
+  const tt = types.includes(t) ? t : types[0];
+  const [v, setV] = useState('');
+  const [motif, setMotif] = useState('');
+  if (!rh && !l.length) return null;
+  const kinds = (['fj', 'date', 'montant', 'env'] as const).filter((x) => x !== 'montant' || !e.ns);
+  const add = () => {
+    const val = k === 'fj' ? v !== 'hf' : k === 'montant' ? num(v) : v;
+    if (k === 'montant' && v.trim() === '') {
+      notify('Indiquez le montant forcé.');
+      return;
+    }
+    if (addExc({ nni: n, k, t: k === 'fj' ? undefined : tt, v: val, motif }, notify)) {
+      setV('');
+      setMotif('');
+    }
+    emit();
+  };
+  return (
+    <section className="prop" aria-labelledby="h-exc">
+      <div className="prop-h">
+        <h3 id="h-exc">Exceptions</h3>
+      </div>
+      <p className="note mt0">
+        {rh
+          ? 'Pour un cas qui sort des règles : posez une exception avec son motif. Elle s’applique à ce salarié seulement, apparaît dans la liste des exceptions et dans l’export.'
+          : 'Posées par les RH pour ce salarié. Elles priment sur les règles de la campagne.'}
+      </p>
+      {l.length > 0 && (
+        <ul className="exc-l">
+          {l.map((x) => (
+            <li key={x.id}>
+              <div>
+                <b>{EXC_LIB[x.k]}</b> : {excVal(x)}
+                <div className="sub">
+                  {x.motif}
+                  {x.by ? `, par ${x.by}` : ''}
+                  {x.at ? ` le ${x.at}` : ''}
+                </div>
+              </div>
+              {rh && (
+                <button
+                  className="btn sm"
+                  onClick={() => {
+                    removeExc(x.id, notify);
+                    emit();
+                  }}
+                >
+                  Retirer
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {rh && (
+        <div className="bar" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
+          <label className="field" htmlFor="x-k">
+            Exception
+            <select
+              id="x-k"
+              value={k}
+              onChange={(ev) => {
+                setK(ev.target.value as typeof k);
+                setV('');
+              }}
+            >
+              {kinds.map((x) => (
+                <option key={x} value={x}>
+                  {EXC_LIB[x]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {k !== 'fj' && (
+            <label className="field" htmlFor="x-t">
+              Mesure
+              <select id="x-t" value={tt} onChange={(ev) => setT(ev.target.value as MType)}>
+                {types.map((x) => (
+                  <option key={x} value={x}>
+                    {TYPES[x].lib}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {k === 'fj' && (
+            <label className="field" htmlFor="x-v">
+              Temps de travail
+              <select id="x-v" value={v || 'hf'} onChange={(ev) => setV(ev.target.value)}>
+                <option value="hf">Hors forfait jours (JDD possibles)</option>
+                <option value="fj">Au forfait jours (pas de JDD)</option>
+              </select>
+            </label>
+          )}
+          {k === 'date' && (
+            <label className="field" htmlFor="x-v">
+              Date d’effet
+              <input id="x-v" type="date" value={v} onChange={(ev) => setV(ev.target.value)} />
+            </label>
+          )}
+          {k === 'montant' && (
+            <label className="field" htmlFor="x-v">
+              {tt === 'jd' ? 'Montant versé (€)' : 'Surcoût annuel (€)'}
+              <input id="x-v" type="text" inputMode="decimal" value={v} onChange={(ev) => setV(ev.target.value)} />
+            </label>
+          )}
+          <label className="field" htmlFor="x-m" style={{ flex: '1 1 220px' }}>
+            Motif (obligatoire)
+            <input
+              id="x-m"
+              type="text"
+              placeholder="Accord individuel, décision CODIR, temps partiel…"
+              value={motif}
+              onChange={(ev) => setMotif(ev.target.value)}
+            />
+          </label>
+          <button className="btn pri" disabled={!motif.trim()} onClick={add}>
+            Poser l’exception
+          </button>
+        </div>
+      )}
+      {rh && k !== 'fj' && (
+        <p className="note">
+          {k === 'date'
+            ? 'La date s’impose à la mesure, même validée, quelle que soit la règle du type (1er du mois, date imposée). Le manager ne peut plus la changer.'
+            : k === 'montant'
+              ? 'Remplace le montant calculé : JDD versés en €, ou surcoût annuel en année pleine d’un NR ou d’un GF (bilan et enveloppe globale).'
+              : 'La mesure reste proposée et exportée, mais ne compte plus dans son enveloppe ni dans l’enveloppe globale.'}
+        </p>
+      )}
+    </section>
   );
 }
