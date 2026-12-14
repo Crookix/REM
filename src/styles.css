@@ -1,11 +1,12 @@
 /*
  * REM, feuille de style.
  *
- * IDÉE     Un tableau d'instruments de précision : fond aluminium, feuille blanche,
+ * IDÉE     Charte EDF de Panorama : barre haute blanche, bandeau marine pour la campagne et le titre,
  *          jauges graduées (un cran par NR) et frise de campagne graduée (un cran par semaine).
- * COULEUR  Bleu = validé et action principale. Bleu moyen = proposé, en attente.
+ * COULEUR  Marine #001A70 = action principale et bandeau. Bleu EDF #1057C8 = validé.
+ *          Bleu clair = proposé, en attente.
  *          Orange = au-delà de la dotation, et rien d'autre. Ocre = alerte RH.
- * TEXTE    Geist partout ; chiffres tabulaires dans les colonnes seulement.
+ * TEXTE    Archivo partout (comme Panorama) ; chiffres tabulaires dans les colonnes seulement.
  * VOIX     Outil de travail calme et chaleureux : français simple, phrases courtes, chiffres d'abord.
  */
 
@@ -16,35 +17,35 @@
   :root {
     color-scheme: light dark;
     /* surfaces */
-    --alu: light-dark(#e6e8ec, #121315);
-    --sheet: light-dark(#ffffff, #1b1d20);
-    --sunk: light-dark(#f3f4f6, #24262a);
-    --hover: light-dark(#f6f7f9, #222428);
+    --alu: light-dark(#f4f6fb, #0a1022);
+    --sheet: light-dark(#ffffff, #111a33);
+    --sunk: light-dark(#f1f4f9, #18223f);
+    --hover: light-dark(#f4f6fb, #17213d);
     /* encre */
-    --ink: light-dark(#16181b, #eceef1);
-    --mut: light-dark(#575d67, #a5abb4);
-    --line: light-dark(#d9dce1, #33363c);
+    --ink: light-dark(#0b1533, #e7ebf6);
+    --mut: light-dark(#566079, #9aa4c1);
+    --line: light-dark(#e3e7f0, #1e2949);
     /* contour des champs et commandes : 3:1 au moins sur la feuille */
-    --edge: light-dark(#878d97, #7d838c);
+    --edge: light-dark(#878d9f, #6f7a99);
     /* action principale (texte blanc dessus) */
-    --act: light-dark(#2d56c8, #3d63d6);
-    --act-hover: light-dark(#244aae, #3558c9);
+    --act: light-dark(#001a70, #1057c8);
+    --act-hover: light-dark(#1057c8, #2a6be0);
     /* marques des jauges : validé, proposé en attente, piste */
-    --val: light-dark(#2d56c8, #9db7ff);
-    --prop: light-dark(#6886d9, #5577d6);
-    --track: light-dark(#f3f4f6, #24262a);
+    --val: light-dark(#1057c8, #6aa3ff);
+    --prop: light-dark(#8fb0ea, #3d5fa8);
+    --track: light-dark(#eef1f7, #18223f);
     /* teintes du bleu pour le texte et les fonds */
-    --blue-ink: light-dark(#1f3f99, #a8c0ff);
-    --blue-w: light-dark(#eef2fc, #212a40);
+    --blue-ink: light-dark(#1057c8, #8fb8ff);
+    --blue-w: light-dark(#e7eefa, #16244a);
     /* dépassement de dotation, uniquement */
-    --org: light-dark(#f2541b, #ec6428);
-    --org-ink: light-dark(#a8380a, #ffa57a);
+    --org: light-dark(#fe5716, #fe6a2e);
+    --org-ink: light-dark(#b23d0a, #ffa57a);
     --org-w: light-dark(#fff1ea, #3a2219);
     /* états */
-    --ok: light-dark(#1b6e43, #6fd39c);
+    --ok: light-dark(#1e7a3c, #5fd394);
     --ok-w: light-dark(#e8f5ee, #183226);
-    --warn: light-dark(#8a5200, #f2bd6b);
-    --warn-w: light-dark(#fdf3e2, #36291a);
+    --warn: light-dark(#8a4b00, #ffc27a);
+    --warn-w: light-dark(#fff1e0, #3a2510);
     --scrim: rgb(14 16 20 / 0.45);
 
     /* espacements (base 4) */
@@ -59,7 +60,7 @@
     --s9: 56px;
 
     /* typographie */
-    --font: 'Geist Variable', Geist, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font: 'Archivo Variable', Archivo, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
     --t-xs: 12.5px;
     --t-sm: 14px;
     --t-md: 15px;
@@ -77,6 +78,12 @@
     --shadow-pop: 0 18px 50px -24px rgb(20 24 40 / 0.45);
     --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     --rail-w: 252px;
+    /* charte EDF (Panorama, Explorateur prix spot) */
+    --marine: light-dark(#001a70, #071653);
+    --marine-ink: #ffffff;
+    --marine-mut: rgb(255 255 255 / 0.8);
+    --marine-line: rgb(255 255 255 / 0.18);
+    --bar-h: 64px;
   }
   :root[data-theme='light'] {
     color-scheme: light;
@@ -198,119 +205,173 @@
     left: var(--s2);
   }
   .app {
-    display: grid;
-    grid-template-columns: var(--rail-w) minmax(0, 1fr);
     min-height: 100vh;
-  }
-
-  /* rail de navigation */
-  .rail {
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    padding: var(--s5) var(--s3) var(--s4);
     display: flex;
     flex-direction: column;
-    gap: var(--s4);
-    overflow-y: auto;
+  }
+
+  /* barre haute (façon Panorama) */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--sheet);
+    border-bottom: 1px solid var(--line);
+  }
+  .bar-in {
+    max-width: 1440px;
+    margin: 0 auto;
+    min-height: var(--bar-h);
+    padding: 0 var(--s7);
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+  }
+  .topbar .sp {
+    flex: 1;
   }
   .brand {
     display: flex;
-    flex-direction: column;
-    gap: var(--s2);
-    padding: 0 var(--s2);
+    align-items: center;
+    gap: 10px;
+    color: var(--ink);
+    text-decoration: none;
+    flex: none;
+    border-radius: var(--r-ctl);
+  }
+  .logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: #001a70;
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font: 900 12px 'Arial Black', Arial, sans-serif;
+    letter-spacing: -0.03em;
+    flex: none;
   }
   .brand-name {
     display: flex;
     flex-direction: column;
-    gap: 1px;
   }
   .brand-name b {
-    font-size: 22px;
+    font-size: 17px;
     line-height: 1.1;
-    letter-spacing: -0.03em;
-    font-weight: 700;
+    font-weight: 800;
+    letter-spacing: -0.01em;
   }
   .brand-name span {
-    font-size: var(--t-xs);
+    font-size: 12px;
+    line-height: 1.2;
     color: var(--mut);
-  }
-  .camp-sel {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: var(--t-xs);
-    color: var(--mut);
-  }
-  .camp-sel select {
-    min-height: 40px;
-    border: 1px solid var(--edge);
-    border-radius: var(--r-ctl);
-    background: var(--sheet);
-    padding: 0 var(--s2);
-    font-size: var(--t-sm);
-    font-weight: 550;
-    color: var(--ink);
   }
   .nav {
     display: flex;
-    flex-direction: column;
-    gap: var(--s3);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    margin-left: var(--s4);
   }
   .nav-sec {
     display: flex;
-    flex-direction: column;
+    align-items: center;
     gap: 2px;
   }
-  .nav-sec > span {
-    font-size: var(--t-xs);
-    color: var(--mut);
-    padding: 0 var(--s3) var(--s1);
+  .nav-sep {
+    width: 1px;
+    height: 20px;
+    background: var(--line);
+    margin: 0 var(--s2);
   }
   .nav a {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 0 var(--s3);
-    min-height: 40px;
+    gap: 6px;
+    padding: 0 12px;
+    min-height: 38px;
     border-radius: var(--r-ctl);
-    color: var(--ink);
+    color: var(--mut);
     text-decoration: none;
     font-weight: 500;
     font-size: var(--t-md);
+    white-space: nowrap;
   }
   .nav a:hover {
-    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    color: var(--ink);
+    background: var(--hover);
   }
   .nav a[aria-current='page'] {
-    background: var(--sheet);
-    box-shadow: 0 0 0 1px var(--line), 0 1px 0 var(--line);
-  }
-  .nav svg {
-    flex: none;
-    color: var(--mut);
-  }
-  .nav a[aria-current='page'] svg {
-    color: var(--act);
+    color: var(--blue-ink);
+    background: var(--blue-w);
+    font-weight: 600;
   }
   .badge {
-    margin-left: auto;
-    background: var(--ink);
-    color: var(--sheet);
+    background: light-dark(#001a70, #1057c8);
+    color: #fff;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 700;
     border-radius: 99px;
     padding: 1px 7px;
     font-variant-numeric: tabular-nums;
   }
+  .bar-acts {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+  }
+
+  /* profil : carte qui s'ouvre sous le bouton */
   .ident {
-    margin-top: auto;
+    position: relative;
+  }
+  .ident > summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-height: 38px;
+    padding: 2px 10px 2px 3px;
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: var(--t-sm);
+  }
+  .ident > summary::-webkit-details-marker {
+    display: none;
+  }
+  .ident-short {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    max-width: 170px;
+  }
+  .ident-short b {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ident-short span {
+    font-size: 12px;
+    color: var(--mut);
+  }
+  .ident[open] > summary svg {
+    transform: rotate(180deg);
+  }
+  .ident-pop {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    width: min(340px, 90vw);
     display: flex;
     flex-direction: column;
     gap: var(--s2);
-    padding: var(--s3);
+    padding: var(--s4);
+    background: var(--sheet);
+    border: 1px solid var(--line);
     border-radius: var(--r-blk);
-    background: color-mix(in srgb, var(--sheet) 55%, transparent);
+    box-shadow: var(--shadow-pop);
     font-size: var(--t-xs);
     color: var(--mut);
   }
@@ -332,7 +393,7 @@
   }
   .ident select {
     width: 100%;
-    min-height: 36px;
+    min-height: 38px;
     border: 1px solid var(--edge);
     border-radius: var(--r-ctl);
     background: var(--sheet);
@@ -344,31 +405,59 @@
     margin: 0;
   }
 
-  /* feuille et barre du haut */
-  main {
-    padding: var(--s3) var(--s3) var(--s3) 0;
+  /* bandeau marine : campagne affichée, puis titre de la page */
+  .band {
+    background: var(--marine);
+    color: var(--marine-ink);
   }
-  .sheet {
-    background: var(--sheet);
-    border: 1px solid var(--line);
-    border-radius: var(--r-sheet);
-    min-height: calc(100vh - 24px);
-  }
-  .top {
+  .band-in {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: var(--s5) var(--s7) 0;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--s3) var(--s5);
-    padding: var(--s3) var(--s6);
-    border-bottom: 1px solid var(--line);
-    min-height: 64px;
+    gap: var(--s2) var(--s4);
   }
-  .top .sp {
+  .camp-sel {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    font-size: var(--t-xs);
+    color: var(--marine-mut);
+  }
+  .camp-sel select {
+    min-height: 32px;
+    border: 1px solid rgb(255 255 255 / 0.55);
+    border-radius: 6px;
+    background: transparent;
+    padding: 0 var(--s2);
+    font-size: var(--t-sm);
+    font-weight: 700;
+    color: #fff;
+  }
+  .camp-sel option {
+    color: var(--ink);
+    background: var(--sheet);
+  }
+  .band :focus-visible {
+    outline-color: #fff;
+  }
+
+  /* contenu */
+  main {
     flex: 1;
   }
+  .sheet {
+    background: var(--sheet);
+    min-height: 100%;
+  }
   .view {
-    padding: var(--s7) var(--s7) var(--s9);
-    max-width: 1480px;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0 var(--s7) var(--s9);
+    display: flex;
+    flex-direction: column;
   }
   .view:focus {
     outline: none;
@@ -3131,72 +3220,48 @@
     grid-template-columns: 1fr;
   }
 }
-@media (max-width: 960px) {
-  .app {
-    grid-template-columns: 1fr;
-  }
-  .rail {
-    position: static;
-    height: auto;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    padding: var(--s2) var(--s3);
-    gap: var(--s2);
-  }
-  .brand {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--s3);
-  }
-  .nav {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 2px;
-    width: 100%;
-  }
-  .nav-sec {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 2px;
-  }
-  .nav-sec > span {
+@media (max-width: 1600px) {
+  .ident-short {
     display: none;
+  }
+  .nav-sep {
+    margin: 0 var(--s1);
   }
   .nav a {
-    white-space: nowrap;
-    min-height: 40px;
+    padding: 0 10px;
   }
-  .ident {
-    margin-top: 0;
-    width: 100%;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    padding: var(--s2);
-  }
-  .ident p {
+}
+@media (max-width: 1440px) {
+  .bar-lbl {
     display: none;
   }
-  .ident select {
-    width: auto;
-    flex: 1;
+}
+@media (max-width: 1360px) {
+  .bar-in {
+    flex-wrap: wrap;
+    padding: var(--s2) var(--s4);
   }
-  main {
-    padding: 0;
+  .nav {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: var(--s1);
   }
-  .sheet {
-    border-radius: 0;
-    border-left: 0;
-    border-right: 0;
+  .bar-lbl,
+  .topbar kbd {
+    display: none;
   }
-  .top,
+}
+@media (max-width: 960px) {
+  .band-in,
   .view {
     padding-left: var(--s4);
     padding-right: var(--s4);
   }
-  .view {
-    padding-top: var(--s6);
+  .ident-short {
+    display: none;
   }
   .hello {
     grid-template-columns: 1fr;
@@ -3260,8 +3325,8 @@
   }
 }
 @media print {
-  .rail,
-  .top,
+  .topbar,
+  .band,
   .toast,
   #tip {
     display: none !important;
@@ -3352,3 +3417,87 @@
 .exc-pick label{cursor:pointer}
 .ruler-jl{position:absolute;top:-4px;bottom:-4px;width:8px;margin-left:-4px;border-radius:4px;background:var(--blue-ink);opacity:.55}
 .mes-card .fgrid.rvi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* ============================================================ cadre EDF (au-dessus des composants) */
+@layer views {
+  .ident > summary .av {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+  }
+  .band .mini {
+    color: var(--marine-mut);
+  }
+  .band .mini b {
+    color: #fff;
+  }
+  .band .mini-t {
+    background: rgb(255 255 255 / 0.16);
+  }
+  .band .mini-t i {
+    background: rgb(255 255 255 / 0.5);
+  }
+  .band .mini-t em {
+    background: #fff;
+  }
+  .band .mini-t s {
+    background: var(--marine);
+  }
+  /* L'en-tête de page passe en tête et prolonge le bandeau marine sur toute la largeur. */
+  .view > .head,
+  .view > .hello {
+    order: -1;
+    margin: 0 0 var(--s7);
+    padding: var(--s4) 0 var(--s7);
+    color: var(--marine-ink);
+    position: relative;
+    isolation: isolate;
+  }
+  .view > .head::before,
+  .view > .hello::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -1px -100vmax 0;
+    background: var(--marine);
+  }
+  .view > .head h1,
+  .view > .hello h1 {
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .view > .head .lede,
+  .view > .hello .lede,
+  .view > .head p,
+  .view > .hello p {
+    color: var(--marine-mut);
+  }
+  .view > .head a,
+  .view > .hello a {
+    color: #fff;
+  }
+  .view > .head .btn,
+  .view > .hello .btn {
+    background: transparent;
+    color: #fff;
+    border-color: rgb(255 255 255 / 0.5);
+  }
+  .view > .head .btn:hover,
+  .view > .hello .btn:hover {
+    background: rgb(255 255 255 / 0.1);
+  }
+  .view > .head .btn.pri,
+  .view > .hello .btn.pri {
+    background: #fff;
+    color: #001a70;
+    border-color: #fff;
+  }
+  .view > .head .btn.pri:hover,
+  .view > .hello .btn.pri:hover {
+    background: #e7eefa;
+  }
+  .view > .head :focus-visible,
+  .view > .hello :focus-visible {
+    outline-color: #fff;
+  }
+}

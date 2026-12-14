@@ -26,7 +26,7 @@ Node 22.13 ou plus récent.
 - `server` : serveur Node.js (site, `/health`, connexion SSO, habilitations, base SQLite).
 - `docs/AUDIT.md` et `docs/PARCOURS.md` : audit de décembre 2026 et parcours par profil.
 
-La police Geist est empaquetée (`@fontsource-variable/geist`) : aucun appel à un service externe. Le serveur (`server/app.mjs`) applique une politique de sécurité du contenu stricte ; `public/_headers` reprend la même pour un hébergement statique.
+La police Archivo (celle de Panorama) est empaquetée (`@fontsource-variable/archivo`) : aucun appel à un service externe. Le serveur (`server/app.mjs`) applique une politique de sécurité du contenu stricte ; `public/_headers` reprend la même pour un hébergement statique.
 
 ## Serveur d’entreprise
 
