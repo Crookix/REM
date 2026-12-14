@@ -4,19 +4,11 @@ import { teamPath, scopeName, TYPES, S, bilanData, exportTxt, masseProj, snb, sn
 import { copy } from '../state/clipboard';
 import { openFiche } from '../state/ui';
 
-const OUTPUTS: [ExportKind | 'fiche', string, string][] = [
-  ['csv', 'Mesures consolidées', 'Une ligne par mesure, y compris les priorités indicatives.'],
-  [
-    'si',
-    'Intégration SI RH',
-    'Mesures validées, aux formats Ariel ACR (NR, GF), EVIC (RVI, PVPA) et FG Non Stat de l’outil actuel. Codes motif à confirmer.',
-  ],
-  ['dir', 'Bilan pour la direction', 'Synthèse chiffrée de la campagne, prête à coller dans une note.'],
-  [
-    'fiche',
-    'Fiche individuelle',
-    'Salariés de l’équipe ou du périmètre.',
-  ],
+const OUTPUTS: [ExportKind | 'fiche', string][] = [
+  ['csv', 'Mesures consolidées'],
+  ['si', 'Intégration SI RH'],
+  ['dir', 'Bilan pour la direction'],
+  ['fiche', 'Fiche individuelle'],
 ];
 
 export function Bilan() {
@@ -51,7 +43,6 @@ function Report() {
       <div className="head">
         <div>
           <h1>Reportings</h1>
-          <p className="lede">Surcoût brut hors charges employeur · Primes séparées</p>
         </div>
         <button className="btn" onClick={() => document.getElementById('exports')?.focus()}>Accéder aux exports</button>
       </div>
@@ -71,32 +62,20 @@ function Report() {
         <div>
           <div className="ilab">Surcoût sur {Y()}</div>
           <div className="ifig">{fE(b.yr)}</div>
-          <div className="isub">
-            Selon les dates d’effet
-          </div>
         </div>
         <div>
           <div className="ilab">Surcoût en année pleine</div>
           <div className="ifig">{fE(b.full)}</div>
-          <div className="isub">
-            Augmentations entièrement appliquées
-          </div>
         </div>
         <div>
           <div className="ilab">Primes attribuées</div>
           <div className="ifig">{fE(b.pr)}</div>
-          <div className="isub">
-            Versement ponctuel
-          </div>
         </div>
         <div>
           <div className="ilab">Bénéficiaires</div>
           <div className="ifig">
             {b.ben.size}
             <small> sur {employees.length}</small>
-          </div>
-          <div className="isub">
-            Au moins une mesure
           </div>
         </div>
       </div>
@@ -160,15 +139,14 @@ function Report() {
           </div>
         </section>
       </div>
-      <MasseProj team={team} validated={status === 'validee'} partial={!!type || (!!status && status !== 'validee')} />
+      <MasseProj team={team} validated={status === 'validee'} />
       <section className="sec">
         <h2 id="exports" tabIndex={-1}>Exports</h2>
         {filtered && <p className="note">{summary}</p>}
         <div className="out">
-          {OUTPUTS.map(([k, t, p]) => (
+          {OUTPUTS.map(([k, t]) => (
             <div key={k}>
               <h3>{t}</h3>
-              <p>{p}</p>
               {k === 'si' && (type || (status && status !== 'validee')) ? (
                 <p>Pour le SI RH, sélectionnez tous les dispositifs et le statut « Validée ».</p>
               ) : k === 'fiche' ? (
@@ -194,16 +172,13 @@ function Report() {
             </div>
           ))}
         </div>
-        <p className="note">
-          Copie dans le presse-papiers uniquement.
-        </p>
       </section>
     </>
   );
 }
 
 /** Masse salariale fixe projetée : échelons, mesures de la campagne et SNB. */
-function MasseProj({team, validated, partial}: {team:string; validated:boolean; partial:boolean}) {
+function MasseProj({team, validated}: {team:string; validated:boolean}) {
   const p = masseProj(validated, team),
     y = Y(),
     t = snb();
@@ -211,7 +186,6 @@ function MasseProj({team, validated, partial}: {team:string; validated:boolean; 
   const pc = (x: number) => (p.base ? ` (${fP((x / p.base) * 100)})` : '');
   return (
     <section className="sec">
-      {partial && <p className="note">Projection globale de l’équipe ou du périmètre, tous dispositifs et statuts confondus.</p>}
       <h2>Masse salariale fixe projetée au 31 décembre {y}</h2>
       <table className="proj w-md">
         <tbody>
@@ -251,8 +225,7 @@ function MasseProj({team, validated, partial}: {team:string; validated:boolean; 
         </tbody>
       </table>
       <p className="note">
-        En année pleine, hors primes et hors charges employeur. Versé réellement sur {y}, au prorata des dates d’effet :{' '}
-        {fE(p.an)}.
+        Versé sur {y} : {fE(p.an)}.
       </p>
     </section>
   );

@@ -87,7 +87,6 @@ export function EnvCell({ k, ids }: { k: EnvKey; ids: string[] }) {
     <div className={'env' + (k === 'gl' ? ' gl' : k === 'rs' ? ' rs' : '')}>
       <div className="env-l">
         <span>{ENVS[k].lib}</span>
-        {k === 'rs' && <span className="env-p">Toute l’unité, RH et direction seulement</span>}
       </div>
       <div className="env-f">
         {u === 'nr' ? d.prop : fE(d.prop)}

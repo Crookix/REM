@@ -41,10 +41,6 @@ export function Referentiels() {
             />
           </label>
         </div>
-        <p className="note">
-          Revalorise la grille IEG à partir de cette date, pour la projection de la fiche et du bilan. Il ne compte ni
-          dans le coût des mesures ni dans les enveloppes. Laissez 0 % si la grille intègre déjà la revalorisation.
-        </p>
       </section>
       <section>
         <h2>Plages de GF par position M3E</h2>
@@ -82,10 +78,6 @@ export function Referentiels() {
             </tbody>
           </table>
         </div>
-        <p className="note">
-          Un changement de GF qui sort de la plage du salarié est « à valider par les RH ». Quand le nouveau GF appartient
-          à deux plages, le manager choisit la plage visée.
-        </p>
       </section>
       <section>
         <h2>Assiette des primes et valeur du JDD</h2>
@@ -111,11 +103,6 @@ export function Referentiels() {
             />
           </label>
         </div>
-        <p className="note">
-          Les taux de RVI et de PVPA se calculent sur les masses RVI et PVPA de l’extraction, projetées sur 12 mois (avec
-          10 mois couverts, elles sont multipliées par 12/10). Un JDD vaut le salaire mensuel brut (fixe annuel ÷ 13)
-          divisé par le nombre de jours indiqué.
-        </p>
       </section>
     </div>
   );

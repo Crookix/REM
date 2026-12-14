@@ -464,7 +464,7 @@ function Proposition({ e }: { e: Employee }) {
                 label={`NR individuels pour ${e.nom}`}
                 onCommit={(v) => commit(n, 'nr', v)}
               />
-              <span className="sub">de 0 à 5, 1 unité d’enveloppe par NR</span>
+              
             </div>
             <div className="pf">
               <label htmlFor="p-nr-t">Type</label>
@@ -499,7 +499,7 @@ function Proposition({ e }: { e: Employee }) {
                 />
                 Passer en GF {e.gf + 1}
               </label>
-              {gfv ? <PlageField n={n} id="p-gf-pl" /> : <span className="sub">ajoute 2 NR, soit 2 unités</span>}
+              {gfv ? <PlageField n={n} id="p-gf-pl" /> : null}
             </div>
             <div className="pf">
               <label htmlFor="p-gf-t">Type</label>
@@ -578,9 +578,6 @@ function Proposition({ e }: { e: Employee }) {
           Pas de mesure pour {first(e.nom)} cette année
         </label>
       )}
-      {u.role === 'dir' && !isDum(u) && open && (
-        <p className="note">Vos modifications sont tracées comme décisions de la direction et visibles du manager.</p>
-      )}
     </section>
   );
 }
@@ -601,8 +598,7 @@ function Reserve({ e }: { e: Employee }) {
         {m && m.val ? <span className={'pill ' + stM(m).c}>{stM(m).l}</span> : null}
       </div>
       <p className="note mt0">
-        Visible des RH et de la direction seulement. Le manager ne voit ni la réserve ni ces NR. Reste {d.dot - d.prop}{' '}
-        NR sur {d.dot} dans l’unité.
+        Reste {d.dot - d.prop} NR sur {d.dot} dans l’unité.
       </p>
       <div className="prop-g">
         <div className="pf">
@@ -615,7 +611,6 @@ function Reserve({ e }: { e: Employee }) {
             label={`NR stratégiques pour ${e.nom}`}
             onCommit={(x) => commit(n, 'rs', x)}
           />
-          <span className="sub">pris sur la réserve, pas sur l’enveloppe de l’équipe</span>
         </div>
         <div className="pf">
           <label htmlFor="p-d-rs">Date d’effet</label>
@@ -666,7 +661,7 @@ function Projection({ e }: { e: Employee }) {
         </tbody>
       </table>
       <p className="note">
-        Montants annuels bruts sur 13 mois. Versé sur {y}, au prorata des dates : <b>{fE(p.an)}</b>.
+        Versé sur {y} : <b>{fE(p.an)}</b>.
       </p>
     </section>
   );
@@ -762,7 +757,7 @@ function ageNote(n: string) {
   const peers = E.filter((x) => !x.ns && Math.abs(age(x.nni) - a) <= 5);
   const vs = peers.map(v).sort((p, q) => p - q),
     med = vs[Math.floor((vs.length - 1) / 2)];
-  return `${anonPts() ? 'Les autres points sont anonymes : ils servent seulement à situer ' + first(e.nom) + '. ' : ''}${peers.length} salariés de l’unité ont entre ${a - 5} et ${a + 5} ans ; leur ${k === 'nr' ? 'NR' : 'GF'} médian est ${med}. ${first(e.nom)} est à ${v(e)}, ${v(e) > med ? 'au-dessus' : v(e) < med ? 'en dessous' : 'au niveau'} de cette médiane.`;
+  return `${peers.length} salariés de l’unité ont entre ${a - 5} et ${a + 5} ans ; leur ${k === 'nr' ? 'NR' : 'GF'} médian est ${med}. ${first(e.nom)} est à ${v(e)}, ${v(e) > med ? 'au-dessus' : v(e) < med ? 'en dessous' : 'au niveau'} de cette médiane.`;
 }
 
 function Parcours({ e }: { e: Employee }) {
@@ -771,10 +766,6 @@ function Parcours({ e }: { e: Employee }) {
     return (
       <section aria-labelledby="h-evo">
         <h3 id="h-evo">Parcours</h3>
-        <p className="note mt0">
-          Salarié non statutaire : pas de GF ni de NR, donc pas d’historique sur la grille ni de comparaison GF et NR.
-          Son augmentation est prise sur l’enveloppe {ENVS.rc.lib}.
-        </p>
       </section>
     );
   const h = hist5(n),
@@ -832,8 +823,7 @@ function Parcours({ e }: { e: Employee }) {
           </table>
         </div>
         <p className="note mt0">
-          Fixe reconstitué avec la grille (NR et échelon de chaque année), hors mesures générales. {nAv} année
-          {s(nAv)} avec un avancement sur les 5 dernières.
+          {nAv} année{s(nAv)} avec un avancement sur les 5 dernières.
         </p>
       </section>
       <section aria-labelledby="h-age">
@@ -1100,11 +1090,6 @@ function Exceptions({ e }: { e: Employee }) {
       <div className="prop-h">
         <h3 id="h-exc">Exceptions</h3>
       </div>
-      <p className="note mt0">
-        {rh
-          ? 'Pour un cas qui sort des règles : posez une exception avec son motif. Elle s’applique à ce salarié seulement et figure dans la liste des exceptions et dans l’export.'
-          : 'Posées par les RH pour ce salarié. Elles priment sur les règles de la campagne.'}
-      </p>
       {l.length > 0 && (
         <ul className="exc-l">
           {l.map((x) => (

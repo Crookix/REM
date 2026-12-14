@@ -80,10 +80,6 @@ function AddForm() {
           Ajouter
         </button>
       </div>
-      <p className="note">
-        La personne retrouve l’équipe dans son tableau de saisie pendant la période. Chaque délégation est tracée et peut
-        être annulée.
-      </p>
     </>
   );
 }
@@ -119,11 +115,6 @@ export function Delegations() {
             </tbody>
           </table>
         </div>
-        <p className="note">
-          Le périmètre s’applique partout : tableaux, enveloppes, organigramme, fiches, exports et recherche. Une fiche
-          hors périmètre ne s’ouvre pas. Dans le nuage de la fiche, le manager voit les salariés de toute l’unité, sans
-          nom, pour situer son salarié.
-        </p>
       </section>
       <section style={{ marginTop: 28 }}>
         <h2>Délégations</h2>

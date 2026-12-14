@@ -83,11 +83,6 @@ export function Bareme() {
             </tbody>
           </table>
         </div>
-        <p className="note">
-          Avancer d’un NR, c’est passer à la ligne suivante de la grille à échelon constant. L’échelon dépend de
-          l’ancienneté ; dans la démo, il est estimé à partir de l’âge. NR 50 et 55 retirés (plus utilisés depuis le 1er
-          décembre 2026). Les niveaux hors grille NR (CA à KB) ne sont pas repris.
-        </p>
       </section>
       {ok && (
         <section className="sec">

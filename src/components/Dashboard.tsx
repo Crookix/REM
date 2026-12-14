@@ -84,7 +84,6 @@ export function Dashboard({ ids }: { ids: string[] }) {
               ]}
             />
             <Gauge d={{ dot: st.dotNR, prop: st.consNR, val: 0 }} u="nr" sm />
-            <p className="note mt0">Mesures P1 ou sans priorité ; % de la masse des statutaires.</p>
           </div>
           {d.ns.n > 0 ? (
             <EurBlock t={`Non statutaires (${d.ns.n})`} dot={d.ns.dot} cons={d.ns.cons} />

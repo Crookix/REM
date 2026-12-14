@@ -189,11 +189,7 @@ function Ajout() {
           {sel.size > 1 ? `Poser pour ${sel.size} salariés` : 'Poser l’exception'}
         </button>
       </div>
-      <p className="note">
-        {k === 'exclu'
-          ? 'Un salarié exclu n’apparaît plus comme « à examiner » et ne peut recevoir aucune mesure. Retirez d’abord ses mesures s’il en a.'
-          : 'Remplace la règle des JDD (Mesures salariales) pour ces salariés : éligibles même au forfait jours, ou non éligibles.'}
-      </p>
+      {k === 'exclu' && <p className="note">Retirez d’abord les mesures d’un salarié avant de l’exclure.</p>}
     </section>
   );
 }
@@ -277,10 +273,6 @@ export function Exceptions() {
             </table>
           </div>
         )}
-        <p className="note">
-          Les RH posent les exceptions ; la direction les voit. Le manager voit leur effet dans la fiche du salarié, sans
-          le motif. Elles priment sur les réglages des mesures et figurent dans l’export.
-        </p>
       </section>
     </div>
   );
