@@ -21,7 +21,7 @@ export function Droits() {
             <tr>
               <th>Action</th>
               <th>RH</th>
-              <th>Directrice</th><th>DUM</th><th>Chef de service</th>
+              <th>Directrice</th><th>Direction</th><th>Chef de service</th>
               <th>Coordination</th>
             </tr>
           </thead>

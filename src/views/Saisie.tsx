@@ -80,7 +80,7 @@ function NextLevel({ids}:{ids:string[]}) {
   return <div className="drill">{[...children.entries()].map(([key,teams])=>{
     const d=env(teams,'nr'),p=progress(teams),n=hierarchy(teams[0])[depth];
     return <button key={key} className="dcard" onClick={()=>changeScope([...path,key])}>
-      <b>{n.kind} · {n.name}</b>
+      <b>{n.name}</b>
       <span className="sub">{p.exam} / {p.n} examinés · {d.prop} / {d.dot} NR</span>
       <Gauge d={d} u="nr" sm />
     </button>;

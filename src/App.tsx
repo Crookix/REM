@@ -137,7 +137,7 @@ function Rail() {
   const u = user();
   const roleTxt = roleLabel(u);
   const groups = grps();
-  const profiles = ['Directrice','DUM','Responsable SDUM','Chef de service','Manager','DRH','Coordination'];
+  const profiles = ['Directrice','Direction','Sous-direction','Chef de service','Manager','DRH','Coordination'];
   const area = (x:typeof u) => S.imp && isDum(x) ? '' : isDum(x) ? groups.filter(g => dumOwner(g) === x.id).join(', ') :
     x.role === 'mdm' ? [...new Set(TEAMS.filter(t => supervisorId(t.id) === x.id).map(t => t.service || t.grp))].join(', ') :
     x.team && TEAM[x.team] ? teamPath(x.team) : '';
@@ -234,7 +234,7 @@ function Rail() {
             >
               {profiles.map(role => {
                 const members=USERS.filter(x => roleLabel(x) === role);
-                return members.length > 0 && <optgroup key={role} label={role === 'DUM' ? 'CODIR · DUM' : role === 'Directrice' ? 'CODIR · Directrice' : role}>
+                return members.length > 0 && <optgroup key={role} label={role === 'Direction' ? 'CODIR · Directions' : role === 'Directrice' ? 'CODIR · Directrice' : role}>
                   {members.map(x => <option key={x.id} value={x.id}>{x.nom}{area(x) ? ' · '+area(x) : ''}</option>)}
                 </optgroup>;
               })}

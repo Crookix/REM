@@ -14,12 +14,12 @@ export function ReviewSettings() {
         {dirs.map(u => <option key={u.id} value={u.id} disabled={grps().some(g => dumOwner(g) === u.id)}>{u.nom}</option>)}
       </select></label>
     </div>
-    {grps().map(g => <p key={g}><b>{g}</b> · {dumOwner(g) ? reviewerName(dumOwner(g)!) : 'DUM à affecter dans Enveloppes'}</p>)}
+    {grps().map(g => <p key={g}><b>{g}</b>{dumOwner(g) ? (reviewerName(dumOwner(g)!) !== g ? ' · '+reviewerName(dumOwner(g)!) : '') : ' · Responsable à affecter dans Enveloppes'}</p>)}
     {TEAMS.map(t => <div key={t.id} className="nr-fields">
       <label>{teamPath(t.id)} · N+1<select disabled={disabled || locked(t.id)}
         value={supervisorId(t.id)}
         onChange={e => {configureReview(t.id,e.target.value);emit();}}>
-        <option value="">Rattachement direct au DUM</option>
+        <option value="">Rattachement direct à la direction</option>
         {orgMdms().map(u => <option key={u.id} value={u.id}>{u.nom}</option>)}
       </select></label>
       <span>{(locked(t.id) ? dossier(t.id)!.route : reviewRoute(t.id)).map(reviewerName).join(' → ')}</span>

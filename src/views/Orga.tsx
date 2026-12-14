@@ -37,8 +37,8 @@ export function Orga() {
       med = st.length ? st.map((e) => ancGF(e.nni)!).sort((a, b) => a - b)[Math.floor((st.length - 1) / 2)] : 0;
     return (
       <article className="onode on-t" key={t.id}>
-        {supervisorId(t.id) && <div className="org-service">{reviewerName(supervisorId(t.id))}</div>}
-        <h3 className="on-n"><button className="lnk" onClick={()=>changeScope(hierarchy(t.id).map(n=>n.key))}>{t.leaf && t.leaf !== 'Direct' ? t.leaf+' · ' : ''}{t.nom}</button></h3>
+        {supervisorId(t.id) && reviewerName(supervisorId(t.id)) !== t.sdum && <div className="org-service">{reviewerName(supervisorId(t.id))}</div>}
+        <h3 className="on-n"><button className="lnk" onClick={()=>changeScope(hierarchy(t.id).map(n=>n.key))}>{t.nom}</button></h3>
         <div className="on-r">
           {disputed && !o.mg?.[t.id] ? 'Manager proposé' : 'Manager'} {adm ? <MgrSelect t={t} cls="osel" /> : <b>{t.mgr}</b>}
         </div>
@@ -109,7 +109,7 @@ export function Orga() {
       const ids=new Set(items.map(t=>t.id));
       return <section className="org-branch" key={node.key}>
         <button className="branch-head" onClick={()=>changeScope(nodes.slice(0,depth+1).map(n=>n.key))}>
-          <b>{node.kind} · {node.name}</b>
+          <b>{node.name}</b>
           <span>{E.filter(e=>ids.has(e.team)).length} salariés ›</span>
         </button>
         {branch(items,depth+1)}
@@ -122,7 +122,7 @@ export function Orga() {
         <div>
           <h1>Organigramme</h1>
           <p className="lede">
-            {S.imp && unitCount('dumCode') ? `${unitCount('dumCode')} DUM · ${unitCount('sdumCode')} SDUM · ${unitCount('fsdumCode')} FSDUM` : ENTITE} · {scopeEmps().length} salariés
+            {S.imp && unitCount('dumCode') ? ` ${unitCount('dumCode')} directions · ${unitCount('sdumCode')} sous-directions · ${unitCount('fsdumCode')} services` : ENTITE} · {scopeEmps().length} salariés
           </p>
         </div>
       </div>
@@ -155,7 +155,7 @@ export function Orga() {
               <section className="org-c" key={g.g}>
                 <div className="onode on-m">
                   <h2 className="on-n"><button className="lnk" onClick={()=>changeScope([hierarchy(g.ts[0].id)[0].key])}>{g.g}</button></h2>
-                  <b>{dumOwner(g.g) ? reviewerName(dumOwner(g.g)!) : 'DUM à affecter'}</b>
+                  {reviewerName(dumOwner(g.g) || '') !== g.g && <b>{dumOwner(g.g) ? reviewerName(dumOwner(g.g)!) : 'Responsable à affecter'}</b>}
                   <span className="sub">
                     {g.ts.length} structure{g.ts.length > 1 ? 's' : ''},{' '}
                     {g.ts.reduce((a, t) => a + E.filter((e) => e.team === t.id).length, 0)} salariés

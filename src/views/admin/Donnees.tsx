@@ -212,7 +212,7 @@ export function Donnees() {
               <thead>
                 <tr>
                   <th>Équipe</th>
-                  <th>Direction (DUM)</th>
+                  <th>Direction</th>
                   <th>Manager</th>
                   <th className="r">Effectif</th>
                 </tr>

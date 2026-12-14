@@ -613,7 +613,7 @@ function PilotageHome() {
           <div className="tile">
             <span className="tile-l">Dossiers à valider</span>
             <span className="tile-v">{ids.filter(id => pendingFor(id) === u.id).length}</span>
-            <span className="tile-s">{isDum(u) ? 'Avant transmission à la Directrice' : 'Avant transmission au DUM'}</span>
+            <span className="tile-s">{isDum(u) ? 'Avant transmission à la Directrice' : 'Avant transmission à la direction'}</span>
           </div>
         ) : (
           <div className="tile">

@@ -1192,13 +1192,13 @@ export const dumOwner = (group:string) => camp().nrGroups?.find(a=>a.group===gro
 export const supervisorId = (id:string) => camp().supervisors?.[id] ?? S.org?.tm?.[id] ??
   (S.imp ? sectionId(TEAM[id]) : id === 'expl' ? 'nm' : id === 'vas' ? 'vp' : 'hm');
 export function roleLabel(u:User) {
-  if (u.role === 'dir') return isDum(u) ? 'DUM' : 'Directrice';
-  if (u.role === 'mdm') return S.imp ? 'Responsable SDUM' : 'Chef de service';
+  if (u.role === 'dir') return isDum(u) ? 'Direction' : 'Directrice';
+  if (u.role === 'mdm') return S.imp ? 'Sous-direction' : 'Chef de service';
   return {manager:'Manager',rh:'DRH',coord:'Coordination'}[u.role];
 }
 export const reviewerName = (id: string) => {
   const u = USERS.find(u => u.id === id);
-  return u ? roleLabel(u)+' · '+u.nom : 'Non affecté';
+  return u ? u.nom : 'Non affecté';
 };
 export function reviewRoute(id: string) {
   const first = supervisorId(id), last = directorId(), owner = dumOwner(gOf(id));
@@ -1229,7 +1229,7 @@ const teamMeasures = (id: string) => Object.values(S.m).filter(m => m.t !== 'rs'
 export function submitTeam(id: string, notify: Notify) {
   if (camp().statut !== 'ouverte' || !myTeams(user()).includes(id) || locked(id)) return;
   const route = reviewRoute(id);
-  if (!dumOwner(gOf(id))) return notify('La DRH doit affecter un DUM à cette direction dans les enveloppes.');
+  if (!dumOwner(gOf(id))) return notify('La DRH doit affecter un responsable à cette direction dans les enveloppes.');
   if (!route.length || !USERS.some(u => u.role === 'dir' && u.id === route.at(-1)))
     return notify('La DRH doit désigner la direction finale.');
   const ms = teamMeasures(id);

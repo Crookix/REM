@@ -41,16 +41,16 @@ function GroupCard({g}: {g:Group}) {
   const valid = Number.isSafeInteger(left) && left >= 0;
   const changed = teams.some(t => values[t.id] !== dotOf(t.id,'nr'));
   const save = (ok:boolean) => {
-    notify(ok ? (hr ? 'Dotation transmise au DUM.' : 'Répartition enregistrée.') : 'Vérifiez la dotation et les droits de modification.',ok);
+    notify(ok ? (hr ? 'Dotation transmise au responsable.' : 'Répartition enregistrée.') : 'Vérifiez la dotation et les droits de modification.',ok);
     emit();
   };
   return <article className="nr-card">
     <header>
       <h3>{group}</h3>
-      <span>{grant ? grant.limit + ' NR · DUM · ' + USERS.find(u => u.id === grant.owner)?.nom : g.changed ? 'Rattachements modifiés · à confirmer' : 'En attente de la DRH'}</span>
+      <span>{grant ? grant.limit + ' NR · ' + USERS.find(u => u.id === grant.owner)?.nom : g.changed ? 'Rattachements modifiés · à confirmer' : 'En attente de la DRH'}</span>
     </header>
     {hr && <div className="nr-fields">
-      <label>DUM · membre du CODIR<select disabled={teams.some(t => locked(t.id))} value={owner} onChange={e => setOwner(e.target.value)}>
+      <label>Membre du CODIR<select disabled={teams.some(t => locked(t.id))} value={owner} onChange={e => setOwner(e.target.value)}>
         <option value="">Choisir un responsable</option>
         {USERS.filter(isDum).map(u => <option value={u.id} key={u.id}>{u.nom}</option>)}
       </select></label>
@@ -68,7 +68,7 @@ function GroupCard({g}: {g:Group}) {
           !grant && !hr ? `${assigned} NR existants` : `${used} / ${limit} NR · ${left ? left + ' à répartir' : 'Répartition complète'}`}
       </span>
       {hr && <button className="btn pri" disabled={!valid || !owner || (!reset && owner === grant?.owner && limit === grant?.limit)}
-        onClick={() => save(grantNR(group,owner,limit,reset))}>Transmettre au DUM</button>}
+        onClick={() => save(grantNR(group,owner,limit,reset))}>Transmettre au responsable</button>}
       {edit && <>
         <button className="btn" disabled={!teams.some(t => headsSt(t.id))} onClick={() => {
           const suggested = prorataNR(group);
