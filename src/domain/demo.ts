@@ -6,24 +6,27 @@ export const ENTITE_DEMO = 'Service technique Val de Saône';
 
 /** Équipes de démo. */
 export const TEAMS_DEMO: Team[] = [
- {id:'meca',nom:'Maintenance mécanique',grp:'Pôle maintenance',mgr:'Karim Benali'},
- {id:'auto',nom:'Automatismes et contrôle-commande',grp:'Pôle maintenance',mgr:'Solène Ferrand'},
- {id:'expl',nom:'Conduite et exploitation',grp:'Pôle exploitation',mgr:'Bastien Leroux'}
+ {id:'meca',nom:'Maintenance mécanique',grp:'Maintenance',service:'Maintenance industrielle',mgr:'Karim Benali'},
+ {id:'auto',nom:'Automatismes et contrôle-commande',grp:'Maintenance',service:'Maintenance industrielle',mgr:'Solène Ferrand'},
+ {id:'expl',nom:'Conduite et exploitation',grp:'Exploitation',service:'Conduite',mgr:'Bastien Leroux'}
 ];
 
 export const USERS_DEMO: User[] = [
  {id:'kb',nom:'Karim Benali',role:'manager' as Role,team:'meca'},
  {id:'sf',nom:'Solène Ferrand',role:'manager' as Role,team:'auto'},
+ {id:'bl',nom:'Bastien Leroux',role:'manager' as Role,team:'expl'},
+ {id:'nm',nom:'Nicolas Morel',role:'mdm' as Role},
  {id:'hm',nom:'Hélène Marchetti',role:'mdm' as Role},
  {id:'ig',nom:'Inès Gauthier',role:'rh' as Role},
- {id:'pa',nom:'Philippe Arnaud',role:'dir' as Role},
+ {id:'pa',nom:'Pauline Arnaud',role:'dir' as Role},
  {id:'cl',nom:'Camille Laurent',role:'dir' as Role},
+ {id:'jl',nom:'Julien Leroy',role:'dir' as Role},
  {id:'md',nom:'Margaux Delorme',role:'coord' as Role}
 ];
 
 export const ROLES: Record<Role, string> = {
   manager: 'manager',
-  mdm: 'cheffe de service, manager de managers',
+  mdm: 'chef de service',
   rh: 'RH',
   dir: 'direction',
   coord: 'coordinatrice de campagne',

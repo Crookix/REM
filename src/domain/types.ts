@@ -16,6 +16,7 @@ export interface Team {
   id: string;
   nom: string;
   grp: string;
+  service?: string;
   mgr: string;
 }
 

@@ -1,4 +1,4 @@
-import { canDecide } from '../state/model';
+import { canDecide, isDum } from '../state/model';
 import { useEffect, useRef } from 'react';
 import { Actions } from '../components/Actions';
 import { EnvStrip } from '../components/Gauge';
@@ -150,7 +150,7 @@ function synthese(ids: string[]) {
     al = tr.filter(alertOpen),
     md = ms.filter(isMod),
     va = ms.filter((m) => m.st === 'validee');
-  const per = ids.length > 1 ? ENTITE : TEAM[ids[0]].nom;
+  const per = ids.length > 1 ? ENTITE : TEAM[ids[0]]?.nom || 'Aucune équipe';
   const lines = ids
     .map((id) => {
       const n = tr.filter((m) => EMP[m.nni].team === id).length;
@@ -198,7 +198,7 @@ function AllBox({ id, n, of, onChange }: { id: string; n: number; of: number; on
 
 export function Arbitrage() {
   const u = user(),
-    r = u.role,
+    r = isDum(u) ? 'mdm' : u.role,
     tabs = tabsFor(r),
     all = r === 'manager' ? myTeams(u) : scopeTeams(),
     tids = ui.AT2 && all.includes(ui.AT2) ? [ui.AT2] : all;
@@ -254,8 +254,8 @@ export function Arbitrage() {
     <>
       <div className="head">
         <div>
-          <h1>{arbLabel(r)}</h1>
-          <p className="lede">{INTRO[r]}</p>
+          <h1>{isDum(u) ? "Décisions de ma direction" : arbLabel(r)}</h1>
+          <p className="lede">{isDum(u) ? 'Arbitrage final par la Directrice' : INTRO[r]}</p>
         </div>
         {(r === 'dir' || r === 'coord' || r === 'rh') && (
           <div className="head-acts">

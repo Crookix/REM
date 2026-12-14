@@ -1,4 +1,4 @@
-import { locked } from '../state/model';
+import { locked, isDum } from '../state/model';
 import { useEffect, useRef, useState } from 'react';
 import { Actions, hasActions } from '../components/Actions';
 import { AgeChart, EvoChart } from '../components/Charts';
@@ -77,7 +77,7 @@ const commit = (n: string, t: MType, v: number | boolean) => {
 /** Peut saisir : le manager de l'équipe, ou la direction. */
 const editorOf = (e: Employee) => {
   const u = user();
-  return (u.role === 'manager' && !locked(e.team) && myTeams(u).includes(e.team)) || u.role === 'dir';
+  return (u.role === 'manager' && !locked(e.team) && myTeams(u).includes(e.team)) || (u.role === 'dir' && !isDum(u));
 };
 
 /* ---------- situation ---------- */
@@ -566,7 +566,7 @@ function Proposition({ e }: { e: Employee }) {
           Pas de mesure pour {first(e.nom)} cette année
         </label>
       )}
-      {u.role === 'dir' && open && (
+      {u.role === 'dir' && !isDum(u) && open && (
         <p className="note">Vos modifications sont tracées comme décisions de la direction et visibles du manager.</p>
       )}
     </section>

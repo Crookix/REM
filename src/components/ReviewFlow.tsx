@@ -1,5 +1,5 @@
 import { camp, canAdm, configureReview, dossier, gOf, locked, myTeams, orgMdms, pendingFor, progress,
-  readyForDecision, reviewerName, reviewRoute, reviewTeam, S, submitTeam, TEAM, TEAMS, user, USERS } from '../state/model';
+  readyForDecision, reviewerName, reviewRoute, reviewTeam, supervisorId, grps, dumOwner, submitTeam, TEAM, TEAMS, user, USERS } from '../state/model';
 import { emit, go, notify, openModal, ui } from '../state/ui';
 
 export function ReviewSettings() {
@@ -7,18 +7,19 @@ export function ReviewSettings() {
   const disabled = !canAdm() || c.statut === 'cloturee';
   const dirs = USERS.filter(u => u.role === 'dir');
   return <details className="review-settings">
-    <summary>Circuit de validation</summary>
+    <summary>CODIR et circuit de validation</summary>
     <div className="nr-fields">
-      <label>Direction finale<select disabled={disabled || TEAMS.some(t => locked(t.id))}
+      <label>Directrice · validation finale<select disabled={disabled || TEAMS.some(t => locked(t.id))}
         value={c.director || dirs[0]?.id} onChange={e => {configureReview('',e.target.value);emit();}}>
-        {dirs.map(u => <option key={u.id} value={u.id}>{u.nom}</option>)}
+        {dirs.map(u => <option key={u.id} value={u.id} disabled={grps().some(g => dumOwner(g) === u.id)}>{u.nom}</option>)}
       </select></label>
     </div>
+    {grps().map(g => <p key={g}><b>{g}</b> · {dumOwner(g) ? reviewerName(dumOwner(g)!) : 'DUM à affecter dans Enveloppes'}</p>)}
     {TEAMS.map(t => <div key={t.id} className="nr-fields">
-      <label>{t.nom} · N+1<select disabled={disabled || locked(t.id)}
-        value={c.supervisors?.[t.id] ?? S.org?.tm?.[t.id] ?? orgMdms()[0]?.id ?? ''}
+      <label>{gOf(t.id)} / {t.nom} · Chef de service<select disabled={disabled || locked(t.id)}
+        value={supervisorId(t.id)}
         onChange={e => {configureReview(t.id,e.target.value);emit();}}>
-        <option value="">Directement au CODIR ou à la direction</option>
+        <option value="">Rattachement direct au DUM</option>
         {orgMdms().map(u => <option key={u.id} value={u.id}>{u.nom}</option>)}
       </select></label>
       <span>{(locked(t.id) ? dossier(t.id)!.route : reviewRoute(t.id)).map(reviewerName).join(' → ')}</span>
@@ -89,11 +90,11 @@ export function ReviewFlow() {
           <strong>{TEAM[id].nom}</strong>
           <div className="review-state">{d?.reason ? 'Correction demandée · '+d.reason :
             mine ? 'À valider · transmis par '+d?.history.at(-1)?.by :
-            pending ? (mgr ? 'Saisie verrouillée · ' : '') + 'En attente de '+reviewerName(pending) :
-            d ? 'Dossier validé par la direction' : `${p.exam} / ${p.n} salariés examinés`}</div>
+            pending ? (mgr ? 'Saisie verrouillée · ' : '') + 'En attente · '+reviewerName(pending) :
+            d ? 'Dossier validé par la Directrice' : `${p.exam} / ${p.n} salariés examinés`}</div>
           <details>
             <summary>Circuit de validation</summary>
-            <p>{TEAM[id].mgr} → {route.map(reviewerName).join(' → ')}</p>
+            <p>Manager · {TEAM[id].mgr} → {route.map(reviewerName).join(' → ')}</p>
             {d?.history.map((h,i) => <p key={i}>{h.at} · {h.by} · {h.action}</p>)}
           </details>
         </div>

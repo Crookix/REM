@@ -14,7 +14,7 @@ import {
   setEnvMode,
   setEnvParam,
   setEnvValue,
-  TEAMS,
+  TEAMS, isDum, user, scopeTeams,
 } from '../../state/model';
 import { emit, notify } from '../../state/ui';
 
@@ -50,8 +50,10 @@ function EurSection({ k, ok }: { k: EnvKey; ok: boolean }) {
   const c = camp(),
     cf = c.cfg[k],
     ms = k === 'rc' ? masseNS : masse,
-    MS = TEAMS.reduce((a, t) => a + ms(t.id), 0),
-    tot = TEAMS.reduce((a, t) => a + dotOf(t.id, k), 0);
+    scope = new Set(scopeTeams()),
+    teams = TEAMS.filter(t => scope.has(t.id)),
+    MS = teams.reduce((a, t) => a + ms(t.id), 0),
+    tot = teams.reduce((a, t) => a + dotOf(t.id, k), 0);
   if (k === 'rc' && !MS) return null;
   return (
     <section className="sec">
@@ -104,7 +106,7 @@ function EurSection({ k, ok }: { k: EnvKey; ok: boolean }) {
             </tr>
           </thead>
           <tbody>
-            {TEAMS.map((t) => {
+            {teams.map((t) => {
               const d = dotOf(t.id, k),
                 pr = env([t.id], k).prop;
               return (
@@ -153,7 +155,7 @@ function EurSection({ k, ok }: { k: EnvKey; ok: boolean }) {
                 <b>
                   {fE(
                     env(
-                      TEAMS.map((t) => t.id),
+                      teams.map((t) => t.id),
                       k,
                     ).prop,
                   )}
@@ -204,8 +206,8 @@ function ReserveSection({ ok }: { ok: boolean }) {
 
 export function EnvAdmin() {
   const c = camp(),
-    ok = canEnv() && c.statut !== 'cloturee',
-    totNR = TEAMS.reduce((a, t) => a + dotOf(t.id, 'nr'), 0);
+    ok = canEnv() && !isDum(user()) && c.statut !== 'cloturee',
+    totNR = scopeTeams().reduce((a, t) => a + dotOf(t, 'nr'), 0);
   return (
     <>
       <NRAllocation />

@@ -2,7 +2,7 @@ import { Icon } from '../components/Icon';
 import { phaseText } from '../components/Ruler';
 import { fE, fL } from '../domain/format';
 import type { Role } from '../domain/types';
-import { camp, ENVS, nrCost, user } from '../state/model';
+import { isDum, camp, ENVS, nrCost, user } from '../state/model';
 
 const ROLE_TXT: Record<Role, string[]> = {
   manager: [
@@ -54,7 +54,7 @@ export function Aide({ onClose }: { onClose: () => void }) {
       <div className="db help">
         <h3>Votre rôle dans la campagne</h3>
         <ul className="rules">
-          {ROLE_TXT[r].map((t) => (
+          {(isDum(user()) ? ['Répartissez les NR entre vos équipes.', 'Validez les dossiers pour les transmettre à la Directrice ou demandez une correction au manager.'] : ROLE_TXT[r]).map((t) => (
             <li key={t}>{t}</li>
           ))}
         </ul>

@@ -1,8 +1,9 @@
 const R2: [string, ...string[]][] = [
   ['Créer, ouvrir et clôturer une campagne', 'rh', 'coord'],
   ['Paramétrer calendrier, dispositifs et alertes', 'rh', 'coord'],
-  ['Attribuer les NR aux regroupements', 'rh'],
-  ['Répartir les NR de ses regroupements', 'dir'],
+  ['Attribuer les NR aux directions', 'rh'],
+  ['Répartir les NR de sa direction', 'dum'],
+  ['Valider ou renvoyer un dossier', 'mdm', 'dum', 'dir'],
   ['Fixer les autres enveloppes', 'rh', 'coord', 'dir'],
   ['Importer le fichier RH et le barème', 'rh', 'coord'],
   ['Gérer rattachements et droits', 'rh', 'coord'],
@@ -20,7 +21,7 @@ export function Droits() {
             <tr>
               <th>Action</th>
               <th>RH</th>
-              <th>Direction</th>
+              <th>Directrice</th><th>DUM</th><th>Chef de service</th>
               <th>Coordination</th>
             </tr>
           </thead>
@@ -28,7 +29,7 @@ export function Droits() {
             {R2.map(([a, ...r]) => (
               <tr key={a}>
                 <td>{a}</td>
-                {['rh', 'dir', 'coord'].map((x) => (
+                {['rh', 'dir', 'dum', 'mdm', 'coord'].map((x) => (
                   <td key={x}>{r.includes(x) ? <span className="ck">Oui</span> : <span className="mut">–</span>}</td>
                 ))}
               </tr>
@@ -36,10 +37,6 @@ export function Droits() {
           </tbody>
         </table>
       </div>
-      <p className="note">
-        Proposition à valider. Managers : saisie et transmission sur leur équipe. Manager de managers : lecture de toutes
-        ses équipes. Ces restrictions s’appliquent aussi aux exports et à la recherche.
-      </p>
     </section>
   );
 }

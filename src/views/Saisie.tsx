@@ -158,7 +158,7 @@ function drillUI(all: string[]) {
     kids: kids.length ? (
       <section aria-labelledby="h-drill">
         <h2 className="dh2" id="h-drill">
-          {lvl === 'top' && gs.length > 1 ? 'Par regroupement' : 'Par équipe'}
+          {lvl === 'top' && gs.length > 1 ? 'Par direction' : 'Par équipe'}
         </h2>
         <div className="drill">{kids}</div>
       </section>
@@ -568,7 +568,7 @@ export function Saisie() {
         <div className="callout w">
           <Icon n="back" s={18} />
           <div>
-            {back === 1 ? 'Un salarié a une mesure renvoyée' : `${back} salariés ont une mesure renvoyée`} par la direction.
+            {back === 1 ? 'Un salarié a une mesure renvoyée' : `${back} salariés ont une mesure renvoyée`}.
             Corrigez puis validez à nouveau la saisie.
           </div>
           <button className="btn sm" onClick={() => setF('st', 'back')}>

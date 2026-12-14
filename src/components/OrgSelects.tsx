@@ -33,7 +33,7 @@ export function GrpSelect({ t, cls = 'osel' }: { t: Team; cls?: string }) {
   return (
     <select
       className={cls}
-      aria-label={`Regroupement de ${t.nom}`}
+      aria-label={`Direction de ${t.nom}`}
       value={t.grp || ENTITE}
       onChange={(e) => set('tg', t.id, e.target.value)}
     >

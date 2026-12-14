@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Icon } from '../components/Icon';
-import { camp, canAdm, setCampStatus, setUser, user } from '../state/model';
+import { isDum, camp, canAdm, setCampStatus, setUser, user } from '../state/model';
 import { connecte } from '../state/session';
 import { emit, notify, ui, type AdminTab } from '../state/ui';
 import { Bareme } from './admin/Bareme';
@@ -63,6 +63,7 @@ export function Admin() {
         )}
       </div>
     );
+  if (isDum(u)) return <><h1>Enveloppes de ma direction</h1><EnvAdmin /></>;
   const Panel = PANELS[ui.AT] || Campagnes;
   return (
     <>

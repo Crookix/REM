@@ -3269,3 +3269,11 @@
 .review-settings summary{font-weight:600}
 .review-settings select{display:block;width:100%;margin-top:5px;border:1px solid var(--edge);background:var(--sheet);color:var(--ink);border-radius:7px;min-height:40px;padding:0 8px}
 .review-settings .nr-fields span{flex:1 1 200px;color:var(--mut);font-size:14px}
+
+.ident .active-area{display:block;color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+.ident .profile-label{font-size:12px;font-weight:600;color:var(--mut)}
+.ident select{max-width:100%;min-width:0}
+.org-service{font-size:13px;color:var(--val);margin-bottom:8px}
+.review-settings .nr-fields{border-top:1px solid var(--line);padding-top:12px}
+.review-settings .nr-fields span{font-size:13px}
+@media(max-width:600px){.ident .profile-label{width:100%}.ident select{flex-basis:100%}.org .onode{overflow-wrap:anywhere}}

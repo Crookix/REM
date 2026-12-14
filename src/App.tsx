@@ -1,11 +1,11 @@
 import { ReviewFlow } from './components/ReviewFlow';
-import { canDecide, dossier, pendingFor, TEAMS } from './state/model';
+import { scopeTeams, canDecide, dossier, pendingFor, TEAMS } from './state/model';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from './components/Icon';
 import { MiniRuler } from './components/Ruler';
 import { openSearch, Search } from './components/Search';
 import { useFocusTrap } from './components/useFocusTrap';
-import { ROLES } from './domain/demo';
+import { roleLabel, dumOwner, grps, isDum, supervisorId } from './state/model';
 import { ini } from './domain/format';
 import {
   announced,
@@ -129,7 +129,12 @@ const BADGE_TXT: Partial<Record<View, string>> = {
 
 function Rail() {
   const u = user();
-  const roleTxt = ROLES[u.role];
+  const roleTxt = roleLabel(u);
+  const groups = grps();
+  const profiles = ['Directrice','DUM','Chef de service','Manager','DRH','Coordination'];
+  const area = (x:typeof u) => isDum(x) ? groups.filter(g => dumOwner(g) === x.id).join(', ') :
+    x.role === 'mdm' ? [...new Set(TEAMS.filter(t => supervisorId(t.id) === x.id).map(t => t.service || t.grp))].join(', ') :
+    x.team ? TEAM[x.team]?.nom : '';
   return (
     <aside className="rail">
       <div className="brand">
@@ -144,6 +149,8 @@ function Rail() {
             value={S.cur}
             onChange={(e) => {
               switchCamp(e.target.value);
+              ui.F.team = ui.F.grp = ui.HP = ui.OF.t = ui.AT2 = '';
+              if (ui.drawer === 'fiche' && ui.ficheN && !inScope(ui.ficheN)) closeDrawer();
               ui.sel.clear();
               notify(`Vous consultez ${camp().nom}.`);
             }}
@@ -165,7 +172,7 @@ function Rail() {
               return (
                 <a key={id} href={'#' + id} aria-current={ui.base === id ? 'page' : undefined}>
                   <Icon n={NAV_ICON[id]} s={18} />
-                  <span>{l}</span>
+                  <span>{isDum(u) && id === 'arbitrage' ? 'Décisions' : isDum(u) && id === 'admin' ? 'Répartition NR' : l}</span>
                   {b > 0 && (
                     <span className="badge">
                       {b}
@@ -186,8 +193,8 @@ function Rail() {
           <div>
             <b>{u.nom}</b>
             <span>
-              {roleTxt.charAt(0).toUpperCase() + roleTxt.slice(1)}
-              {u.team && TEAM[u.team] ? `, ${TEAM[u.team].nom}` : ''}
+              {roleTxt}{u.role === 'dir' ? ' · CODIR' : ''}
+              {area(u) && <small className="active-area">{area(u)}</small>}
             </span>
           </div>
         </div>
@@ -201,16 +208,17 @@ function Rail() {
           </p>
         ) : (
           <>
-            <label className="sr" htmlFor="user">
-              Changer de profil pour la démonstration
+            <label className="profile-label" htmlFor="user">
+              Profil de démonstration
             </label>
             <select
               id="user"
               value={S.user}
               onChange={(e) => {
                 setUser(e.target.value);
-                ui.F.team = '';
-                ui.F.grp = '';
+                ui.F = {q:'',team:'',grp:'',st:'',al:false,gf:'',anc:''};
+                ui.HP = ui.AT2 = ui.OF.t = '';
+                ui.AT = isDum(user()) ? 'env' : 'param';
                 ui.AF = '';
                 ui.sel.clear();
                 if (ui.drawer === 'fiche' && ui.ficheN && !inScope(ui.ficheN)) closeDrawer();
@@ -218,11 +226,12 @@ function Rail() {
                 if (!navFor(user().role).some((s) => s.items.some((i) => i.id === ui.base))) location.hash = 'accueil';
               }}
             >
-              {USERS.map((x) => (
-                <option key={x.id} value={x.id}>
-                  Voir en tant que {x.nom}, {ROLES[x.role]}
-                </option>
-              ))}
+              {profiles.map(role => {
+                const members=USERS.filter(x => roleLabel(x) === role);
+                return members.length > 0 && <optgroup key={role} label={role === 'DUM' ? 'CODIR · DUM' : role === 'Directrice' ? 'CODIR · Directrice' : role}>
+                  {members.map(x => <option key={x.id} value={x.id}>{x.nom}{area(x) ? ' · '+area(x) : ''}</option>)}
+                </optgroup>;
+              })}
             </select>
             <p>
               {S.imp
@@ -472,7 +481,9 @@ export function App() {
             <Top />
             <div className="view" id="main" tabIndex={-1}>
               <ReviewFlow />
-              <V />
+              {!scopeTeams().length && (isDum(user()) || user().role === 'mdm')
+                ? <div className="empty"><b>Aucune équipe rattachée</b><p>La DRH peut affecter votre périmètre dans les paramètres de la campagne.</p></div>
+                : <V key={S.user + S.cur} />}
             </div>
           </div>
         </main>

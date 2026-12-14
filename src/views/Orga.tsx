@@ -1,19 +1,23 @@
+import { useState } from 'react';
 import { GrpSelect, MgrSelect, TeamSelect } from '../components/OrgSelects';
 import { fAn } from '../domain/format';
 import type { Team } from '../domain/types';
-import { ancGF, canAdm, E, ENTITE, grps, orgMdms, S, scopeEmps, scopeTeams, TEAM, USERS } from '../state/model';
+import { ancGF, canAdm, E, ENTITE, grps, directorId, dumOwner, supervisorId, reviewerName, S, scopeEmps, scopeTeams, TEAM, USERS } from '../state/model';
 import { emit, openFiche, ui } from '../state/ui';
 
 export function Orga() {
+  const [picked,setPicked] = useState('');
   const adm = canAdm(),
     o = S.org || {},
     OF = ui.OF,
-    dir = USERS.find((x) => x.role === 'dir'),
-    mdms = orgMdms();
+    dir = USERS.find((x) => x.id === directorId());
   const tms = scopeTeams().map((id) => TEAM[id]),
     moved = Object.keys(o.mv || {}).length,
     vis = (t: Team) => !OF.t || OF.t === t.id;
+  const directions = [...new Set(tms.map(t => t.grp || ENTITE))];
+  const active = directions.includes(picked) ? picked : '';
   const groups = [...new Set(tms.map((t) => t.grp || ENTITE))]
+    .filter(g => !active || active === g)
     .sort((a, b) => a.localeCompare(b))
     .map((g) => ({ g, ts: tms.filter((t) => (t.grp || ENTITE) === g) }));
   const setOF = (k: keyof typeof OF, v: string) => {
@@ -28,6 +32,7 @@ export function Orga() {
       med = st.length ? st.map((e) => ancGF(e.nni)!).sort((a, b) => a - b)[Math.floor((st.length - 1) / 2)] : 0;
     return (
       <article className="onode on-t" key={t.id}>
+        {supervisorId(t.id) && <div className="org-service">{t.service && <b>{t.service} · </b>}{reviewerName(supervisorId(t.id))}</div>}
         <h3 className="on-n">{t.nom}</h3>
         <div className="on-r">
           Manager {adm ? <MgrSelect t={t} cls="osel" /> : <b>{t.mgr}</b>}
@@ -48,7 +53,7 @@ export function Orga() {
         </p>
         {adm && groups.length + (grps().length - groups.length) > 1 && (
           <div className="on-r">
-            Regroupement <GrpSelect t={t} />
+            Direction <GrpSelect t={t} />
           </div>
         )}
         <details open={OF.d === 'tous' || OF.t === t.id}>
@@ -87,22 +92,26 @@ export function Orga() {
           <h1>Organigramme</h1>
           <p className="lede">
             {ENTITE} : {tms.length} équipe{tms.length > 1 ? 's' : ''}, {scopeEmps().length} salariés.{' '}
-            {adm
-              ? 'Changez le manager d’une équipe, son regroupement ou l’équipe d’un salarié avec les listes : tout est recalculé aussitôt et peut être annulé. Les mêmes réglages sont dans Administration, onglet Données et rattachements.'
-              : 'Les équipes et leurs managers sont gérés par les RH.'}
           </p>
         </div>
       </div>
       <div className="bar">
+        <label className="field" htmlFor="of-direction">
+          Direction · DUM
+          <select id="of-direction" value={active} onChange={e => {setPicked(e.target.value); setOF('t','');}}>
+            <option value="">Toutes mes directions</option>
+            {directions.map(g => <option key={g} value={g}>{g} · {USERS.find(x => x.id === dumOwner(g))?.nom || 'À affecter'}</option>)}
+          </select>
+        </label>
         <label className="field" htmlFor="of-t">
-          Équipe
+          Service / équipe
           <select id="of-t" value={OF.t} onChange={(e) => setOF('t', e.target.value)}>
             <option value="">Toutes les équipes</option>
             {groups.map((g) => (
               <optgroup key={g.g} label={g.g}>
                 {g.ts.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.nom}
+                    {t.service ? t.service + " / " : ""}{t.nom}
                   </option>
                 ))}
               </optgroup>
@@ -127,8 +136,7 @@ export function Orga() {
           <b className="on-n">{ENTITE}</b>
           {dir && (
             <span className="sub">
-              Direction : {dir.nom}
-              {mdms.length === 1 ? `, manager de managers : ${mdms[0].nom}` : ''}
+              CODIR · Directrice · {dir.nom}
             </span>
           )}
         </div>
@@ -138,6 +146,7 @@ export function Orga() {
               <section className="org-c" key={g.g}>
                 <div className="onode on-m">
                   <h2 className="on-n">{g.g}</h2>
+                  <b>{dumOwner(g.g) ? reviewerName(dumOwner(g.g)!) : 'DUM à affecter'}</b>
                   <span className="sub">
                     {g.ts.length} équipe{g.ts.length > 1 ? 's' : ''},{' '}
                     {g.ts.reduce((a, t) => a + E.filter((e) => e.team === t.id).length, 0)} salariés

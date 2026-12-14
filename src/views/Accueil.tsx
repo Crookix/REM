@@ -1,4 +1,4 @@
-import { locked, canDecide } from '../state/model';
+import { locked, canDecide, isDum, pendingFor } from '../state/model';
 import type { ReactNode } from 'react';
 import { EnvStrip, Gauge, gaugeLabel, Meter } from '../components/Gauge';
 import { Dashboard } from '../components/Dashboard';
@@ -546,7 +546,7 @@ function EnvConso({ all }: { all: string[] }) {
             >
               <option value="">Tout le périmètre ({all.length} équipes)</option>
               {grs.length > 1 && (
-                <optgroup label="Regroupements">
+                <optgroup label="Directions · DUM">
                   {grs.map((g) => (
                     <option key={g} value={'g:' + g}>
                       {g}
@@ -606,7 +606,7 @@ function PilotageHome() {
       <button className="btn pri lg" onClick={() => goArb(toArb.length ? 'todo' : 'ctl')}>
         Suivre les contrôles et décisions
       </button>
-    ) : r === 'mdm' ? (
+    ) : r === 'mdm' || isDum(u) ? (
       <button className="btn pri lg" onClick={() => go('saisie')}>
         Voir les propositions
       </button>
@@ -615,7 +615,7 @@ function PilotageHome() {
     <>
       <div className="hello">
         <div>
-          <h1>{r === 'dir' ? 'Arbitrage de la campagne' : r === 'rh' ? 'Contrôle RH' : r === 'coord' ? 'Coordination de la campagne' : 'Suivi des équipes'}</h1>
+          <h1>{isDum(u) ? 'Ma direction' : r === 'dir' ? 'Directrice · Arbitrage' : r === 'rh' ? 'Contrôle RH' : r === 'coord' ? 'Coordination de la campagne' : 'Suivi des équipes'}</h1>
           <p className="lede">{lede}</p>
         </div>
         <div className="hello-acts">
@@ -624,7 +624,7 @@ function PilotageHome() {
           {r !== 'mdm' && <button className="btn lg" onClick={() => {
             ui.AT = r === 'coord' ? 'param' : 'env';
             go('admin');
-          }}>{r === 'dir' ? 'Répartir les NR' : r === 'rh' ? 'Attribuer les NR' : 'Paramètres'}</button>}
+          }}>{isDum(u) ? 'Répartir les NR' : r === 'dir' ? 'Voir les dotations' : r === 'rh' ? 'Attribuer les NR' : 'Paramètres'}</button>}
         </div>
       </div>
       <Ruler c={c} />
@@ -648,6 +648,12 @@ function PilotageHome() {
             <span className={'tile-s' + (flagged.length ? ' w' : '')}>
               {flagged.length ? `${flagged.length} anomalie${s(flagged.length)} signalée${s(flagged.length)}` : 'Aucune anomalie signalée'}
             </span>
+          </div>
+        ) : isDum(u) || r === 'mdm' ? (
+          <div className="tile">
+            <span className="tile-l">Dossiers à valider</span>
+            <span className="tile-v">{ids.filter(id => pendingFor(id) === u.id).length}</span>
+            <span className="tile-s">{isDum(u) ? 'Avant transmission à la Directrice' : 'Avant transmission au DUM'}</span>
           </div>
         ) : (
           <div className="tile">

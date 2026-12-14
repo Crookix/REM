@@ -118,7 +118,7 @@ export const MTYPES: MType[] = ['nr', 'gf', 'ai', 'pp', 'pe', 'rs'];
 /** Réserve CODIR et NR stratégiques : visible et attribuable par les RH et la direction seulement. */
 export const canRes = () => {
   const r = S && USERS.find((u) => u.id === S.user)?.role;
-  return r === 'rh' || r === 'dir';
+  return r === 'rh' || (r === 'dir' && S.user === directorId());
 };
 /** Mesure visible par l'utilisateur courant (les NR stratégiques sont réservés aux RH et à la direction). */
 export const visible = (m: { t: MType }) => m.t !== 'rs' || canRes();
@@ -258,6 +258,10 @@ export const myTeams = (u: User) =>
   u.role === 'manager' ? [...new Set([u.team!, ...myDel(u, 'saisie')])].filter((t) => !!TEAM[t]) : [];
 export const scopeTeams = () => {
   const u = user();
+  if (isDum(u) || u.role === 'mdm') return TEAMS.filter(t => {
+    const route = locked(t.id) ? dossier(t.id)!.route : reviewRoute(t.id);
+    return route.includes(u.id);
+  }).map(t => t.id);
   return u.role === 'manager'
     ? [...new Set([...myTeams(u), ...myDel(u, 'lecture')])]
     : TEAMS.map((t) => t.id);
@@ -858,7 +862,7 @@ function reindex() {
 export function applyImport() {
   const d = S.imp;
   if (!d) return;
-  type TK = { id: string; key: string; mg: Record<string, number>; gp: Record<string, number>; mgr?: string; nom?: string; grp?: string };
+  type TK = { service?: string; id: string; key: string; mg: Record<string, number>; gp: Record<string, number>; mgr?: string; nom?: string; grp?: string };
   const teams: TK[] = [],
     tk: Record<string, TK> = {},
     cap = (x: string) => (x ? x.charAt(0) + x.slice(1).toLowerCase() : x),
@@ -867,21 +871,22 @@ export function applyImport() {
       if (k) o[k] = (o[k] || 0) + 1;
     };
   d.emps.forEach((e) => {
-    const key = e.fsdum || e.sdum || e.dum || e.mgrRaw || 'Sans équipe';
+    const name = e.fsdum || e.sdum || e.dum || e.mgrRaw || 'Sans équipe';
+    const key = JSON.stringify([e.dum, e.sdum, name]);
     if (!tk[key]) {
-      tk[key] = { id: 't' + (teams.length + 1), key, mg: {}, gp: {} };
+      tk[key] = { id: 't' + (teams.length + 1), key:name, service:e.fsdum ? e.sdum : undefined, mg: {}, gp: {} };
       teams.push(tk[key]);
     }
     const t = tk[key];
     inc(t.mg, e.mgrRaw);
-    inc(t.gp, e.fsdum ? e.sdum || e.dum : e.sdum ? e.dum : e.unite);
+    inc(t.gp, e.dum || e.sdum || e.unite);
     e.team = t.id;
   });
   teams.forEach((t) => {
     const m = top(t.mg);
     t.mgr = m ? pretty(m.replace(/[-\s]*[A-Z]\d{5}.*/i, '')) || m : 'Manager à préciser';
     t.nom = /^[A-Z0-9 &'’\-/]+$/.test(t.key) ? cap(t.key) : t.key;
-    t.grp = cap(top(t.gp)) || '';
+    t.grp = top(t.gp) || '';
   });
   E.length = 0;
   d.emps.forEach((x) => {
@@ -897,7 +902,7 @@ export function applyImport() {
     E.push(e);
   });
   TEAMS.length = 0;
-  teams.forEach((t) => TEAMS.push({ id: t.id, nom: t.nom!, mgr: t.mgr!, grp: t.grp! }));
+  teams.forEach((t) => TEAMS.push({ id: t.id, nom: t.nom!, mgr: t.mgr!, grp: t.grp!, service:t.service }));
   reindex();
   ENTITE =
     d.emps[0] && d.emps[0].unite
@@ -1122,17 +1127,29 @@ export function setDate(nni: string, types: MType[], d: string, notify: Notify) 
 /** Dossier d'équipe, indépendant des décisions prises mesure par mesure. */
 export const dossier = (id: string) => camp().reviews?.[id];
 export const locked = (id: string) => !!dossier(id) && !dossier(id)?.reason;
-export const reviewerName = (id: string) => USERS.find(u => u.id === id)?.nom || 'Non affecté';
+export const directorId = () => camp().director || USERS.find(u => u.role === 'dir')?.id;
+export const isDum = (u: User) => u.role === 'dir' && u.id !== directorId();
+export const dumOwner = (group:string) => nrGroup(group).grant?.owner ||
+  (!S.imp ? ({Maintenance:'cl',Exploitation:'jl'} as Record<string,string>)[group] : undefined);
+export const supervisorId = (id:string) => camp().supervisors?.[id] ?? S.org?.tm?.[id] ??
+  (S.imp ? '' : id === 'expl' ? 'nm' : 'hm');
+export function roleLabel(u:User) {
+  if (u.role === 'dir') return isDum(u) ? 'DUM' : 'Directrice';
+  if (u.role === 'mdm') return 'Chef de service';
+  return {manager:'Manager',rh:'DRH',coord:'Coordination'}[u.role];
+}
+export const reviewerName = (id: string) => {
+  const u = USERS.find(u => u.id === id);
+  return u ? roleLabel(u)+' · '+u.nom : 'Non affecté';
+};
 export function reviewRoute(id: string) {
-  const c = camp();
-  const first = c.supervisors?.[id] ?? S.org?.tm?.[id] ?? orgMdms()[0]?.id;
-  const last = c.director || USERS.find(u => u.role === 'dir')?.id;
-  const owner = nrGroup(gOf(id)).grant?.owner;
+  const first = supervisorId(id), last = directorId(), owner = dumOwner(gOf(id));
   return [...new Set([first, owner, last].filter((x): x is string => !!x))];
 }
 export function configureReview(team: string, value: string) {
   if (!canAdm() || camp().statut === 'cloturee') return;
   const c = camp();
+  if (!team && (camp().nrGroups?.some(g => g.owner === value) || grps().some(g => dumOwner(g) === value))) return;
   if (team ? locked(team) : TEAMS.some(t => locked(t.id))) return;
   if (team ? value && !orgMdms().some(u => u.id === value) : !USERS.some(u => u.id === value && u.role === 'dir')) return;
   snap();
@@ -1148,12 +1165,13 @@ export function readyForDecision(id: string) {
   const d = dossier(id);
   return !!d && !d.reason && d.step === d.route.length && d.route.at(-1) === user().id;
 }
-export const canDecide = (m: Measure) => user().role === 'dir' && camp().statut === 'ouverte' &&
+export const canDecide = (m: Measure) => user().id === directorId() && camp().statut === 'ouverte' &&
   m.st === 'transmise' && (m.t === 'rs' || readyForDecision(EMP[m.nni].team));
 const teamMeasures = (id: string) => Object.values(S.m).filter(m => m.t !== 'rs' && EMP[m.nni]?.team === id);
 export function submitTeam(id: string, notify: Notify) {
   if (camp().statut !== 'ouverte' || !myTeams(user()).includes(id) || locked(id)) return;
   const route = reviewRoute(id);
+  if (!dumOwner(gOf(id))) return notify('La DRH doit affecter un DUM à cette direction dans les enveloppes.');
   if (!route.length || !USERS.some(u => u.role === 'dir' && u.id === route.at(-1)))
     return notify('La DRH doit désigner la direction finale.');
   const ms = teamMeasures(id);
@@ -1173,7 +1191,7 @@ export function submitTeam(id: string, notify: Notify) {
     logM(m, 'Saisie validée par le manager', '', disp(m.t,m.val,m.nni));
   }
   save();
-  notify('Saisie verrouillée. Notification envoyée à ' + reviewerName(route[0]) + '.');
+  notify('Saisie verrouillée. Notification envoyée · ' + reviewerName(route[0]) + '.');
 }
 
 function returnTeam(id:string, reason:string) {
@@ -1517,8 +1535,9 @@ export function nrGroup(group: string) {
 const validNR = (n: number) => Number.isSafeInteger(n) && n >= 0;
 export function grantNR(group: string, owner: string, limit: number, reset: boolean) {
   const c = camp(), g = nrGroup(group);
+  if (g.members.some(locked) && dumOwner(group) !== owner) return false;
   if (user().role !== 'rh' || c.statut === 'cloturee' || !g.members.length ||
-      !USERS.some(u => u.id === owner && u.role === 'dir') || !validNR(limit) ||
+      !USERS.some(u => u.id === owner && isDum(u)) || !validNR(limit) ||
       (limit < g.assigned && !reset)) return false;
   snap();
   // Freeze legacy ratio-based amounts before switching to explicit team allocations.
@@ -1534,7 +1553,7 @@ export function grantNR(group: string, owner: string, limit: number, reset: bool
 
 export function allocateNR(group: string, values: Record<string,number>) {
   const c = camp(), {members,grant} = nrGroup(group);
-  if (!grant || c.statut === 'cloturee' || user().role !== 'dir' || grant.owner !== user().id ||
+  if (!grant || c.statut === 'cloturee' || !isDum(user()) || grant.owner !== user().id ||
       members.some(id => !validNR(values[id])) || members.reduce((sum,id) => sum + values[id],0) > grant.limit) return false;
   snap();
   members.forEach(id => { c.cfg.nr.v[id] = values[id]; });
@@ -1807,7 +1826,7 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
     v = bilanData('val'),
     ar = scopeMeasures().filter((m) => m.st === 'transmise').length;
   const st = scopeTeams();
-  return `${camp().nom}, ${st.length > 1 ? ENTITE : TEAM[st[0]].nom}\n\nSurcoût des augmentations proposées : ${fE(b.yr)} sur ${Y()}, ${fE(b.full)} en année pleine (dont validé : ${fE(v.full)}).\nPrimes proposées : ${fE(b.pr)} (dont validé : ${fE(v.pr)}).\nBénéficiaires : ${b.ben.size} salariés sur ${scopeEmps().length}.\n\nEnveloppes :\n${(['nr', 'pp', 'pe'] as EnvKey[])
+  return `${camp().nom}, ${st.length > 1 ? ENTITE : TEAM[st[0]]?.nom || 'Aucune équipe'}\n\nSurcoût des augmentations proposées : ${fE(b.yr)} sur ${Y()}, ${fE(b.full)} en année pleine (dont validé : ${fE(v.full)}).\nPrimes proposées : ${fE(b.pr)} (dont validé : ${fE(v.pr)}).\nBénéficiaires : ${b.ben.size} salariés sur ${scopeEmps().length}.\n\nEnveloppes :\n${(['nr', 'pp', 'pe'] as EnvKey[])
     .map((k2) => {
       const d = env(st, k2),
         f = (x: number) => (ENVS[k2].u === 'nr' ? x + ' NR' : fE(x));
