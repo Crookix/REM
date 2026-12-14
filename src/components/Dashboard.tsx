@@ -1,4 +1,4 @@
-import { fE, fP } from '../domain/format';
+import { fE, fP, frDec } from '../domain/format';
 import { canRes, dash, env, ENVS } from '../state/model';
 import { EnvCell, Gauge } from './Gauge';
 
@@ -128,6 +128,27 @@ export function Dashboard({ ids }: { ids: string[] }) {
       <section className="dcard" aria-labelledby="d-pv">
         <h3 id="d-pv">{ENVS.pe.lib}</h3>
         <EurBlock t="Enveloppe du périmètre" dot={d.pv.dot} taux={d.pv.taux} cons={d.pv.cons} />
+      </section>
+      <section className="dcard" aria-labelledby="d-jdd">
+        <h3 id="d-jdd">JDD</h3>
+        <div className="dsub">
+          <h4>Salariés hors forfait jours</h4>
+          {d.jdd.elig ? (
+            <>
+              <div className="dfig">
+                {frDec(Math.round(d.jdd.jours * 100) / 100)} <small>jour{d.jdd.jours > 1 ? 's' : ''}</small>
+              </div>
+              <Lines
+                rows={[
+                  ['Montant', fE(d.jdd.eur)],
+                  ['Bénéficiaires', `${d.jdd.ben} sur ${d.jdd.elig}`],
+                ]}
+              />
+            </>
+          ) : (
+            <p className="mut">Aucun salarié hors forfait jours dans ce périmètre.</p>
+          )}
+        </div>
       </section>
       <section className="dcard" aria-labelledby="d-eg">
         <h3 id="d-eg">Égalité professionnelle</h3>

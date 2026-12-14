@@ -6,6 +6,7 @@ import {
   announced,
   camp,
   disp,
+  jddEur,
   E,
   examined,
   liveMeasures,
@@ -127,8 +128,8 @@ export function Annonces() {
     (a, e) =>
       a +
       liveMeasures(e.nni)
-        .filter((m) => m.t === 'pp' || m.t === 'pe')
-        .reduce((x, m) => x + +m.val, 0),
+        .filter((m) => m.t === 'pp' || m.t === 'pe' || m.t === 'jd')
+        .reduce((x, m) => x + (m.t === 'jd' ? jddEur(m.nni, +m.val) : +m.val), 0),
     0,
   );
   return (

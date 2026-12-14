@@ -1,4 +1,4 @@
-import { locked, isDum } from '../state/model';
+import { locked, isDum, disp, forfaitSrc, jddEur, jddJour, jddOk, setForfait } from '../state/model';
 import { useEffect, useRef } from 'react';
 import { Actions, hasActions } from '../components/Actions';
 import { AgeChart, EvoChart } from '../components/Charts';
@@ -186,6 +186,7 @@ function FicheRH({ e }: { e: Employee }) {
       ['Position M3E', e.m3e],
       ['Collège', e.college],
       ['Temps de travail', e.coeff && e.coeff !== 1 ? pc(e.coeff) : null],
+      ['Forfait jours', e.fj == null ? null : e.fj ? 'Oui' : 'Non'],
       ['Dispositif de RVI', e.rvid],
       ['RVI A-1', e.rvim != null ? fE(e.rvim) + (e.rvit != null ? ' (' + pc(e.rvit) + ')' : '') : null],
       ['PVPA A-1', e.pvm != null ? fE(e.pvm) + (e.pvt != null ? ' (' + pc(e.pvt) + ')' : '') : null],
@@ -259,6 +260,70 @@ function EuroField({ e, t, id, label }: { e: Employee; t: MType; id: string; lab
   );
 }
 
+/**
+ * JDD à verser, en jours, pour un salarié qui n'est pas au forfait jours. Les RH peuvent corriger
+ * le forfait jours lu dans l'extraction (ou déduit du collège).
+ */
+/** Correction du forfait jours par les RH : selon l'extraction, au forfait jours ou hors forfait. */
+function ForfaitSelect({ e }: { e: Employee }) {
+  const n = e.nni,
+    o = S.fj?.[n];
+  return (
+    <select
+      className="sm"
+      id="p-fj"
+      style={{ maxWidth: 340 }}
+      aria-label={`Temps de travail de ${e.nom}`}
+      value={o == null ? '' : o ? 'fj' : 'hf'}
+      onChange={(ev) => {
+        const x = ev.target.value;
+        setForfait(n, x === '' ? null : x === 'fj', notify);
+        emit();
+      }}
+    >
+      <option value="">{`Selon l’extraction (${forfaitSrc(n)})`}</option>
+      <option value="fj">Au forfait jours</option>
+      <option value="hf">Hors forfait jours</option>
+    </select>
+  );
+}
+
+function JddField({ e }: { e: Employee }) {
+  const n = e.nni,
+    v = +vv(n, 'jd') || 0,
+    ok = jddOk(n),
+    rh = user().role === 'rh';
+  const toggle = rh && <ForfaitSelect e={e} />;
+  return (
+    <div className="pf">
+      <label htmlFor="p-jd">JDD à verser</label>
+      {ok || v ? (
+        <>
+          <span className="row">
+            <CommitInput
+              className={'cell w' + (v ? ' on' : '')}
+              id="p-jd"
+              value={v ? frDec(v) : ''}
+              disabled={!canEdit(n, 'jd')}
+              inputMode="decimal"
+              aria-label={`JDD à verser pour ${e.nom}, en jours`}
+              onCommit={(x) => commit(n, 'jd', Math.max(0, Math.round(num(x) * 2) / 2))}
+            />
+            <span className="unit">j</span>
+          </span>
+          <span className="sub">
+            {v ? `${fE(jddEur(n, v))}, ` : ''}
+            {ok ? `${fE(Math.round(jddJour(n)))} le jour` : 'au forfait jours : à retirer'}
+          </span>
+        </>
+      ) : (
+        <span className="sub">Au forfait jours : pas de JDD.</span>
+      )}
+      {toggle}
+    </div>
+  );
+}
+
 function Proposition({ e }: { e: Employee }) {
   const n = e.nni,
     u = user(),
@@ -274,11 +339,12 @@ function Proposition({ e }: { e: Employee }) {
     gfv = !!vv(n, 'gf'),
     pp = +vv(n, 'pp') || 0,
     pe = +vv(n, 'pe') || 0,
+    jd = jddEur(n, +vv(n, 'jd') || 0),
     ai = +vv(n, 'ai') || 0;
   const nrM = gm(n, 'nr'),
     gfM = gm(n, 'gf'),
     aiM = gm(n, 'ai'),
-    prM = gm(n, 'pp') || gm(n, 'pe');
+    prM = gm(n, 'pp') || gm(n, 'pe') || gm(n, 'jd');
   const gain = ns.fixe - e.fixe;
   const val = live.filter((m) => m.st === 'validee').length;
 
@@ -304,9 +370,10 @@ function Proposition({ e }: { e: Employee }) {
       ) : (
         <span>Fixe inchangé</span>
       )}
-      {pp + pe > 0 && (
+      {pp + pe + jd > 0 && (
         <span>
-          Primes <b>{fE(pp + pe)}</b>
+          Primes <b>{fE(pp + pe + jd)}</b>
+          {jd > 0 && <span className="mut"> (dont JDD {fE(jd)})</span>}
         </span>
       )}
     </div>
@@ -325,7 +392,7 @@ function Proposition({ e }: { e: Employee }) {
               <div key={m.t}>
                 <dt>{mLib(m)}</dt>
                 <dd>
-                  {m.t === 'gf' ? `GF ${e.gf} à ${e.gf + 1}` : m.t === 'nr' ? `+${m.val} NR` : fE(+m.val)}
+                  {m.t === 'gf' ? `GF ${e.gf} à ${e.gf + 1}` : m.t === 'nr' ? `+${m.val} NR` : m.t === 'jd' ? disp('jd', m.val, n) : fE(+m.val)}
                   <span className="delta">
                     {m.date ? `effet le ${fD(m.date)}` : 'date d’effet à saisir'}
                     {m.pri ? `, ${m.pri}${m.pri !== 'P1' ? ' hors enveloppe' : ''}` : ''}
@@ -340,6 +407,12 @@ function Proposition({ e }: { e: Employee }) {
           </p>
         )}
         {res}
+        {user().role === 'rh' && (
+          <div className="pf" style={{ marginTop: 12 }}>
+            <label htmlFor="p-fj">Temps de travail (JDD)</label>
+            <ForfaitSelect e={e} />
+          </div>
+        )}
       </section>
     );
 
@@ -500,14 +573,15 @@ function Proposition({ e }: { e: Employee }) {
           <PctField e={e} t="pe" id="p-pet" />
           <A1 n={n} t="pe" pct />
         </div>
+        <JddField e={e} />
         <div className="pf">
           <label htmlFor="p-d2">Versement</label>
           <DateField
             id="p-d2"
             n={n}
-            types={['pp', 'pe']}
+            types={['pp', 'pe', 'jd']}
             value={prM ? prM.date : c.effetPrime}
-            disabled={!prM || !(['pp', 'pe'] as MType[]).some((t) => canEdit(n, t))}
+            disabled={!prM || !(['pp', 'pe', 'jd'] as MType[]).some((t) => canEdit(n, t))}
           />
         </div>
       </div>

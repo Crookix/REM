@@ -3,7 +3,7 @@ import { CommitInput } from '../../components/CommitInput';
 import { Icon } from '../../components/Icon';
 import { frDec, num } from '../../domain/format';
 import type { Campaign, EnvKey } from '../../domain/types';
-import { camp, canAdm, canRes, E, moisMasse, plages, rviTaux, setPlage, setRviTaux, setCampField, setCampLib } from '../../state/model';
+import { camp, canAdm, canRes, E, forfait, jddDiv, moisMasse, plages, rviTaux, setPlage, setRviTaux, setCampField, setCampLib } from '../../state/model';
 import { emit, notify } from '../../state/ui';
 
 const LIB_LABEL: Record<EnvKey, string> = {
@@ -18,6 +18,7 @@ const LIB_LABEL: Record<EnvKey, string> = {
 export function Param() {
   const c = camp(),
     ok = canAdm() && c.statut !== 'cloturee';
+  const hf = E.filter((e) => !forfait(e.nni)).length;
   const rvis = [...new Set(E.map((e) => e.rvid || '').filter(Boolean))].sort();
   const order = c.ouv < c.trans && c.trans < c.arb && c.arb <= c.clo;
   const field = (f: keyof Campaign, v: string) => {
@@ -106,6 +107,24 @@ export function Param() {
             Les taux de RVI et de PVPA se calculent sur la masse salariale RVI et la masse salariale PVPA de
             l’extraction. L’extraction étant faite avant la fin de l’année, ces masses sont projetées sur 12 mois :
             avec 10 mois couverts, elles sont multipliées par 12/10. Mettez 12 si l’extraction couvre l’année entière.
+          </p>
+          <h3 style={{ marginTop: 18 }}>JDD</h3>
+          <div className="fgrid">
+            <label className="field" htmlFor="p-jddDiv">
+              Jours pour valoriser un JDD
+              <CommitInput
+                id="p-jddDiv"
+                inputMode="decimal"
+                value={frDec(jddDiv())}
+                disabled={!ok}
+                onCommit={(v) => field('jddDiv', v)}
+              />
+            </label>
+          </div>
+          <p className="note">
+            Les JDD ne concernent que les salariés qui ne sont pas au forfait jours ({hf} dans l’unité). Un JDD vaut
+            le salaire mensuel brut (fixe annuel ÷ 13) divisé par ce nombre de jours. Le forfait jours se lit dans
+            l’extraction, sinon dans le collège (cadres au forfait jours) ; les RH peuvent le corriger dans la fiche.
           </p>
         </section>
         <section>

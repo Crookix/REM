@@ -1,5 +1,5 @@
-import { fD, fE, pd, lc } from '../domain/format';
-import { camp, deltaFull, EMP, liveMeasures, TYPES } from '../state/model';
+import { fD, fE, frDec, pd, lc } from '../domain/format';
+import { camp, deltaFull, EMP, jddEur, liveMeasures, TYPES } from '../state/model';
 import { copy } from '../state/clipboard';
 import { openModal } from '../state/ui';
 
@@ -18,7 +18,9 @@ export function annonceText(n: string) {
         ? `- un changement de groupe fonctionnel (GF ${e.gf} à ${e.gf + 1}, soit 2 NR), à compter du ${fD(m.date)}`
         : m.t === 'ai'
           ? `- une augmentation individuelle de ${fE(+m.val)} brut par an, à compter du ${fD(m.date)}`
-          : `- une ${lc(TYPES[m.t].lib)} de ${fE(+m.val)}, versée en ${pd(m.date).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}`,
+          : m.t === 'jd'
+            ? `- le versement de ${frDec(+m.val)} JDD, soit ${fE(jddEur(n, +m.val))} brut, en ${pd(m.date).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}`
+            : `- une ${lc(TYPES[m.t].lib)} de ${fE(+m.val)}, versée en ${pd(m.date).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}`,
   );
   const perenne = ok.some((m) => m.t === 'nr' || m.t === 'gf' || m.t === 'ai');
   const gain = ok.reduce((a, m) => a + deltaFull(m), 0);
