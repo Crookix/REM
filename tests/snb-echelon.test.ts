@@ -173,3 +173,18 @@ describe('primes de l’an dernier', () => {
     expect(M.primeA1('H39624', 'pe')).toBeNull();
   });
 });
+
+describe('assiette des primes', () => {
+  it('calcule le taux de RVI sur la masse salariale RVI, celui de PVPA sur la masse PVPA, sinon sur le fixe', () => {
+    const e = M.EMP['H51377'];
+    expect(M.rate(e.nni, e.fixe / 10, 'pp')).toBeCloseTo(10);
+    e.msrvi = 60000;
+    e.mspv = 57000;
+    expect(M.rate(e.nni, 6000, 'pp')).toBeCloseTo(10);
+    expect(M.rate(e.nni, 5700, 'pe')).toBeCloseTo(10);
+    expect(M.baseLib(e.nni, 'pp')).toBe('de la masse RVI');
+    expect(M.rate(e.nni, e.fixe / 20)).toBeCloseTo(5);
+    delete e.msrvi;
+    delete e.mspv;
+  });
+});

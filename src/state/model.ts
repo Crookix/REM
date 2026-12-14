@@ -278,7 +278,24 @@ export const vv = (nni: string, t: MType) => {
 export const units = (m: { t: MType; val: number | boolean | undefined }) =>
   m.t === 'nr' || m.t === 'rs' ? +(m.val || 0) || 0 : m.t === 'gf' ? (m.val ? 2 : 0) : 0;
 export const amount = (m: Measure) => (TYPES[m.t].env === 'nr' ? units(m) : +m.val || 0);
-export const rate = (nni: string, eur: number) => (eur / EMP[nni].fixe) * 100;
+/**
+ * Assiette du taux d'une prime, comme dans l'outil Excel : la RVI se calcule sur la « Masse salariale RVI »
+ * et la PVPA sur la « Masse salariale PVPA » de l'extraction. Sans ces colonnes (démo, NS), on prend le fixe.
+ */
+export function primeBase(nni: string, t?: MType): number {
+  const e = EMP[nni],
+    b = t === 'pp' ? e.msrvi : t === 'pe' ? e.mspv : null;
+  return b && b > 0 ? b : e.fixe;
+}
+/** Libellé de l'assiette, pour l'unité affichée à côté du taux. */
+export function baseLib(nni: string, t?: MType): string {
+  const e = EMP[nni];
+  if (t === 'pp' && e.msrvi && e.msrvi > 0) return 'de la masse RVI';
+  if (t === 'pe' && e.mspv && e.mspv > 0) return 'de la masse PVPA';
+  return 'du fixe';
+}
+/** Taux en % : sur le fixe pour une augmentation, sur l'assiette de la prime pour la RVI et la PVPA. */
+export const rate = (nni: string, eur: number, t?: MType) => (eur / primeBase(nni, t)) * 100;
 export const isMod = (m: Measure) => m.st === 'transmise' && m.sent !== undefined && m.sent !== m.val;
 export function disp(t: MType, v: number | boolean | undefined, nni: string) {
   if (t === 'nr') return '+' + (+(v || 0) || 0) + ' NR';
@@ -287,7 +304,7 @@ export function disp(t: MType, v: number | boolean | undefined, nni: string) {
     const g = EMP[nni].gf;
     return v ? `GF ${g} à ${g + 1}, +2 NR` : 'Aucun changement de GF';
   }
-  return fE(+(v || 0) || 0) + ' (' + fP(rate(nni, +(v || 0) || 0)) + ')';
+  return fE(+(v || 0) || 0) + ' (' + fP(rate(nni, +(v || 0) || 0, t)) + ')';
 }
 export function alerts(m: Measure) {
   const e = EMP[m.nni],
@@ -299,9 +316,9 @@ export function alerts(m: Measure) {
     const p = plageChg(m.nni);
     if (p) a.push(`Changement de plage (${p.de.m3e} vers ${p.a.m3e}) : à valider par les RH.`);
   }
-  if (m.t === 'pp' && rate(m.nni, +m.val) > camp().plafond)
+  if (m.t === 'pp' && rate(m.nni, +m.val, 'pp') > camp().plafond)
     a.push(
-      `Taux de ${fP(rate(m.nni, +m.val))}, au-dessus du repère de ${String(camp().plafond).replace('.', ',')} %.`,
+      `Taux de ${fP(rate(m.nni, +m.val, 'pp'))}, au-dessus du repère de ${String(camp().plafond).replace('.', ',')} %.`,
     );
   if (m.rh) a.push(m.rh);
   return a;
@@ -506,14 +523,15 @@ export function primeA1(nni: string, t: 'pp' | 'pe'): { eur: number; pct: number
     tx0 = t === 'pp' ? e.rvit : e.pvt;
   const pctOf = (x: number) => (x > 0 && x < 1 ? x * 100 : x);
   if (eur0 != null || tx0 != null) {
-    const eur = eur0 ?? (e.fixe * pctOf(tx0 || 0)) / 100;
-    return { eur: Math.round(eur), pct: tx0 != null ? pctOf(tx0) : e.fixe ? (eur / e.fixe) * 100 : 0 };
+    const b = primeBase(nni, t),
+      eur = eur0 ?? (b * pctOf(tx0 || 0)) / 100;
+    return { eur: Math.round(eur), pct: tx0 != null ? pctOf(tx0) : b ? (eur / b) * 100 : 0 };
   }
   const re = t === 'pp' ? /^Prime de performance ([\d\s\u202f\u00a0]+) €/ : /^Prime exceptionnelle ([\d\s\u202f\u00a0]+) €/;
   const h = e.hist.find((x) => +x[0] === Y() - 1 && re.test(x[1]));
   if (!h) return null;
   const eur = +h[1].match(re)![1].replace(/\D/g, '');
-  return { eur, pct: e.fixe ? (eur / e.fixe) * 100 : 0 };
+  return { eur, pct: rate(nni, eur, t) };
 }
 
 /* ---------- plages de GF ---------- */
@@ -624,11 +642,13 @@ export function dash(ids: string[]): Dash {
   // RVI : un bloc par dispositif présent, sinon l'enveloppe de prime telle que paramétrée
   const disp = [...new Set(emps.map((e) => e.rvid || '').filter(Boolean))].sort();
   const pp = ms.filter((m) => m.t === 'pp');
-  const masse = sum(emps.map((e) => e.fixe));
+  const masse = sum(emps.map((e) => e.fixe)),
+    masseRvi = sum(emps.map((e) => primeBase(e.nni, 'pp'))),
+    massePv = sum(emps.map((e) => primeBase(e.nni, 'pe')));
   const rvi = disp.length
     ? disp.map((k) => {
         const es = emps.filter((e) => e.rvid === k),
-          mk = sum(es.map((e) => e.fixe)),
+          mk = sum(es.map((e) => primeBase(e.nni, 'pp'))),
           taux = rviTaux(k);
         return {
           k,
@@ -642,7 +662,7 @@ export function dash(ids: string[]): Dash {
     : [
         (() => {
           const d = env(ids, 'pp');
-          return { k: 'pp', lib: ENVS.pp.lib, masse, taux: masse ? (d.dot / masse) * 100 : 0, dot: d.dot, cons: d.prop };
+          return { k: 'pp', lib: ENVS.pp.lib, masse: masseRvi, taux: masseRvi ? (d.dot / masseRvi) * 100 : 0, dot: d.dot, cons: d.prop };
         })(),
       ];
   const pe = env(ids, 'pe');
@@ -654,7 +674,7 @@ export function dash(ids: string[]): Dash {
     ns: { n: emps.length - st.length, dot: rc.dot, cons: rc.prop },
     masse: { tot: masse, hausse: gl.prop, dot: gl.dot },
     rvi,
-    pv: { dot: pe.dot, taux: masse ? (pe.dot / masse) * 100 : 0, cons: pe.prop },
+    pv: { dot: pe.dot, taux: massePv ? (pe.dot / massePv) * 100 : 0, cons: pe.prop },
     eg: { f: cnt(emps, 'F'), h: cnt(emps, 'H'), bf: cnt(bl, 'F'), bh: cnt(bl, 'H') },
   };
 }

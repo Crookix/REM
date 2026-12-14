@@ -66,6 +66,9 @@ export interface Employee {
   rvim?: number | null;
   pvt?: number | null;
   pvm?: number | null;
+  /** Assiettes de la RVI et de la PVPA lues dans l'extraction (Masse salariale RVI, Masse salariale PVPA). */
+  msrvi?: number | null;
+  mspv?: number | null;
   com?: string;
   abs?: string;
   sexe?: string;

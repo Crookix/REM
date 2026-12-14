@@ -30,6 +30,8 @@ import {
   phase,
   progress,
   rate,
+  primeBase,
+  baseLib,
   type RowKey,
   S,
   scopeEmps,
@@ -413,20 +415,20 @@ function A1({ n, t, pct }: { n: string; t: 'pp' | 'pe'; pct?: boolean }) {
   return a ? <span className="sub">{Y() - 1} : {pct ? fP(a.pct) : fE(a.eur)}</span> : null;
 }
 
-/** Taux d'une prime en % du fixe, lié au montant en euros : modifier l'un recalcule l'autre. */
+/** Taux d'une prime (sur la masse RVI ou PVPA, sinon le fixe), lié au montant en euros : modifier l'un recalcule l'autre. */
 function Pct({ e, t, label }: { e: Employee; t: MType; label: string }) {
   const n = e.nni,
     v = +vv(n, t) || 0;
-  if (!typer()) return <span className="num">{v ? fP(rate(n, v)) : '–'}</span>;
+  if (!typer()) return <span className="num">{v ? fP(rate(n, v, t)) : '–'}</span>;
   return (
     <CommitInput
       className="cell pct"
       id={`c-${n}-${t}P`}
-      value={v ? frDec(Math.round(rate(n, v) * 100) / 100) : ''}
+      value={v ? frDec(Math.round(rate(n, v, t) * 100) / 100) : ''}
       disabled={!canEdit(n, t)}
       inputMode="decimal"
-      aria-label={`${e.nom}, ${label}, en pourcentage du fixe`}
-      onCommit={(x) => commit(n, t, Math.max(0, Math.round((e.fixe * num(x)) / 100)))}
+      aria-label={`${e.nom}, ${label}, en pourcentage ${baseLib(n, t)}`}
+      onCommit={(x) => commit(n, t, Math.max(0, Math.round((primeBase(n, t) * num(x)) / 100)))}
     />
   );
 }

@@ -17,6 +17,7 @@ import {
   myTeams,
   newSit,
   rate,
+  baseLib,
   rhBatchable,
   rhOkMany,
   rhTodo,
@@ -418,7 +419,7 @@ export function Arbitrage() {
                         </td>
                         <td className="num">
                           <span className={m.st === 'validee' ? '' : 'chg'}>{val(m, m.val)}</span>
-                          {m.t === 'pp' && <span className="delta">{fP(rate(m.nni, +m.val))} du fixe</span>}
+                          {m.t === 'pp' && <span className="delta">{fP(rate(m.nni, +m.val, 'pp'))} {baseLib(m.nni, 'pp')}</span>}
                           {isMod(m) && <span className="before">Transmis : {val(m, m.sent)}</span>}
                         </td>
                         <td className="num">{fD(m.date)}</td>
