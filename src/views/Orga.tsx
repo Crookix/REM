@@ -20,6 +20,9 @@ export function Orga() {
 
     .sort((a, b) => a.localeCompare(b))
     .map((g) => ({ g, ts: tms.filter((t) => (t.grp || ENTITE) === g) }));
+  const ids=new Set(tms.map(t=>t.id));
+  const population=E.filter(e=>ids.has(e.team));
+  const unitCount=(key:'dumCode'|'sdumCode'|'fsdumCode')=>new Set(population.map(e=>e[key]).filter(Boolean)).size;
   const setOF = (k: keyof typeof OF, v: string) => {
     OF[k] = v;
     emit();
@@ -27,16 +30,20 @@ export function Orga() {
 
   const team = (t: Team) => {
     const es = E.filter((e) => e.team === t.id).sort((a, b) => b.gf - a.gf || a.nom.localeCompare(b.nom));
+    const disputed = !!S.imp && new Set(es.map(e=>e.mgrRaw).filter(Boolean)).size>1;
+    const unassigned = S.imp ? es.filter(e=>!e.mgrRaw).length : 0;
     const st = es.filter((e) => !e.ns),
       nsN = es.length - st.length,
       med = st.length ? st.map((e) => ancGF(e.nni)!).sort((a, b) => a - b)[Math.floor((st.length - 1) / 2)] : 0;
     return (
       <article className="onode on-t" key={t.id}>
         {supervisorId(t.id) && <div className="org-service">{reviewerName(supervisorId(t.id))}</div>}
-        <h3 className="on-n">{t.nom}</h3>
+        <h3 className="on-n"><button className="lnk" onClick={()=>changeScope(hierarchy(t.id).map(n=>n.key))}>{t.leaf && t.leaf !== 'Direct' ? t.leaf+' · ' : ''}{t.nom}</button></h3>
         <div className="on-r">
-          Manager {adm ? <MgrSelect t={t} cls="osel" /> : <b>{t.mgr}</b>}
+          {disputed && !o.mg?.[t.id] ? 'Manager proposé' : 'Manager'} {adm ? <MgrSelect t={t} cls="osel" /> : <b>{t.mgr}</b>}
         </div>
+        {disputed && !o.mg?.[t.id] && <p className="note">Deux managers ou plus dans l’extraction. Le plus fréquent est proposé pour la démo.</p>}
+        {!!unassigned && <p className="note">{unassigned} fiche{unassigned>1?'s':''} sans manager renseigné</p>}
         <p className="on-k">
           <span>
             <b>{es.length}</b> salariés
@@ -65,6 +72,8 @@ export function Orga() {
                   <button className="nm" onClick={() => openFiche(e.nni)}>
                     {e.nom}
                   </button>
+                  {S.imp && !e.mgrRaw && <span className="sub">Manager absent du fichier</span>}
+                  {disputed && e.mgrRaw && <span className="sub">Manager du fichier · {e.mgrRaw}</span>}
                   {e.nom === t.mgr && (
                     <>
                       {' '}
@@ -113,7 +122,7 @@ export function Orga() {
         <div>
           <h1>Organigramme</h1>
           <p className="lede">
-            {ENTITE} : {tms.length} équipe{tms.length > 1 ? 's' : ''}, {scopeEmps().length} salariés.{' '}
+            {S.imp && unitCount('dumCode') ? `${unitCount('dumCode')} DUM · ${unitCount('sdumCode')} SDUM · ${unitCount('fsdumCode')} FSDUM` : ENTITE} · {scopeEmps().length} salariés
           </p>
         </div>
       </div>
@@ -148,7 +157,7 @@ export function Orga() {
                   <h2 className="on-n"><button className="lnk" onClick={()=>changeScope([hierarchy(g.ts[0].id)[0].key])}>{g.g}</button></h2>
                   <b>{dumOwner(g.g) ? reviewerName(dumOwner(g.g)!) : 'DUM à affecter'}</b>
                   <span className="sub">
-                    {g.ts.length} équipe{g.ts.length > 1 ? 's' : ''},{' '}
+                    {g.ts.length} structure{g.ts.length > 1 ? 's' : ''},{' '}
                     {g.ts.reduce((a, t) => a + E.filter((e) => e.team === t.id).length, 0)} salariés
                   </span>
                 </div>

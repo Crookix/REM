@@ -274,9 +274,9 @@ export function hierarchy(id:string):Level[] {
     if(name && key) parts.push({kind,name,key:JSON.stringify([kind,key])});
   }
   add('DUM',gOf(id));
-  add('SDUM',t.sdum);
+  add('SDUM',t.sdum,t.parentCode || t.sdum);
   add('Service',t.service);
-  add(t.leaf || 'Équipe',t.nom,id);
+  add(t.leaf || 'Équipe',t.nom,t.leaf==='SDUM' ? t.parentCode || id : id);
   return parts;
 }
 export const teamPath=(id:string)=>hierarchy(id).map(n=>n.name).join(' › ');
@@ -904,18 +904,21 @@ function reindex() {
 export function applyImport() {
   const d = S.imp;
   if (!d) return;
-  type TK = { sdum?:string; leaf?:string; service?: string; id: string; key: string; mg: Record<string, number>; gp: Record<string, number>; mgr?: string; nom?: string; grp?: string };
+  type TK = { parentCode?:string; pathCode?:string; sdum?:string; leaf?:string; service?: string; id: string; key: string; mg: Record<string, number>; gp: Record<string, number>; mgr?: string; nom?: string; grp?: string };
   const teams: TK[] = [],
     tk: Record<string, TK> = {},
     top = (o: Record<string, number>) => Object.entries(o).sort((a, b) => b[1] - a[1])[0]?.[0] || '',
     inc = (o: Record<string, number>, k?: string) => {
       if (k) o[k] = (o[k] || 0) + 1;
     };
+  const parent=(e:typeof d.emps[number])=>JSON.stringify([e.dumCode||e.dum,e.sdumCode||e.sdum]);
+  const nested = new Set(d.emps.filter(e=>e.fsdum || e.teamLabel).map(parent));
   d.emps.forEach((e) => {
-    const name = e.teamLabel || e.fsdum || e.sdum || e.dum || e.mgrRaw || 'Sans équipe';
-    const key = JSON.stringify([e.dum, e.sdum, e.fsdum, name]);
+    const direct = !!e.sdum && !e.teamLabel && !e.fsdum && nested.has(parent(e));
+    const name = direct ? 'Rattachement direct' : e.teamLabel || e.fsdum || e.sdum || e.dum || e.mgrRaw || 'Sans équipe';
+    const key = JSON.stringify([parent(e), e.fsdumCode || e.fsdum, name]);
     if (!tk[key]) {
-      tk[key] = { id: 't' + (teams.length + 1), key:name, sdum:e.fsdum || e.teamLabel ? e.sdum : undefined, service:e.teamLabel ? e.fsdum : undefined, leaf:e.teamLabel ? "Équipe" : e.fsdum ? "Service" : e.sdum ? "SDUM" : "Équipe", mg: {}, gp: {} };
+      tk[key] = { id: 't' + (teams.length + 1), key:name, parentCode:e.sdumCode, pathCode:e.fsdumCode, sdum:direct || e.fsdum || e.teamLabel ? e.sdum : undefined, service:e.teamLabel ? e.fsdum : undefined, leaf:direct ? "Direct" : e.teamLabel ? "Équipe" : e.fsdum ? "FSDUM" : e.sdum ? "SDUM" : "Équipe", mg: {}, gp: {} };
       teams.push(tk[key]);
     }
     const t = tk[key];
@@ -943,7 +946,7 @@ export function applyImport() {
     E.push(e);
   });
   TEAMS.length = 0;
-  teams.forEach((t) => TEAMS.push({ id: t.id, nom: t.nom!, mgr: t.mgr!, grp: t.grp!, service:t.service, sdum:t.sdum, leaf:t.leaf }));
+  teams.forEach((t) => TEAMS.push({ id: t.id, nom: t.nom!, mgr: t.mgr!, grp: t.grp!, service:t.service, sdum:t.sdum, leaf:t.leaf, pathCode:t.pathCode, parentCode:t.parentCode }));
   reindex();
   ENTITE =
     d.emps[0] && d.emps[0].unite
@@ -951,7 +954,16 @@ export function applyImport() {
       : 'Unité importée';
   USERS.length = 0;
   TEAMS.forEach((t, i) => USERS.push({ id: 'm' + (i + 1), nom: t.mgr, role: 'manager', team: t.id }));
-  DEMO.U.filter((u) => u.role !== 'manager').forEach((u) => USERS.push({ ...u }));
+  DEMO.U.filter(u=>['rh','coord'].includes(u.role)).forEach(u=>USERS.push({...u}));
+  USERS.push({id:'pa',nom:'Directrice · Démo',role:'dir'});
+  for(const group of grps()) USERS.push({id:'dum:'+group,nom:group,role:'dir'});
+  const sections=new Set<string>();
+  for(const t of TEAMS){
+    const id=sectionId(t);
+    if(!id || sections.has(id)) continue;
+    sections.add(id);
+    USERS.push({id,nom:t.sdum!,role:'mdm'});
+  }
   applyOrg();
 }
 
@@ -980,7 +992,8 @@ export function restoreDemo() {
 
 /* ---------- persistance ---------- */
 
-const KEY = 'rem-demo-v1';
+const embedded = typeof document !== 'undefined' && location.protocol === 'file:' ? document.getElementById('rem-initial')?.textContent : null;
+const KEY = embedded ? 'rem-local-2027-v8' : 'rem-demo-v1';
 
 /** Avec le serveur d'entreprise, la personne connectée reste sélectionnée après un import ou une remise à zéro. */
 let fixeIdentite: (() => void) | null = null;
@@ -1009,10 +1022,11 @@ export function hydrate() {
 export function load() {
   let s: AppState | null = null;
   try {
-    s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    s = JSON.parse(localStorage.getItem(KEY) || embedded || 'null');
   } catch {
     s = null;
   }
+  if (!s && embedded) s = JSON.parse(embedded);
   const legacy = s as unknown as { v?: number } | null;
   if (legacy && (legacy.v === 2 || legacy.v === 3)) {
     (s as AppState).v = 4;
@@ -1026,6 +1040,7 @@ export function load() {
   }
   S = s;
   hydrate();
+  if (embedded && !location.hash) history.replaceState(null,'','#orga');
 }
 
 /** Remet la démo à zéro (et efface les données importées). */
@@ -1033,7 +1048,7 @@ export function resetDemo() {
   selectPath([]);
   setGrid(null);
   restoreDemo();
-  S = seed();
+  S = embedded ? JSON.parse(embedded) : seed();
   hydrate();
   save();
 }
@@ -1171,13 +1186,14 @@ export const dossier = (id: string) => camp().reviews?.[id];
 export const locked = (id: string) => !!dossier(id) && !dossier(id)?.reason;
 export const directorId = () => camp().director || USERS.find(u => u.role === 'dir')?.id;
 export const isDum = (u: User) => u.role === 'dir' && u.id !== directorId();
-export const dumOwner = (group:string) => nrGroup(group).grant?.owner ||
-  (!S.imp ? ({COPM:'cl',Maintenance:'cl',Exploitation:'jl'} as Record<string,string>)[group] : undefined);
+const sectionId=(t:Team)=> t.sdum ? 'sdum:'+JSON.stringify([t.grp,t.parentCode || t.sdum]) : '';
+export const dumOwner = (group:string) => camp().nrGroups?.find(a=>a.group===group)?.owner ||
+  (!S.imp ? ({COPM:'cl',Maintenance:'cl',Exploitation:'jl'} as Record<string,string>)[group] : 'dum:'+group);
 export const supervisorId = (id:string) => camp().supervisors?.[id] ?? S.org?.tm?.[id] ??
-  (S.imp ? '' : id === 'expl' ? 'nm' : id === 'vas' ? 'vp' : 'hm');
+  (S.imp ? sectionId(TEAM[id]) : id === 'expl' ? 'nm' : id === 'vas' ? 'vp' : 'hm');
 export function roleLabel(u:User) {
   if (u.role === 'dir') return isDum(u) ? 'DUM' : 'Directrice';
-  if (u.role === 'mdm') return 'Chef de service';
+  if (u.role === 'mdm') return S.imp ? 'Responsable SDUM' : 'Chef de service';
   return {manager:'Manager',rh:'DRH',coord:'Coordination'}[u.role];
 }
 export const reviewerName = (id: string) => {
@@ -1629,6 +1645,7 @@ export function replaceGrid(g: AppState['grid']) {
 
 export function commitImport(file: string, sheet: string, res: { emps: ImportData['emps']; pb: string[]; found: number }) {
   snap();
+  S.del = [];
   S.imp = {
     file,
     sheet,
@@ -1645,7 +1662,7 @@ export function commitImport(file: string, sheet: string, res: { emps: ImportDat
   S.rev = {};
   S.ann = {};
   S.camps.forEach((c) => {
-    delete c.reviews; delete c.supervisors;
+    delete c.reviews; delete c.supervisors; delete c.director;
     delete c.nrGroups;
     c.lib = { nr: 'Enveloppe NR', pp: 'RVI', pe: 'PVPA', rc: RC_LIB, gl: GL_LIB, rs: RS_LIB };
     c.plafond = 15;
@@ -1796,7 +1813,7 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
           e.nom,
           gOf(e.team),
           TEAM[e.team].sdum || (TEAM[e.team].leaf === 'SDUM' ? TEAM[e.team].nom : ''),
-          TEAM[e.team].service || (TEAM[e.team].leaf === 'Service' ? TEAM[e.team].nom : ''),
+          TEAM[e.team].service || (TEAM[e.team].leaf === 'FSDUM' ? TEAM[e.team].nom : ''),
           TEAM[e.team].leaf && TEAM[e.team].leaf !== 'Équipe' ? '' : TEAM[e.team].nom,
           TYPES[m.t].lib,
           motOf(m)?.v || '',

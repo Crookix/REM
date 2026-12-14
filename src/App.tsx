@@ -137,8 +137,8 @@ function Rail() {
   const u = user();
   const roleTxt = roleLabel(u);
   const groups = grps();
-  const profiles = ['Directrice','DUM','Chef de service','Manager','DRH','Coordination'];
-  const area = (x:typeof u) => isDum(x) ? groups.filter(g => dumOwner(g) === x.id).join(', ') :
+  const profiles = ['Directrice','DUM','Responsable SDUM','Chef de service','Manager','DRH','Coordination'];
+  const area = (x:typeof u) => S.imp && isDum(x) ? '' : isDum(x) ? groups.filter(g => dumOwner(g) === x.id).join(', ') :
     x.role === 'mdm' ? [...new Set(TEAMS.filter(t => supervisorId(t.id) === x.id).map(t => t.service || t.grp))].join(', ') :
     x.team && TEAM[x.team] ? teamPath(x.team) : '';
   return (

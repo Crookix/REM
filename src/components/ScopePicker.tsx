@@ -22,12 +22,12 @@ export function ScopePicker(){
     if(!choices.size) break;
     const items=[...choices.values()].sort((a,b)=>a.name.localeCompare(b.name,'fr'));
     const kinds=[...new Set(items.map(n=>n.kind))];
-    const label=kinds.join(' / ');
+    const label=kinds.map(k=>k==='FSDUM'?'Service · FSDUM':k).join(' / ');
     const prefix=path.slice(0,i);
     fields.push(<label key={i}>{label}
       <select value={path[i]||''} onChange={e=>changeScope(e.target.value?[...prefix,e.target.value]:prefix)}>
-        <option value="">{kinds.length > 1 ? 'Tous' : ({DUM:'Toutes les directions', SDUM:'Toutes les SDUM', Service:'Tous les services', Équipe:'Toutes les équipes'} as Record<string,string>)[label] || 'Tous'}</option>
-        {items.map(n=><option key={n.key} value={n.key}>{kinds.length>1?n.kind+' · ':''}{n.name}</option>)}
+        <option value="">{kinds.length > 1 ? 'Tous' : ({DUM:'Toutes les directions', SDUM:'Toutes les SDUM', Service:'Tous les services', FSDUM:'Tous les services', Équipe:'Toutes les équipes'} as Record<string,string>)[kinds[0]] || 'Tous'}</option>
+        {items.map(n=><option key={n.key} value={n.key}>{kinds.length>1?n.kind==='Direct'?'':n.kind+' · ':''}{n.name}</option>)}
       </select>
     </label>);
     if(path[i]) candidates=candidates.filter(id=>matchesPath(id,path.slice(0,i+1)));

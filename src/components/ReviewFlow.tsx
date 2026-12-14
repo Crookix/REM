@@ -16,7 +16,7 @@ export function ReviewSettings() {
     </div>
     {grps().map(g => <p key={g}><b>{g}</b> · {dumOwner(g) ? reviewerName(dumOwner(g)!) : 'DUM à affecter dans Enveloppes'}</p>)}
     {TEAMS.map(t => <div key={t.id} className="nr-fields">
-      <label>{teamPath(t.id)} · Chef de service<select disabled={disabled || locked(t.id)}
+      <label>{teamPath(t.id)} · N+1<select disabled={disabled || locked(t.id)}
         value={supervisorId(t.id)}
         onChange={e => {configureReview(t.id,e.target.value);emit();}}>
         <option value="">Rattachement direct au DUM</option>
