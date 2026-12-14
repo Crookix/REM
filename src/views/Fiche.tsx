@@ -1,10 +1,10 @@
 import { locked, isDum } from '../state/model';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Actions, hasActions } from '../components/Actions';
 import { AgeChart, EvoChart } from '../components/Charts';
 import { CommitInput } from '../components/CommitInput';
 import { Icon } from '../components/Icon';
-import { MotSelect, PlageField, PriSelect } from '../components/MesureSelects';
+import { DateField, MotSelect, PlageField, PriSelect } from '../components/MesureSelects';
 import { Stepper } from '../components/Stepper';
 import { fAn, fD, fE, fP, frDec, ini, num, plural as s, lc } from '../domain/format';
 import { ECHL, MOIS, mens } from '../domain/grille';
@@ -29,6 +29,7 @@ import {
   isRev,
   canRes,
   dateFixe,
+  dateMois,
   primeA1,
   echPass,
   env,
@@ -46,7 +47,6 @@ import {
   baseLib,
   S,
   scopeEmps,
-  setDate,
   setRev,
   setVal,
   stEmp,
@@ -212,48 +212,6 @@ function FicheRH({ e }: { e: Employee }) {
 /* ---------- proposition ---------- */
 
 /** Date enregistrée à la sortie du champ : la saisie au clavier passe par des dates partielles. */
-function DateField({
-  id,
-  value,
-  types,
-  n,
-  disabled,
-}: {
-  id: string;
-  value: string;
-  types: MType[];
-  n: string;
-  disabled: boolean;
-}) {
-  const [v, setV] = useState(value);
-  useEffect(() => setV(value), [value]);
-  const lo = `${Y()}-01-01`,
-    hi = `${Y()}-12-31`;
-  const save = () => {
-    if (v === value) return;
-    if (!v || v < lo || v > hi) {
-      setV(value);
-      notify(`Choisissez une date en ${Y()}.`);
-      return;
-    }
-    setDate(n, types, v, notify);
-    emit();
-  };
-  return (
-    <input
-      type="date"
-      className="cell d"
-      id={id}
-      value={v}
-      min={lo}
-      max={hi}
-      disabled={disabled}
-      onChange={(e) => setV(e.target.value)}
-      onBlur={save}
-      onKeyDown={(e) => e.key === 'Enter' && save()}
-    />
-  );
-}
 
 /** Montant ou taux de la même prime l'an dernier, en petit sous le champ. */
 function A1({ n, t, pct }: { n: string; t: 'pp' | 'pe'; pct?: boolean }) {
@@ -369,7 +327,7 @@ function Proposition({ e }: { e: Employee }) {
                 <dd>
                   {m.t === 'gf' ? `GF ${e.gf} à ${e.gf + 1}` : m.t === 'nr' ? `+${m.val} NR` : fE(+m.val)}
                   <span className="delta">
-                    effet le {fD(m.date)}
+                    {m.date ? `effet le ${fD(m.date)}` : 'date d’effet à saisir'}
                     {m.pri ? `, ${m.pri}${m.pri !== 'P1' ? ' hors enveloppe' : ''}` : ''}
                   </span>
                 </dd>
@@ -474,9 +432,12 @@ function Proposition({ e }: { e: Employee }) {
                 n={n}
                 types={['nr']}
                 value={nrM ? nrM.date : c.effet}
+                mois={dateMois(nrM)}
                 disabled={!nrM || !canEdit(n, 'nr')}
               />
-              <span className="sub">{nrM ? 'proratisée au jour dans l’année' : 'après une proposition'}</span>
+              <span className="sub">
+                {!nrM ? 'après une proposition' : dateMois(nrM) ? 'à saisir, toujours le 1er du mois' : 'proratisée au jour dans l’année'}
+              </span>
             </div>
             <div className="pf">
               <span>Changement de GF</span>
@@ -507,10 +468,10 @@ function Proposition({ e }: { e: Employee }) {
                 id="p-d-gf"
                 n={n}
                 types={['gf']}
-                value={gfM ? gfM.date : c.effet}
+                value={gfM ? gfM.date : ''}
                 disabled={!gfM || !canEdit(n, 'gf')}
               />
-              <span className="sub">{gfM ? 'propre au changement de GF' : 'après une proposition'}</span>
+              <span className="sub">{gfM ? 'à saisir, propre au changement de GF' : 'après une proposition'}</span>
             </div>
           </>
         )}
@@ -673,7 +634,7 @@ function MBlock({ m }: { m: Measure }) {
         <span className={'pill ' + s2.c}>{s2.l}</span>
       </div>
       <div className="l2">
-        <span className="mut">Effet le {fD(m.date)}</span>
+        <span className="mut">{m.date ? `Effet le ${fD(m.date)}` : 'Date d’effet à saisir'}</span>
         {isMod(m) && (
           <span className="before">
             Transmis : {m.t === 'gf' ? (m.sent ? 'oui' : 'non') : m.t === 'nr' ? `+${m.sent} NR` : fE(+(m.sent || 0))}

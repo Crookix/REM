@@ -4,7 +4,7 @@ import { hierarchy, selectedPath } from '../state/model';
 import { changeScope } from '../components/ScopePicker';
 import { EnvStrip, Gauge } from '../components/Gauge';
 import { Icon } from '../components/Icon';
-import { MotSelect, PlageField, PriSelect } from '../components/MesureSelects';
+import { DateField, MotSelect, PlageField, PriSelect } from '../components/MesureSelects';
 import { Stepper } from '../components/Stepper';
 import { fD, fE, fL, fP, frDec, ini, num, plural as s } from '../domain/format';
 import type { Employee, Measure, MType } from '../domain/types';
@@ -19,6 +19,7 @@ import {
   E,
   env,
   gm,
+  dateMois,
   gOf,
   hints,
   measuresOf,
@@ -190,12 +191,12 @@ function After({ e }: { e: Employee }) {
     gain = ns.fixe - e.fixe;
   if (!gain) return <span className="mut">–</span>;
   const m = gm(n, e.ns ? 'ai' : 'nr') || gm(n, 'gf');
-  const late = m && m.date !== camp().effet;
+  const late = m && m.date && m.date !== camp().effet;
   return (
     <>
       <span className="chg">{e.ns ? fE(ns.fixe) : `NR ${ns.nr}`}</span>
       <span className="delta">
-        +{fE(gain)} par an{late ? `, dès le ${fD(m!.date)}` : ''}
+        +{fE(gain)} par an{late ? `, dès le ${fD(m!.date)}` : m && !m.date ? ', date à saisir' : ''}
       </span>
     </>
   );
@@ -271,6 +272,18 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
               <>
                 <MotSelect sm n={n} t="nr" id={`c-${n}-nr-t`} label={`${e.nom}, type d’avancement en NR`} />
                 <PriSelect sm n={n} t="nr" id={`c-${n}-nr-p`} label={`${e.nom}, priorité des NR`} />
+                {dateMois(gm(n, 'nr')) && (
+                  <DateField
+                    sm
+                    mois
+                    n={n}
+                    types={['nr']}
+                    id={`c-${n}-nr-d`}
+                    label={`${e.nom}, mois d’effet de la mobilité`}
+                    value={gm(n, 'nr')!.date}
+                    disabled={!canEdit(n, 'nr')}
+                  />
+                )}
               </>
             )}
           </>
@@ -304,6 +317,15 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
             <>
               <MotSelect sm n={n} t="gf" id={`c-${n}-gf-t`} label={`${e.nom}, type de changement de GF`} />
               <PriSelect sm n={n} t="gf" id={`c-${n}-gf-p`} label={`${e.nom}, priorité du changement de GF`} />
+              <DateField
+                sm
+                n={n}
+                types={['gf']}
+                id={`c-${n}-gf-d`}
+                label={`${e.nom}, date d’effet du changement de GF`}
+                value={gm(n, 'gf')?.date || ''}
+                disabled={!canEdit(n, 'gf')}
+              />
               <PlageField sm n={n} id={`c-${n}-gf-pl`} />
             </>
           ) : (

@@ -65,15 +65,17 @@ export const ENVS: Record<EnvKey, { lib: string; u: 'nr' | 'eur' }> = {
  * Types de mesure, repris des listes de la colonne « Mesure à attribuer » de l'extraction.
  * Statutaires : NR au choix ou mobilité, GF ADP ou mobilité. Non statutaires : AI reconnaissance
  * (effet au 1er janvier, imposé) ou AI professionnalisation (date d'effet libre).
+ * Pas de date par défaut (vide) pour la NR mobilité et les changements de GF : le manager la saisit.
+ * NR mobilité : toujours un 1er du mois.
  */
-export const MOTIFS: Partial<Record<MType, { v: string; l: string; jan?: boolean }[]>> = {
+export const MOTIFS: Partial<Record<MType, { v: string; l: string; jan?: boolean; vide?: boolean; mois?: boolean }[]>> = {
   nr: [
     { v: 'NR avt choix', l: 'Au choix' },
-    { v: 'NR mobilité', l: 'Mobilité' },
+    { v: 'NR mobilité', l: 'Mobilité', vide: true, mois: true },
   ],
   gf: [
-    { v: 'GF ADP', l: 'ADP' },
-    { v: 'GF mobilité', l: 'Mobilité' },
+    { v: 'GF ADP', l: 'ADP', vide: true },
+    { v: 'GF mobilité', l: 'Mobilité', vide: true },
   ],
   ai: [
     { v: 'AI Reconnaissance', l: 'Reconnaissance', jan: true },
@@ -92,6 +94,12 @@ export const mLib = (m: { t: MType; mot?: string }) => {
 };
 /** Le type impose-t-il la date d'effet au 1er janvier ? */
 export const dateFixe = (m: { t: MType; mot?: string } | undefined) => !!(m && motOf(m)?.jan);
+/** Le type impose-t-il une date saisie par le manager, au 1er d'un mois (NR mobilité) ? */
+export const dateMois = (m: { t: MType; mot?: string } | undefined) => !!(m && motOf(m)?.mois);
+/** Le type demande une date saisie par le manager, sans valeur par défaut (NR mobilité, changement de GF) ? */
+export const dateVide = (m: { t: MType; mot?: string } | undefined) => !!(m && motOf(m)?.vide);
+/** Avancement sans date d'effet alors qu'elle est obligatoire. */
+export const dateManque = (m: Measure) => !!m.val && !m.date;
 
 /** Priorités des avancements (colonne « Priorité » de l'extraction). */
 export const PRIOS: { v: 'P1' | 'P2' | 'P3'; l: string }[] = [
@@ -428,6 +436,7 @@ export function canEdit(nni: string, t: MType) {
 }
 /** Part de l'année restant après la date d'effet (proratisation au jour). */
 export const yearFrac = (d: string) => {
+  if (!d) return 0;
   const x = pd(d),
     end = new Date(Y(), 11, 31),
     st = new Date(Y(), 0, 1);
@@ -1094,7 +1103,8 @@ export function setVal(nni: string, t: MType, v: number | boolean, notify: Notif
       t,
       nni,
       val: v,
-      date: t === 'pp' || t === 'pe' ? camp().effetPrime : t === 'ai' ? `${Y()}-01-01` : camp().effet,
+      // GF : pas de date par défaut, le manager la saisit
+      date: t === 'pp' || t === 'pe' ? camp().effetPrime : t === 'ai' ? `${Y()}-01-01` : t === 'gf' ? '' : camp().effet,
       st: 'brouillon',
       log: [],
     };
@@ -1158,9 +1168,16 @@ export function setMot(nni: string, t: MType, v: string, notify: Notify) {
     const d0 = m.date;
     m.date = `${Y()}-01-01`;
     logM(m, 'Date d’effet modifiée', fD(d0), fD(m.date));
+  } else if (o.vide && m.date) {
+    // NR mobilité : pas de date par défaut, le manager la saisit
+    logM(m, 'Date d’effet à saisir', fD(m.date), '');
+    m.date = '';
+  } else if (!o.vide && !m.date) {
+    m.date = camp().effet;
+    logM(m, 'Date d’effet modifiée', '', fD(m.date));
   }
   save();
-  notify('Type de mesure enregistré.', true);
+  notify(o.vide && !m.date ? 'Type enregistré. Saisissez la date d’effet.' : 'Type de mesure enregistré.', true);
 }
 
 export function setDate(nni: string, types: MType[], d: string, notify: Notify) {
@@ -1169,10 +1186,11 @@ export function setDate(nni: string, types: MType[], d: string, notify: Notify) 
   snap();
   types.forEach((t) => {
     const m = gm(nni, t);
-    if (m && m.st !== 'validee' && m.date !== d && !dateFixe(m)) {
+    const d1 = m && dateMois(m) ? d.slice(0, 8) + '01' : d;
+    if (m && m.st !== 'validee' && m.date !== d1 && !dateFixe(m)) {
       const b = m.date;
-      m.date = d;
-      logM(m, 'Date d’effet modifiée', fD(b), fD(d));
+      m.date = d1;
+      logM(m, 'Date d’effet modifiée', fD(b), fD(d1));
     }
   });
   save();
@@ -1233,6 +1251,8 @@ export function submitTeam(id: string, notify: Notify) {
   const ms = teamMeasures(id);
   const missing = ms.filter(m => m.val && m.st !== 'validee' && needsPri(m.t) && !m.pri);
   if (missing.length) return notify('Priorité à choisir pour ' + [...new Set(missing.map(m => EMP[m.nni].nom))].join(', ') + '.');
+  const sansDate = ms.filter(m => m.st !== 'validee' && dateManque(m));
+  if (sansDate.length) return notify('Date d’effet à saisir pour ' + [...new Set(sansDate.map(m => EMP[m.nni].nom))].join(', ') + '.');
   clearUndo();
   const c = camp();
   const history = dossier(id)?.history || [];
@@ -1270,6 +1290,8 @@ export function resendReturned(id: string, notify: Notify) {
   if (!ms.length) return;
   const missing = ms.filter((m) => m.val && needsPri(m.t) && !m.pri);
   if (missing.length) return notify('Priorité à choisir pour ' + [...new Set(missing.map((m) => EMP[m.nni].nom))].join(', ') + '.');
+  const sansDate = ms.filter(dateManque);
+  if (sansDate.length) return notify('Date d’effet à saisir pour ' + [...new Set(sansDate.map((m) => EMP[m.nni].nom))].join(', ') + '.');
   clearUndo();
   let n = 0;
   for (const m of ms) {
