@@ -69,7 +69,7 @@ export function Admin() {
       <div className="head">
         <div>
           <h1>Paramètres</h1>
-          <p className="lede">{canAdm() ? 'Enregistrement automatique' : 'Seules les enveloppes sont modifiables.'}</p>
+          {ui.AT !== 'env' && <p className="lede">{canAdm() ? 'Enregistrement automatique' : 'Seules les enveloppes sont modifiables.'}</p>}
         </div>
       </div>
       {c.statut === 'preparation' && canAdm() && (

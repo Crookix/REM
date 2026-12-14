@@ -1,7 +1,9 @@
 const R2: [string, ...string[]][] = [
   ['Créer, ouvrir et clôturer une campagne', 'rh', 'coord'],
   ['Paramétrer calendrier, dispositifs et alertes', 'rh', 'coord'],
-  ['Fixer les enveloppes', 'rh', 'coord', 'dir'],
+  ['Attribuer les NR aux regroupements', 'rh'],
+  ['Répartir les NR de ses regroupements', 'dir'],
+  ['Fixer les autres enveloppes', 'rh', 'coord', 'dir'],
   ['Importer le fichier RH et le barème', 'rh', 'coord'],
   ['Gérer rattachements et droits', 'rh', 'coord'],
   ['Valider ou renvoyer une mesure', 'dir'],

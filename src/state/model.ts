@@ -1397,6 +1397,7 @@ export function createCamp(x: NewCampInput, notify: Notify): string | null {
     lib: cp ? { ...src.lib } : { ...CAMP0.lib },
     cfg: structuredClone(cp ? src.cfg : CAMP0.cfg),
   };
+  if (!cp) c.cfg.nr = { mode: 'u', v: {} };
   S.camps.push(c);
   switchCamp(c.id);
   save();
@@ -1425,38 +1426,69 @@ export function setCampLib(k: EnvKey, raw: string) {
   save();
 }
 export function setEnvMode(k: EnvKey, mode: string) {
+  if (k === 'nr') return;
   snap();
   camp().cfg[k].mode = mode;
   save();
 }
 export function setEnvValue(k: EnvKey, team: string, v: number) {
+  if (k === 'nr') return;
   snap();
   camp().cfg[k].v[team] = Math.max(0, v);
   save();
 }
 export function setEnvParam(k: EnvKey, f: 'pct' | 'ratio', v: number) {
+  if (k === 'nr') return;
   snap();
   camp().cfg[k][f] = Math.max(0, v);
   save();
 }
-/** Répartit un total de NR au prorata des effectifs statutaires (plus forts restes). */
-export function splitNR(tot: number) {
+export function nrGroup(group: string) {
+  const teams = TEAMS.filter(t => gOf(t.id) === group);
+  const members = teams.map(t => t.id).sort();
+  const existing = camp().nrGroups?.find(x => x.group === group);
+  const grant = existing && JSON.stringify(existing.members) === JSON.stringify(members) ? existing : undefined;
+  const assigned = teams.reduce((sum,t) => sum + dotOf(t.id,'nr'), 0);
+  return {group, teams, members, assigned, grant, changed: !!existing && !grant};
+}
+
+const validNR = (n: number) => Number.isSafeInteger(n) && n >= 0;
+export function grantNR(group: string, owner: string, limit: number, reset: boolean) {
+  const c = camp(), g = nrGroup(group);
+  if (user().role !== 'rh' || c.statut === 'cloturee' || !g.members.length ||
+      !USERS.some(u => u.id === owner && u.role === 'dir') || !validNR(limit) ||
+      (limit < g.assigned && !reset)) return false;
   snap();
-  const c = camp().cfg.nr,
-    H = TEAMS.reduce((x, t) => x + headsSt(t.id), 0);
-  const raw = TEAMS.map((t) => ({ id: t.id, x: H ? (tot * headsSt(t.id)) / H : 0 }));
-  raw.forEach((r) => (c.v[r.id] = Math.floor(r.x)));
-  let rest = tot - raw.reduce((x, r) => x + Math.floor(r.x), 0);
-  raw
-    .sort((p, q) => (q.x % 1) - (p.x % 1))
-    .forEach((r) => {
-      if (rest > 0) {
-        c.v[r.id]++;
-        rest--;
-      }
-    });
-  c.mode = 'u';
+  // Freeze legacy ratio-based amounts before switching to explicit team allocations.
+  if (c.cfg.nr.mode !== 'u') {
+    c.cfg.nr.v = Object.fromEntries(TEAMS.map(t => [t.id, dotOf(t.id,'nr')]));
+    c.cfg.nr.mode = 'u';
+  }
+  if (reset) g.members.forEach(id => { c.cfg.nr.v[id] = 0; });
+  c.nrGroups = [...(c.nrGroups || []).filter(x => x.group !== group), {group, owner, limit, members:g.members}];
   save();
+  return true;
+}
+
+export function allocateNR(group: string, values: Record<string,number>) {
+  const c = camp(), {members,grant} = nrGroup(group);
+  if (!grant || c.statut === 'cloturee' || user().role !== 'dir' || grant.owner !== user().id ||
+      members.some(id => !validNR(values[id])) || members.reduce((sum,id) => sum + values[id],0) > grant.limit) return false;
+  snap();
+  members.forEach(id => { c.cfg.nr.v[id] = values[id]; });
+  save();
+  return true;
+}
+
+export function prorataNR(group: string) {
+  const {members, grant} = nrGroup(group);
+  const total = grant?.limit || 0;
+  const headcount = members.reduce((a,id) => a + headsSt(id),0);
+  const rows = members.map(id => ({id, exact: headcount ? total * headsSt(id) / headcount : 0}));
+  const values = Object.fromEntries(rows.map(r => [r.id, Math.floor(r.exact)]));
+  const rest = total - Object.values(values).reduce((a,b) => a+b,0);
+  if (headcount) rows.sort((a,b) => b.exact % 1 - a.exact % 1).slice(0,rest).forEach(r => values[r.id]++);
+  return values;
 }
 
 /* ---------- barème ---------- */
@@ -1488,10 +1520,11 @@ export function commitImport(file: string, sheet: string, res: { emps: ImportDat
   S.rev = {};
   S.ann = {};
   S.camps.forEach((c) => {
+    delete c.nrGroups;
     c.lib = { nr: 'Enveloppe NR', pp: 'RVI', pe: 'PVPA', rc: RC_LIB, gl: GL_LIB, rs: RS_LIB };
     c.plafond = 15;
     c.cfg = {
-      nr: { mode: 'ratio', ratio: 0.6, v: {} },
+      nr: { mode: 'u', v: {} },
       pp: { mode: 'pct', pct: 8, v: {} },
       pe: { mode: 'pct', pct: 1, v: {} },
       rc: { mode: 'pct', pct: 2.5, v: {} },
@@ -1565,6 +1598,7 @@ export function removeDelegation(i: number, notify: Notify) {
 }
 
 export function setUser(id: string) {
+  clearUndo();
   S.user = id;
   save();
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { NRAllocation } from './NRAllocation';
 import { CommitInput } from '../../components/CommitInput';
 import { fE, fP, frDec, num } from '../../domain/format';
 import type { EnvKey } from '../../domain/types';
@@ -8,14 +8,12 @@ import {
   canRes,
   dotOf,
   env,
-  headsSt,
   masse,
   masseNS,
   nrCost,
   setEnvMode,
   setEnvParam,
   setEnvValue,
-  splitNR,
   TEAMS,
 } from '../../state/model';
 import { emit, notify } from '../../state/ui';
@@ -24,7 +22,6 @@ const saved = () => {
   notify('Enveloppe enregistrée.', true);
   emit();
 };
-const fr2 = (x: number) => x.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
 const over = (pr: number, d: number) => (pr > d ? { color: 'var(--org-ink)', fontWeight: 600 } : undefined);
 
 function Seg({ k, opts, ok }: { k: EnvKey; opts: [string, string][]; ok: boolean }) {
@@ -208,158 +205,10 @@ function ReserveSection({ ok }: { ok: boolean }) {
 export function EnvAdmin() {
   const c = camp(),
     ok = canEnv() && c.statut !== 'cloturee',
-    nr = c.cfg.nr,
-    totNR = TEAMS.reduce((a, t) => a + dotOf(t.id, 'nr'), 0),
-    H = TEAMS.reduce((a, t) => a + headsSt(t.id), 0);
-  const [split, setSplit] = useState<string | null>(null);
+    totNR = TEAMS.reduce((a, t) => a + dotOf(t.id, 'nr'), 0);
   return (
     <>
-      <p className="lede" style={{ marginBottom: 22 }}>
-        Fixez la dotation de chaque équipe, en montant ou en pourcentage de sa masse salariale (fixe annuel brut issu de
-        l’import). Les managers voient leurs enveloppes dès l’ouverture de la saisie.
-      </p>
-      <section>
-        <div className="head" style={{ marginBottom: 12 }}>
-          <h2 style={{ margin: 0 }}>{c.lib.nr} (en NR)</h2>
-          <Seg
-            k="nr"
-            ok={ok}
-            opts={[
-              ['u', 'Nombre par équipe'],
-              ['ratio', 'NR par salarié'],
-            ]}
-          />
-        </div>
-        <div className="stline">
-          {nr.mode === 'ratio' ? (
-            <>
-              <label
-                className="field"
-                htmlFor="e-nr-ratio"
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
-              >
-                NR attribués par salarié{' '}
-                <CommitInput
-                  className="cell pct"
-                  id="e-nr-ratio"
-                  inputMode="decimal"
-                  value={frDec(nr.ratio || 0)}
-                  disabled={!ok}
-                  onCommit={(v) => {
-                    setEnvParam('nr', 'ratio', num(v));
-                    saved();
-                  }}
-                />
-              </label>
-              <span className="mut" style={{ fontSize: 14 }}>
-                Arrondi au NR le plus proche pour chaque équipe.
-              </span>
-            </>
-          ) : (
-            <>
-              <label className="field" htmlFor="nrtot" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                Répartir un total de{' '}
-                <input
-                  className="cell"
-                  id="nrtot"
-                  inputMode="numeric"
-                  value={split ?? String(totNR)}
-                  disabled={!ok}
-                  onChange={(e) => setSplit(e.target.value)}
-                />{' '}
-                NR
-              </label>
-              <button
-                className="btn sm"
-                disabled={!ok}
-                onClick={() => {
-                  const tot = Math.max(0, Math.round(num(split ?? totNR)));
-                  if (!tot) {
-                    notify('Indiquez un nombre total de NR à répartir.');
-                    return;
-                  }
-                  splitNR(tot);
-                  setSplit(null);
-                  notify(`${tot} NR répartis au prorata de l’effectif.`, true);
-                }}
-              >
-                Répartir au prorata de l’effectif
-              </button>
-            </>
-          )}
-        </div>
-        <div className="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Équipe</th>
-                <th className="r">Statutaires</th>
-                <th className="r">Dotation NR</th>
-                <th className="r">NR par salarié</th>
-                <th className="r">Déjà proposé</th>
-              </tr>
-            </thead>
-            <tbody>
-              {TEAMS.map((t) => {
-                const d = dotOf(t.id, 'nr'),
-                  pr = env([t.id], 'nr').prop;
-                return (
-                  <tr key={t.id}>
-                    <td>{t.nom}</td>
-                    <td className="r num">{headsSt(t.id)}</td>
-                    <td className="r">
-                      {nr.mode === 'u' ? (
-                        <CommitInput
-                          className="cell"
-                          id={`e-nr-${t.id}`}
-                          inputMode="numeric"
-                          value={d}
-                          aria-label={`Dotation NR, ${t.nom}`}
-                          disabled={!ok}
-                          onCommit={(v) => {
-                            setEnvValue('nr', t.id, num(v));
-                            saved();
-                          }}
-                        />
-                      ) : (
-                        <span className="num">{d}</span>
-                      )}
-                    </td>
-                    <td className="r num">{fr2(d / (headsSt(t.id) || 1))}</td>
-                    <td className="r num" style={over(pr, d)}>
-                      {pr}
-                    </td>
-                  </tr>
-                );
-              })}
-              <tr>
-                <td>
-                  <b>Total</b>
-                </td>
-                <td className="r num">
-                  <b>{H}</b>
-                </td>
-                <td className="r num">
-                  <b>{totNR}</b>
-                </td>
-                <td className="r num">
-                  <b>{fr2(totNR / H)}</b>
-                </td>
-                <td className="r num">
-                  <b>
-                    {
-                      env(
-                        TEAMS.map((t) => t.id),
-                        'nr',
-                      ).prop
-                    }
-                  </b>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <NRAllocation />
       <EurSection k="pp" ok={ok} />
       <EurSection k="pe" ok={ok} />
       <EurSection k="rc" ok={ok} />

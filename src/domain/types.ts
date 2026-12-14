@@ -117,6 +117,7 @@ export interface Plage {
 }
 
 export interface Campaign {
+  nrGroups?: { group: string; owner: string; limit: number; members: string[] }[];
   id: string;
   nom: string;
   annee: number;

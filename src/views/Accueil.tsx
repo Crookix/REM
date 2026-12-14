@@ -654,9 +654,9 @@ function PilotageHome() {
           {cta}
           <button className={cta ? 'btn lg' : 'btn pri lg'} onClick={() => go('bilan')}>Reportings</button>
           {r !== 'mdm' && <button className="btn lg" onClick={() => {
-            ui.AT = r === 'dir' ? 'env' : 'param';
+            ui.AT = r === 'coord' ? 'param' : 'env';
             go('admin');
-          }}>{r === 'dir' ? 'Répartir les enveloppes' : 'Paramètres'}</button>}
+          }}>{r === 'dir' ? 'Répartir les NR' : r === 'rh' ? 'Attribuer les NR' : 'Paramètres'}</button>}
         </div>
       </div>
       <Ruler c={c} />

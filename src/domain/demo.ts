@@ -17,6 +17,7 @@ export const USERS_DEMO: User[] = [
  {id:'hm',nom:'Hélène Marchetti',role:'mdm' as Role},
  {id:'ig',nom:'Inès Gauthier',role:'rh' as Role},
  {id:'pa',nom:'Philippe Arnaud',role:'dir' as Role},
+ {id:'cl',nom:'Camille Laurent',role:'dir' as Role},
  {id:'md',nom:'Margaux Delorme',role:'coord' as Role}
 ];
 

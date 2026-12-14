@@ -3238,3 +3238,23 @@
 .settings-nav button:hover{background:var(--sheet)}
 .settings-nav button[aria-pressed=true]{background:var(--act);color:white}
 @media(max-width:600px){.report-filters{gap:8px}.settings-nav{gap:6px}.settings-nav>div{padding:6px}.settings-nav strong{margin-bottom:0}}
+
+.nr-budget{margin-bottom:32px}
+.nr-totals,.nr-card header,.nr-card footer,.nr-fields,.nr-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.nr-totals{background:var(--sunk);border-radius:12px;padding:14px 18px;gap:12px 32px}
+.nr-totals b{font-size:21px;color:var(--val);padding-right:4px}
+.nr-card{padding:18px;border:1px solid var(--line);border-radius:12px;margin:16px 0}
+.nr-card header,.nr-line{justify-content:space-between}
+.nr-card header h3{margin:0}
+.nr-card header span,.nr-card small,.nr-reset{color:var(--mut);font-size:13px}
+.nr-fields{margin:16px 0}
+.nr-fields label{font-size:13px;font-weight:600;min-width:0;flex:1 1 125px}
+.nr-fields label:first-child{flex:2 1 210px}
+.nr-card select,.nr-card input:not([type=checkbox]){background:var(--sheet);color:var(--ink);border:1px solid var(--edge);border-radius:7px;min-height:40px;width:100%;padding:6px 10px;font-size:16px;margin-top:4px}
+.nr-card .nr-line input:not([type=checkbox]){width:80px;text-align:right}
+.nr-line{padding:12px 0;border-bottom:1px solid var(--line)}
+.nr-line div{flex:1;min-width:105px}
+.nr-line small{display:block;margin-top:4px}
+.nr-card footer{margin-top:16px}
+.nr-card footer span{margin-right:auto;font-size:14px;font-weight:600}
+.nr-error{color:var(--org-ink)}
