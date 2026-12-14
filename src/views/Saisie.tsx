@@ -39,8 +39,6 @@ import {
   setVal,
   stEmp,
   TEAM,
-  toSend,
-  transmit,
   TYPES,
   user,
   vv,
@@ -52,7 +50,7 @@ const ROWS: [RowKey | '', string][] = [
   ['todo', 'À examiner'],
   ['none', 'Sans mesure'],
   ['draft', 'Brouillon'],
-  ['sent', 'En arbitrage'],
+  ['sent', 'Transmis'],
   ['back', 'Renvoyé'],
   ['mod', 'Modifié après envoi'],
   ['val', 'Validé'],
@@ -496,7 +494,6 @@ export function Saisie() {
   );
   const ids = fl.map((e) => e.nni);
   const p = progress(tids),
-    send = toSend().length,
     open = c.statut === 'ouverte';
   const back = isMgr ? E.filter((e) => myTeams(u).includes(e.team) && stEmp(e.nni).k === 'back').length : 0;
   const filtered = !!(F.q || F.gf || F.anc || F.st || F.al);
@@ -509,10 +506,10 @@ export function Saisie() {
       ? `${p.exam} salarié${s(p.exam)} examiné${s(p.exam)} sur ${p.n}. ${
           ph === 'saisie'
             ? `Transmission avant le ${fL(c.trans)}.`
-            : 'Vous pouvez encore ajuster ce qui n’est pas validé.'
+            : 'Validation par équipe.'
         }`
       : `${p.n} salariés dans votre équipe.`
-    : `${p.n} salariés${multi ? ` sur ${tids.length} équipes` : `, équipe managée par ${TEAM[tids[0]]?.mgr || ''}`}. ${p.exam} examiné${s(p.exam)}, ${p.sent} mesure${s(p.sent)} en arbitrage, ${p.val} validée${s(p.val)}.`;
+    : `${p.n} salariés${multi ? ` sur ${tids.length} équipes` : `, équipe managée par ${TEAM[tids[0]]?.mgr || ''}`}. ${p.exam} examiné${s(p.exam)}, ${p.sent} mesure${s(p.sent)} transmise${s(p.sent)}, ${p.val} validée${s(p.val)}.`;
 
   const gfs: string[] = [...new Set(emps.filter((e) => !e.ns).map((e) => e.gf))]
     .sort((a, b) => a - b)
@@ -543,7 +540,7 @@ export function Saisie() {
         </div>
         <div className="head-acts">
           {fl.length > 0 && (
-            <button className={'btn' + (review && !send ? ' pri' : '')} onClick={() => openFiche(firstTodo.nni, ids)}>
+            <button className={'btn' + (review ? ' pri' : '')} onClick={() => openFiche(firstTodo.nni, ids)}>
               <Icon n="eye" s={18} />
               {review
                 ? p.exam
@@ -553,24 +550,6 @@ export function Saisie() {
                   ? 'Revoir salarié par salarié'
                   : 'Parcourir les fiches'}
             </button>
-          )}
-          {isMgr && open && send > 0 && (
-            <button
-              className="btn pri"
-              onClick={() => {
-                transmit(notify);
-                emit();
-              }}
-            >
-              <Icon n="send" s={18} />
-              Transmettre {send} mesure{s(send)}
-            </button>
-          )}
-          {isMgr && open && !send && p.sent + p.val + p.back > 0 && (
-            <span className="ck">
-              <Icon n="check" s={16} />
-              Tout est transmis
-            </span>
           )}
         </div>
       </div>
@@ -590,7 +569,7 @@ export function Saisie() {
           <Icon n="back" s={18} />
           <div>
             {back === 1 ? 'Un salarié a une mesure renvoyée' : `${back} salariés ont une mesure renvoyée`} par la direction.
-            Corrigez puis transmettez de nouveau.
+            Corrigez puis validez à nouveau la saisie.
           </div>
           <button className="btn sm" onClick={() => setF('st', 'back')}>
             Afficher

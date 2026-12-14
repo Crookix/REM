@@ -3258,3 +3258,14 @@
 .nr-card footer{margin-top:16px}
 .nr-card footer span{margin-right:auto;font-size:14px;font-weight:600}
 .nr-error{color:var(--org-ink)}
+
+.review-list{display:grid;gap:10px;margin-bottom:20px}
+.review-item,.review-settings{border:1px solid var(--line);border-radius:12px;padding:14px 18px;background:var(--sunk);margin-bottom:12px}
+.review-item,.review-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.review-item{border-left:4px solid var(--val);margin:0;overflow-wrap:anywhere}
+.review-state{color:var(--val);font-weight:550;margin:3px 0}
+.review-item details{font-size:13px;color:var(--mut)}
+.review-item summary,.review-settings summary{cursor:pointer}
+.review-settings summary{font-weight:600}
+.review-settings select{display:block;width:100%;margin-top:5px;border:1px solid var(--edge);background:var(--sheet);color:var(--ink);border-radius:7px;min-height:40px;padding:0 8px}
+.review-settings .nr-fields span{flex:1 1 200px;color:var(--mut);font-size:14px}

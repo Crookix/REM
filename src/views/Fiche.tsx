@@ -1,3 +1,4 @@
+import { locked } from '../state/model';
 import { useEffect, useRef, useState } from 'react';
 import { Actions, hasActions } from '../components/Actions';
 import { AgeChart, EvoChart } from '../components/Charts';
@@ -51,8 +52,6 @@ import {
   stEmp,
   stM,
   TEAM,
-  toSend,
-  transmit,
   TYPES,
   user,
   vv,
@@ -78,7 +77,7 @@ const commit = (n: string, t: MType, v: number | boolean) => {
 /** Peut saisir : le manager de l'équipe, ou la direction. */
 const editorOf = (e: Employee) => {
   const u = user();
-  return (u.role === 'manager' && myTeams(u).includes(e.team)) || u.role === 'dir';
+  return (u.role === 'manager' && !locked(e.team) && myTeams(u).includes(e.team)) || u.role === 'dir';
 };
 
 /* ---------- situation ---------- */
@@ -307,7 +306,7 @@ function Proposition({ e }: { e: Employee }) {
     u = user(),
     c = camp(),
     open = c.statut === 'ouverte',
-    own = u.role === 'manager' && myTeams(u).includes(e.team),
+    own = u.role === 'manager' && !locked(e.team) && myTeams(u).includes(e.team),
     ed = editorOf(e),
     ns = newSit(n),
     st = stEmp(n),
@@ -396,7 +395,7 @@ function Proposition({ e }: { e: Employee }) {
         <div className="callout w" key={m.t}>
           <Icon n="back" s={18} />
           <div>
-            <b>La direction demande une correction</b> sur {lc(TYPES[m.t].lib)} : « {m.ret} »
+            <b>Correction demandée</b> sur {lc(TYPES[m.t].lib)} : « {m.ret} »
           </div>
         </div>
       ))}
@@ -722,7 +721,7 @@ function Decisions({ e }: { e: Employee }) {
     ms = measuresOf(n).filter((m) => m.val || m.sent);
   const shown = ms.filter((m) => m.st !== 'brouillon' || alerts(m).length || u.role === 'dir' || u.role === 'rh');
   if (!shown.length) return null;
-  const own = u.role === 'manager' && myTeams(u).includes(e.team);
+  const own = u.role === 'manager' && !locked(e.team) && myTeams(u).includes(e.team);
   const val = ms.some((m) => m.st === 'validee');
   return (
     <section aria-labelledby="h-dec">
@@ -919,12 +918,11 @@ function Foot({ e, onClose }: { e: Employee; onClose: () => void }) {
     i = list.indexOf(n),
     next = i >= 0 ? list[i + 1] : undefined,
     prev = i > 0 ? list[i - 1] : undefined,
-    own = u.role === 'manager' && myTeams(u).includes(e.team),
+    own = u.role === 'manager' && !locked(e.team) && myTeams(u).includes(e.team),
     open = camp().statut === 'ouverte';
   if (!(own && open) && list.length < 2) return null;
   const st = stEmp(n),
     p = own ? progress(myTeams(u)) : null,
-    send = own ? toSend().length : 0,
     left = list.filter((x) => !examined(x));
   let cta;
   if (next)
@@ -938,19 +936,6 @@ function Foot({ e, onClose }: { e: Employee; onClose: () => void }) {
     cta = (
       <button className="btn pri" onClick={() => openFiche(left[0])}>
         {left.length > 1 ? `Encore ${left.length} à examiner` : `Examiner ${EMP[left[0]].nom}`}
-      </button>
-    );
-  else if (own && open && send)
-    cta = (
-      <button
-        className="btn pri"
-        onClick={() => {
-          transmit(notify);
-          onClose();
-        }}
-      >
-        <Icon n="send" s={18} />
-        Transmettre {send} mesure{s(send)}
       </button>
     );
   else

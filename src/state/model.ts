@@ -376,8 +376,8 @@ export function canEdit(nni: string, t: MType) {
   if (camp().statut !== 'ouverte') return false;
   if (m && m.st === 'validee') return false;
   if (t === 'rs') return canRes() && !EMP[nni].ns;
-  if (u.role === 'manager') return myTeams(u).includes(EMP[nni].team);
-  return u.role === 'dir';
+  if (u.role === 'manager') return myTeams(u).includes(EMP[nni].team) && !locked(EMP[nni].team);
+  return u.role === 'dir' && readyForDecision(EMP[nni].team) && !!m && m.st === 'transmise';
 }
 /** Part de l'année restant après la date d'effet (proratisation au jour). */
 export const yearFrac = (d: string) => {
@@ -596,6 +596,7 @@ export function plageChg(nni: string): { de: Plage; a: Plage } | null {
 }
 /** Le manager choisit la plage visée par le changement de GF. */
 export function setPlageCible(nni: string, m3e: string, notify: Notify) {
+  if (!canEdit(nni,'gf')) return;
   const m = gm(nni, 'gf');
   if (!m || m.st === 'validee' || !plagesCibles(nni).some((x) => x.m3e === m3e)) return;
   snap();
@@ -718,6 +719,8 @@ export function stEmp(nni: string): Pill & { k: RowKey } {
   const ms = liveMeasures(nni);
   if (!ms.length) return isRev(nni) ? { l: 'Sans mesure', c: 'rev', k: 'none' } : { l: 'À examiner', c: '', k: 'todo' };
   if (ms.some((m) => m.st === 'renvoyee')) return { l: 'Renvoyé', c: 'rv', k: 'back' };
+  if (pendingFor(EMP[nni].team) && ms.some(m => m.st === 'transmise' && m.t !== 'rs'))
+    return { l:'En validation', c:'tr', k:'sent' };
   if (ms.some(isMod)) return { l: 'Modifié après envoi', c: 'mo', k: 'mod' };
   if (ms.some((m) => m.st === 'brouillon')) return { l: 'Brouillon', c: '', k: 'draft' };
   if (ms.every((m) => m.st === 'validee')) return { l: 'Validé', c: 'va', k: 'val' };
@@ -732,7 +735,7 @@ export const stM = (m: Measure): Pill =>
       : isMod(m)
         ? { l: 'Modifiée après envoi', c: 'mo' }
         : m.st === 'transmise'
-          ? { l: 'En arbitrage', c: 'tr' }
+          ? { l: m.t !== 'rs' && pendingFor(EMP[m.nni].team) ? 'En validation' : 'En arbitrage', c: 'tr' }
           : { l: 'Brouillon', c: '' };
 
 /* ---------- état initial ---------- */
@@ -1017,6 +1020,7 @@ export type Notify = (msg: string, undoable?: boolean) => void;
 
 /** Saisie d'une valeur dans le tableau. */
 export function setVal(nni: string, t: MType, v: number | boolean, notify: Notify) {
+  if (!canEdit(nni,t)) return false;
   const k = nni + ':' + t;
   let m = S.m[k];
   const before = m ? m.val : t === 'gf' ? false : 0;
@@ -1068,6 +1072,7 @@ export function setVal(nni: string, t: MType, v: number | boolean, notify: Notif
 
 /** Fixe la priorité d'un avancement. P2 et P3 sortent la mesure de l'enveloppe. */
 export function setPri(nni: string, t: MType, v: string, notify: Notify) {
+  if (!canEdit(nni,t)) return;
   const m = gm(nni, t),
     o = PRIOS.find((x) => x.v === v);
   if (!m || !o || m.st === 'validee' || m.pri === o.v) return;
@@ -1081,6 +1086,7 @@ export function setPri(nni: string, t: MType, v: string, notify: Notify) {
 
 /** Change le type d'une mesure. AI reconnaissance remet la date d'effet au 1er janvier. */
 export function setMot(nni: string, t: MType, v: string, notify: Notify) {
+  if (!canEdit(nni,t)) return;
   const m = gm(nni, t),
     o = MOTIFS[t]?.find((x) => x.v === v);
   if (!m || !o || m.st === 'validee' || motOf(m)?.v === v) return;
@@ -1098,6 +1104,7 @@ export function setMot(nni: string, t: MType, v: string, notify: Notify) {
 }
 
 export function setDate(nni: string, types: MType[], d: string, notify: Notify) {
+  types = types.filter(t => canEdit(nni,t)); if (!types.length) return;
   if (!d) return;
   snap();
   types.forEach((t) => {
@@ -1112,41 +1119,92 @@ export function setDate(nni: string, types: MType[], d: string, notify: Notify) 
   notify('Date d’effet enregistrée.', true);
 }
 
-/** Avancements à transmettre sans priorité (la priorité est obligatoire). */
-export const missingPri = () => toSend().filter((m) => needsPri(m.t) && !m.pri);
-
-export function transmit(notify: Notify) {
-  const u = user();
-  const mp = missingPri();
-  if (mp.length) {
-    const noms = [...new Set(mp.map((m) => EMP[m.nni].nom))];
-    notify(
-      `Priorité à choisir avant de transmettre pour ${noms.length > 3 ? noms.length + ' salariés' : noms.join(', ')}.`,
-    );
-    return;
-  }
+/** Dossier d'équipe, indépendant des décisions prises mesure par mesure. */
+export const dossier = (id: string) => camp().reviews?.[id];
+export const locked = (id: string) => !!dossier(id) && !dossier(id)?.reason;
+export const reviewerName = (id: string) => USERS.find(u => u.id === id)?.nom || 'Non affecté';
+export function reviewRoute(id: string) {
+  const c = camp();
+  const first = c.supervisors?.[id] ?? S.org?.tm?.[id] ?? orgMdms()[0]?.id;
+  const last = c.director || USERS.find(u => u.role === 'dir')?.id;
+  const owner = nrGroup(gOf(id)).grant?.owner;
+  return [...new Set([first, owner, last].filter((x): x is string => !!x))];
+}
+export function configureReview(team: string, value: string) {
+  if (!canAdm() || camp().statut === 'cloturee') return;
+  const c = camp();
+  if (team ? locked(team) : TEAMS.some(t => locked(t.id))) return;
+  if (team ? value && !orgMdms().some(u => u.id === value) : !USERS.some(u => u.id === value && u.role === 'dir')) return;
   snap();
-  let n = 0;
-  Object.values(S.m).forEach((m) => {
-    if (!myTeams(u).includes(EMP[m.nni].team)) return;
-    if (m.st === 'brouillon' || m.st === 'renvoyee') {
-      if (!m.val) {
-        delete S.m[m.nni + ':' + m.t];
-        return;
-      }
-      m.st = 'transmise';
-      m.sent = m.val;
-      delete m.ret;
-      logM(m, 'Transmise à la direction', '', disp(m.t, m.val, m.nni));
-      n++;
-    }
-  });
+  if (team) (c.supervisors ??= {})[team] = value;
+  else c.director = value;
   save();
-  const s = n > 1 ? 's' : '';
-  notify(`${n} mesure${s} transmise${s} à la direction. Les RH peuvent lancer leurs contrôles.`, true);
+}
+export const pendingFor = (id: string) => {
+  const d = dossier(id);
+  return d && !d.reason ? d.route[d.step] : undefined;
+};
+export function readyForDecision(id: string) {
+  const d = dossier(id);
+  return !!d && !d.reason && d.step === d.route.length && d.route.at(-1) === user().id;
+}
+export const canDecide = (m: Measure) => user().role === 'dir' && camp().statut === 'ouverte' &&
+  m.st === 'transmise' && (m.t === 'rs' || readyForDecision(EMP[m.nni].team));
+const teamMeasures = (id: string) => Object.values(S.m).filter(m => m.t !== 'rs' && EMP[m.nni]?.team === id);
+export function submitTeam(id: string, notify: Notify) {
+  if (camp().statut !== 'ouverte' || !myTeams(user()).includes(id) || locked(id)) return;
+  const route = reviewRoute(id);
+  if (!route.length || !USERS.some(u => u.role === 'dir' && u.id === route.at(-1)))
+    return notify('La DRH doit désigner la direction finale.');
+  const ms = teamMeasures(id);
+  const missing = ms.filter(m => m.val && m.st !== 'validee' && needsPri(m.t) && !m.pri);
+  if (missing.length) return notify('Priorité à choisir pour ' + [...new Set(missing.map(m => EMP[m.nni].nom))].join(', ') + '.');
+  clearUndo();
+  const c = camp();
+  const history = dossier(id)?.history || [];
+  history.push({by:user().nom, at:now(), action:'Saisie validée'});
+  (c.reviews ??= {})[id] = {route, step:0, history};
+  for (const m of ms) {
+    if (m.st === 'validee') continue;
+    if (!m.val) { delete S.m[m.nni + ':' + m.t]; continue; }
+    m.st = 'transmise';
+    m.sent = m.val;
+    delete m.ret;
+    logM(m, 'Saisie validée par le manager', '', disp(m.t,m.val,m.nni));
+  }
+  save();
+  notify('Saisie verrouillée. Notification envoyée à ' + reviewerName(route[0]) + '.');
+}
+
+function returnTeam(id:string, reason:string) {
+  const d = dossier(id);
+  if (!d) return;
+  d.reason = reason;
+  d.history.push({by:user().nom, at:now(), action:'Retour au manager · ' + reason});
+  for (const m of teamMeasures(id)) {
+    if (m.st === 'transmise') { m.st = 'renvoyee'; m.ret = reason; }
+  }
+}
+
+export function reviewTeam(id:string, reason:string | null, notify:Notify) {
+  const d = dossier(id);
+  if (!d || pendingFor(id) !== user().id || camp().statut !== 'ouverte') return;
+  clearUndo();
+  if (reason !== null) {
+    if (!reason.trim()) return;
+    returnTeam(id,reason.trim());
+    notify('Saisie rouverte. Le manager a été averti.');
+  } else {
+    d.step++;
+    d.history.push({by:user().nom,at:now(),action:'Dossier validé'});
+    const next = pendingFor(id);
+    notify(next ? 'Dossier transmis à ' + reviewerName(next) + '.' : 'Dossier validé par la direction.');
+  }
+  save();
 }
 
 export function validate(k: string, just: string | undefined, notify: Notify) {
+  if (!S.m[k] || !canDecide(S.m[k])) return;
   const m = S.m[k];
   snap();
   if (just) {
@@ -1160,8 +1218,10 @@ export function validate(k: string, just: string | undefined, notify: Notify) {
   notify('Mesure validée. Elle n’est plus modifiable par le manager.', true);
 }
 export function sendBack(k: string, c: string, notify: Notify) {
+  if (!S.m[k] || !canDecide(S.m[k])) return;
   const m = S.m[k];
   snap();
+  if (m.t !== 'rs') returnTeam(EMP[m.nni].team,c);
   m.st = 'renvoyee';
   m.ret = c;
   logM(m, 'Renvoyée au manager', '', '', c);
@@ -1187,6 +1247,7 @@ export function rhFlag(k: string, txt: string, notify: Notify) {
   notify('Anomalie signalée à la direction et au manager.', true);
 }
 export function setComment(n: string, txt: string, notify: Notify) {
+  if (locked(EMP[n].team)) return;
   snap();
   S.com[n] = txt;
   save();
@@ -1202,6 +1263,7 @@ const perCamp = (k: 'rev' | 'ann') => {
 /** Le manager a examiné ce salarié et ne propose rien cette année. */
 export const isRev = (n: string) => !!(S.rev && S.rev[S.cur] && S.rev[S.cur][n]);
 export function setRev(n: string, on: boolean, notify: Notify) {
+  if (locked(EMP[n].team) || !myTeams(user()).includes(EMP[n].team) || camp().statut !== 'ouverte') return;
   snap();
   const r = perCamp('rev');
   if (on) r[n] = now();
@@ -1259,7 +1321,7 @@ export function setAnn(n: string, on: boolean, notify: Notify) {
 }
 
 /** Validable en lot : transmise et sans alerte RH ouverte (une alerte demande une justification). */
-export const batchable = (m: Measure) => m.st === 'transmise' && !alertOpen(m);
+export const batchable = (m: Measure) => canDecide(m) && !alertOpen(m);
 /** Contrôlable en lot par les RH : transmise ou renvoyée, pas encore contrôlée, sans alerte. */
 export const rhBatchable = (m: Measure) =>
   (m.st === 'transmise' || m.st === 'renvoyee') && !m.rhOk && !m.rh && alerts(m).length === 0;
@@ -1520,6 +1582,7 @@ export function commitImport(file: string, sheet: string, res: { emps: ImportDat
   S.rev = {};
   S.ann = {};
   S.camps.forEach((c) => {
+    delete c.reviews; delete c.supervisors;
     delete c.nrGroups;
     c.lib = { nr: 'Enveloppe NR', pp: 'RVI', pe: 'PVPA', rc: RC_LIB, gl: GL_LIB, rs: RS_LIB };
     c.plafond = 15;
@@ -1548,6 +1611,8 @@ export const gOf = (t: string) => TEAM[t].grp || ENTITE;
 /** Change l'équipe d'un salarié, le regroupement ou le manager d'une équipe. */
 export function orgSet(kind: 'mv' | 'tg' | 'tm' | 'mg', k: string, v: string, notify: Notify) {
   if (!canAdm()) return;
+  if (kind === 'mv' && S.camps.some(c => [EMP[k].team,v].some(t => c.reviews?.[t] && !c.reviews[t].reason && c.statut !== 'cloturee')))
+    return notify('Changement impossible pendant la validation de cette équipe.');
   snap();
   S.org = S.org || {};
   const o = S.org;

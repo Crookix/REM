@@ -1,3 +1,4 @@
+import { locked, canDecide } from '../state/model';
 import type { ReactNode } from 'react';
 import { EnvStrip, Gauge, gaugeLabel, Meter } from '../components/Gauge';
 import { Dashboard } from '../components/Dashboard';
@@ -23,16 +24,15 @@ import {
   S,
   scopeMeasures,
   scopeTeams,
+  toSend,
   TEAM,
   TYPES,
-  toSend,
-  transmit,
   user,
   Y,
   announced,
 } from '../state/model';
 import { copy } from '../state/clipboard';
-import { emit, go, notify, openFiche, ui } from '../state/ui';
+import { emit, go, openFiche, ui } from '../state/ui';
 
 const first = (nom: string) => nom.split(' ')[0];
 const s = plural;
@@ -68,24 +68,20 @@ function ManagerHome() {
     send = toSend(),
     open = c.statut === 'ouverte';
   const back = scopeMeasures().filter((m) => m.st === 'renvoyee' && ts.includes(EMP[m.nni].team));
-  const notExam = emps.filter((e) => !examined(e.nni));
+  const notExam = emps.filter((e) => !examined(e.nni) && !locked(e.team));
   const longWait = emps.filter(
-    (e) => !e.ns && e.last && Y() - e.last >= 4 && !liveMeasures(e.nni).some((m) => m.t === 'nr' || m.t === 'gf'),
+    (e) => !locked(e.team) && !e.ns && e.last && Y() - e.last >= 4 && !liveMeasures(e.nni).some((m) => m.t === 'nr' || m.t === 'gf'),
   );
   const toAnnounce = emps.filter((e) => liveMeasures(e.nni).some((m) => m.st === 'validee') && !announced(e.nni));
   const nrE = env(ts, 'nr');
   const teamName = ts.length === 1 ? TEAM[ts[0]].nom : `${ts.length} équipes`;
-  const doSend = () => {
-    transmit(notify);
-    emit();
-  };
   const lede =
     ph === 'preparation'
       ? `${c.nom} se prépare. La saisie ouvrira le ${fL(c.ouv)}.`
       : ph === 'saisie'
         ? `Vous avez jusqu’au ${fL(c.trans)} pour proposer les mesures de ${ts.length === 1 ? 'votre équipe, ' + teamName : 'vos ' + teamName}.`
         : ph === 'arbitrage'
-          ? `La direction arbitre vos propositions jusqu’au ${fL(c.arb)}. Vous pouvez encore ajuster ce qui n’est pas validé.`
+          ? `La direction arbitre vos propositions jusqu’au ${fL(c.arb)}. La saisie est verrouillée après validation.`
           : ph === 'annonces'
             ? 'Les décisions sont prises : place aux annonces à vos salariés.'
             : `${c.nom} est clôturée. Vos décisions et vos annonces restent consultables.`;
@@ -95,13 +91,6 @@ function ManagerHome() {
     primary = (
       <button className="btn pri lg" onClick={() => openFiche(notExam[0].nni, ids)}>
         {p.exam ? 'Continuer la revue' : 'Commencer la revue'}
-      </button>
-    );
-  else if (open && send.length)
-    primary = (
-      <button className="btn pri lg" onClick={doSend}>
-        <Icon n="send" s={18} />
-        Transmettre {send.length} mesure{s(send.length)}
       </button>
     );
   else if (toAnnounce.length && p.val)
@@ -155,7 +144,7 @@ function ManagerHome() {
                 n’est oublié.
               </p>
               <p className="note mt0">
-                {p.draft} brouillon{s(p.draft)}, {p.sent} en arbitrage, {p.back} renvoyée{s(p.back)},{' '}
+                {p.draft} brouillon{s(p.draft)}, {p.sent} transmise{s(p.sent)}, {p.back} renvoyée{s(p.back)},{' '}
                 {p.val} validée{s(p.val)}.
               </p>
             </div>
@@ -214,24 +203,6 @@ function ManagerHome() {
                     </span>
                   </Todo>
                 )}
-                {open && send.length > 0 && (
-                  <Todo
-                    ic="send"
-                    icls="b"
-                    action={
-                      <button className="btn sm pri" onClick={doSend}>
-                        Transmettre
-                      </button>
-                    }
-                  >
-                    <b>
-                      {send.length} mesure{s(send.length)} à transmettre à la direction
-                    </b>
-                    <span className="sub">
-                      Brouillons et mesures corrigées. Vous pourrez encore les ajuster jusqu’à leur validation.
-                    </span>
-                  </Todo>
-                )}
                 {open &&
                   longWait.map((e) => (
                     <Todo
@@ -253,7 +224,7 @@ function ManagerHome() {
                       Enveloppe NR dépassée de {nrE.prop - nrE.dot} NR
                     </b>
                     <span className="sub">
-                      Vous pouvez transmettre quand même : la direction verra le dépassement à l’arbitrage.
+                      Dépassement signalé à la direction.
                     </span>
                   </Todo>
                 )}
@@ -309,10 +280,7 @@ function ManagerHome() {
 /* ======================================================= pilotage (N+2, direction, RH) */
 
 /** Une équipe a transmis : elle a des mesures envoyées et plus aucun brouillon. */
-const teamSent = (t: string) => {
-  const p = progress([t]);
-  return p.withM > 0 && p.draft === 0 && p.sent + p.val + p.back > 0;
-};
+const teamSent = (t: string) => locked(t);
 
 function relance(t: string) {
   const c = camp(),
@@ -614,7 +582,7 @@ function PilotageHome() {
     ids = scopeTeams(),
     ms = scopeMeasures(),
     p = progress(ids);
-  const toArb = ms.filter((m) => m.st === 'transmise'),
+  const toArb = ms.filter((m) => r === 'dir' ? canDecide(m) : m.st === 'transmise'),
     toCtl = ms.filter(rhTodo),
     al = toArb.filter(alertOpen),
     flagged = ms.filter((m) => m.rh && m.st !== 'validee'),

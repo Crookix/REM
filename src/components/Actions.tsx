@@ -1,12 +1,12 @@
 import type { Measure } from '../domain/types';
 import { lc } from '../domain/format';
-import { alertOpen, alerts, EMP, plageChg, rhFlag, rhOk, S, sendBack, TYPES, user, validate } from '../state/model';
+import { canDecide, alertOpen, alerts, EMP, plageChg, rhFlag, rhOk, S, sendBack, TYPES, user, validate } from '../state/model';
 import { emit, notify, openModal } from '../state/ui';
 
 /** Actions possibles sur une mesure selon le profil : la direction valide ou renvoie, les RH contrôlent. */
 export function hasActions(m: Measure) {
   const r = user().role;
-  return (r === 'dir' && m.st === 'transmise') || (r === 'rh' && m.st !== 'validee' && m.st !== 'brouillon');
+  return (canDecide(m)) || (r === 'rh' && m.st !== 'validee' && m.st !== 'brouillon');
 }
 
 export function askValidate(k: string) {
@@ -70,7 +70,7 @@ export function Actions({ m }: { m: Measure; inFiche?: boolean }) {
   const r = user().role,
     k = m.nni + ':' + m.t;
   const out = [];
-  if (r === 'dir' && m.st === 'transmise') {
+  if (canDecide(m)) {
     out.push(
       <button key="val" className="btn sm pri" onClick={() => askValidate(k)}>
         {alertOpen(m) ? 'Valider malgré l’alerte' : 'Valider'}

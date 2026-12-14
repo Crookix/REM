@@ -1,3 +1,4 @@
+import { canDecide } from '../state/model';
 import { useEffect, useRef } from 'react';
 import { Actions } from '../components/Actions';
 import { EnvStrip } from '../components/Gauge';
@@ -47,10 +48,10 @@ function tabsFor(r: Role): Tab[] {
   const todo: Tab = {
     k: 'todo',
     l: r === 'dir' ? 'À arbitrer' : 'En arbitrage',
-    f: (m) => m.st === 'transmise',
+    f: (m) => r === 'dir' ? canDecide(m) : m.st === 'transmise',
     empty:
       r === 'dir'
-        ? ['Rien à arbitrer pour l’instant.', 'Les propositions arrivent ici dès qu’un manager les transmet.']
+        ? ['Rien à arbitrer pour l’instant.', 'Les mesures arrivent ici après validation du dossier par la direction.']
         : ['Aucune mesure en arbitrage.', 'Les mesures transmises par les managers apparaissent ici.'],
   };
   const ctl: Tab = {

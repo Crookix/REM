@@ -1,3 +1,4 @@
+import { ReviewSettings } from '../../components/ReviewFlow';
 import { CommitInput } from '../../components/CommitInput';
 import { Icon } from '../../components/Icon';
 import { frDec, num } from '../../domain/format';
@@ -38,6 +39,7 @@ export function Param() {
   );
   return (
     <>
+      <ReviewSettings />
       {!order && (
         <div className="callout">
           <Icon n="alert" s={18} />

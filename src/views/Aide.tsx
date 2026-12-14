@@ -8,11 +8,11 @@ const ROLE_TXT: Record<Role, string[]> = {
   manager: [
     'Vous proposez les mesures de votre équipe : NR, changement de GF, primes, augmentations des non statutaires.',
     'Vous pouvez dépasser une enveloppe : la direction le verra à l’arbitrage.',
-    'Après transmission, vous pouvez encore ajuster une mesure tant qu’elle n’est pas validée. La direction et les RH voient la modification.',
+    'La validation verrouille la saisie de l’équipe. Un retour motivé permet de la corriger.',
     'Une fois les décisions prises, vous préparez l’annonce à chaque salarié.',
   ],
   mdm: [
-    'Vous suivez les propositions de vos équipes, en lecture.',
+    'Vous validez les dossiers reçus ou demandez une correction au manager.',
     'Vous voyez l’avancement de chaque équipe et pouvez relancer un manager.',
   ],
   dir: [

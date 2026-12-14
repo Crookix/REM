@@ -117,6 +117,14 @@ export interface Plage {
 }
 
 export interface Campaign {
+  supervisors?: Record<string,string>;
+  director?: string;
+  reviews?: Record<string, {
+    route: string[];
+    step: number;
+    reason?: string;
+    history: {by:string;at:string;action:string}[];
+  }>;
   nrGroups?: { group: string; owner: string; limit: number; members: string[] }[];
   id: string;
   nom: string;

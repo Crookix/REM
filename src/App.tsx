@@ -1,3 +1,5 @@
+import { ReviewFlow } from './components/ReviewFlow';
+import { canDecide, dossier, pendingFor, TEAMS } from './state/model';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from './components/Icon';
 import { MiniRuler } from './components/Ruler';
@@ -102,9 +104,12 @@ function openHelp() {
 
 function badge(id: View): number {
   const u = user();
+  if (id === 'accueil' && camp().statut === 'ouverte')
+    return u.role === 'manager' ? myTeams(u).filter(t => dossier(t)?.reason).length
+      : TEAMS.filter(t => pendingFor(t.id) === u.id).length;
   if (id === 'arbitrage') {
     const ms = scopeMeasures();
-    if (u.role === 'dir') return ms.filter((m) => m.st === 'transmise').length;
+    if (u.role === 'dir') return ms.filter(canDecide).length;
     if (u.role === 'rh' || u.role === 'coord') return ms.filter(rhTodo).length;
     if (u.role === 'manager') return ms.filter((m) => m.st === 'renvoyee' && myTeams(u).includes(EMP[m.nni].team)).length;
   }
@@ -115,6 +120,7 @@ function badge(id: View): number {
   return 0;
 }
 const BADGE_TXT: Partial<Record<View, string>> = {
+  accueil: 'dossiers à traiter',
   arbitrage: 'en attente de vous',
   annonces: 'à faire',
 };
@@ -465,6 +471,7 @@ export function App() {
           <div className="sheet">
             <Top />
             <div className="view" id="main" tabIndex={-1}>
+              <ReviewFlow />
               <V />
             </div>
           </div>
