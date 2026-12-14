@@ -1,4 +1,4 @@
-import { camp, canAdm, configureReview, dossier, gOf, locked, myTeams, orgMdms, pendingFor, progress,
+import { scopeTeams, selectTeam, teamPath, camp, canAdm, configureReview, dossier, gOf, locked, myTeams, orgMdms, pendingFor, progress,
   readyForDecision, reviewerName, reviewRoute, reviewTeam, supervisorId, grps, dumOwner, submitTeam, TEAM, TEAMS, user, USERS } from '../state/model';
 import { emit, go, notify, openModal, ui } from '../state/ui';
 
@@ -16,7 +16,7 @@ export function ReviewSettings() {
     </div>
     {grps().map(g => <p key={g}><b>{g}</b> · {dumOwner(g) ? reviewerName(dumOwner(g)!) : 'DUM à affecter dans Enveloppes'}</p>)}
     {TEAMS.map(t => <div key={t.id} className="nr-fields">
-      <label>{gOf(t.id)} / {t.nom} · Chef de service<select disabled={disabled || locked(t.id)}
+      <label>{teamPath(t.id)} · Chef de service<select disabled={disabled || locked(t.id)}
         value={supervisorId(t.id)}
         onChange={e => {configureReview(t.id,e.target.value);emit();}}>
         <option value="">Rattachement direct au DUM</option>
@@ -28,6 +28,7 @@ export function ReviewSettings() {
 }
 
 function inspect(id:string) {
+  selectTeam(id);
   ui.F = {q:'',team:id,grp:gOf(id),st:'',al:false,gf:'',anc:''};
   ui.ST = 'av';
   go('saisie');
@@ -60,6 +61,7 @@ export function ReviewFlow() {
   const ids = mgr ? myTeams(u) : TEAMS.map(t => t.id);
   const open=camp().statut==='ouverte';
   const rows=ids.filter(id => {
+    if (!scopeTeams().includes(id)) return false;
     if (table && (ui.F.team ? ui.F.team !== id : ui.F.grp && gOf(id)!==ui.F.grp)) return false;
     if (mgr) return !!dossier(id) || (open && (home || table));
     return pendingFor(id)===u.id || (table && !!dossier(id) && (ui.F.team===id || dossier(id)?.route.includes(u.id)));
@@ -87,7 +89,7 @@ export function ReviewFlow() {
       const route=locked(id) ? d!.route : reviewRoute(id);
       return <article className="review-item" key={id}>
         <div>
-          <strong>{TEAM[id].nom}</strong>
+          <strong>{teamPath(id)}</strong>
           <div className="review-state">{d?.reason ? 'Correction demandée · '+d.reason :
             mine ? 'À valider · transmis par '+d?.history.at(-1)?.by :
             pending ? (mgr ? 'Saisie verrouillée · ' : '') + 'En attente · '+reviewerName(pending) :

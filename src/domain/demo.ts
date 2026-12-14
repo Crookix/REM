@@ -2,16 +2,19 @@ import type { Campaign, HistEntry, Role, Team, User } from './types';
 
 /* Référentiels de démonstration : données entièrement fictives. */
 
-export const ENTITE_DEMO = 'Service technique Val de Saône';
+export const ENTITE_DEMO = 'DOAAT · Démonstration';
 
 /** Équipes de démo. */
 export const TEAMS_DEMO: Team[] = [
- {id:'meca',nom:'Maintenance mécanique',grp:'Maintenance',service:'Maintenance industrielle',mgr:'Karim Benali'},
- {id:'auto',nom:'Automatismes et contrôle-commande',grp:'Maintenance',service:'Maintenance industrielle',mgr:'Solène Ferrand'},
+ {id:'meca',nom:'Maintenance mécanique',grp:'COPM',sdum:'CPO',service:'Études',mgr:'Karim Benali'},
+ {id:'auto',nom:'Automatismes et contrôle-commande',grp:'COPM',sdum:'CPO',service:'Pilotage',mgr:'Solène Ferrand'},
+ {id:'vas',nom:'Analyse des prévisions',grp:'COPM',sdum:'VASCO',service:'Prévisions',mgr:'Nora Robert'},
  {id:'expl',nom:'Conduite et exploitation',grp:'Exploitation',service:'Conduite',mgr:'Bastien Leroux'}
 ];
 
 export const USERS_DEMO: User[] = [
+ {id:'vr',nom:'Nora Robert',role:'manager' as Role,team:'vas'},
+ {id:'vp',nom:'Mathieu Petit',role:'mdm' as Role},
  {id:'kb',nom:'Karim Benali',role:'manager' as Role,team:'meca'},
  {id:'sf',nom:'Solène Ferrand',role:'manager' as Role,team:'auto'},
  {id:'bl',nom:'Bastien Leroux',role:'manager' as Role,team:'expl'},
@@ -38,6 +41,8 @@ export const ROLES: Record<Role, string> = {
  */
 type Row = [string, string, string, string, number | null, number | null, number, number, string];
 const ROWS: Row[] = [
+ ['H80901','Camille Rey','Analyste','vas',9,230,50000,2024,''],
+ ['H80902','Sami Cohen','Chargé d’études','vas',8,200,45020,2026,''],
  ['H40218','Lucas Pereira','Technicien principal maintenance','meca',9,230,50000,2024,'2024|+1 NR (NR 220 à 230);2025|Prime de performance 1 700 €;2026|Prime de performance 1 900 €'],
  ['H51377','Amandine Roux','Technicienne robinetterie','meca',7,170,40890,2025,'2025|+1 NR (NR 160 à 170);2026|Prime de performance 1 400 €'],
  ['H33902','Yanis Haddad','Technicien machines tournantes','meca',7,160,39410,2023,'2023|+1 NR (NR 150 à 160);2026|Prime de performance 1 300 €'],
@@ -120,7 +125,7 @@ export const CAMP0: Campaign = {
   delai: 2,
   lib: { nr: 'Enveloppe NR', pp: 'Prime de performance', pe: 'Prime exceptionnelle', rc: RC_LIB, gl: GL_LIB, rs: RS_LIB },
   cfg: {
-    nr: { mode: 'u', ratio: 1.3, v: { meca: 12, auto: 10, expl: 9 } },
+    nr: { mode: 'u', ratio: 1.3, v: { vas: 2, meca: 12, auto: 10, expl: 9 } },
     pp: { mode: 'eur', pct: 4.5, v: { meca: 21000, auto: 17500, expl: 14000 } },
     pe: { mode: 'pct', pct: 1.2, v: { meca: 6000, auto: 5000, expl: 4000 } },
     rc: { mode: 'pct', pct: 2.5, v: {} },

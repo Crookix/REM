@@ -111,7 +111,7 @@ export function Annonces() {
     c = camp(),
     ph = phase(),
     own = u.role === 'manager',
-    ts = own ? myTeams(u) : scopeTeams(),
+    ts = own ? myTeams(u).filter(t=>scopeTeams().includes(t)) : scopeTeams(),
     emps = E.filter((e) => ts.includes(e.team)).sort((a, b) => a.nom.localeCompare(b.nom)),
     list = emps.map((e) => e.nni);
   const by = (g: Grp) => emps.filter((e) => grp(e) === g);

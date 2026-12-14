@@ -1,4 +1,4 @@
-import { locked, canDecide, isDum, pendingFor } from '../state/model';
+import { selectTeam, teamPath, locked, canDecide, isDum, pendingFor } from '../state/model';
 import type { ReactNode } from 'react';
 import { EnvStrip, Gauge, gaugeLabel, Meter } from '../components/Gauge';
 import { Dashboard } from '../components/Dashboard';
@@ -32,7 +32,7 @@ import {
   announced,
 } from '../state/model';
 import { copy } from '../state/clipboard';
-import { emit, go, openFiche, ui } from '../state/ui';
+import { go, openFiche, ui } from '../state/ui';
 
 const first = (nom: string) => nom.split(' ')[0];
 const s = plural;
@@ -61,7 +61,7 @@ function ManagerHome() {
   const u = user(),
     c = camp(),
     ph = phase(),
-    ts = myTeams(u),
+    ts = myTeams(u).filter(t=>scopeTeams().includes(t)),
     emps = E.filter((e) => ts.includes(e.team)).sort((a, b) => a.nom.localeCompare(b.nom)),
     ids = emps.map((e) => e.nni),
     p = progress(ts),
@@ -323,6 +323,7 @@ function TeamsTable({ ids }: { ids: string[] }) {
                   <button
                     className="nm"
                     onClick={() => {
+                      selectTeam(t);
                       ui.F.team = t;
                       ui.F.grp = gOf(t);
                       go('saisie');
@@ -330,7 +331,7 @@ function TeamsTable({ ids }: { ids: string[] }) {
                   >
                     {TEAM[t].nom}
                   </button>
-                  <span className="sub">Manager : {TEAM[t].mgr}</span>
+                  <span className="sub">{teamPath(t)} · {TEAM[t].mgr}</span>
                 </td>
                 <td>
                   <Meter
@@ -521,51 +522,10 @@ function Prep() {
 
 /** Consommation des enveloppes, avec le choix du périmètre : tout, un regroupement ou une équipe. */
 function EnvConso({ all }: { all: string[] }) {
-  const grs = [...new Set(all.map(gOf))].sort((a, b) => a.localeCompare(b));
-  const v = ui.HP;
-  let ids = all;
-  if (v.startsWith('g:')) ids = all.filter((t) => gOf(t) === v.slice(2));
-  else if (v.startsWith('t:') && all.includes(v.slice(2))) ids = [v.slice(2)];
-  if (!ids.length) ids = all;
-  const titre =
-    ids === all ? 'tout votre périmètre' : ids.length === 1 ? TEAM[ids[0]].nom : v.slice(2);
+  const ids = all;
   return (
     <section className="sec" aria-labelledby="h-conso">
-      <div className="sec-h">
-        <h2 id="h-conso">Tableau de bord</h2>
-        {all.length > 1 && (
-          <label className="scope-sel" htmlFor="h-scope">
-            Périmètre
-            <select
-              id="h-scope"
-              value={ids === all ? '' : v}
-              onChange={(e) => {
-                ui.HP = e.target.value;
-                emit();
-              }}
-            >
-              <option value="">Tout le périmètre ({all.length} équipes)</option>
-              {grs.length > 1 && (
-                <optgroup label="Directions · DUM">
-                  {grs.map((g) => (
-                    <option key={g} value={'g:' + g}>
-                      {g}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              <optgroup label="Équipes">
-                {all.map((t) => (
-                  <option key={t} value={'t:' + t}>
-                    {TEAM[t].nom}
-                  </option>
-                ))}
-              </optgroup>
-            </select>
-          </label>
-        )}
-      </div>
-      <p className="sr">Indicateurs de {titre}</p>
+      <div className="sec-h"><h2 id="h-conso">Tableau de bord</h2></div>
       <Dashboard ids={ids} />
       <button className="btn sm mt3" onClick={() => go('enveloppes')}>
         Détail par équipe

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { allocateNR, camp, isDum, dumOwner, locked, dotOf, env, grantNR, grps, headsSt, nrGroup, prorataNR, user, USERS } from '../../state/model';
+import { teamPath, allocateNR, camp, isDum, dumOwner, locked, dotOf, env, grantNR, grps, headsSt, nrGroup, prorataNR, user, USERS } from '../../state/model';
 import { emit, notify } from '../../state/ui';
 
 type Group = ReturnType<typeof nrGroup>;
@@ -58,7 +58,7 @@ function GroupCard({g}: {g:Group}) {
     </div>}
     {hr && assigned > 0 && <label className="nr-reset"><input type="checkbox" checked={reset} onChange={e => setReset(e.target.checked)} /> Remettre les {assigned} NR déjà répartis à zéro à la transmission</label>}
     {teams.map(t => <div key={t.id} className="nr-line">
-      <div>{t.nom}<small>{headsSt(t.id)} statutaires · {env([t.id],'nr').prop} NR proposés</small></div>
+      <div>{teamPath(t.id)}<small>{headsSt(t.id)} statutaires · {env([t.id],'nr').prop} NR proposés</small></div>
       {edit ? <input aria-label={t.nom + ' en NR'} inputMode="numeric" value={draft[t.id]}
         onChange={e => setDraft({...draft,[t.id]:e.target.value})} /> : <b>{dotOf(t.id,'nr')} NR</b>}
     </div>)}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { GrpSelect, MgrSelect, TeamSelect } from '../../components/OrgSelects';
 import { grid } from '../../domain/grille';
 import { analyseFile } from '../../domain/importRH';
-import { canAdm, commitImport, E, ENTITE, grps, heads, resetDemo, S, TEAM, TEAMS } from '../../state/model';
+import { teamPath, canAdm, commitImport, E, ENTITE, grps, heads, resetDemo, S, TEAM, TEAMS } from '../../state/model';
 import { emit, notify, openFiche, ui } from '../../state/ui';
 
 export async function importFile(f: File) {
@@ -220,7 +220,7 @@ export function Donnees() {
               <tbody>
                 {TEAMS.map((t) => (
                   <tr key={t.id}>
-                    <td>{t.nom}</td>
+                    <td>{teamPath(t.id)}</td>
                     <td>{adm && grps().length > 1 ? <GrpSelect t={t} /> : t.grp || ENTITE}</td>
                     <td>{adm ? <MgrSelect t={t} cls="osel" /> : t.mgr}</td>
                     <td className="r num">{heads(t.id)}</td>

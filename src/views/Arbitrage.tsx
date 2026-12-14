@@ -200,7 +200,7 @@ export function Arbitrage() {
   const u = user(),
     r = isDum(u) ? 'mdm' : u.role,
     tabs = tabsFor(r),
-    all = r === 'manager' ? myTeams(u) : scopeTeams(),
+    all = r === 'manager' ? myTeams(u).filter(t=>scopeTeams().includes(t)) : scopeTeams(),
     tids = ui.AT2 && all.includes(ui.AT2) ? [ui.AT2] : all;
   const ms = scopeMeasures().filter((m) => (m.val || m.sent) && tids.includes(EMP[m.nni].team));
   const cnt = (t: Tab) => ms.filter(t.f).length;
@@ -294,27 +294,6 @@ export function Arbitrage() {
             </button>
           ))}
         </div>
-        {all.length > 1 && (
-          <label className="field" htmlFor="at2">
-            Équipe
-            <select
-              id="at2"
-              value={ui.AT2}
-              onChange={(e) => {
-                ui.AT2 = e.target.value;
-                ui.sel.clear();
-                emit();
-              }}
-            >
-              <option value="">Toutes</option>
-              {all.map((id) => (
-                <option key={id} value={id}>
-                  {TEAM[id].nom}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
       </div>
 
       {can && eligible.length > 0 && (

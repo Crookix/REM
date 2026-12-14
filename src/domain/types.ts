@@ -17,6 +17,8 @@ export interface Team {
   nom: string;
   grp: string;
   service?: string;
+  sdum?: string;
+  leaf?: string;
   mgr: string;
 }
 
@@ -58,6 +60,7 @@ export interface Employee {
   mgrRaw?: string;
   sdum?: string;
   fsdum?: string;
+  teamLabel?: string;
   dum?: string;
   unite?: string;
   m3e?: string;

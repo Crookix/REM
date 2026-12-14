@@ -1,3 +1,5 @@
+import { ScopePicker } from './components/ScopePicker';
+import { selectPath, selectedPath, teamPath } from './state/model';
 import { ReviewFlow } from './components/ReviewFlow';
 import { scopeTeams, canDecide, dossier, pendingFor, TEAMS } from './state/model';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -79,6 +81,10 @@ function route() {
   }
   const nb = (VIEWS.includes(h as View) ? h : 'accueil') as View;
   const changed = nb !== ui.base;
+  if (nb === 'admin') {
+    selectPath([]);
+    ui.F.team = ui.F.grp = ui.AT2 = ui.OF.t = '';
+  }
   ui.base = nb;
   ui.sel.clear();
   if (ui.drawer === 'fiche') ui.drawer = null;
@@ -134,7 +140,7 @@ function Rail() {
   const profiles = ['Directrice','DUM','Chef de service','Manager','DRH','Coordination'];
   const area = (x:typeof u) => isDum(x) ? groups.filter(g => dumOwner(g) === x.id).join(', ') :
     x.role === 'mdm' ? [...new Set(TEAMS.filter(t => supervisorId(t.id) === x.id).map(t => t.service || t.grp))].join(', ') :
-    x.team ? TEAM[x.team]?.nom : '';
+    x.team && TEAM[x.team] ? teamPath(x.team) : '';
   return (
     <aside className="rail">
       <div className="brand">
@@ -480,10 +486,11 @@ export function App() {
           <div className="sheet">
             <Top />
             <div className="view" id="main" tabIndex={-1}>
+              <ScopePicker />
               <ReviewFlow />
               {!scopeTeams().length && (isDum(user()) || user().role === 'mdm')
                 ? <div className="empty"><b>Aucune équipe rattachée</b><p>La DRH peut affecter votre périmètre dans les paramètres de la campagne.</p></div>
-                : <V key={S.user + S.cur} />}
+                : <V key={S.user + S.cur + JSON.stringify(selectedPath())} />}
             </div>
           </div>
         </main>

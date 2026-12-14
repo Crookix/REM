@@ -256,7 +256,7 @@ const myDel = (u: User, typ?: string) =>
     .map((d) => d.team);
 export const myTeams = (u: User) =>
   u.role === 'manager' ? [...new Set([u.team!, ...myDel(u, 'saisie')])].filter((t) => !!TEAM[t]) : [];
-export const scopeTeams = () => {
+export const allowedTeams = () => {
   const u = user();
   if (isDum(u) || u.role === 'mdm') return TEAMS.filter(t => {
     const route = locked(t.id) ? dossier(t.id)!.route : reviewRoute(t.id);
@@ -266,6 +266,48 @@ export const scopeTeams = () => {
     ? [...new Set([...myTeams(u), ...myDel(u, 'lecture')])]
     : TEAMS.map((t) => t.id);
 };
+export type Level = { kind:string; name:string; key:string };
+export function hierarchy(id:string):Level[] {
+  const t=TEAM[id];
+  const parts:Level[]=[];
+  function add(kind:string,name?:string,key=name) {
+    if(name && key) parts.push({kind,name,key:JSON.stringify([kind,key])});
+  }
+  add('DUM',gOf(id));
+  add('SDUM',t.sdum);
+  add('Service',t.service);
+  add(t.leaf || 'Équipe',t.nom,id);
+  return parts;
+}
+export const teamPath=(id:string)=>hierarchy(id).map(n=>n.name).join(' › ');
+let currentPath:string[]=[];
+export const matchesPath=(id:string,path:string[])=>{
+  const nodes=hierarchy(id);
+  return path.every((k,i)=>nodes[i]?.key===k);
+};
+export function selectedPath() {
+  const ids=allowedTeams();
+  if(currentPath.length && !ids.some(id=>matchesPath(id,currentPath))) currentPath=[];
+  return currentPath;
+}
+export function selectPath(path:string[]) {
+  currentPath=path;
+}
+export function selectTeam(id:string) {
+  selectPath(hierarchy(id).map(n=>n.key));
+}
+export function scopeTeams() {
+  const ids=allowedTeams();
+  if(!currentPath.length) return ids;
+  const filtered=ids.filter(t=>matchesPath(t,currentPath));
+  if(filtered.length) return filtered;
+  currentPath=[]; return ids;
+}
+export function scopeName(){
+  const path=selectedPath(),id=scopeTeams()[0];
+  return id && path.length ? hierarchy(id).slice(0,path.length).map(n=>n.name).join(' › ') : '';
+}
+
 /** Dans le nuage GF/NR, manager et manager de managers voient des points anonymes. */
 export const anonPts = () => ['manager', 'mdm'].includes(user().role);
 export const canSee = (n: string) => !!EMP[n] && scopeTeams().includes(EMP[n].team);
@@ -862,30 +904,29 @@ function reindex() {
 export function applyImport() {
   const d = S.imp;
   if (!d) return;
-  type TK = { service?: string; id: string; key: string; mg: Record<string, number>; gp: Record<string, number>; mgr?: string; nom?: string; grp?: string };
+  type TK = { sdum?:string; leaf?:string; service?: string; id: string; key: string; mg: Record<string, number>; gp: Record<string, number>; mgr?: string; nom?: string; grp?: string };
   const teams: TK[] = [],
     tk: Record<string, TK> = {},
-    cap = (x: string) => (x ? x.charAt(0) + x.slice(1).toLowerCase() : x),
     top = (o: Record<string, number>) => Object.entries(o).sort((a, b) => b[1] - a[1])[0]?.[0] || '',
     inc = (o: Record<string, number>, k?: string) => {
       if (k) o[k] = (o[k] || 0) + 1;
     };
   d.emps.forEach((e) => {
-    const name = e.fsdum || e.sdum || e.dum || e.mgrRaw || 'Sans équipe';
-    const key = JSON.stringify([e.dum, e.sdum, name]);
+    const name = e.teamLabel || e.fsdum || e.sdum || e.dum || e.mgrRaw || 'Sans équipe';
+    const key = JSON.stringify([e.dum, e.sdum, e.fsdum, name]);
     if (!tk[key]) {
-      tk[key] = { id: 't' + (teams.length + 1), key:name, service:e.fsdum ? e.sdum : undefined, mg: {}, gp: {} };
+      tk[key] = { id: 't' + (teams.length + 1), key:name, sdum:e.fsdum || e.teamLabel ? e.sdum : undefined, service:e.teamLabel ? e.fsdum : undefined, leaf:e.teamLabel ? "Équipe" : e.fsdum ? "Service" : e.sdum ? "SDUM" : "Équipe", mg: {}, gp: {} };
       teams.push(tk[key]);
     }
     const t = tk[key];
     inc(t.mg, e.mgrRaw);
-    inc(t.gp, e.dum || e.sdum || e.unite);
+    inc(t.gp, e.dum || e.unite);
     e.team = t.id;
   });
   teams.forEach((t) => {
     const m = top(t.mg);
     t.mgr = m ? pretty(m.replace(/[-\s]*[A-Z]\d{5}.*/i, '')) || m : 'Manager à préciser';
-    t.nom = /^[A-Z0-9 &'’\-/]+$/.test(t.key) ? cap(t.key) : t.key;
+    t.nom = t.key;
     t.grp = top(t.gp) || '';
   });
   E.length = 0;
@@ -902,7 +943,7 @@ export function applyImport() {
     E.push(e);
   });
   TEAMS.length = 0;
-  teams.forEach((t) => TEAMS.push({ id: t.id, nom: t.nom!, mgr: t.mgr!, grp: t.grp!, service:t.service }));
+  teams.forEach((t) => TEAMS.push({ id: t.id, nom: t.nom!, mgr: t.mgr!, grp: t.grp!, service:t.service, sdum:t.sdum, leaf:t.leaf }));
   reindex();
   ENTITE =
     d.emps[0] && d.emps[0].unite
@@ -989,6 +1030,7 @@ export function load() {
 
 /** Remet la démo à zéro (et efface les données importées). */
 export function resetDemo() {
+  selectPath([]);
   setGrid(null);
   restoreDemo();
   S = seed();
@@ -1130,9 +1172,9 @@ export const locked = (id: string) => !!dossier(id) && !dossier(id)?.reason;
 export const directorId = () => camp().director || USERS.find(u => u.role === 'dir')?.id;
 export const isDum = (u: User) => u.role === 'dir' && u.id !== directorId();
 export const dumOwner = (group:string) => nrGroup(group).grant?.owner ||
-  (!S.imp ? ({Maintenance:'cl',Exploitation:'jl'} as Record<string,string>)[group] : undefined);
+  (!S.imp ? ({COPM:'cl',Maintenance:'cl',Exploitation:'jl'} as Record<string,string>)[group] : undefined);
 export const supervisorId = (id:string) => camp().supervisors?.[id] ?? S.org?.tm?.[id] ??
-  (S.imp ? '' : id === 'expl' ? 'nm' : 'hm');
+  (S.imp ? '' : id === 'expl' ? 'nm' : id === 'vas' ? 'vp' : 'hm');
 export function roleLabel(u:User) {
   if (u.role === 'dir') return isDum(u) ? 'DUM' : 'Directrice';
   if (u.role === 'mdm') return 'Chef de service';
@@ -1434,6 +1476,7 @@ export function switchCamp(id: string) {
   S.store[S.cur] = S.m;
   S.m = S.store[id] || {};
   delete S.store[id];
+  selectPath([]);
   S.cur = id;
   undo = null;
   applyCamp();
@@ -1597,6 +1640,7 @@ export function commitImport(file: string, sheet: string, res: { emps: ImportDat
   S.m = {};
   S.com = {};
   S.store = {};
+  selectPath([]);
   S.org = {};
   S.rev = {};
   S.ann = {};
@@ -1683,6 +1727,7 @@ export function removeDelegation(i: number, notify: Notify) {
 
 export function setUser(id: string) {
   clearUndo();
+  selectPath([]);
   S.user = id;
   save();
 }
@@ -1743,13 +1788,16 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
     .sort((a, b) => a.nni.localeCompare(b.nni));
   if (k === 'csv')
     return [
-      'NNI;Nom;Équipe;Mesure;Mesure à attribuer;Priorité;Valeur;Date d’effet;Statut;Contrôle RH;Justification',
+      'NNI;Nom;DUM;SDUM;Service;Équipe;Mesure;Mesure à attribuer;Priorité;Valeur;Date d’effet;Statut;Contrôle RH;Justification',
       ...ms.map((m) => {
         const e = EMP[m.nni];
         return [
           e.nni,
           e.nom,
-          TEAM[e.team].nom,
+          gOf(e.team),
+          TEAM[e.team].sdum || (TEAM[e.team].leaf === 'SDUM' ? TEAM[e.team].nom : ''),
+          TEAM[e.team].service || (TEAM[e.team].leaf === 'Service' ? TEAM[e.team].nom : ''),
+          TEAM[e.team].leaf && TEAM[e.team].leaf !== 'Équipe' ? '' : TEAM[e.team].nom,
           TYPES[m.t].lib,
           motOf(m)?.v || '',
           m.pri || '',
@@ -1826,7 +1874,7 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
     v = bilanData('val'),
     ar = scopeMeasures().filter((m) => m.st === 'transmise').length;
   const st = scopeTeams();
-  return `${camp().nom}, ${st.length > 1 ? ENTITE : TEAM[st[0]]?.nom || 'Aucune équipe'}\n\nSurcoût des augmentations proposées : ${fE(b.yr)} sur ${Y()}, ${fE(b.full)} en année pleine (dont validé : ${fE(v.full)}).\nPrimes proposées : ${fE(b.pr)} (dont validé : ${fE(v.pr)}).\nBénéficiaires : ${b.ben.size} salariés sur ${scopeEmps().length}.\n\nEnveloppes :\n${(['nr', 'pp', 'pe'] as EnvKey[])
+  return `${camp().nom}, ${scopeName() || (st.length > 1 ? ENTITE : TEAM[st[0]]?.nom || 'Aucune équipe')}\n\nSurcoût des augmentations proposées : ${fE(b.yr)} sur ${Y()}, ${fE(b.full)} en année pleine (dont validé : ${fE(v.full)}).\nPrimes proposées : ${fE(b.pr)} (dont validé : ${fE(v.pr)}).\nBénéficiaires : ${b.ben.size} salariés sur ${scopeEmps().length}.\n\nEnveloppes :\n${(['nr', 'pp', 'pe'] as EnvKey[])
     .map((k2) => {
       const d = env(st, k2),
         f = (x: number) => (ENVS[k2].u === 'nr' ? x + ' NR' : fE(x));

@@ -1,0 +1,41 @@
+import { allowedTeams, hierarchy, matchesPath, selectedPath, selectPath, E, type Level } from '../state/model';
+import { emit, ui } from '../state/ui';
+
+export function changeScope(next:string[]) {
+  selectPath(next);
+  ui.F={team:'',grp:'',gf:'',q:'',anc:'',al:false,st:''};
+  ui.AT2=ui.HP=ui.OF.t='';
+  ui.sel.clear();
+  emit();
+}
+export function ScopePicker(){
+  const ids=allowedTeams(), path=selectedPath();
+  if(!ids.length || ui.base==='admin') return null;
+  let candidates=ids;
+  const fields=[];
+  for(let i=0;i<=path.length;i++){
+    const choices=new Map<string,Level>();
+    for(const id of candidates){
+      const n=hierarchy(id)[i];
+      if(n) choices.set(n.key,n);
+    }
+    if(!choices.size) break;
+    const items=[...choices.values()].sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+    const kinds=[...new Set(items.map(n=>n.kind))];
+    const label=kinds.join(' / ');
+    const prefix=path.slice(0,i);
+    fields.push(<label key={i}>{label}
+      <select value={path[i]||''} onChange={e=>changeScope(e.target.value?[...prefix,e.target.value]:prefix)}>
+        <option value="">{kinds.length > 1 ? 'Tous' : ({DUM:'Toutes les directions', SDUM:'Toutes les SDUM', Service:'Tous les services', Équipe:'Toutes les équipes'} as Record<string,string>)[label] || 'Tous'}</option>
+        {items.map(n=><option key={n.key} value={n.key}>{kinds.length>1?n.kind+' · ':''}{n.name}</option>)}
+      </select>
+    </label>);
+    if(path[i]) candidates=candidates.filter(id=>matchesPath(id,path.slice(0,i+1)));
+  }
+  const members=new Set(candidates);
+  return <section className="scope-picker" aria-label="Périmètre affiché">
+    {fields}
+    <span aria-live="polite">{E.filter(e=>members.has(e.team)).length} salariés</span>
+    {path.length>0 && <button className="linkbtn" onClick={()=>changeScope([])}>Tout afficher</button>}
+  </section>;
+}

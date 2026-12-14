@@ -2,7 +2,7 @@ import { Gauge, Legend } from '../components/Gauge';
 import { fE } from '../domain/format';
 import type { EnvKey, EnvTotals } from '../domain/types';
 import { ui } from '../state/ui';
-import { canEnv, env, envKeys, ENVS, scopeTeams, TEAM } from '../state/model';
+import { teamPath, canEnv, env, envKeys, ENVS, scopeTeams } from '../state/model';
 
 /** Suivi des enveloppes : un tableau par dispositif, une ligne par équipe et le total du périmètre. */
 export function Enveloppes() {
@@ -20,7 +20,7 @@ export function Enveloppes() {
       {(['gl'] as EnvKey[]).concat(envKeys(tids)).map((k) => {
         const u = ENVS[k].u,
           f = (x: number) => (u === 'nr' ? `${x} NR` : fE(x)),
-          rows: { n: string; d: EnvTotals; t?: boolean }[] = tids.map((id) => ({ n: TEAM[id].nom, d: env([id], k) }));
+          rows: { n: string; d: EnvTotals; t?: boolean }[] = tids.map((id) => ({ n: teamPath(id), d: env([id], k) }));
         const tot = env(tids, k),
           over = tot.prop > tot.dot;
         return (

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { CommitInput } from '../components/CommitInput';
-import { EnvStrip, Gauge, Meter } from '../components/Gauge';
+import { hierarchy, selectedPath } from '../state/model';
+import { changeScope } from '../components/ScopePicker';
+import { EnvStrip, Gauge } from '../components/Gauge';
 import { Icon } from '../components/Icon';
 import { MotSelect, PlageField, PriSelect } from '../components/MesureSelects';
 import { Stepper } from '../components/Stepper';
@@ -15,7 +17,6 @@ import {
   camp,
   canEdit,
   E,
-  ENTITE,
   env,
   gm,
   gOf,
@@ -65,105 +66,25 @@ const commit = (n: string, t: MType, v: number | boolean) => {
   emit();
 };
 
-/* ---------- descente direction › regroupement › équipe ---------- */
-
-function drillUI(all: string[]) {
-  const F = ui.F;
-  const gs = [...new Set(all.map(gOf))].sort((a, b) => a.localeCompare(b));
-  const lvl = F.team ? 'team' : F.grp ? 'grp' : 'top';
-  const go = (k: string) => {
-    if (k === 'top') {
-      F.grp = '';
-      F.team = '';
-    } else if (k.startsWith('g:')) {
-      F.grp = k.slice(2);
-      F.team = '';
-    } else {
-      F.team = k.slice(2);
-      F.grp = gOf(F.team);
-    }
-    emit();
-    window.scrollTo(0, 0);
-  };
-  const card = (k: string, nom: string, sub: string, ids: string[]) => {
-    const d = env(ids, 'nr'),
-      p = progress(ids);
-    return (
-      <button key={k} className="dcard" onClick={() => go(k)}>
-        <b>{nom}</b>
-        <span className="sub">{sub}</span>
-        <Meter
-          parts={[{ v: p.exam, c: 'v' }]}
-          total={p.n}
-          label={`${p.exam} salariés examinés sur ${p.n}`}
-          text={
-            <span>
-              <b>{p.exam}</b> sur {p.n} examinés
-            </span>
-          }
-        />
-        <span className="dk">
-          <span>
-            <b className={d.prop > d.dot ? 'ov' : ''}>{d.prop}</b> NR sur {d.dot}
-          </span>
-          {p.sent > 0 && (
-            <span>
-              {p.sent} en arbitrage
-            </span>
-          )}
-          {p.back > 0 && <span>{p.back} renvoyée{s(p.back)}</span>}
-        </span>
-        <Gauge d={d} u="nr" sm />
-      </button>
-    );
-  };
-  let kids: React.ReactNode[] = [];
-  if (lvl === 'top' && gs.length > 1)
-    kids = gs.map((g) => {
-      const ids = all.filter((t) => gOf(t) === g);
-      return card('g:' + g, g, `${ids.length} équipe${s(ids.length)}`, ids);
-    });
-  else if (lvl !== 'team') {
-    const ids = all.filter((t) => !F.grp || gOf(t) === F.grp);
-    if (ids.length > 1) kids = ids.map((t) => card('t:' + t, TEAM[t].nom, 'Manager : ' + TEAM[t].mgr, [t]));
+function NextLevel({ids}:{ids:string[]}) {
+  const path=selectedPath(), depth=path.length;
+  const children=new Map<string,string[]>();
+  for(const id of ids) {
+    const n=hierarchy(id)[depth];
+    if(!n) continue;
+    const teams=children.get(n.key)||[];
+    teams.push(id);
+    children.set(n.key,teams);
   }
-  const crumb = [
-    <button key="top" className="lnk" onClick={() => go('top')} aria-current={lvl === 'top' ? 'page' : undefined}>
-      {ENTITE}
-    </button>,
-  ];
-  if (F.grp && gs.length > 1)
-    crumb.push(
-      <button key="g" className="lnk" onClick={() => go('g:' + F.grp)} aria-current={lvl === 'grp' ? 'page' : undefined}>
-        {F.grp}
-      </button>,
-    );
-  if (F.team) crumb.push(<span key="t" aria-current="page">{TEAM[F.team].nom}</span>);
-  return {
-    crumb:
-      all.length > 1 ? (
-        <nav className="crumb" aria-label="Niveau affiché">
-          {crumb.flatMap((c, i) =>
-            i
-              ? [
-                  <span key={'s' + i} className="sep" aria-hidden="true">
-                    ›
-                  </span>,
-                  c,
-                ]
-              : [c],
-          )}
-        </nav>
-      ) : null,
-    kids: kids.length ? (
-      <section aria-labelledby="h-drill">
-        <h2 className="dh2" id="h-drill">
-          {lvl === 'top' && gs.length > 1 ? 'Par direction' : 'Par équipe'}
-        </h2>
-        <div className="drill">{kids}</div>
-      </section>
-    ) : null,
-  };
+  if(children.size<2) return null;
+  return <div className="drill">{[...children.entries()].map(([key,teams])=>{
+    const d=env(teams,'nr'),p=progress(teams),n=hierarchy(teams[0])[depth];
+    return <button key={key} className="dcard" onClick={()=>changeScope([...path,key])}>
+      <b>{n.kind} · {n.name}</b>
+      <span className="sub">{p.exam} / {p.n} examinés · {d.prop} / {d.dot} NR</span>
+      <Gauge d={d} u="nr" sm />
+    </button>;
+  })}</div>;
 }
 
 /** Recherche avec un léger délai, pour ne pas redessiner à chaque lettre. */
@@ -516,7 +437,7 @@ export function Saisie() {
     .map(String)
     .concat(emps.some((e) => e.ns) ? ['NS'] : []);
   const cnt = (k: RowKey | '') => (k ? emps.filter((e) => stEmp(e.nni).k === k).length : emps.length);
-  const DR = isMgr ? { crumb: null, kids: null } : drillUI(all);
+
   const setF = (k: keyof typeof F, v: string | boolean) => {
     (F as Record<string, string | boolean>)[k] = v;
     if (k === 'team') F.grp = F.team ? gOf(F.team) : '';
@@ -532,7 +453,7 @@ export function Saisie() {
 
   return (
     <>
-      {DR.crumb}
+
       <div className="head">
         <div>
           <h1>{title}</h1>
@@ -577,25 +498,13 @@ export function Saisie() {
         </div>
       )}
 
-      {DR.kids}
 
+
+      <NextLevel ids={tids} />
       <EnvStrip ids={tids} sticky />
 
       <div className="bar" role="search" aria-label="Filtrer les salariés">
         <SearchField />
-        {multi && (
-          <label className="field" htmlFor="ft">
-            Équipe
-            <select id="ft" value={F.team} onChange={(e) => setF('team', e.target.value)}>
-              <option value="">Toutes</option>
-              {tids.map((id) => (
-                <option key={id} value={id}>
-                  {TEAM[id].nom}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
         <label className="field" htmlFor="fs">
           Où en est le salarié
           <select id="fs" value={F.st} onChange={(e) => setF('st', e.target.value)}>

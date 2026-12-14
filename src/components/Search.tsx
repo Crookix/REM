@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { ini } from '../domain/format';
-import { scopeEmps, scopeTeams, TEAM, user } from '../state/model';
+import { selectTeam, teamPath, scopeEmps, scopeTeams, TEAM, user } from '../state/model';
 import { emit, go, navFor, openFiche, ui } from '../state/ui';
 import { Icon } from './Icon';
 import { useFocusTrap } from './useFocusTrap';
@@ -52,14 +52,15 @@ export function Search() {
         run: () => openFiche(e.nni),
       }));
     const teams = scopeTeams()
-      .filter((id) => !t || norm(TEAM[id].nom + ' ' + TEAM[id].mgr).includes(t))
+      .filter((id) => !t || norm(teamPath(id) + ' ' + TEAM[id].mgr).includes(t))
       .slice(0, 4)
       .map<Opt>((id) => ({
         id: 't-' + id,
         grp: 'Équipes',
         l: TEAM[id].nom,
-        sub: 'Manager : ' + TEAM[id].mgr,
+        sub: teamPath(id) + ' · ' + TEAM[id].mgr,
         run: () => {
+          selectTeam(id);
           ui.F.team = id;
           ui.F.grp = TEAM[id].grp;
           go('saisie');

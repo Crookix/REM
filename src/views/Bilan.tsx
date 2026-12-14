@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { fD, fE, fP } from '../domain/format';
-import { TYPES, S, bilanData, exportTxt, masseProj, snb, snbEffet, scopeEmps, scopeTeams, TEAM, Y, type ExportKind } from '../state/model';
+import { teamPath, scopeName, TYPES, S, bilanData, exportTxt, masseProj, snb, snbEffet, scopeEmps, scopeTeams, TEAM, Y, type ExportKind } from '../state/model';
 import { copy } from '../state/clipboard';
 import { openFiche } from '../state/ui';
 
@@ -26,17 +26,16 @@ export function Bilan() {
 const statuses: Record<string,string> = { brouillon: 'Brouillon', transmise: 'Transmise', validee: 'Validée', renvoyee: 'Renvoyée' };
 
 function Report() {
-  const [team,setTeam] = useState('');
+  const team = '';
   const [type,setType] = useState('');
   const [status,setStatus] = useState('');
   const filter = {team,type,status};
-  const allTeams = scopeTeams();
-  const tids = allTeams.filter(id => !team || team === id);
-  const employees = scopeEmps().filter(e => !team || e.team === team).sort((a,b) => a.nom.localeCompare(b.nom));
+  const tids = scopeTeams();
+  const employees = scopeEmps().sort((a,b) => a.nom.localeCompare(b.nom));
   const b = bilanData('prop', filter);
   const mx = Math.max(1, ...tids.map(id => b.teams[id].full));
   const filtered = !!(team || type || status);
-  const summary = [team && TEAM[team].nom, type && TYPES[type as keyof typeof TYPES].lib, statuses[status]].filter(Boolean).join(' · ');
+  const summary = [scopeName(), type && TYPES[type as keyof typeof TYPES].lib, statuses[status]].filter(Boolean).join(' · ');
   function output(k: ExportKind) {
     if (k === 'dir' && filtered) return [
       `${S.camps.find(c => c.id === S.cur)?.nom} · ${summary}`,
@@ -57,10 +56,6 @@ function Report() {
         <button className="btn" onClick={() => document.getElementById('exports')?.focus()}>Accéder aux exports</button>
       </div>
       <div className="report-filters">
-        <label>Équipe<select value={team} onChange={e => setTeam(e.target.value)}>
-          <option value="">Toutes les équipes</option>
-          {allTeams.map(id => <option key={id} value={id}>{TEAM[id].nom}</option>)}
-        </select></label>
         <label>Dispositif<select value={type} onChange={e => setType(e.target.value)}>
           <option value="">Tous les dispositifs</option>
           {Object.entries(TYPES).map(([id,t]) => <option key={id} value={id}>{t.lib}</option>)}
@@ -69,7 +64,7 @@ function Report() {
           <option value="">Tous les statuts</option>
           {Object.entries(statuses).map(([id,l]) => <option key={id} value={id}>{l}</option>)}
         </select></label>
-        <button className="btn" disabled={!filtered} onClick={() => {setTeam('');setType('');setStatus('');}}>Réinitialiser</button>
+        <button className="btn" disabled={!filtered} onClick={() => {setType('');setStatus('');}}>Réinitialiser</button>
       </div>
       {!b.ben.size && <p role="status" className="note">Aucune mesure comptabilisée pour cette sélection.</p>}
       <div className="figs">
@@ -155,7 +150,7 @@ function Report() {
                   const c = b.teams[id].cnt;
                   return (
                     <tr key={id}>
-                      <td>{TEAM[id].nom}</td>
+                      <td>{teamPath(id)}</td>
                       <td className="r num">{c.nr}</td>
                       <td className="r num">{c.gf}</td>
                       <td className="r num">{c.pp}</td>
