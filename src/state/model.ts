@@ -115,10 +115,10 @@ export const STATUTS: Record<CampStatus, string> = {
   cloturee: 'Clôturée',
 };
 export const MTYPES: MType[] = ['nr', 'gf', 'ai', 'pp', 'pe', 'rs'];
-/** Réserve CODIR et NR stratégiques : visible et attribuable par les RH et la direction seulement. */
+/** Réserve CODIR et NR stratégiques : visible et attribuable par les RH et la Directrice seulement (pas par les autres membres du CODIR). */
 export const canRes = () => {
   const r = S && USERS.find((u) => u.id === S.user)?.role;
-  return r === 'rh' || r === 'dir';
+  return r === 'rh' || (r === 'dir' && S.user === directorId());
 };
 /** Mesure visible par l'utilisateur courant (les NR stratégiques sont réservés aux RH et à la direction). */
 export const visible = (m: { t: MType }) => m.t !== 'rs' || canRes();

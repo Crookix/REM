@@ -101,10 +101,14 @@ describe('circuit de validation', () => {
     M.setUser('pa');
     expect(M.canDecide(M.S.m[k])).toBe(true);
   });
-  it('montre la réserve CODIR à la Directrice et aux membres du CODIR', () => {
+  it('ne montre la réserve CODIR qu’à la Directrice et aux RH', () => {
+    M.setUser('pa');
+    expect(M.canRes()).toBe(true);
+    M.setUser('ig');
+    expect(M.canRes()).toBe(true);
     M.setUser('cl');
     expect(M.isDum(M.user())).toBe(true);
-    expect(M.canRes()).toBe(true);
+    expect(M.canRes()).toBe(false);
     M.setUser('kb');
     expect(M.canRes()).toBe(false);
   });
