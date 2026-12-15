@@ -1,43 +1,347 @@
-const R2: [string, ...string[]][] = [
-  ['Créer, ouvrir et clôturer une campagne', 'rh', 'coord'],
-  ['Paramétrer calendrier, mesures salariales, alertes et référentiels', 'rh', 'coord'],
+import { useEffect, useMemo, useState } from 'react';
+import { Icon } from '../../components/Icon';
+import { fD } from '../../domain/format';
+import {
+  ajouter,
+  charger,
+  type EtatHabilitations,
+  habLibelle,
+  modifier,
+  perimetreConnu,
+  perimetres,
+  type Profil,
+  PROFILS,
+  profilOf,
+  retirer,
+  type Saisie,
+} from '../../state/habilitations';
+import { connecte } from '../../state/session';
+import { notify } from '../../state/ui';
+
+/** Ce que permet chaque rôle (lecture seule : les contrôles sont dans l'application). */
+const MATRICE: [string, ...Profil[]][] = [
+  ['Créer, ouvrir et clôturer une campagne', 'rh'],
+  ['Paramétrer calendrier, mesures salariales, alertes et référentiels', 'rh'],
+  ['Importer le fichier RH, gérer l’organisation, les délégations et les habilitations', 'rh'],
   ['Poser une exception sur un salarié', 'rh'],
   ['Attribuer les NR aux directions', 'rh'],
-  ['Répartir les NR de sa direction', 'dum'],
-  ['Valider ou renvoyer un dossier', 'mdm', 'dum', 'dir'],
-  ['Fixer les autres enveloppes', 'rh', 'coord', 'dir'],
-  ['Importer le fichier RH et le barème', 'rh', 'coord'],
-  ['Gérer rattachements et droits', 'rh', 'coord'],
-  ['Valider ou renvoyer une mesure', 'dir'],
+  ['Fixer les autres enveloppes', 'rh', 'direction'],
+  ['Répartir les NR de sa direction', 'codir'],
+  ['Saisir et transmettre les propositions de son équipe', 'manager'],
+  ['Valider ou renvoyer un dossier, en ajustant une proposition si besoin', 'direction', 'codir', 'mdm'],
   ['Signaler une anomalie', 'rh'],
 ];
+const COLONNES: Profil[] = ['rh', 'direction', 'codir', 'mdm', 'manager'];
+
+const VIDE: Saisie = { nni: '', nom: '', profil: 'manager', equipe: '' };
+
+function Formulaire({
+  etat,
+  edite,
+  onFini,
+}: {
+  etat: EtatHabilitations;
+  edite: number | null;
+  onFini: (msg?: string) => void;
+}) {
+  const h = edite ? etat.habilitations.find((x) => x.id === edite) : undefined;
+  const [s, setS] = useState<Saisie>(
+    h ? { nni: h.nni, nom: h.nom || '', profil: profilOf(h), equipe: h.equipe || '' } : VIDE,
+  );
+  const [err, setErr] = useState('');
+  const [enCours, setEnCours] = useState(false);
+  const p = PROFILS.find((x) => x.v === s.profil)!;
+  const options = perimetres(s.profil);
+  if (s.equipe && !options.includes(s.equipe)) options.unshift(s.equipe);
+  // Une personne déjà habilitée : on reprend son nom en tapant son NNI.
+  const connu = h ? undefined : etat.habilitations.find((x) => x.nni === s.nni.trim().toUpperCase());
+  const envoyer = async () => {
+    setErr('');
+    setEnCours(true);
+    try {
+      if (h) await modifier(h.id, s, etat);
+      else await ajouter({ ...s, nom: s.nom || connu?.nom || '' }, etat);
+      onFini(h ? 'Habilitation modifiée.' : `Rôle ${p.l} ajouté pour ${s.nom || connu?.nom || s.nni.trim().toUpperCase()}.`);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setEnCours(false);
+    }
+  };
+  return (
+    <div className="hab-form">
+      <h3>{h ? `Modifier le rôle de ${h.nom || h.nni}` : 'Ajouter un rôle'}</h3>
+      <p className="note">
+        {h
+          ? 'La personne devra se reconnecter pour que le changement s’applique.'
+          : 'Pour donner un deuxième rôle à une personne déjà habilitée, saisissez le même NNI : elle choisira son rôle actif dans son profil.'}
+      </p>
+      <div className="bar" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
+        <label className="field" htmlFor="hb-nni">
+          NNI
+          <input
+            id="hb-nni"
+            type="text"
+            autoComplete="off"
+            value={s.nni}
+            disabled={!!h}
+            onChange={(e) => setS({ ...s, nni: e.target.value })}
+          />
+        </label>
+        <label className="field" htmlFor="hb-nom">
+          Nom
+          <input
+            id="hb-nom"
+            type="text"
+            autoComplete="off"
+            placeholder={connu ? connu.nom || '' : 'Prénom Nom'}
+            value={s.nom}
+            onChange={(e) => setS({ ...s, nom: e.target.value })}
+          />
+        </label>
+        <label className="field" htmlFor="hb-role">
+          Rôle
+          <select
+            id="hb-role"
+            value={s.profil}
+            onChange={(e) => setS({ ...s, profil: e.target.value as Profil, equipe: '' })}
+          >
+            {PROFILS.map((x) => (
+              <option key={x.v} value={x.v}>
+                {x.l}
+              </option>
+            ))}
+          </select>
+        </label>
+        {p.perimetre && (
+          <label className="field" htmlFor="hb-eq">
+            {p.perimetre}
+            {options.length ? (
+              <select id="hb-eq" value={s.equipe} onChange={(e) => setS({ ...s, equipe: e.target.value })}>
+                <option value="">Choisir…</option>
+                {options.map((o) => (
+                  <option key={o} value={o}>
+                    {o}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input id="hb-eq" type="text" value={s.equipe} onChange={(e) => setS({ ...s, equipe: e.target.value })} />
+            )}
+          </label>
+        )}
+        <button className="btn pri" disabled={enCours} onClick={() => void envoyer()}>
+          {h ? 'Enregistrer' : 'Ajouter'}
+        </button>
+        {h && (
+          <button className="btn" onClick={() => onFini()}>
+            Annuler
+          </button>
+        )}
+      </div>
+      {err && (
+        <p className="err" role="alert">
+          {err}
+        </p>
+      )}
+    </div>
+  );
+}
 
 export function Droits() {
+  const [etat, setEtat] = useState<EtatHabilitations | null>(null);
+  const [erreur, setErreur] = useState('');
+  const [q, setQ] = useState('');
+  const [filtre, setFiltre] = useState<Profil | ''>('');
+  const [edite, setEdite] = useState<number | null>(null);
+  const [aRetirer, setARetirer] = useState<number | null>(null);
+  const [cle, setCle] = useState(0);
+
+  const recharger = () =>
+    charger()
+      .then((e) => {
+        setEtat(e);
+        setErreur('');
+      })
+      .catch((e: unknown) => setErreur(e instanceof Error ? e.message : String(e)));
+  useEffect(() => {
+    void recharger();
+  }, []);
+
+  const lignes = useMemo(() => {
+    if (!etat) return [];
+    const n = q.trim().toLowerCase();
+    const ordre = (r: Profil) => COLONNES.indexOf(r);
+    return etat.habilitations
+      .filter((h) => !filtre || profilOf(h) === filtre)
+      .filter((h) => !n || (h.nom || '').toLowerCase().includes(n) || h.nni.toLowerCase().includes(n) || (h.equipe || '').toLowerCase().includes(n))
+      .sort((a, b) => ordre(profilOf(a)) - ordre(profilOf(b)) || (a.nom || a.nni).localeCompare(b.nom || b.nni));
+  }, [etat, q, filtre]);
+  const nbRoles = (nni: string) => etat?.habilitations.filter((h) => h.nni === nni).length || 0;
+  const fini = (msg?: string) => {
+    setEdite(null);
+    setCle((k) => k + 1);
+    if (msg) notify(msg);
+    void recharger();
+  };
+  const retrait = async (id: number) => {
+    if (!etat) return;
+    try {
+      await retirer(id, etat);
+      notify('Rôle retiré.');
+    } catch (e) {
+      notify(e instanceof Error ? e.message : String(e));
+    }
+    setARetirer(null);
+    void recharger();
+  };
+  const mod = !!etat?.modifiable;
+
   return (
-    <section>
-      <h2>Droits par action</h2>
-      <div className="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Action</th>
-              <th>RH</th>
-              <th>Directrice</th><th>Direction</th><th>Chef de service</th>
-              <th>Coordination</th>
-            </tr>
-          </thead>
-          <tbody>
-            {R2.map(([a, ...r]) => (
-              <tr key={a}>
-                <td>{a}</td>
-                {['rh', 'dir', 'dum', 'mdm', 'coord'].map((x) => (
-                  <td key={x}>{r.includes(x) ? <span className="ck">Oui</span> : <span className="mut">–</span>}</td>
+    <>
+      <section>
+        <h2>Habilitations</h2>
+        <p className="note">
+          Qui a accès à REM, avec quel rôle et sur quel périmètre. Une personne peut cumuler plusieurs rôles (par exemple RH et
+          manager d’une équipe) et choisit son rôle actif dans son profil.
+          {!mod && etat && ' Seules les RH modifient les habilitations.'}
+        </p>
+        {!connecte() && (
+          <div className="callout b">
+            <Icon n="info" s={18} />
+            <div>Démonstration : ces habilitations restent dans ce navigateur et ne donnent aucun accès. Sur le serveur, elles ouvrent REM par le SSO.</div>
+          </div>
+        )}
+        {erreur && (
+          <div className="callout w" role="alert">
+            <Icon n="alert" s={18} />
+            <div>{erreur}</div>
+          </div>
+        )}
+        {etat && (
+          <>
+            <div className="bar" style={{ alignItems: 'flex-end' }}>
+              <label className="field" htmlFor="hb-q">
+                Rechercher
+                <input id="hb-q" type="search" placeholder="Nom, NNI ou périmètre" value={q} onChange={(e) => setQ(e.target.value)} />
+              </label>
+              <label className="field" htmlFor="hb-f">
+                Rôle
+                <select id="hb-f" value={filtre} onChange={(e) => setFiltre(e.target.value as Profil | '')}>
+                  <option value="">Tous les rôles</option>
+                  {PROFILS.map((x) => (
+                    <option key={x.v} value={x.v}>
+                      {x.l}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nom</th>
+                    <th>NNI</th>
+                    <th>Rôle</th>
+                    <th>Périmètre</th>
+                    <th>Modifié le</th>
+                    {mod && <th />}
+                  </tr>
+                </thead>
+                <tbody>
+                  {lignes.length ? (
+                    lignes.map((h) => (
+                      <tr key={h.id}>
+                        <td>
+                          <b>{h.nom || '–'}</b>
+                          {nbRoles(h.nni) > 1 && <span className="tag">{nbRoles(h.nni)} rôles</span>}
+                        </td>
+                        <td className="num">{h.nni}</td>
+                        <td>{habLibelle(h)}</td>
+                        <td>
+                          {h.equipe || (profilOf(h) === 'rh' || profilOf(h) === 'direction' ? 'Toute l’unité' : '–')}
+                          {!perimetreConnu(h) && <span className="hab-warn">Introuvable dans l’organisation</span>}
+                        </td>
+                        <td className="num">{h.maj_le ? fD(h.maj_le.slice(0, 10)) : '–'}</td>
+                        {mod && (
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            {aRetirer === h.id ? (
+                              <>
+                                <button className="btn sm pri" onClick={() => void retrait(h.id)}>
+                                  Confirmer le retrait
+                                </button>{' '}
+                                <button className="btn sm" onClick={() => setARetirer(null)}>
+                                  Annuler
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <button className="btn sm" onClick={() => setEdite(h.id)}>
+                                  Modifier
+                                </button>{' '}
+                                <button className="btn sm" onClick={() => setARetirer(h.id)}>
+                                  Retirer
+                                </button>
+                              </>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={6}>
+                        <div className="empty">
+                          <b>Aucune habilitation{q || filtre ? ' pour cette recherche' : ''}.</b>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            {mod && <Formulaire key={`${edite ?? 'n'}-${cle}`} etat={etat} edite={edite} onFini={fini} />}
+            {etat.historique.length > 0 && (
+              <details style={{ marginTop: 16 }}>
+                <summary>Derniers changements</summary>
+                <ul className="hab-histo">
+                  {etat.historique.slice(0, 20).map((l, i) => (
+                    <li key={i}>
+                      <span className="num">{fD(l.quand.slice(0, 10))}</span> · {l.detail} <span className="mut">par {l.nni || 'la console'}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </>
+        )}
+      </section>
+      <section style={{ marginTop: 28 }}>
+        <h2>Ce que permet chaque rôle</h2>
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Action</th>
+                {COLONNES.map((c) => (
+                  <th key={c}>{PROFILS.find((p) => p.v === c)!.l}</th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+            </thead>
+            <tbody>
+              {MATRICE.map(([a, ...r]) => (
+                <tr key={a}>
+                  <td>{a}</td>
+                  {COLONNES.map((x) => (
+                    <td key={x}>{r.includes(x) ? <span className="ck">Oui</span> : <span className="mut">–</span>}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </>
   );
 }

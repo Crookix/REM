@@ -66,8 +66,8 @@ Ces choix ne sont pas encore confirmés (voir [10-points-a-valider.md](10-points
 | **Type de mesure** | Sous-type repris de la colonne « Mesure à attribuer » de l'extraction : NR avt choix, NR mobilité, GF ADP, GF mobilité, AI Reconnaissance, AI Professionnalisation. Chaque type a sa règle (date d'effet, saisie, enveloppe, code de paie). |
 | **Priorité** | P1 (retenue dans la campagne), P2 ou P3 (indicatives, hors enveloppe). Obligatoire sur les avancements (`nr`, `gf`, `ai`) pour transmettre. |
 | **Dossier** | Ensemble des mesures d'une équipe, transmis par le manager et validé étape par étape dans le circuit. |
-| **Circuit de validation** | Suite des valideurs d'un dossier : N+1 (chef de service), membre du CODIR responsable de la DUM, Directrice. |
-| **Réserve CODIR** | Enveloppe de NR stratégiques de l'unité, attribuée par la Directrice ou les RH, validée d'office. |
+| **Circuit de validation** | Suite des valideurs d'un dossier : N+1 (chef de service), membre du CODIR responsable de la DUM, Direction. |
+| **Réserve CODIR** | Enveloppe de NR stratégiques de l'unité, attribuée par la Direction ou les RH, validée d'office. |
 | **NNI** | Identifiant salarié (ex. `H40218`). Sert aussi d'identifiant de connexion. |
 | **Habilitation** | Droit d'accès d'une personne : NNI, rôle, périmètre (équipe, SDUM/service ou DUM). Tenue dans la base du serveur. |
 | **Gardian** | SSO d'entreprise (OpenID Connect). |

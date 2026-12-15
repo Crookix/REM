@@ -24,7 +24,7 @@ export const USERS_DEMO: User[] = [
  {id:'pa',nom:'Pauline Arnaud',role:'dir' as Role},
  {id:'cl',nom:'Camille Laurent',role:'dir' as Role},
  {id:'jl',nom:'Julien Leroy',role:'dir' as Role},
- {id:'md',nom:'Margaux Delorme',role:'coord' as Role}
+ {id:'md',nom:'Margaux Delorme',role:'rh' as Role}
 ];
 
 export const ROLES: Record<Role, string> = {
@@ -32,7 +32,6 @@ export const ROLES: Record<Role, string> = {
   mdm: 'chef de service',
   rh: 'RH',
   dir: 'direction',
-  coord: 'coordinatrice de campagne',
 };
 
 /**

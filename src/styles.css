@@ -4183,3 +4183,26 @@
     color: var(--over, #fe5716);
   }
 }
+
+@layer views {
+  /* Paramètres › Droits : habilitations */
+  .hab-form {
+    margin-top: var(--s5, 20px);
+  }
+  .hab-form h3 {
+    margin: 0;
+  }
+  .hab-warn {
+    display: block;
+    color: var(--org-ink);
+    font-size: var(--t-sm);
+  }
+  .hab-histo {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    font-size: var(--t-sm);
+  }
+  td .tag {
+    margin-left: 6px;
+  }
+}

@@ -10,7 +10,7 @@ Toutes les règles ci-dessous sont **[Existant]** : elles sont codées dans `src
 | RG-02 | Une nouvelle campagne naît « en préparation », avec un SNB à 0 % et sa date d'effet au 1er janvier. Elle peut reprendre les libellés et les enveloppes de la campagne courante ; sinon elle repart des valeurs par défaut et la dotation NR en mode « par équipe » vide. | `createCamp` |
 | RG-03 | Statuts : `preparation` → `ouverte` → `cloturee`. Aucune transition n'est contrôlée dans le modèle (un retour en arrière est possible). | `setCampStatus` |
 | RG-04 | Étape affichée : préparation ; saisie jusqu'à la date de transmission ; validation jusqu'à la date de validation finale ; annonces ensuite ; clôturée. Les dates **ne bloquent rien** : seul le statut `ouverte` autorise la saisie. | `phase` |
-| RG-05 | Les RH (et la coordination) peuvent ajouter des jalons au calendrier (nom et date obligatoires). | `addJalon`, `setJalon`, `removeJalon` |
+| RG-05 | Les RH peuvent ajouter des jalons au calendrier (nom et date obligatoires). | `addJalon`, `setJalon`, `removeJalon` |
 | RG-06 | Les champs numériques sont bornés : mois couverts par l'extraction 1 à 12 (10 par défaut), jours pour valoriser un JDD 1 à 31 (21,67 par défaut), SNB −20 % à +20 % (trois décimales). | `setCampField` |
 | RG-07 | Chaque changement de paramétrage est noté dans l'historique de la campagne (date, auteur, texte). | `trace`, `S.jp` |
 | RG-08 | Les champs `plafond` et `delai` sont stockés et modifiables mais ne sont utilisés par aucune règle. **[À valider PV-30]** | `Campaign` |
@@ -25,8 +25,8 @@ Toutes les règles ci-dessous sont **[Existant]** : elles sont codées dans `src
 | RG-13 | Ancienneté dans le GF et dans le NR : colonnes de l'extraction, sinon déduites de l'historique, sinon estimées. Les calculs se font par rapport à l'année des données `ANNEE_DONNEES = 2026`. | `ancGF`, `ancNR`, `calendar.ts` |
 | RG-14 | Hiérarchie : DUM → SDUM → service (FSDUM) → équipe. L'équipe est construite à l'import à partir du libellé d'équipe, sinon de la FSDUM, de la SDUM ou de la DUM ; les salariés d'une SDUM qui a aussi des sous-équipes forment une équipe « Rattachement direct ». | `applyImport`, `hierarchy` |
 | RG-15 | Le manager d'une équipe est le nom le plus fréquent de la colonne Manager de ses salariés (« Manager à préciser » sinon). | `applyImport` |
-| RG-16 | Les RH (et la coordination) peuvent déplacer un salarié, changer le regroupement d'une équipe, son N+1 (`tm`) ou son manager. Déplacer un salarié est **refusé** tant que son équipe d'origine ou d'arrivée a un dossier en cours de validation dans une campagne non clôturée. | `orgSet`, `applyOrg` |
-| RG-17 | Périmètre visible : un manager voit ses équipes, celles qu'il a en délégation de saisie et celles en délégation de lecture. Un chef de service (`mdm`) ou un membre du CODIR voit les équipes dont le circuit de validation passe par lui. La Directrice, les RH et la coordination voient tout. | `allowedTeams`, `myTeams` |
+| RG-16 | Les RH peuvent déplacer un salarié, changer le regroupement d'une équipe, son N+1 (`tm`) ou son manager. Déplacer un salarié est **refusé** tant que son équipe d'origine ou d'arrivée a un dossier en cours de validation dans une campagne non clôturée. | `orgSet`, `applyOrg` |
+| RG-17 | Périmètre visible : un manager voit ses équipes, celles qu'il a en délégation de saisie et celles en délégation de lecture. Un chef de service (`mdm`) ou un membre du CODIR voit les équipes dont le circuit de validation passe par lui. La Direction, les RH et la coordination voient tout. | `allowedTeams`, `myTeams` |
 | RG-18 | Une délégation (équipe, bénéficiaire, saisie ou lecture, du, au, motif) n'est active qu'entre ses dates, comparées à la date du jour. La date de fin ne peut pas précéder la date de début. Seul un manager en bénéficie. | `delAct`, `addDelegation` |
 | RG-19 | Dans le nuage GF/NR de l'accueil, le manager et le chef de service voient des points anonymes. | `anonPts` |
 
@@ -69,7 +69,7 @@ Toutes les règles ci-dessous sont **[Existant]** : elles sont codées dans `src
 
 | Id | Règle | Code |
 |---|---|---|
-| RG-40 | Les NR stratégiques (`rs`) ne sont **visibles et attribuables que par les RH et la Directrice**, pas par les autres membres du CODIR ni par les managers. Ils ne concernent que les statutaires non exclus. | `canRes`, `visible`, `canEdit` |
+| RG-40 | Les NR stratégiques (`rs`) ne sont **visibles et attribuables que par les RH et la Direction**, pas par les autres membres du CODIR ni par les managers. Ils ne concernent que les statutaires non exclus. | `canRes`, `visible`, `canEdit` |
 | RG-41 | Un NR stratégique est **validé d'office** à sa création, hors circuit, et reste modifiable (ou supprimable en le remettant à 0) tant que la campagne est ouverte. Il n'entre pas dans le dossier de l'équipe. | `setVal`, `teamMeasures` |
 | RG-42 | La réserve CODIR est une dotation unique de l'unité (`cfg.rs.v['*']`), consommée par tous les NR stratégiques qui comptent dans leur enveloppe. | `env('rs')` |
 
@@ -78,7 +78,7 @@ Toutes les règles ci-dessous sont **[Existant]** : elles sont codées dans `src
 ```mermaid
 stateDiagram-v2
   [*] --> brouillon : création (manager, ou pré-remplissage RH)
-  [*] --> validee : NR stratégique (RH ou Directrice)
+  [*] --> validee : NR stratégique (RH ou Direction)
   brouillon --> transmise : le manager valide sa saisie (dossier)
   transmise --> renvoyee : un valideur renvoie le dossier
   renvoyee --> transmise : le manager valide de nouveau sa saisie
@@ -144,7 +144,7 @@ stateDiagram-v2
 | RG-80 | Six dispositifs : `nr` (NR), `pp` (RVI), `pe` (PVPA), `rc` (reconnaissance des non statutaires), `gl` (masse globale), `rs` (réserve CODIR). `rc` n'est affiché que si le périmètre a des non statutaires. | `ENVS`, `envKeys` |
 | RG-81 | Dotation `pp`, `pe`, `rc`, `gl` : mode « % de la masse » (masse de l'équipe, ou masse des non statutaires pour `rc`, × taux, arrondie à la centaine) ou mode « montant par équipe ». | `dotOf`, `setEnvMode`, `setEnvValue`, `setEnvParam` |
 | RG-82 | Dotation NR : toujours par équipe (mode `u`). Elle ne se saisit plus directement : les RH attribuent un total de NR à une direction (DUM) et le confient à un membre du CODIR ; ce membre le répartit entre les équipes de sa direction. | `grantNR`, `allocateNR` |
-| RG-83 | Attribution (RH seulement, campagne non clôturée) : le responsable doit être un membre du CODIR autre que la Directrice ; le total est un entier ≥ 0 et ne peut pas être inférieur à ce qui est déjà réparti, sauf remise à zéro de la répartition. Le responsable ne peut pas changer si une équipe de la direction a un dossier verrouillé. | `grantNR` |
+| RG-83 | Attribution (RH seulement, campagne non clôturée) : le responsable doit être un membre du CODIR autre que la Direction ; le total est un entier ≥ 0 et ne peut pas être inférieur à ce qui est déjà réparti, sauf remise à zéro de la répartition. Le responsable ne peut pas changer si une équipe de la direction a un dossier verrouillé. | `grantNR` |
 | RG-84 | Répartition (le responsable seulement) : entiers ≥ 0 dont la somme ne dépasse pas le total. Une proposition au prorata des effectifs statutaires est calculée (méthode du plus fort reste). Si la liste des équipes de la direction a changé depuis l'attribution, l'attribution n'est plus valable. | `allocateNR`, `prorataNR`, `nrGroup` |
 | RG-85 | Consommation : proposé = somme des mesures retenues de la nature (P1, comptées dans l'enveloppe) ; validé = celles au statut `validee`. NR : en unités (un GF compte 2) ; primes : en euros ; `gl` : surcoûts en année pleine de `nr`, `gf`, `ai`. | `env`, `amount`, `compte` |
 | RG-86 | Le dépassement d'enveloppe est **signalé, jamais bloquant**. | `env`, écrans |
@@ -156,7 +156,7 @@ stateDiagram-v2
 flowchart LR
   M["Manager<br/>valide sa saisie"] --> N1["N+1<br/>chef de service"]
   N1 -->|valide| DUM["Membre du CODIR<br/>responsable de la DUM"]
-  DUM -->|valide| D["Directrice<br/>validation finale"]
+  DUM -->|valide| D["Direction<br/>validation finale"]
   D -->|valide| V(("Toutes les mesures<br/>du dossier validées"))
   N1 -. renvoie avec motif .-> M
   DUM -. renvoie avec motif .-> M
@@ -166,11 +166,11 @@ flowchart LR
 | Id | Règle | Code |
 |---|---|---|
 | RG-90 | Il n'y a **plus d'arbitrage mesure par mesure** : chaque étape valide le dossier entier de l'équipe ou le renvoie au manager avec un motif. | `reviewTeam` |
-| RG-91 | Circuit d'une équipe, sans doublon : N+1 (rattachement saisi par les RH, sinon la SDUM de l'import), responsable de la DUM (celui à qui les NR ont été confiés), Directrice (`camp.director`, sinon le premier `dir`). | `reviewRoute`, `supervisorId`, `dumOwner`, `directorId` |
-| RG-92 | Les RH (ou la coordination) peuvent changer le N+1 d'une équipe ou la Directrice tant qu'aucun dossier concerné n'est verrouillé. Un membre du CODIR responsable d'une DUM ne peut pas devenir Directrice. | `configureReview` |
-| RG-93 | **Valider sa saisie** (manager de l'équipe, campagne ouverte, dossier non verrouillé) exige : un responsable de DUM et une Directrice désignés ; une priorité sur chaque avancement non validé ; une date d'effet sur chaque mesure non validée. Effet : le dossier est créé à l'étape 0 et **verrouillé** ; les mesures à zéro sont supprimées ; les autres passent à `transmise`. | `submitTeam` |
+| RG-91 | Circuit d'une équipe, sans doublon : N+1 (rattachement saisi par les RH, sinon la SDUM de l'import), responsable de la DUM (celui à qui les NR ont été confiés), Direction (`camp.director`, sinon le premier `dir`). | `reviewRoute`, `supervisorId`, `dumOwner`, `directorId` |
+| RG-92 | Les RH peuvent changer le N+1 d'une équipe ou la Direction tant qu'aucun dossier concerné n'est verrouillé. Un membre du CODIR responsable d'une DUM ne peut pas devenir Direction. | `configureReview` |
+| RG-93 | **Valider sa saisie** (manager de l'équipe, campagne ouverte, dossier non verrouillé) exige : un responsable de DUM et une Direction désignés ; une priorité sur chaque avancement non validé ; une date d'effet sur chaque mesure non validée. Effet : le dossier est créé à l'étape 0 et **verrouillé** ; les mesures à zéro sont supprimées ; les autres passent à `transmise`. | `submitTeam` |
 | RG-94 | Seule la personne attendue à l'étape courante peut valider ou renvoyer, campagne ouverte. Un renvoi exige un motif : le dossier est déverrouillé, les mesures transmises passent à `renvoyee` avec ce motif. | `reviewTeam`, `returnTeam`, `pendingFor` |
-| RG-95 | La validation à la dernière étape (Directrice) **valide toutes les mesures transmises** de l'équipe. | `reviewTeam`, `dossierValide` |
+| RG-95 | La validation à la dernière étape (Direction) **valide toutes les mesures transmises** de l'équipe. | `reviewTeam`, `dossierValide` |
 | RG-96 | Un nouvel envoi après un renvoi repart de la première étape ; l'historique du dossier (auteur, date, action) est conservé. | `submitTeam` |
 | RG-97 | Validation en lot : un valideur peut valider plusieurs dossiers en attente d'un coup, depuis l'Accueil ou les Propositions. | `ReviewFlow.tsx` |
 | RG-98 | Au chargement, un dossier validé jusqu'au bout valide les mesures restées `transmise` (données d'avant ce fonctionnement). | `load` |
@@ -181,7 +181,7 @@ flowchart LR
 |---|---|---|
 | RG-100 | L'extraction « Outil Reconnaissance » (.xlsb ou .xlsx) est lue dans le navigateur ; colonnes reconnues par leur libellé (NNI, nom, GF, NR, échelon, âge, coefficient, masse, anciennetés, Manager, DUM/SDUM/FSDUM et leurs codes, Équipe, unité, M3E, collège, forfait jours, dispositif et montants RVI, PVPA, masses RVI et PVPA, date du prochain échelon, mesure à attribuer, commentaires, absences, sexe…). Les lignes en anomalie sont listées. | `importRH.ts` |
 | RG-101 | Appliquer un import **remplace tout** : délégations, mesures de toutes les campagnes, commentaires, examens, annonces, surcharges d'organisation, dossiers, rattachements, attributions de NR ; libellés et enveloppes remis aux valeurs d'import (RVI 8 %, PVPA 1 %, `rc` 2,5 %, `gl` 3 %, NR par équipe vide, réserve 0). **[À valider PV-14]** | `commitImport` |
-| RG-102 | Après import, les profils sont générés : un manager par équipe (`m1`, `m2`…), RH et coordination de la démo, une Directrice `pa`, un membre du CODIR par DUM (`dum:<DUM>`), un chef de service par SDUM (`sdum:[...]`). | `applyImport` |
+| RG-102 | Après import, les profils sont générés : un manager par équipe (`m1`, `m2`…), RH de la démo, une Direction `pa`, un membre du CODIR par DUM (`dum:<DUM>`), un chef de service par SDUM (`sdum:[...]`). | `applyImport` |
 | RG-103 | Le barème (grille NR × échelon) peut être remplacé par un collage ; les fixes calculés sont alors recalculés. | `replaceGrid`, `parseGrid` |
 
 ## 11. Annonces, reportings et exports

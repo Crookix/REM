@@ -9,9 +9,8 @@ Ce document décrit les profils, les écrans et les parcours **[Existant]** de `
 | Manager | `manager` | Son équipe (libellé ou code FSDUM/SDUM) | Examine ses salariés, propose les mesures, valide sa saisie, corrige un dossier renvoyé, fait les annonces |
 | Chef de service (N+1) | `mdm` | Une SDUM ou un service | Valide ou renvoie les dossiers de ses équipes (1re étape) ; peut ajuster une mesure avant de valider |
 | Membre du CODIR | `dir` | Une DUM | Répartit les NR de sa direction ; valide ou renvoie les dossiers (2e étape) |
-| Directrice | `dir` | `-` (aucun) | Validation finale des dossiers ; attribue les NR stratégiques (réserve CODIR) ; voit tout |
+| Direction | `dir` | `-` (aucun) | Validation finale des dossiers ; attribue les NR stratégiques (réserve CODIR) ; voit tout |
 | RH (DRH) | `rh` | – | Prépare et administre la campagne : calendrier, règles, enveloppes, attribution des NR aux directions, exceptions, import, organisation ; valide les changements de plage ; signale des anomalies ; attribue les NR stratégiques |
-| Coordination | `coord` | – | Vue d'ensemble ; mêmes droits de paramétrage que les RH sauf exceptions, attribution des NR et contrôles RH |
 
 **[Existant]** Le rôle vient de l'habilitation tenue sur le serveur ; le frontend le traduit en profil du circuit (`session.ts` : `appliquerMoi`, `profilDe`). En démonstration (sans serveur), un sélecteur permet de prendre n'importe quel profil.
 
@@ -27,7 +26,7 @@ Ce document décrit les profils, les écrans et les parcours **[Existant]** de `
 | Enveloppes | `Enveloppes.tsx` | tous sauf manager | Dotation, proposé, validé par dispositif et par équipe |
 | Reportings | `Bilan.tsx` | tous | Bilan proposé / validé, filtres, exports CSV, SI RH et synthèse |
 | Organigramme | `Orga.tsx` | tous | Hiérarchie DUM → SDUM → service → équipe, managers, N+1 |
-| Paramètres | `Admin.tsx` + `views/admin/*` | RH, coordination, Directrice ; un membre du CODIR ne voit que « Répartition NR » | 11 rubriques, listées dans le menu de gauche (ci-dessous) |
+| Paramètres | `Admin.tsx` + `views/admin/*` | RH, Direction ; un membre du CODIR ne voit que « Répartition NR » | 11 rubriques, listées dans le menu de gauche (ci-dessous) |
 | Accès refusé | `Acces.tsx` | personne sans habilitation | « Votre accès à REM n'est pas encore ouvert », avec son NNI à transmettre aux RH |
 | Aide | `Aide.tsx` | tous | Aide en ligne |
 
@@ -48,11 +47,11 @@ flowchart TD
   E --> F[Attribuer les NR aux directions<br/>et désigner les responsables RG-82, RG-83]
   F --> G[Poser les exceptions<br/>JDD, exclusions RG-53]
   G --> H[Pré-remplir les primes<br/>option RG-76]
-  H --> I[Désigner la Directrice<br/>RG-92]
+  H --> I[Désigner la Direction<br/>RG-92]
   I --> J[Ouvrir la saisie<br/>statut ouverte RG-03]
 ```
 
-En préparation, l'accueil RH présente une liste de contrôle (calendrier, enveloppes, barème, données, délégations) qui mène aux rubriques. Pendant la campagne, les RH suivent les mesures en validation, valident les changements de plage (RG-72), signalent des anomalies (RG-73) et attribuent les NR stratégiques avec la Directrice (RG-40, RG-41).
+En préparation, l'accueil RH présente une liste de contrôle (calendrier, enveloppes, barème, données, délégations) qui mène aux rubriques. Pendant la campagne, les RH suivent les mesures en validation, valident les changements de plage (RG-72), signalent des anomalies (RG-73) et attribuent les NR stratégiques avec la Direction (RG-40, RG-41).
 
 ### 3.2 Membre du CODIR : répartir les NR de sa direction
 
@@ -84,7 +83,7 @@ Points d'attention :
 - Une fois le dossier verrouillé, le manager ne modifie plus rien sauf après un renvoi ; le commentaire est figé (RG-37).
 - Un manager en délégation de saisie fait la même chose sur l'équipe déléguée (RG-18).
 
-### 3.4 Circuit : N+1, CODIR, Directrice
+### 3.4 Circuit : N+1, CODIR, Direction
 
 ```mermaid
 flowchart LR
@@ -98,11 +97,7 @@ flowchart LR
 
 Plusieurs dossiers peuvent être validés en lot (RG-97). Le N+1 et le membre du CODIR ne voient que les équipes dont le circuit passe par eux (RG-17).
 
-### 3.5 Coordination
-
-Vue d'ensemble en lecture des propositions, validations, enveloppes et reportings ; accès aux Paramètres avec les droits de paramétrage (`canAdm`), sans exceptions RH, attribution de NR ni contrôles RH.
-
-### 3.6 Connexion
+### 3.5 Connexion
 
 ```mermaid
 flowchart TD

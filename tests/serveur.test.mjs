@@ -59,15 +59,44 @@ describe('base de données', () => {
   it('valide les habilitations', () => {
     const db = ouvrirBase(':memory:');
     expect(() => db.habiliter({ nni: 'A12345', role: 'chef' })).toThrow(/Rôle inconnu/);
+    expect(() => db.habiliter({ nni: 'A12345', role: 'coord' })).toThrow(/Rôle inconnu/);
     expect(() => db.habiliter({ nni: 'A12345', role: 'manager' })).toThrow(/équipe/);
     expect(() => db.habiliter({ nni: "x' OR 1=1", role: 'rh' })).toThrow(/NNI invalide/);
-    db.habiliter({ nni: 'a12345', role: 'manager', equipe: 'Mécanique' }, 'test');
-    expect(db.habilitation('A12345')).toMatchObject({ nni: 'A12345', role: 'manager', equipe: 'Mécanique' });
-    db.habiliter({ nni: 'A12345', role: 'dir' });
-    expect(db.habilitations()).toHaveLength(1);
+    const m = db.habiliter({ nni: 'a12345', role: 'manager', equipe: 'Mécanique' }, 'test');
+    expect(db.habilitation(m)).toMatchObject({ nni: 'A12345', role: 'manager', equipe: 'Mécanique' });
+    expect(db.habiliter({ nni: 'A12345', role: 'manager', equipe: ' Mécanique ' })).toBe(m);
+    db.habiliter({ nni: 'A12345', role: 'rh', equipe: 'ignoré' });
+    expect(db.habilitationsDe('a12345').map((h) => [h.role, h.equipe])).toEqual([['rh', null], ['manager', 'Mécanique']]);
+    expect(db.retirerHabilitation(m)).toBe(true);
+    expect(db.habilitationsDe('A12345')).toHaveLength(1);
     expect(db.retirer('a12345')).toBe(true);
-    expect(db.habilitation('A12345')).toBeNull();
-    expect(db.journal().map((l) => l.action)).toEqual(['retrait', 'habilitation', 'habilitation']);
+    expect(db.habilitations()).toHaveLength(0);
+    expect(db.journal().map((l) => l.action)).toEqual(['retrait', 'retrait', 'habilitation', 'habilitation']);
+  });
+  it('reprend une base de la première version et fond la coordination dans les RH', async () => {
+    const { DatabaseSync } = await import('node:sqlite');
+    const dossier = mkdtempSync(path.join(tmpdir(), 'rem-v1-'));
+    const v1 = new DatabaseSync(path.join(dossier, 'rem.sqlite'));
+    v1.exec(`CREATE TABLE habilitations (nni TEXT PRIMARY KEY, nom TEXT, role TEXT NOT NULL, equipe TEXT, maj_le TEXT NOT NULL, maj_par TEXT);
+      INSERT INTO habilitations VALUES ('A1', 'Anne', 'manager', 'Mécanique', '2026-12-01', NULL), ('B2', 'Bob', 'coord', NULL, '2026-12-01', NULL);`);
+    v1.close();
+    const db = ouvrirBase(dossier);
+    expect(db.habilitations().map((h) => [h.nni, h.role, h.equipe])).toEqual([['A1', 'manager', 'Mécanique'], ['B2', 'rh', null]]);
+    db.habiliter({ nni: 'A1', role: 'mdm', equipe: 'CPO' });
+    expect(db.habilitationsDe('A1')).toHaveLength(2);
+    db.fermer();
+  });
+  it('ferme les sessions quand un rôle change ou part', () => {
+    const db = ouvrirBase(':memory:');
+    const h = db.habiliter({ nni: 'A1', role: 'manager', equipe: 'Mécanique' });
+    db.ouvrirSession({ jeton: 'j1', nni: 'A1', nom: 'A', dureeMs: 60_000 });
+    db.modifier(h, { role: 'manager', equipe: 'Mécanique', nom: 'Anne' });
+    expect(db.session('j1')).not.toBeNull();
+    db.modifier(h, { role: 'mdm', equipe: 'CPO' });
+    expect(db.session('j1')).toBeNull();
+    db.ouvrirSession({ jeton: 'j2', nni: 'A1', nom: 'A', dureeMs: 60_000 });
+    db.retirerHabilitation(h);
+    expect(db.session('j2')).toBeNull();
   });
   it('ne garde que l’empreinte du jeton et fait expirer les sessions', () => {
     const db = ouvrirBase(':memory:');
@@ -136,6 +165,98 @@ describe('habilitations', () => {
     const { get, db } = await demarrer({ DEV_NNI: 'C1' });
     db.habiliter({ nni: 'C1', role: 'manager', equipe: 'Mécanique', nom: 'Karim' });
     expect(await (await get('/api/moi')).json()).toEqual({ nni: 'C1', nom: 'Karim', role: 'manager', equipe: 'Mécanique', mode: 'dev' });
+  });
+});
+
+describe('rôles cumulés', () => {
+  it('prend le rôle le plus haut, puis celui que la personne choisit', async () => {
+    const { get, db } = await demarrer({ DEV_NNI: 'C1' });
+    const m = db.habiliter({ nni: 'C1', role: 'manager', equipe: 'Mécanique', nom: 'Karim' });
+    const r = db.habiliter({ nni: 'C1', role: 'rh' });
+    const moi = await (await get('/api/moi')).json();
+    expect(moi).toMatchObject({ role: 'rh', actif: r, roles: [{ id: r, role: 'rh' }, { id: m, role: 'manager', equipe: 'Mécanique' }] });
+    const choix = (id, h = { 'X-Requested-With': 'fetch' }) =>
+      get('/api/moi/role', { method: 'POST', headers: { ...h, 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+    expect((await choix(m, {})).status).toBe(403);
+    expect((await choix(999)).status).toBe(403);
+    const ok = await choix(m);
+    expect(await ok.json()).toMatchObject({ role: 'manager', equipe: 'Mécanique', actif: m });
+    const c = ok.headers.getSetCookie()[0].split(';')[0];
+    expect(await (await get('/api/moi', { headers: { cookie: c } })).json()).toMatchObject({ role: 'manager' });
+    // un cookie qui désigne le rôle de quelqu'un d'autre est ignoré
+    const autre = db.habiliter({ nni: 'Z9', role: 'dir' });
+    expect(await (await get('/api/moi', { headers: { cookie: 'rem_role=' + autre } })).json()).toMatchObject({ role: 'rh' });
+  });
+  it('ne renvoie pas la liste des rôles à qui n’en a qu’un', async () => {
+    const { get, db } = await demarrer({ DEV_NNI: 'C1' });
+    db.habiliter({ nni: 'C1', role: 'mdm', equipe: 'CPO' });
+    expect(await (await get('/api/moi')).json()).toEqual({ nni: 'C1', nom: 'Utilisateur de développement', role: 'mdm', equipe: 'CPO', mode: 'dev' });
+  });
+});
+
+describe('API des habilitations', () => {
+  const H = { 'X-Requested-With': 'fetch', 'Content-Type': 'application/json' };
+  async function rh() {
+    const s = await demarrer({ DEV_NNI: 'R1' });
+    s.db.habiliter({ nni: 'R1', role: 'rh', nom: 'Rose' });
+    s.envoyer = (m, p, corps) => s.get('/api/habilitations' + p, { method: m, headers: H, body: corps && JSON.stringify(corps) });
+    return s;
+  }
+  it('laisse les RH ajouter, modifier et retirer un rôle, et le journalise', async () => {
+    const { get, envoyer, db } = await rh();
+    let r = await envoyer('POST', '', { nni: 'a1', nom: 'Anne', role: 'manager', equipe: 'Mécanique' });
+    expect(r.status).toBe(201);
+    const { habilitation: h } = await r.json();
+    expect(h).toMatchObject({ nni: 'A1', role: 'manager', equipe: 'Mécanique', maj_par: 'R1' });
+    r = await envoyer('POST', '', { nni: 'A1', role: 'mdm', equipe: 'CPO' });
+    expect(r.status).toBe(201);
+    r = await envoyer('PUT', '/' + h.id, { role: 'mdm', equipe: 'CPO' });
+    expect(r.status).toBe(400);
+    expect((await r.json()).message).toMatch(/déjà ce rôle/);
+    r = await envoyer('PUT', '/' + h.id, { role: 'dir', equipe: 'COPM', nom: 'Anne B.' });
+    expect(await r.json()).toMatchObject({ habilitation: { role: 'dir', equipe: 'COPM', nom: 'Anne B.' } });
+    expect((await envoyer('DELETE', '/' + h.id)).status).toBe(200);
+    expect((await envoyer('DELETE', '/' + h.id)).status).toBe(404);
+    const liste = await (await get('/api/habilitations')).json();
+    expect(liste.modifiable).toBe(true);
+    expect(liste.habilitations.map((x) => x.role).sort()).toEqual(['mdm', 'rh']);
+    expect(liste.historique[0]).toMatchObject({ nni: 'R1', action: 'retrait' });
+    expect(db.journalHabilitations().length).toBeGreaterThanOrEqual(4);
+  });
+  it('refuse les données invalides', async () => {
+    const { envoyer } = await rh();
+    expect((await envoyer('POST', '', { nni: 'A1', role: 'coord' })).status).toBe(400);
+    expect((await envoyer('POST', '', { nni: 'A1', role: 'manager' })).status).toBe(400);
+    expect((await envoyer('PUT', '/abc', { role: 'rh' })).status).toBe(404);
+    expect((await envoyer('PATCH', '/1', { role: 'rh' })).status).toBe(405);
+  });
+  it('interdit à une RH de toucher à ses propres habilitations', async () => {
+    const { envoyer, db } = await rh();
+    expect((await envoyer('POST', '', { nni: 'r1', role: 'dir' })).status).toBe(409);
+    const [moi] = db.habilitationsDe('R1');
+    expect((await envoyer('DELETE', '/' + moi.id)).status).toBe(409);
+  });
+  it('garde au moins une habilitation RH', async () => {
+    const s = await demarrer({ DEV_NNI: 'R1', REM_ADMINS: 'R1' });
+    const h = s.db.habiliter({ nni: 'R2', role: 'rh' });
+    const envoyer = (m, corps) => s.get('/api/habilitations/' + h, { method: m, headers: H, body: corps && JSON.stringify(corps) });
+    expect((await envoyer('PUT', { role: 'manager', equipe: 'X' })).status).toBe(409);
+    expect((await envoyer('DELETE')).status).toBe(409);
+  });
+  it('réserve la lecture aux RH et à la Direction, et l’écriture aux RH', async () => {
+    const s = await demarrer({ DEV_NNI: 'D1' });
+    s.db.habiliter({ nni: 'D1', role: 'dir' });
+    const l = await (await s.get('/api/habilitations')).json();
+    expect(l.modifiable).toBe(false);
+    expect((await s.get('/api/habilitations', { method: 'POST', headers: H, body: '{"nni":"A1","role":"rh"}' })).status).toBe(403);
+    s.db.retirer('D1');
+    s.db.habiliter({ nni: 'D1', role: 'dir', equipe: 'COPM' });
+    expect((await s.get('/api/habilitations')).status).toBe(403);
+  });
+  it('refuse une modification venue d’un autre site', async () => {
+    const { get } = await rh();
+    const r = await get('/api/habilitations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"nni":"A1","role":"rh"}' });
+    expect(r.status).toBe(403);
   });
 });
 

@@ -52,11 +52,11 @@ export function openCamp(id: string) {
 export function Admin() {
   const u = user(),
     c = camp();
-  if (!['rh', 'dir', 'coord'].includes(u.role))
+  if (!['rh', 'dir'].includes(u.role))
     return (
       <div className="empty">
         <h1 className="h-s">Paramètres</h1>
-        <b>L’administration est réservée aux RH, à la direction et à la coordination.</b>
+        <b>L’administration est réservée aux RH et à la direction.</b>
         {connecte() ? (
           <p>Si vous en avez besoin, demandez une habilitation à votre correspondant RH.</p>
         ) : (

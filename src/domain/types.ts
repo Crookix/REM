@@ -1,4 +1,4 @@
-export type Role = 'manager' | 'mdm' | 'rh' | 'dir' | 'coord';
+export type Role = 'manager' | 'mdm' | 'rh' | 'dir';
 /**
  * nr : NR individuels, gf : changement de GF, ai : augmentation individuelle (non statutaires), pp/pe : primes,
  * rs : NR stratégiques pris sur la réserve CODIR (RH et direction seulement),

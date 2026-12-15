@@ -35,7 +35,8 @@ import {
   user,
   USERS,
 } from "../state/model";
-import { connecte, seDeconnecter } from "../state/session";
+import { choisirRole, connecte, seDeconnecter, session } from "../state/session";
+import { habLibelle } from "../state/habilitations";
 import { emit, navFor, notify, ui, type View } from "../state/ui";
 import { ADMIN_GROUPS, ADMIN_LABEL } from "../views/Admin";
 import { Icon } from "./Icon";
@@ -256,7 +257,7 @@ function goSection(id: string) {
 /** Sous l'écran ouvert : les rubriques des paramètres, ou les sections de la page. */
 function SubNav({ id, secs, on }: { id: View; secs: Sec[]; on: string }) {
   const u = user();
-  if (id === "admin" && ["rh", "dir", "coord"].includes(u.role) && !isDum(u))
+  if (id === "admin" && ["rh", "dir"].includes(u.role) && !isDum(u))
     return (
       <div className="sub">
         {ADMIN_GROUPS.map((g) => (
@@ -317,13 +318,11 @@ function Ident() {
   const groups = grps();
   const box = useRef<HTMLDetailsElement>(null);
   const profiles = [
-    "Directrice",
     "Direction",
-    "Sous-direction",
+    "CODIR",
     "Chef de service",
     "Manager",
-    "DRH",
-    "Coordination",
+    "RH",
   ];
   const area = (x: typeof u) =>
     S.imp && isDum(x)
@@ -381,11 +380,29 @@ function Ident() {
             <b>{u.nom}</b>
             <span>
               {roleTxt}
-              {u.role === "dir" ? " · CODIR" : ""}
               {area(u) && <small className="active-area">{area(u)}</small>}
             </span>
           </div>
         </div>
+        {connecte() && session.k === "connecte" && (session.moi.roles?.length || 0) > 1 && (
+          <>
+            <label className="profile-label" htmlFor="role-actif">
+              Rôle actif
+            </label>
+            <select
+              id="role-actif"
+              value={session.moi.actif}
+              onChange={(e) => void choisirRole(Number(e.target.value))}
+            >
+              {session.moi.roles!.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {habLibelle(r)}
+                  {r.equipe ? " · " + r.equipe : ""}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
         {connecte() ? (
           <p>
             Connecté par le SSO de l’entreprise.{" "}
@@ -435,13 +452,7 @@ function Ident() {
                   members.length > 0 && (
                     <optgroup
                       key={role}
-                      label={
-                        role === "Direction"
-                          ? "CODIR · Directions"
-                          : role === "Directrice"
-                            ? "CODIR · Directrice"
-                            : role
-                      }
+                      label={role}
                     >
                       {members.map((x) => (
                         <option key={x.id} value={x.id}>

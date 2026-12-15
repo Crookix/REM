@@ -22,7 +22,7 @@ export interface NavSection {
 export const saisieLabel = (r: Role) => (r === 'manager' ? 'Mes propositions' : 'Propositions');
 
 /**
- * Navigation propre à chaque profil : le manager prépare et annonce, le circuit (N+1, CODIR, Directrice)
+ * Navigation propre à chaque profil : le manager prépare et annonce, le circuit (N+1, CODIR, Direction)
  * valide les dossiers d'équipe, les RH administrent.
  */
 export function navFor(r: Role): NavSection[] {
@@ -35,7 +35,7 @@ export function navFor(r: Role): NavSection[] {
   if (r !== 'manager') suivi.push({ id: 'enveloppes', l: 'Enveloppes' });
   suivi.push({ id: 'bilan', l: 'Reportings' });
   const ref: NavItem[] = [{ id: 'orga', l: 'Organigramme' }];
-  if (['rh', 'dir', 'coord'].includes(r)) ref.push({ id: 'admin', l: 'Paramètres' });
+  if (['rh', 'dir'].includes(r)) ref.push({ id: 'admin', l: 'Paramètres' });
   return [
     { l: 'Campagne', items: camp },
     { l: 'Suivi', items: suivi },

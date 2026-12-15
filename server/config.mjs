@@ -7,7 +7,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const ROLES = ['manager', 'mdm', 'dir', 'rh', 'coord'];
+/**
+ * Rôles : manager, mdm (chef de service), dir (Direction sans périmètre, CODIR avec une DUM), rh.
+ * La coordination n'existe plus : ses habilitations deviennent RH à l'ouverture de la base.
+ */
+export const ROLES = ['manager', 'mdm', 'dir', 'rh'];
 const MODES = ['oidc', 'entete', 'dev'];
 
 const oui = (v, defaut) => (v === undefined || v === '' ? defaut : ['1', 'true', 'oui', 'yes'].includes(String(v).toLowerCase()));

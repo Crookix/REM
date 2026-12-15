@@ -9,7 +9,7 @@ const ROLE_TXT: Record<Role, string[]> = {
     'Vous proposez les mesures de votre équipe : NR, changement de GF, primes, augmentations des non statutaires.',
     'Vous pouvez dépasser une enveloppe : le circuit de validation le verra.',
     'La validation verrouille la saisie de l’équipe. Un retour motivé permet de la corriger.',
-    'Une fois le dossier validé par la Directrice, vous préparez l’annonce à chaque salarié.',
+    'Une fois le dossier validé par la Direction, vous préparez l’annonce à chaque salarié.',
   ],
   mdm: [
     'Vous validez les dossiers reçus ou demandez une correction au manager.',
@@ -23,9 +23,6 @@ const ROLE_TXT: Record<Role, string[]> = {
     'Vous préparez la campagne : calendrier, enveloppes, barème, import des données, délégations.',
     'Vous validez les changements de plage et pouvez signaler une anomalie sur une mesure.',
     'À la clôture, vous produisez le fichier d’intégration du SI RH.',
-  ],
-  coord: [
-    'Vous préparez la campagne avec les RH et suivez les validations.',
   ],
 };
 
@@ -53,7 +50,7 @@ export function Aide({ onClose }: { onClose: () => void }) {
       <div className="db help">
         <h3>Votre rôle dans la campagne</h3>
         <ul className="rules">
-          {(isDum(user()) ? ['Répartissez les NR entre vos équipes.', 'Validez les dossiers pour les transmettre à la Directrice ou demandez une correction au manager.'] : ROLE_TXT[r]).map((t) => (
+          {(isDum(user()) ? ['Répartissez les NR entre vos équipes.', 'Validez les dossiers pour les transmettre à la Direction ou demandez une correction au manager.'] : ROLE_TXT[r]).map((t) => (
             <li key={t}>{t}</li>
           ))}
         </ul>
@@ -65,7 +62,7 @@ export function Aide({ onClose }: { onClose: () => void }) {
           <dt>Transmission</dt>
           <dd>{fL(c.trans)}, date limite pour les managers</dd>
           <dt>Validation finale</dt>
-          <dd>{fL(c.arb)}, dossiers validés par la Directrice</dd>
+          <dd>{fL(c.arb)}, dossiers validés par la Direction</dd>
           <dt>Clôture</dt>
           <dd>{fL(c.clo)}, plus aucune modification</dd>
         </dl>

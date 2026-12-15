@@ -23,7 +23,7 @@ Côté frontend (`src/state/session.ts`) : `GET api/moi` au démarrage ; 200 →
 
 ### 1.2 Habilitations
 
-Table `habilitations` (SQLite) : NNI (clé), nom, rôle, périmètre (`equipe`), date et auteur de la dernière modification. Gérée **uniquement en ligne de commande** :
+Table `habilitations` (SQLite) : identifiant, NNI, nom, rôle, périmètre (`equipe`), date et auteur de la dernière modification. Une personne peut **cumuler plusieurs rôles** (une ligne par rôle et périmètre, unique sur NNI + rôle + périmètre). Les RH la gèrent dans **Paramètres › Droits** (API ci-dessous) ; la ligne de commande sert au premier démarrage et en secours :
 
 ```bat
 npm run habilitations -- ajouter A12345 manager "Mécanique" Karim Benali
@@ -31,12 +31,27 @@ npm run habilitations -- ajouter C24680 mdm "CPO" Hélène Marchetti
 npm run habilitations -- ajouter D13579 dir "COPM" Camille Laurent
 npm run habilitations -- ajouter E97531 dir - Pauline Arnaud
 npm run habilitations -- ajouter B67890 rh Inès Gauthier
-npm run habilitations -- retirer A12345
+npm run habilitations -- lister
+npm run habilitations -- retirer A12345      # tous ses rôles
+npm run habilitations -- retirer A12345 7    # le rôle n° 7 de « lister »
 ```
 
-Contrôles (`db.mjs`, `habiliter`) : NNI de 1 à 64 caractères `[A-Za-z0-9._-]`, rôle parmi `manager`, `mdm`, `dir`, `rh`, `coord` ; un `manager` doit avoir une équipe, un `mdm` une SDUM ou un service. Chaque changement est journalisé avec le compte système qui l'a fait.
+Contrôles (`db.mjs`, `habiliter`) : NNI de 1 à 64 caractères `[A-Za-z0-9._-]`, rôle parmi `manager`, `mdm`, `dir`, `rh` (la coordination a été fondue dans les RH : une ancienne habilitation `coord` devient `rh` à l'ouverture de la base) ; un `manager` doit avoir une équipe, un `mdm` une SDUM ou un service. Chaque changement est journalisé avec le compte système qui l'a fait.
 
 Repli : un NNI listé dans `REM_ADMINS` sans habilitation reçoit le rôle `rh` (premier démarrage).
+
+**Rôle actif.** Quand une personne a plusieurs habilitations, `GET /api/moi` renvoie aussi `roles` (identifiant, rôle, périmètre) et `actif`. Par défaut le rôle actif est le plus haut (RH, puis Direction ou CODIR, chef de service, manager). La personne en change dans son profil (`POST /api/moi/role { id }`) : le choix est gardé dans le cookie `rem_role`, revérifié à chaque requête contre ses propres habilitations.
+
+**API des habilitations** (`server/app.mjs`) :
+
+| Méthode | Chemin | Qui | Effet |
+|---|---|---|---|
+| GET | `/api/habilitations` | RH, Direction | Liste, 50 derniers changements, `modifiable` (RH) |
+| POST | `/api/habilitations` | RH | Ajoute un rôle `{ nni, nom, role, equipe }` (201) |
+| PUT | `/api/habilitations/:id` | RH | Change rôle, périmètre ou nom ; ferme les sessions si le rôle ou le périmètre change |
+| DELETE | `/api/habilitations/:id` | RH | Retire ce rôle ; ferme les sessions de la personne |
+
+Garde-fous : requêtes du même site seulement (`X-Requested-With: fetch`, origine), une RH ne modifie pas ses propres habilitations (409 `soi_meme`), la dernière habilitation RH ne peut être ni retirée ni changée (409 `derniere_rh`). Chaque changement est écrit au journal avec le NNI de la RH qui l'a fait.
 
 ### 1.3 Du rôle au profil du circuit
 
@@ -47,8 +62,8 @@ Le serveur ne connaît que le rôle et un périmètre texte. Le frontend en déd
 | `manager` + équipe | Le manager de cette équipe | Identifiant interne de l'équipe, ou libellé identique (sans casse) |
 | `mdm` + SDUM/service | Le chef de service (N+1) des équipes de cette SDUM ou de ce service | Libellé du profil, sinon de la SDUM ou du service, puis `supervisorId` |
 | `dir` + DUM | Le membre du CODIR responsable de cette DUM | Libellé du regroupement, puis `dumOwner` |
-| `dir` sans périmètre (`-`) | La Directrice | `directorId()` |
-| `rh`, `coord` | Profil générique | – |
+| `dir` sans périmètre (`-`) | La Direction | `directorId()` |
+| `rh` | Profil générique | – |
 
 Si aucun profil ne correspond (libellé mal saisi), la personne reçoit un profil générique `srv` sans équipe : elle ne voit rien à valider.
 
@@ -56,23 +71,23 @@ Si aucun profil ne correspond (libellé mal saisi), la personne reçoit un profi
 
 Toutes les autorisations métier sont **contrôlées dans le navigateur** par `model.ts`. Matrice effective du code :
 
-| Action | manager | mdm (N+1) | dir CODIR | Directrice | rh | coord | Fonction |
-|---|---|---|---|---|---|---|---|
-| Voir les équipes | siennes + délégations | circuit | circuit | toutes | toutes | toutes | `allowedTeams` |
-| Proposer, modifier une mesure | ses équipes, dossier non verrouillé ou mesure renvoyée | – | – | – | – | – | `canEdit` |
-| Ajuster une mesure transmise | – | si dossier en attente chez lui | idem | idem | – | – | `canEdit` |
-| Valider sa saisie | ✓ | – | – | – | – | – | `submitTeam` |
-| Valider / renvoyer un dossier | – | étape 1 | étape 2 | étape finale | – | – | `reviewTeam` |
-| Voir et attribuer les NR stratégiques | – | – | – | ✓ | ✓ | – | `canRes` |
-| Valider un changement de plage, signaler | – | – | – | – | ✓ | – | `Actions.tsx` |
-| Exceptions salariés | – | – | – | – | ✓ | – | `addExc`, `removeExc` |
-| Attribuer les NR aux directions | – | – | – | – | ✓ | – | `grantNR` |
-| Répartir les NR de sa direction | – | – | responsable | – | – | – | `allocateNR` |
-| Autres enveloppes | – | – | ✓ | ✓ | ✓ | ✓ | `canEnv` (écran) |
-| Paramétrage (campagne, règles, alertes, pré-remplissage, organisation, circuit) | – | – | – | – | ✓ | ✓ | `canAdm` |
-| Écran Paramètres | – | – | sa direction | lecture | ✓ | ✓ | `Admin.tsx` |
-| Commentaire, examen | ses équipes | – | – | – | – | – | `setComment`, `setRev` |
-| Exports | périmètre | périmètre | périmètre | tout | tout | tout | `exportTxt` |
+| Action | manager | mdm (N+1) | dir CODIR | Direction | rh | Fonction |
+|---|---|---|---|---|---|---|
+| Voir les équipes | siennes + délégations | circuit | circuit | toutes | toutes | `allowedTeams` |
+| Proposer, modifier une mesure | ses équipes, dossier non verrouillé ou mesure renvoyée | – | – | – | – | `canEdit` |
+| Ajuster une mesure transmise | – | si dossier en attente chez lui | idem | idem | – | `canEdit` |
+| Valider sa saisie | ✓ | – | – | – | – | `submitTeam` |
+| Valider / renvoyer un dossier | – | étape 1 | étape 2 | étape finale | – | `reviewTeam` |
+| Voir et attribuer les NR stratégiques | – | – | – | ✓ | ✓ | `canRes` |
+| Valider un changement de plage, signaler | – | – | – | – | ✓ | `Actions.tsx` |
+| Exceptions salariés | – | – | – | – | ✓ | `addExc`, `removeExc` |
+| Attribuer les NR aux directions | – | – | – | – | ✓ | `grantNR` |
+| Répartir les NR de sa direction | – | – | responsable | – | – | `allocateNR` |
+| Autres enveloppes | – | – | ✓ | ✓ | ✓ | `canEnv` (écran) |
+| Paramétrage (campagne, règles, alertes, pré-remplissage, organisation, circuit) | – | – | – | – | ✓ | `canAdm` |
+| Écran Paramètres | – | – | sa direction | lecture | ✓ | `Admin.tsx` |
+| Commentaire, examen | ses équipes | – | – | – | – | `setComment`, `setRev` |
+| Exports | périmètre | périmètre | périmètre | tout | tout | `exportTxt` |
 
 ## 2. Écarts et risques relevés
 
@@ -82,9 +97,7 @@ Toutes les autorisations métier sont **contrôlées dans le navigateur** par `m
 | Plusieurs fonctions de modification ne vérifient pas le rôle dans le modèle : `setCampStatus`, `setCampField`, `setCampLib`, `setEnvMode`/`setEnvValue`/`setEnvParam`, `setPlage`, `setRviTaux`, `addDelegation`, `removeDelegation`, `replaceGrid`, `commitImport`, `setAnn` ; seul l'écran les cache | Une action réservée devient possible dès que l'écran change | PV-06 |
 | L'import RH charge l'extraction complète dans le navigateur de la personne qui importe | Données personnelles de toute l'unité sur un poste | PV-16 |
 | Profil du circuit retrouvé par libellé | Un libellé différent de l'extraction donne une personne sans équipe ; deux libellés identiques sont confondus | PV-08 |
-| L'onglet « Droits » affiche encore « Valider ou renvoyer une mesure : direction », alors que l'arbitrage par mesure a disparu | Documentation trompeuse pour les RH | PV-32 |
 | Le libellé du N+1 importé est la SDUM ; un rattachement `tm` saisi par les RH le remplace | Cohérence à garder entre habilitation `mdm` et rattachement | PV-08 |
-| Habilitations en ligne de commande seulement | Les RH dépendent de l'exploitation pour ouvrir un accès | PV-07 |
 
 ## 3. Préparer l'intégration à l'annuaire d'entreprise [Proposé]
 
@@ -127,7 +140,7 @@ flowchart LR
 |---|---|---|---|
 | **A. Habilitations dans REM (recommandé)** | Comme aujourd'hui : table tenue par les RH, avec un écran « Droits » branché sur l'API | Déjà en place ; périmètres fins (équipe, SDUM, DUM) que l'annuaire ne connaît pas ; RH autonomes | Saisie manuelle chaque campagne |
 | B. Groupes de l'annuaire | Rôle porté par un groupe Gardian (`REM_RH`, `REM_DIR`…), périmètre déduit de l'unité | Gestion centralisée | Groupes à créer et maintenir ; périmètre du circuit difficile à exprimer |
-| C. Mixte | Rôles RH et coordination par groupes ; managers et circuit déduits de l'extraction RH (Manager-NNI, N+1) et confirmés par les RH | Moins de saisie | Dépend de la qualité de l'extraction |
+| C. Mixte | Rôles RH par groupes ; managers et circuit déduits de l'extraction RH (Manager-NNI, N+1) et confirmés par les RH | Moins de saisie | Dépend de la qualité de l'extraction |
 
 Dans tous les cas, le périmètre doit être stocké par **code** (FSDUM, SDUM, DUM de l'extraction) et non par libellé, et une personne doit pouvoir cumuler plusieurs habilitations (ex. RH qui manage une équipe) **[PV-25]**.
 
@@ -139,7 +152,7 @@ Chaque route de l'API applique trois contrôles, dans cet ordre :
 2. **Périmètre** : l'équipe ou le salarié est-il dans les équipes visibles (`allowedTeams` recalculé côté serveur à partir des habilitations, des délégations actives et des circuits) ? Sinon `404` (ne pas révéler l'existence).
 3. **État** : campagne ouverte, dossier non verrouillé, étape du circuit attendue, mesure non validée (règles RG-30 à RG-33, RG-93, RG-94).
 
-Les données renvoyées sont **filtrées** : NR stratégiques réservés aux RH et à la Directrice ; âge, sexe, absences et commentaires RH limités selon l'analyse RGPD (PV-16) ; points anonymes pour manager et N+1 (RG-19).
+Les données renvoyées sont **filtrées** : NR stratégiques réservés aux RH et à la Direction ; âge, sexe, absences et commentaires RH limités selon l'analyse RGPD (PV-16) ; points anonymes pour manager et N+1 (RG-19).
 
 ### 3.5 Exploitation
 

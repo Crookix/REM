@@ -6,7 +6,7 @@
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- ---------- Types ----------
-CREATE TYPE role_rem          AS ENUM ('manager', 'mdm', 'dir', 'rh', 'coord');
+CREATE TYPE role_rem          AS ENUM ('manager', 'mdm', 'dir', 'rh');
 CREATE TYPE statut_campagne   AS ENUM ('preparation', 'ouverte', 'cloturee');
 CREATE TYPE nature_mesure     AS ENUM ('nr', 'gf', 'ai', 'pp', 'pe', 'jd', 'rs');
 CREATE TYPE statut_mesure     AS ENUM ('brouillon', 'transmise', 'validee', 'renvoyee');
@@ -34,7 +34,7 @@ CREATE TABLE habilitation (
   id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   utilisateur_id   uuid NOT NULL REFERENCES utilisateur(id) ON DELETE CASCADE,
   role             role_rem NOT NULL,
-  -- code FSDUM/SDUM/DUM de l'extraction ; NULL pour la Directrice, les RH et la coordination
+  -- code FSDUM/SDUM/DUM de l'extraction ; NULL pour la Direction et les RH
   perimetre_code   text,
   perimetre_libelle text,
   debut            date,

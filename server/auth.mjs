@@ -9,6 +9,8 @@ import { randomBytes } from 'node:crypto';
 
 export const COOKIE_SESSION = 'rem_session';
 export const COOKIE_ETAT = 'rem_connexion';
+/** Rôle actif d'une personne qui cumule plusieurs habilitations (identifiant, vérifié à chaque requête). */
+export const COOKIE_ROLE = 'rem_role';
 
 export function lireCookies(req) {
   const out = {};

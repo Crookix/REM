@@ -115,7 +115,7 @@ erDiagram
 | `historique_salarie` | Événements passés (année, libellé) | (`nni`, `annee`, `libelle`) | `Employee.hist` |
 | `import_rh` | Trace d'un import et rapport | `id` | `S.imp` (sans les lignes) |
 | `grille`, `grille_ligne` | Barème versionné, rattaché à la campagne | | `S.grid`, `IEG2027` |
-| `campagne` | Calendrier, statut, SNB, paramètres, alertes, taux pré-remplis, Directrice | `id` ; unique (`unite_id`, `annee`) | `Campaign` |
+| `campagne` | Calendrier, statut, SNB, paramètres, alertes, taux pré-remplis, Direction | `id` ; unique (`unite_id`, `annee`) | `Campaign` |
 | `jalon`, `regle_mesure`, `plage_m3e`, `taux_rvi` | Paramétrage par campagne | | `jalons`, `regles`, `plages`, `rvi` |
 | `enveloppe`, `dotation_equipe` | Mode, taux, libellé ; dotations par équipe ; réserve CODIR | | `cfg`, `lib` |
 | `attribution_nr` | Total de NR d'une DUM, responsable, équipes à l'attribution | (`campagne_id`, `dum_id`) | `nrGroups` |

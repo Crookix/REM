@@ -12,6 +12,9 @@ export interface Moi {
   role: Role;
   equipe: string | null;
   mode: 'oidc' | 'entete' | 'dev';
+  /** Quand la personne cumule plusieurs habilitations : celle qui est active et la liste. */
+  actif?: number;
+  roles?: { id: number; role: Role; equipe: string | null }[];
 }
 export type EtatSession =
   | { k: 'demo' }
@@ -35,7 +38,7 @@ const memeLibelle = (a: string | undefined, b: string) => !!a && a.trim().toLowe
 
 /**
  * Profil du circuit de validation qui correspond à une habilitation dir ou mdm :
- * - dir sans périmètre : la Directrice (validation finale) ;
+ * - dir sans périmètre : la Direction (validation finale) ;
  * - dir avec une DUM : le membre du CODIR responsable de cette direction ;
  * - mdm avec une SDUM ou un service : le chef de service (N+1) des équipes concernées.
  */
@@ -102,4 +105,15 @@ export async function seDeconnecter() {
   const r = await fetch('auth/deconnexion', { method: 'POST', headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' });
   const corps = await r.json().catch(() => ({}));
   location.assign(corps.url || './');
+}
+
+/** Change le rôle actif (personne qui cumule plusieurs habilitations), puis recharge l'application. */
+export async function choisirRole(id: number) {
+  const r = await fetch('api/moi/role', {
+    method: 'POST',
+    headers: { 'X-Requested-With': 'fetch', 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({ id }),
+  });
+  if (r.ok) location.reload();
 }

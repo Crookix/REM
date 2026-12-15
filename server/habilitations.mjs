@@ -1,12 +1,14 @@
 /*
- * Gérer les habilitations depuis le serveur (en attendant l'écran dédié).
+ * Gérer les habilitations depuis le serveur. Les RH le font d'ordinaire dans l'application
+ * (Paramètres › Droits) ; la ligne de commande sert au premier démarrage et en secours.
  *   node --env-file=.env server/habilitations.mjs lister
  *   node --env-file=.env server/habilitations.mjs ajouter <NNI> <role> [périmètre] [nom...]
- *   node --env-file=.env server/habilitations.mjs retirer <NNI>
- * Rôles : manager, mdm, dir, rh, coord. Le périmètre est :
+ *   node --env-file=.env server/habilitations.mjs retirer <NNI> [n°]
+ * Une personne peut cumuler plusieurs rôles : « ajouter » ajoute un rôle sans retirer les autres.
+ * Rôles : manager, mdm, dir, rh. Le périmètre est :
  *   - manager : son équipe (libellé FSDUM ou SDUM) ;
- *   - mdm : la SDUM ou le service dont il est le N+1 ;
- *   - dir : la DUM dont il est responsable au CODIR, ou « - » pour la Directrice (validation finale).
+ *   - mdm : la SDUM ou le service dont il est le chef de service (N+1) ;
+ *   - dir : la DUM dont il est responsable au CODIR, ou « - » pour la Direction (validation finale).
  */
 import { lireConfig } from './config.mjs';
 import { ouvrirBase } from './db.mjs';
@@ -19,7 +21,7 @@ try {
   if (cmd === 'lister') {
     const l = db.habilitations();
     if (!l.length) console.log('Aucune habilitation.');
-    for (const h of l) console.log([h.nni, h.role, h.equipe || '-', h.nom || ''].join('\t'));
+    for (const h of l) console.log([h.id, h.nni, h.role, h.equipe || '-', h.nom || ''].join('\t'));
   } else if (cmd === 'ajouter' && args.length >= 2) {
     const [nni, role, ...reste] = args;
     let equipe = ['manager', 'mdm', 'dir'].includes(role) ? reste.shift() ?? null : null;
@@ -27,9 +29,13 @@ try {
     db.habiliter({ nni, role, equipe, nom: reste.join(' ') || null }, par);
     console.log(`${nni.toUpperCase()} habilité(e) : ${role}${equipe ? ' / ' + equipe : ''}.`);
   } else if (cmd === 'retirer' && args[0]) {
-    console.log(db.retirer(args[0], par) ? 'Habilitation retirée.' : 'Ce NNI n’avait pas d’habilitation.');
+    if (args[1]) {
+      const h = db.habilitation(args[1]);
+      const ok = h && h.nni === args[0].toUpperCase() && db.retirerHabilitation(h.id, par);
+      console.log(ok ? 'Habilitation retirée.' : 'Pas d’habilitation n° ' + args[1] + ' pour ce NNI (voir « lister »).');
+    } else console.log(db.retirer(args[0], par) ? 'Habilitations retirées.' : 'Ce NNI n’avait pas d’habilitation.');
   } else {
-    console.log('Usage : lister | ajouter <NNI> <role> [equipe] [nom] | retirer <NNI>');
+    console.log('Usage : lister | ajouter <NNI> <role> [périmètre] [nom] | retirer <NNI> [n° de « lister »]');
     process.exitCode = 2;
   }
 } catch (e) {
