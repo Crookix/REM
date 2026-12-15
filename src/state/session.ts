@@ -9,9 +9,13 @@ import { directorId, dumOwner, grps, S, save, supervisorId, surIdentite, TEAM, T
 export interface Moi {
   nni: string;
   nom: string | null;
-  role: Role;
+  /** admin : un profil RH qui donne aussi les droits. */
+  role: Role | 'admin' | 'saisie';
   equipe: string | null;
   mode: 'oidc' | 'entete' | 'dev';
+  /** Quand la personne cumule plusieurs habilitations : celle qui est active et la liste. */
+  actif?: number;
+  roles?: { id: number; role: Role | 'admin' | 'saisie'; equipe: string | null }[];
 }
 export type EtatSession =
   | { k: 'demo' }
@@ -35,7 +39,7 @@ const memeLibelle = (a: string | undefined, b: string) => !!a && a.trim().toLowe
 
 /**
  * Profil du circuit de validation qui correspond à une habilitation dir ou mdm :
- * - dir sans périmètre : la Directrice (validation finale) ;
+ * - dir sans périmètre : la Direction (validation finale) ;
  * - dir avec une DUM : le membre du CODIR responsable de cette direction ;
  * - mdm avec une SDUM ou un service : le chef de service (N+1) des équipes concernées.
  */
@@ -62,11 +66,14 @@ export function appliquerMoi(moi: Moi) {
   const team = moi.role === 'manager' ? equipeDe(moi.equipe) : undefined;
   let u: User | undefined =
     moi.role === 'manager' ? USERS.find((x) => x.role === 'manager' && x.team === team && !!team) : profilDe(moi);
+  const role: Role = moi.role === 'admin' ? 'rh' : moi.role === 'saisie' ? 'manager' : moi.role;
   if (!u) {
     u = USERS.find((x) => x.id === 'srv');
-    if (!u) USERS.push((u = { id: 'srv', nom: '', role: moi.role }));
-    u.role = moi.role;
+    if (!u) USERS.push((u = { id: 'srv', nom: '', role }));
+    u.role = role;
     u.team = team;
+    u.admin = moi.role === 'admin';
+    u.perim = moi.role === 'lecteur' || moi.role === 'saisie' ? moi.equipe || undefined : undefined;
   }
   u.nom = moi.nom || moi.nni;
   S.user = u.id;
@@ -102,4 +109,15 @@ export async function seDeconnecter() {
   const r = await fetch('auth/deconnexion', { method: 'POST', headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' });
   const corps = await r.json().catch(() => ({}));
   location.assign(corps.url || './');
+}
+
+/** Change le rôle actif (personne qui cumule plusieurs habilitations), puis recharge l'application. */
+export async function choisirRole(id: number) {
+  const r = await fetch('api/moi/role', {
+    method: 'POST',
+    headers: { 'X-Requested-With': 'fetch', 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({ id }),
+  });
+  if (r.ok) location.reload();
 }

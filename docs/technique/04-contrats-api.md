@@ -24,7 +24,7 @@ Source : `server/app.mjs`. Toutes les réponses JSON sont en UTF-8 ; les pages d
 | Pas de session | 401 | `{"erreur":"non_connecte","connexion":"auth/connexion"}` (`connexion` vaut `null` hors mode `oidc`) |
 | Connecté sans habilitation | 403 | `{"erreur":"non_habilite","nni":"A12345","nom":"Karim Benali"}` |
 
-`role` ∈ `manager`, `mdm`, `dir`, `rh`, `coord`. `equipe` est le périmètre texte de l'habilitation (libellé ou code d'équipe, de SDUM/service ou de DUM ; `null` pour la Directrice, les RH et la coordination). `mode` ∈ `oidc`, `entete`, `dev`.
+`role` ∈ `manager`, `mdm`, `dir`, `rh`. Avec plusieurs habilitations, la réponse contient aussi `actif` et `roles` (voir [07](07-authentification.md) §1.2). `equipe` est le périmètre texte de l'habilitation (libellé ou code d'équipe, de SDUM/service ou de DUM ; `null` pour la Direction, les RH et la coordination). `mode` ∈ `oidc`, `entete`, `dev`.
 
 Le frontend (`session.ts`, `ouvrirSession`) interprète une réponse non JSON ou un 404 comme « pas de serveur REM » et passe en démonstration.
 
@@ -50,7 +50,7 @@ Le frontend (`session.ts`, `ouvrirSession`) interprète une réponse non JSON ou
 |---|---|---|
 | 400 | `requete_invalide` | Corps mal formé, valeur hors bornes (RG-06, RG-70, RG-74, RG-77) |
 | 401 | `non_connecte` | Pas de session |
-| 403 | `non_habilite`, `interdit` | Sans habilitation ; rôle ou périmètre insuffisant (ex. NR stratégique hors RH/Directrice, RG-40) |
+| 403 | `non_habilite`, `interdit` | Sans habilitation ; rôle ou périmètre insuffisant (ex. NR stratégique hors RH/Direction, RG-40) |
 | 404 | `introuvable` | Ressource inconnue **ou hors périmètre** (on ne révèle pas son existence) |
 | 409 | `regle_metier` | Règle refusée ; `details.regle` donne l'identifiant RG-xx et `message` le texte actuel de l'interface (ex. « Priorité à choisir pour Karim Benali. ») |
 | 409 | `dossier_verrouille` | Modification d'une équipe dont le dossier est en validation (RG-31, RG-16) |
@@ -66,35 +66,35 @@ Le frontend (`session.ts`, `ouvrirSession`) interprète une réponse non JSON ou
 
 | Méthode | Chemin | Droits | Rôle |
 |---|---|---|---|
-| GET | `/api/moi` | connecté | Identique à l'existant, enrichi de `perimetre` (équipes visibles), `profil` (manager, n1, codir, directrice, rh, coord), `droits` (liste d'actions autorisées) |
+| GET | `/api/moi` | connecté | Identique à l'existant, enrichi de `perimetre` (équipes visibles), `profil` (manager, n1, codir, direction, rh), `droits` (liste d'actions autorisées) |
 
 ### 3.2 Campagnes et paramétrage
 
 | Méthode | Chemin | Droits | Règles |
 |---|---|---|---|
 | GET | `/api/campagnes` | tous | Liste (id, nom, année, statut, dates) |
-| POST | `/api/campagnes` | rh, coord | RG-01, RG-02 ; `copierDe` optionnel |
+| POST | `/api/campagnes` | rh | RG-01, RG-02 ; `copierDe` optionnel |
 | GET | `/api/campagnes/{c}` | tous | Campagne complète : calendrier, jalons, SNB, mois couverts, valeur du JDD, libellés, règles effectives, plages, taux de RVI, alertes, taux pré-remplis |
-| PATCH | `/api/campagnes/{c}` | rh, coord | Champs simples (RG-06) |
-| POST | `/api/campagnes/{c}/statut` | rh, coord | `{"statut":"ouverte"}` (RG-03, transitions à encadrer PV-31) |
-| POST, PATCH, DELETE | `/api/campagnes/{c}/jalons[/{id}]` | rh, coord | RG-05 |
-| PUT | `/api/campagnes/{c}/regles/{cle}` | rh, coord | RG-22, RG-24 ; réponse : règle effective + nombre de dates mises à jour |
-| DELETE | `/api/campagnes/{c}/regles` | rh, coord | Règles par défaut |
-| PUT | `/api/campagnes/{c}/plages` | rh, coord | RG-70 |
-| PUT | `/api/campagnes/{c}/taux-rvi` | rh, coord | RG-74 |
-| PUT | `/api/campagnes/{c}/alertes` | rh, coord | RG-77 |
-| PUT | `/api/campagnes/{c}/taux-defaut` | rh, coord | RG-75 |
-| POST | `/api/campagnes/{c}/preremplissages` | rh, coord | `{"nature":"pp"}` → nombre créé (RG-76) |
-| DELETE | `/api/campagnes/{c}/preremplissages/{n}` | rh, coord | Retire les pré-remplies non modifiées |
-| GET | `/api/campagnes/{c}/historique` | rh, coord, Directrice | Journal de paramétrage (RG-07) |
+| PATCH | `/api/campagnes/{c}` | rh | Champs simples (RG-06) |
+| POST | `/api/campagnes/{c}/statut` | rh | `{"statut":"ouverte"}` (RG-03, transitions à encadrer PV-31) |
+| POST, PATCH, DELETE | `/api/campagnes/{c}/jalons[/{id}]` | rh | RG-05 |
+| PUT | `/api/campagnes/{c}/regles/{cle}` | rh | RG-22, RG-24 ; réponse : règle effective + nombre de dates mises à jour |
+| DELETE | `/api/campagnes/{c}/regles` | rh | Règles par défaut |
+| PUT | `/api/campagnes/{c}/plages` | rh | RG-70 |
+| PUT | `/api/campagnes/{c}/taux-rvi` | rh | RG-74 |
+| PUT | `/api/campagnes/{c}/alertes` | rh | RG-77 |
+| PUT | `/api/campagnes/{c}/taux-defaut` | rh | RG-75 |
+| POST | `/api/campagnes/{c}/preremplissages` | rh | `{"nature":"pp"}` → nombre créé (RG-76) |
+| DELETE | `/api/campagnes/{c}/preremplissages/{n}` | rh | Retire les pré-remplies non modifiées |
+| GET | `/api/campagnes/{c}/historique` | rh, Direction | Journal de paramétrage (RG-07) |
 
 ### 3.3 Organisation et salariés
 
 | Méthode | Chemin | Droits | Règles |
 |---|---|---|---|
 | GET | `/api/organisation` | tous | Hiérarchie DUM → SDUM → service → équipe **du périmètre**, managers, N+1, responsables de DUM |
-| PATCH | `/api/equipes/{e}` | rh, coord | `regroupement`, `managerNni`, `n1Nni` (RG-16, RG-92) |
-| POST | `/api/salaries/{nni}/mutation` | rh, coord | `{"equipe":"…"}` ; 409 `dossier_verrouille` (RG-16) |
+| PATCH | `/api/equipes/{e}` | rh | `regroupement`, `managerNni`, `n1Nni` (RG-16, RG-92) |
+| POST | `/api/salaries/{nni}/mutation` | rh | `{"equipe":"…"}` ; 409 `dossier_verrouille` (RG-16) |
 | GET | `/api/campagnes/{c}/salaries` | tous | Salariés du périmètre (RG-17) avec situation, statut (RG-45), alertes (RG-77), examiné, annoncé, éligibilité JDD. Champs sensibles (âge, absences, sexe) filtrés selon le rôle (PV-16) |
 | GET | `/api/campagnes/{c}/salaries/{nni}` | périmètre | Fiche : situation, projection (RG-65), historique 5 ans (RG-115), repères (RG-78), primes A-1 (RG-67), plages (RG-71), exceptions, commentaire |
 | PUT | `/api/campagnes/{c}/salaries/{nni}/commentaire` | manager de l'équipe | RG-37 |
@@ -105,7 +105,7 @@ Le frontend (`session.ts`, `ouvrirSession`) interprète une réponse non JSON ou
 
 | Méthode | Chemin | Droits | Règles |
 |---|---|---|---|
-| GET | `/api/campagnes/{c}/mesures` | périmètre | Filtres `equipe`, `nature`, `statut` ; `rs` visible des RH et de la Directrice seulement (RG-40) |
+| GET | `/api/campagnes/{c}/mesures` | périmètre | Filtres `equipe`, `nature`, `statut` ; `rs` visible des RH et de la Direction seulement (RG-40) |
 | PUT | `/api/campagnes/{c}/salaries/{nni}/mesures/{n}` | voir RG-30 à RG-33, RG-40 | Crée ou modifie : `valeur`, `type`, `priorite`, `dateEffet`, `plageVisee`. Valeur nulle sur un brouillon jamais transmis = suppression. Réponse : mesure, alertes, impact sur l'enveloppe |
 | DELETE | `/api/campagnes/{c}/salaries/{nni}/mesures/{n}` | idem | Brouillon jamais transmis, ou `rs` |
 | GET | `/api/campagnes/{c}/salaries/{nni}/mesures/{n}/journal` | périmètre | RG-36 |
@@ -146,8 +146,8 @@ Exemple de mesure :
 | POST | `/api/campagnes/{c}/dossiers/{e}/validation` | valideur attendu | RG-94, RG-95 |
 | POST | `/api/campagnes/{c}/dossiers/{e}/renvoi` | valideur attendu | `{"motif":"…"}` obligatoire |
 | POST | `/api/campagnes/{c}/dossiers/validations` | valideur | `{"equipes":["t1","t2"]}` → résultat par équipe (RG-97) |
-| PUT | `/api/campagnes/{c}/circuit` | rh, coord | `{"directrice":"<NNI>"}` (RG-92) |
-| PUT | `/api/campagnes/{c}/circuit/equipes/{e}` | rh, coord | `{"n1":"<NNI>"}` (RG-92) |
+| PUT | `/api/campagnes/{c}/circuit` | rh | `{"direction":"<NNI>"}` (RG-92) |
+| PUT | `/api/campagnes/{c}/circuit/equipes/{e}` | rh | `{"n1":"<NNI>"}` (RG-92) |
 
 Exemple de dossier :
 
@@ -157,7 +157,7 @@ Exemple de dossier :
   "circuit": [
     {"nni": "C24680", "nom": "Hélène Marchetti", "etape": "n1"},
     {"nni": "D13579", "nom": "Camille Laurent", "etape": "codir"},
-    {"nni": "E97531", "nom": "Pauline Arnaud", "etape": "directrice"}
+    {"nni": "E97531", "nom": "Pauline Arnaud", "etape": "direction"}
   ],
   "etape": 1,
   "attendu": "D13579",
@@ -176,8 +176,8 @@ Exemple de dossier :
 
 | Méthode | Chemin | Droits | Règles |
 |---|---|---|---|
-| GET | `/api/campagnes/{c}/enveloppes` | tous (rs : RH, Directrice) | `?equipes=` ; par dispositif : dotation, proposé, validé (RG-81, RG-85) |
-| PUT | `/api/campagnes/{c}/enveloppes/{dispositif}` | rh, coord, dir | `pp`, `pe`, `rc`, `gl` : `mode`, `pct`, `valeurs`, `libelle` (RG-81, RG-87) ; `nr` refusé |
+| GET | `/api/campagnes/{c}/enveloppes` | tous (rs : RH, Direction) | `?equipes=` ; par dispositif : dotation, proposé, validé (RG-81, RG-85) |
+| PUT | `/api/campagnes/{c}/enveloppes/{dispositif}` | rh, dir | `pp`, `pe`, `rc`, `gl` : `mode`, `pct`, `valeurs`, `libelle` (RG-81, RG-87) ; `nr` refusé |
 | PUT | `/api/campagnes/{c}/directions/{dum}/nr` | rh | `{"responsable":"<NNI>","total":24,"remiseAZero":false}` (RG-83) |
 | GET | `/api/campagnes/{c}/directions/{dum}/nr` | rh, responsable | Total, répartition, prorata proposé (RG-84), `valable` |
 | PUT | `/api/campagnes/{c}/directions/{dum}/nr/repartition` | responsable | `{"valeurs":{"meca":12,"auto":10}}` (RG-84) |
@@ -188,22 +188,22 @@ Exemple de dossier :
 
 | Méthode | Chemin | Droits | Règles |
 |---|---|---|---|
-| GET | `/api/campagnes/{c}/exceptions` | rh, coord | |
+| GET | `/api/campagnes/{c}/exceptions` | rh | |
 | POST | `/api/campagnes/{c}/exceptions` | rh | `{"nnis":["H40218"],"genre":"jdd","valeur":true,"motif":"…","permanente":false}` → `{"posees":1,"refus":[]}` (RG-53 à RG-56) |
 | DELETE | `/api/exceptions/{id}` | rh | |
-| GET | `/api/delegations` | rh, coord ; bénéficiaire | |
-| POST | `/api/delegations` | rh, coord | RG-18 |
-| DELETE | `/api/delegations/{id}` | rh, coord | |
+| GET | `/api/delegations` | rh ; bénéficiaire | |
+| POST | `/api/delegations` | rh | RG-18 |
+| DELETE | `/api/delegations/{id}` | rh | |
 
 ### 3.8 Import RH et barème
 
 | Méthode | Chemin | Droits | Règles |
 |---|---|---|---|
-| POST | `/api/imports` | rh, coord | `multipart/form-data` (fichier .xlsb/.xlsx) → `202` + rapport d'analyse : lignes lues, anomalies, arrivées, départs, changements |
-| GET | `/api/imports/{id}` | rh, coord | Rapport |
-| POST | `/api/imports/{id}/application` | rh, coord | Applique (RG-101, à revoir en incrémental PV-14) |
+| POST | `/api/imports` | rh | `multipart/form-data` (fichier .xlsb/.xlsx) → `202` + rapport d'analyse : lignes lues, anomalies, arrivées, départs, changements |
+| GET | `/api/imports/{id}` | rh | Rapport |
+| POST | `/api/imports/{id}/application` | rh | Applique (RG-101, à revoir en incrémental PV-14) |
 | GET | `/api/bareme` | tous | Grille NR × échelon |
-| PUT | `/api/bareme` | rh, coord | RG-103 |
+| PUT | `/api/bareme` | rh | RG-103 |
 
 ### 3.9 Reportings et exports
 
@@ -211,7 +211,7 @@ Exemple de dossier :
 |---|---|---|---|
 | GET | `/api/campagnes/{c}/bilan` | tous (périmètre) | `?mode=prop\|val&equipe=&nature=&statut=` (RG-111) |
 | GET | `/api/campagnes/{c}/exports/csv` | tous (périmètre) | `text/csv; charset=utf-8`, séparateur `;` (RG-112) |
-| GET | `/api/campagnes/{c}/exports/si-rh` | rh, coord **[À valider PV-22]** | Fichier texte en 4 sections (RG-113) ; tracé |
+| GET | `/api/campagnes/{c}/exports/si-rh` | rh **[À valider PV-22]** | Fichier texte en 4 sections (RG-113) ; tracé |
 | GET | `/api/campagnes/{c}/exports/synthese` | tous (périmètre) | RG-114 |
 
 ### 3.10 Habilitations et journal

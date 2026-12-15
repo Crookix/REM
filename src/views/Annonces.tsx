@@ -157,7 +157,7 @@ export function Annonces() {
       </div>
 
       {[
-        ['ready', 'Mesures validées', ready, 'Rien n’est encore validé pour votre équipe. Les mesures arrivent ici quand la Directrice valide le dossier.'],
+        ['ready', 'Mesures validées', ready, 'Rien n’est encore validé pour votre équipe. Les mesures arrivent ici quand la Direction valide le dossier.'],
         ['wait', 'En attente de validation', wait, ''],
         ['none', 'Sans mesure cette année', none, ''],
       ].map(([k, l, xs, empty]) =>

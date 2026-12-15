@@ -78,7 +78,7 @@ describe('règles par type de mesure', () => {
     expect(M.jddOk(e.nni)).toBe(true);
     M.resetRegles(noop);
   });
-  it('refuse les réglages à un profil autre que RH ou coordination', () => {
+  it('refuse les réglages à un profil autre que RH', () => {
     M.setUser('sf');
     M.setRegle('pp', { env: false }, noop);
     expect(M.camp().regles).toBeUndefined();

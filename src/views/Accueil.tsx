@@ -321,7 +321,7 @@ function TeamsTable({ ids }: { ids: string[] }) {
   const rows=leaf ? ids.map(id=>({name:TEAM[id].nom,ids:[id],path:selectedPath()})) : groups;
   const r = user().role,
     ph = phase(),
-    canNudge = (r === 'mdm' || r === 'rh' || r === 'coord') && ph === 'saisie';
+    canNudge = (r === 'mdm' || r === 'rh') && ph === 'saisie';
   return (
     <div className="scroll">
       <table>
@@ -588,7 +588,7 @@ function PilotageHome() {
       <button className="btn pri lg" onClick={() => goArb('cours')}>
         Valider {mine.length} dossier{s(mine.length)}
       </button>
-    ) : (r === 'rh' || r === 'coord') && enCours.length && ph !== 'preparation' ? (
+    ) : r === 'rh' && enCours.length && ph !== 'preparation' ? (
       <button className="btn pri lg" onClick={() => goArb('cours')}>
         Suivre les validations
       </button>
@@ -601,19 +601,19 @@ function PilotageHome() {
     <>
       <div className="hello">
         <div>
-          <h1>{isDum(u) ? 'Ma direction' : r === 'dir' ? 'Pilotage de la campagne' : r === 'rh' ? 'Pilotage RH' : r === 'coord' ? 'Coordination de la campagne' : 'Suivi de la campagne'}</h1>
+          <h1>{isDum(u) ? 'Ma direction' : r === 'dir' ? 'Pilotage de la campagne' : r === 'rh' ? 'Pilotage RH' : 'Suivi de la campagne'}</h1>
           <p className="lede">{lede}</p>
         </div>
         <div className="hello-acts">
           {cta}
           <button className={cta ? 'btn lg' : 'btn pri lg'} onClick={() => go('bilan')}>Reportings</button>
-          {r !== 'mdm' && r !== 'manager' && <button className="btn lg" onClick={() => {
-            ui.AT = r === 'coord' ? 'campagne' : 'env';
+          {r !== 'mdm' && r !== 'manager' && r !== 'lecteur' && <button className="btn lg" onClick={() => {
+            ui.AT = 'env';
             go('admin');
           }}>{isDum(u) ? 'Répartir les NR' : r === 'dir' ? 'Voir les dotations' : r === 'rh' ? 'Attribuer les NR' : 'Paramètres'}</button>}
         </div>
       </div>
-      {(r === 'rh' || r === 'coord') && c.statut === 'preparation' && <Prep />}
+      {r === 'rh' && c.statut === 'preparation' && <Prep />}
       <EnvConso all={ids} />
       <section className="sec" aria-labelledby="h-teams">
         <div className="sec-h">
@@ -634,7 +634,7 @@ function PilotageHome() {
             {p.exam} salarié{s(p.exam)} examiné{s(p.exam)} sur {p.n}
           </span>
         </div>
-        {r === 'rh' || r === 'coord' ? (
+        {r === 'rh' ? (
           <div className="tile">
             <span className="tile-l">Mesures en validation</span>
             <span className="tile-v">{enCours.length}</span>

@@ -56,13 +56,13 @@ Le `Dockerfile` construit une image Node qui écoute sur le port 8080 et répond
 
 ## Habilitations
 
-Chaque personne connectée a besoin d’une habilitation : son NNI, son rôle et son périmètre. Rôles : `manager`, `mdm` (chef de service, N+1 des managers), `dir` (direction), `rh`, `coord` (coordination).
+Chaque personne connectée a besoin d’une habilitation : son NNI, son rôle et son périmètre. Rôles : `admin` (administrateur, tous les droits RH et la gestion des droits), `rh`, `dir` (CODIR avec une DUM, Direction sans périmètre), `mdm` (chef de service, N+1 des managers), `manager`, et deux droits particuliers sur un périmètre : `saisie` (vue et saisie, comme un manager) et `lecteur` (vue en lecture seule). Une personne peut cumuler plusieurs rôles et choisit son rôle actif dans son profil. L'administrateur gère les droits dans Paramètres › Droits ; au premier démarrage, les NNI de `REM_ADMINS` sont administrateurs (ou `npm run habilitations -- ajouter <NNI> admin`).
 
 Le périmètre place la personne dans le circuit de validation :
 
 - `manager` : son équipe, avec le libellé FSDUM de l’extraction RH (ou de la SDUM, si l’équipe n’a pas de FSDUM) ;
 - `mdm` : la SDUM ou le service dont il valide les dossiers ;
-- `dir` : la DUM dont il est responsable au CODIR, ou `-` pour la Directrice, qui fait la validation finale.
+- `dir` : la DUM dont il est responsable au CODIR, ou `-` pour la Direction, qui fait la validation finale.
 
 ```bat
 npm run habilitations -- lister

@@ -83,7 +83,7 @@ sequenceDiagram
   MO->>LS: save() état complet
   M->>V: Valider ma saisie
   V->>MO: submitTeam(équipe)
-  MO->>MO: circuit = N+1, responsable DUM, Directrice
+  MO->>MO: circuit = N+1, responsable DUM, Direction
   MO->>MO: priorités et dates présentes ?
   MO->>MO: dossier étape 0, mesures transmises
   MO->>LS: save()
@@ -123,12 +123,12 @@ sequenceDiagram
   actor M as Manager
   actor N as N+1
   actor K as Membre du CODIR
-  actor D as Directrice
+  actor D as Direction
   participant A as API Python
   participant DB as PostgreSQL
   participant NT as Notifications
   M->>A: POST /dossiers/e/envoi
-  A->>DB: circuit de l'équipe (N+1, responsable DUM, Directrice)
+  A->>DB: circuit de l'équipe (N+1, responsable DUM, Direction)
   A->>DB: avancements sans priorité ? mesures sans date ?
   alt incomplet
     A-->>M: 409 regle_metier RG-93, liste des salariés
@@ -162,7 +162,7 @@ sequenceDiagram
   participant A as API Python
   participant DB as PostgreSQL
   R->>A: PUT /directions/COPM/nr, responsable, total 24
-  A->>DB: responsable = membre du CODIR, pas la Directrice ?
+  A->>DB: responsable = membre du CODIR, pas la Direction ?
   A->>DB: total ≥ déjà réparti, ou remise à zéro ?
   A->>DB: dossier verrouillé dans la DUM et changement de responsable ?
   A->>DB: attribution(DUM, responsable, total, équipes), audit
@@ -207,7 +207,7 @@ sequenceDiagram
   participant Z as Autorisation
   participant DB as PostgreSQL
   R->>A: GET /api/campagnes/c/exports/si-rh
-  A->>Z: rôle rh ou coord ?
+  A->>Z: rôle rh ?
   A->>DB: mesures validées et retenues (P1) du périmètre, exceptions
   A->>A: ACR par salarié et date, EVIC (rubriques), Non Stat, exceptions
   A->>DB: audit de l'export

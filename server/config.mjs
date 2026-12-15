@@ -7,7 +7,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const ROLES = ['manager', 'mdm', 'dir', 'rh', 'coord'];
+/**
+ * Rôles : admin (administrateur : tous les droits RH et la gestion des droits), rh, dir (Direction sans
+ * périmètre, CODIR avec une DUM), mdm (chef de service), manager, et deux droits sur un périmètre (équipe,
+ * service, SDUM ou direction) : lecteur (vue en lecture seule) et saisie (vue et saisie, comme un manager).
+ * La coordination n'existe plus : ses habilitations deviennent RH à l'ouverture de la base.
+ */
+export const ROLES = ['manager', 'mdm', 'dir', 'rh', 'admin', 'saisie', 'lecteur'];
+/** Rôles qui donnent et retirent les droits. */
+export const GESTION_DROITS = ['admin'];
 const MODES = ['oidc', 'entete', 'dev'];
 
 const oui = (v, defaut) => (v === undefined || v === '' ? defaut : ['1', 'true', 'oui', 'yes'].includes(String(v).toLowerCase()));

@@ -272,7 +272,7 @@ export const STATUTS: Record<CampStatus, string> = {
   cloturee: 'Clôturée',
 };
 export const MTYPES: MType[] = ['nr', 'gf', 'ai', 'pp', 'pe', 'jd', 'rs'];
-/** Réserve CODIR et NR stratégiques : visible et attribuable par les RH et la Directrice seulement (pas par les autres membres du CODIR). */
+/** Réserve CODIR et NR stratégiques : visible et attribuable par les RH et la Direction seulement (pas par les autres membres du CODIR). */
 export const canRes = () => {
   const r = S && USERS.find((u) => u.id === S.user)?.role;
   return r === 'rh' || (r === 'dir' && S.user === directorId());
@@ -412,13 +412,23 @@ const myDel = (u: User, typ?: string) =>
     .filter((d) => d.a === u.id && delAct(d) && (!typ || d.t === typ) && TEAM[d.team])
     .map((d) => d.team);
 export const myTeams = (u: User) =>
-  u.role === 'manager' ? [...new Set([u.team!, ...myDel(u, 'saisie')])].filter((t) => !!TEAM[t]) : [];
+  u.role === 'manager'
+    ? [...new Set([u.team!, ...TEAMS.filter((t) => dansPerimetre(t, u.perim)).map((t) => t.id), ...myDel(u, 'saisie')])].filter(
+        (t) => !!TEAM[t],
+      )
+    : [];
+/** L'équipe est-elle dans le périmètre (libellé ou code d'équipe, de service, de SDUM ou de direction) ? */
+export const dansPerimetre = (t: Team, perim?: string) => {
+  const p = (perim || '').trim().toLowerCase();
+  return !!p && [t.id, t.nom, t.service, t.sdum, t.grp || ENTITE].some((x) => !!x && x.toLowerCase() === p);
+};
 export const allowedTeams = () => {
   const u = user();
   if (isDum(u) || u.role === 'mdm') return TEAMS.filter(t => {
     const route = locked(t.id) ? dossier(t.id)!.route : reviewRoute(t.id);
     return route.includes(u.id);
   }).map(t => t.id);
+  if (u.role === 'lecteur') return TEAMS.filter((t) => dansPerimetre(t, u.perim)).map((t) => t.id);
   return u.role === 'manager'
     ? [...new Set([...myTeams(u), ...myDel(u, 'lecture')])]
     : TEAMS.map((t) => t.id);
@@ -466,7 +476,7 @@ export function scopeName(){
 }
 
 /** Dans le nuage GF/NR, manager et manager de managers voient des points anonymes. */
-export const anonPts = () => ['manager', 'mdm'].includes(user().role);
+export const anonPts = () => ['manager', 'mdm', 'lecteur'].includes(user().role);
 export const canSee = (n: string) => !!EMP[n] && scopeTeams().includes(EMP[n].team);
 export const scopeEmps = () => {
   const t = scopeTeams();
@@ -764,7 +774,7 @@ export function canEdit(nni: string, t: MType) {
   const u = user(),
     m = gm(nni, t);
   if (camp().statut !== 'ouverte') return false;
-  // la réserve CODIR est attribuée directement : elle reste modifiable par la Directrice et les RH
+  // la réserve CODIR est attribuée directement : elle reste modifiable par la Direction et les RH
   if (t === 'rs') return canRes() && !EMP[nni].ns && !exclu(nni);
   if (m && m.st === 'validee') return false;
   if (exclu(nni)) return false;
@@ -1317,8 +1327,8 @@ export function applyImport() {
       : 'Unité importée';
   USERS.length = 0;
   TEAMS.forEach((t, i) => USERS.push({ id: 'm' + (i + 1), nom: t.mgr, role: 'manager', team: t.id }));
-  DEMO.U.filter(u=>['rh','coord'].includes(u.role)).forEach(u=>USERS.push({...u}));
-  USERS.push({id:'pa',nom:'Directrice',role:'dir'});
+  DEMO.U.filter(u=>u.role==='rh'||u.role==='lecteur'||!!u.perim).forEach(u=>USERS.push({...u}));
+  USERS.push({id:'pa',nom:'Direction',role:'dir'});
   for(const group of grps()) USERS.push({id:'dum:'+group,nom:group,role:'dir'});
   const sections=new Set<string>();
   for(const t of TEAMS){
@@ -1492,7 +1502,7 @@ export function setVal(nni: string, t: MType, v: number | boolean, notify: Notif
     };
     logM(m, 'Proposition créée', '', disp(t, v, nni));
     if (t === 'rs') {
-      // attribuée par la Directrice ou les RH : validée d'office, sans circuit
+      // attribuée par la Direction ou les RH : validée d'office, sans circuit
       m.st = 'validee';
       m.sent = v;
     }
@@ -1590,9 +1600,11 @@ export const dumOwner = (group:string) => camp().nrGroups?.find(a=>a.group===gro
 export const supervisorId = (id:string) => S.org?.tm?.[id] ??
   (S.imp ? sectionId(TEAM[id]) : id === 'expl' ? 'nm' : id === 'vas' ? 'vp' : 'hm');
 export function roleLabel(u:User) {
-  if (u.role === 'dir') return isDum(u) ? 'Direction' : 'Directrice';
-  if (u.role === 'mdm') return S.imp ? 'Sous-direction' : 'Chef de service';
-  return {manager:'Manager',rh:'DRH',coord:'Coordination'}[u.role];
+  if (u.role === 'dir') return isDum(u) ? 'CODIR' : 'Direction';
+  if (u.role === 'mdm') return 'Chef de service';
+  if (u.admin) return 'Administrateur';
+  if (u.role === 'manager' && u.perim) return 'Saisie sur un périmètre';
+  return {manager:'Manager',rh:'RH',lecteur:'Vue sur un périmètre'}[u.role];
 }
 export const reviewerName = (id: string) => {
   const u = USERS.find(u => u.id === id);
@@ -1617,7 +1629,7 @@ export const pendingFor = (id: string) => {
   const d = dossier(id);
   return d && !d.reason ? d.route[d.step] : undefined;
 };
-/** Dossier validé à toutes les étapes du circuit, jusqu'à la Directrice. */
+/** Dossier validé à toutes les étapes du circuit, jusqu'à la Direction. */
 export function dossierValide(id: string) {
   const d = dossier(id);
   return !!d && !d.reason && d.step === d.route.length;
@@ -1927,8 +1939,8 @@ export const toSend = () => {
 
 /* ---------- campagnes ---------- */
 
-export const canAdm = () => ['rh', 'coord'].includes(user().role);
-export const canEnv = () => ['rh', 'coord', 'dir'].includes(user().role);
+export const canAdm = () => user().role === 'rh';
+export const canEnv = () => ['rh', 'dir'].includes(user().role);
 
 export function switchCamp(id: string) {
   if (id === S.cur || !S.camps.some((c) => c.id === id)) return;

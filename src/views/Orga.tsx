@@ -145,7 +145,7 @@ export function Orga() {
           <b className="on-n">{ENTITE}</b>
           {dir && (
             <span className="sub">
-              CODIR · Directrice · {dir.nom}
+              Direction · {dir.nom}
             </span>
           )}
         </div>

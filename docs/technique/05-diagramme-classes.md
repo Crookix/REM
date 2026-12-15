@@ -216,7 +216,7 @@ classDiagram
 
 | Type | Valeurs |
 |---|---|
-| `Role` | `manager`, `mdm`, `rh`, `dir`, `coord` |
+| `Role` | `manager`, `mdm`, `rh`, `dir` (Direction sans périmètre, CODIR avec une DUM) |
 | `MType` | `nr`, `gf`, `ai`, `pp`, `pe`, `rs`, `jd` |
 | `EnvKey` | `nr`, `pp`, `pe`, `rc`, `gl`, `rs` |
 | `MStatus` | `brouillon`, `transmise`, `validee`, `renvoyee` |
@@ -227,7 +227,7 @@ Particularités à connaître :
 
 - Les mesures de la campagne courante sont dans `S.m`, celles des autres campagnes dans `S.store[idCampagne]` ; la clé d'une mesure est `NNI:nature`.
 - `Employee`, `Team` et `User` ne sont **pas** dans l'état : ils sont recalculés à chaque chargement à partir de l'import (`S.imp`) ou de la démo, puis corrigés par `S.org` (`applyImport`, `applyOrg`).
-- Les utilisateurs du circuit sont des identifiants générés : `m1…` (managers), `pa` (Directrice), `dum:<DUM>` (CODIR), `sdum:[DUM,SDUM]` (chefs de service).
+- Les utilisateurs du circuit sont des identifiants générés : `m1…` (managers), `pa` (Direction), `dum:<DUM>` (CODIR), `sdum:[DUM,SDUM]` (chefs de service).
 - Le manager d'une équipe est un **nom** (`Team.mgr`), pas un NNI (PV-09).
 
 ## 2. Modèle du serveur Node [Existant]

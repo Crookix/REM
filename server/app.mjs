@@ -5,7 +5,8 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
-import { COOKIE_ETAT, COOKIE_SESSION, cookie, lireCookies, nouveauJeton } from './auth.mjs';
+import { COOKIE_ETAT, COOKIE_ROLE, COOKIE_SESSION, cookie, lireCookies, nouveauJeton } from './auth.mjs';
+import { GESTION_DROITS } from './config.mjs';
 
 /** Mêmes règles que public/_headers, pour que le site se comporte pareil partout. */
 export const CSP =
@@ -74,14 +75,31 @@ export function creerApp({ cfg, db, oidc = null, journal = console }) {
     return s ? { nni: s.nni, nom: s.nom } : null;
   }
 
-  /** Droits de la personne : habilitation en base, sinon RH si son NNI est dans REM_ADMINS. */
-  function droits(id) {
-    const h = db.habilitation(id.nni);
-    if (h) return { nni: h.nni, nom: h.nom || id.nom, role: h.role, equipe: h.equipe || null };
-    if (cfg.admins.some((a) => a.toUpperCase() === id.nni.toUpperCase()))
-      return { nni: id.nni.toUpperCase(), nom: id.nom, role: 'rh', equipe: null };
-    return null;
+  /**
+   * Droits de la personne : ses habilitations en base (une personne peut en cumuler plusieurs), sinon RH
+   * si son NNI est dans REM_ADMINS. Le rôle actif est celui choisi dans le cookie rem_role, s'il fait
+   * partie de ses habilitations ; sinon le plus haut (RH, Direction ou CODIR, chef de service, manager).
+   */
+  function droits(id, req) {
+    const habs = db.habilitationsDe(id.nni);
+    if (!habs.length) {
+      if (cfg.admins.some((a) => a.toUpperCase() === id.nni.toUpperCase()))
+        return { nni: id.nni.toUpperCase(), nom: id.nom, role: 'admin', equipe: null, actif: null, roles: [] };
+      return null;
+    }
+    const choisi = Number(lireCookies(req)[COOKIE_ROLE]);
+    const h = habs.find((x) => x.id === choisi) || habs[0];
+    return {
+      nni: h.nni,
+      nom: habs.find((x) => x.nom)?.nom || id.nom,
+      role: h.role,
+      equipe: h.equipe || null,
+      actif: h.id,
+      roles: habs.map((x) => ({ id: x.id, role: x.role, equipe: x.equipe || null })),
+    };
   }
+  /** Ce que le site reçoit : le rôle actif, et la liste des rôles quand il y en a plusieurs. */
+  const pourSite = (d) => ({ nni: d.nni, nom: d.nom, role: d.role, equipe: d.equipe, ...(d.roles.length > 1 ? { actif: d.actif, roles: d.roles } : {}), mode });
 
   /** Requêtes qui modifient : refusées si elles viennent d'un autre site. */
   function memeSite(req) {
@@ -146,16 +164,123 @@ export function creerApp({ cfg, db, oidc = null, journal = console }) {
         journal.warn(`[auth] Déconnexion Gardian indisponible : ${e.message}`);
       }
     }
-    res.setHeader('Set-Cookie', [effacer(COOKIE_SESSION)]);
+    res.setHeader('Set-Cookie', [effacer(COOKIE_SESSION), effacer(COOKIE_ROLE)]);
     json(res, 200, { url });
   }
 
   function moi(req, res) {
     const id = identite(req);
     if (!id) return json(res, 401, { erreur: 'non_connecte', connexion: mode === 'oidc' ? 'auth/connexion' : null });
-    const d = droits(id);
+    const d = droits(id, req);
     if (!d) return json(res, 403, { erreur: 'non_habilite', nni: id.nni, nom: id.nom });
-    json(res, 200, { ...d, mode });
+    json(res, 200, pourSite(d));
+  }
+
+  /** Change le rôle actif d'une personne qui en cumule plusieurs. */
+  async function choisirRole(req, res) {
+    if (!memeSite(req)) return json(res, 403, { erreur: 'requete_refusee' });
+    const id = identite(req);
+    if (!id) return json(res, 401, { erreur: 'non_connecte' });
+    let corps;
+    try {
+      corps = await lireJson(req);
+    } catch (e) {
+      return json(res, e.code || 400, { erreur: e.message });
+    }
+    const h = db.habilitationsDe(id.nni).find((x) => x.id === Number(corps.id));
+    if (!h) return json(res, 403, { erreur: 'role_inconnu', message: 'Ce rôle ne fait pas partie de vos habilitations.' });
+    res.setHeader('Set-Cookie', [cookie(COOKIE_ROLE, String(h.id), { maxAge: dureeMs / 1000, securise: cfg.cookieSecurise })]);
+    db.noter(id.nni, 'role_actif', `${h.role}${h.equipe ? ' / ' + h.equipe : ''}`);
+    json(res, 200, pourSite(droits(id, { headers: { cookie: `${COOKIE_ROLE}=${h.id}` } })));
+  }
+
+  /** Corps JSON d'une requête, limité à 16 Ko. */
+  function lireJson(req) {
+    return new Promise((ok, ko) => {
+      let taille = 0;
+      const morceaux = [];
+      req.on('data', (c) => {
+        taille += c.length;
+        if (taille > 16 * 1024) {
+          ko(Object.assign(new Error('trop_gros'), { code: 413 }));
+          req.destroy();
+        } else morceaux.push(c);
+      });
+      req.on('end', () => {
+        try {
+          ok(JSON.parse(Buffer.concat(morceaux).toString('utf8') || '{}'));
+        } catch {
+          ko(Object.assign(new Error('json_invalide'), { code: 400 }));
+        }
+      });
+      req.on('error', ko);
+    });
+  }
+
+  /**
+   * Habilitations : lues par l'administrateur, les RH et la Direction ; modifiées par l'administrateur seulement
+   * (rôle actif). Il ne touche pas à ses propres droits, et le dernier administrateur ne peut pas partir.
+   *   GET    /api/habilitations        liste et historique
+   *   POST   /api/habilitations        ajoute un rôle à une personne { nni, nom, role, equipe }
+   *   PUT    /api/habilitations/:id    change le rôle, le périmètre ou le nom
+   *   DELETE /api/habilitations/:id    retire ce rôle
+   */
+  async function habilitations(req, res, m, idCible) {
+    const id = identite(req);
+    if (!id) return json(res, 401, { erreur: 'non_connecte' });
+    const d = droits(id, req);
+    if (!d) return json(res, 403, { erreur: 'non_habilite' });
+    if (m === 'GET' && idCible === null) {
+      if (!['admin', 'rh'].includes(d.role) && !(d.role === 'dir' && !d.equipe)) return json(res, 403, { erreur: 'reserve_rh' });
+      return json(res, 200, {
+        habilitations: db.habilitations(),
+        historique: db.journalHabilitations(50),
+        modifiable: GESTION_DROITS.includes(d.role),
+      });
+    }
+    const permis = idCible === null ? ['POST'] : ['PUT', 'DELETE'];
+    if (!permis.includes(m)) {
+      res.setHeader('Allow', idCible === null ? 'GET, POST' : 'PUT, DELETE');
+      return json(res, 405, { erreur: 'methode_refusee' });
+    }
+    if (!memeSite(req)) return json(res, 403, { erreur: 'requete_refusee' });
+    if (!GESTION_DROITS.includes(d.role))
+      return json(res, 403, { erreur: 'reserve_admin', message: 'Seul un administrateur donne ou retire des droits.' });
+    const soi = (nni) => String(nni || '').toUpperCase() === d.nni.toUpperCase();
+    const refusSoi = () =>
+      json(res, 409, { erreur: 'soi_meme', message: 'Vous ne pouvez pas modifier vos propres droits : demandez-le à un autre administrateur.' });
+    const refusDerniere = () =>
+      json(res, 409, { erreur: 'dernier_admin', message: 'Impossible de retirer le dernier administrateur.' });
+
+    let avant = null;
+    if (idCible !== null) {
+      avant = /^\d+$/.test(idCible) ? db.habilitation(idCible) : null;
+      if (!avant) return json(res, 404, { erreur: 'introuvable', message: 'Habilitation introuvable.' });
+      if (soi(avant.nni)) return refusSoi();
+    }
+    const dernierAdmin = avant && avant.role === 'admin' && db.nbRole('admin') <= 1;
+    if (m === 'DELETE') {
+      if (dernierAdmin) return refusDerniere();
+      db.retirerHabilitation(avant.id, d.nni);
+      return json(res, 200, { ok: true });
+    }
+    let corps;
+    try {
+      corps = await lireJson(req);
+    } catch (e) {
+      return json(res, e.code || 400, { erreur: e.message });
+    }
+    try {
+      if (m === 'POST') {
+        if (soi(corps.nni)) return refusSoi();
+        const n = db.habiliter({ nni: corps.nni, nom: corps.nom, role: corps.role, equipe: corps.equipe }, d.nni);
+        return json(res, 201, { habilitation: db.habilitation(n) });
+      }
+      if (dernierAdmin && corps.role !== 'admin') return refusDerniere();
+      return json(res, 200, { habilitation: db.modifier(avant.id, { nom: corps.nom, role: corps.role, equipe: corps.equipe }, d.nni) });
+    } catch (e) {
+      return json(res, 400, { erreur: 'invalide', message: e.message });
+    }
   }
 
   async function fichier(req, res, url) {
@@ -210,6 +335,9 @@ export function creerApp({ cfg, db, oidc = null, journal = console }) {
       if (p === '/auth/retour' && m === 'GET') return await retour(req, res, url);
       if (p === '/auth/deconnexion' && m === 'POST') return await deconnexion(req, res);
       if (p === '/api/moi' && m === 'GET') return moi(req, res);
+      if (p === '/api/moi/role' && m === 'POST') return await choisirRole(req, res);
+      if (p === '/api/habilitations') return await habilitations(req, res, m, null);
+      if (p.startsWith('/api/habilitations/')) return await habilitations(req, res, m, p.slice('/api/habilitations/'.length));
       if (p.startsWith('/api/') || p.startsWith('/auth/')) return json(res, 404, { erreur: 'introuvable' });
       if (m !== 'GET' && m !== 'HEAD') {
         res.setHeader('Allow', 'GET, HEAD');

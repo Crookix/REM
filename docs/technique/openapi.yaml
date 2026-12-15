@@ -147,7 +147,7 @@ paths:
                 items: { $ref: '#/components/schemas/CampagneResume' }
     post:
       tags: [Campagnes]
-      summary: Crée une campagne (RG-01, RG-02) - rh, coord
+      summary: Crée une campagne (RG-01, RG-02) - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       requestBody:
@@ -179,7 +179,7 @@ paths:
         '404': { $ref: '#/components/responses/Introuvable' }
     patch:
       tags: [Campagnes]
-      summary: Modifie des champs simples (RG-06) - rh, coord
+      summary: Modifie des champs simples (RG-06) - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' }, { $ref: '#/components/parameters/IfMatch' } ]
       requestBody:
@@ -200,7 +200,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Campagne' } ]
     post:
       tags: [Campagnes]
-      summary: Change le statut (RG-03) - rh, coord
+      summary: Change le statut (RG-03) - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       requestBody:
@@ -220,7 +220,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Campagne' } ]
     post:
       tags: [Campagnes]
-      summary: Ajoute un jalon (RG-05) - rh, coord
+      summary: Ajoute un jalon (RG-05) - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       requestBody:
@@ -237,7 +237,7 @@ paths:
       - { name: id, in: path, required: true, schema: { type: string } }
     patch:
       tags: [Campagnes]
-      summary: Modifie un jalon - rh, coord
+      summary: Modifie un jalon - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       requestBody:
@@ -249,7 +249,7 @@ paths:
         '200': { description: Modifié }
     delete:
       tags: [Campagnes]
-      summary: Retire un jalon - rh, coord
+      summary: Retire un jalon - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       responses:
@@ -258,7 +258,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Campagne' } ]
     delete:
       tags: [Campagnes]
-      summary: Rétablit les règles par défaut - rh, coord
+      summary: Rétablit les règles par défaut - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       responses:
@@ -273,7 +273,7 @@ paths:
         schema: { type: string }
     put:
       tags: [Campagnes]
-      summary: Règle d'un type de mesure (RG-22, RG-24) - rh, coord
+      summary: Règle d'un type de mesure (RG-22, RG-24) - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       requestBody:
@@ -295,7 +295,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Campagne' } ]
     put:
       tags: [Campagnes]
-      summary: Plages M3E (RG-70) - rh, coord
+      summary: Plages M3E (RG-70) - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       requestBody:
@@ -312,7 +312,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Campagne' } ]
     put:
       tags: [Campagnes]
-      summary: Taux de RVI par dispositif, 0 à 30 % (RG-74) - rh, coord
+      summary: Taux de RVI par dispositif, 0 à 30 % (RG-74) - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       requestBody:
@@ -329,7 +329,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Campagne' } ]
     put:
       tags: [Campagnes]
-      summary: Seuils d'alerte en années, 0 désactive (RG-77) - rh, coord
+      summary: Seuils d'alerte en années, 0 désactive (RG-77) - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       requestBody:
@@ -343,7 +343,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Campagne' } ]
     put:
       tags: [Campagnes]
-      summary: Taux pré-remplis des primes (RG-75) - rh, coord
+      summary: Taux pré-remplis des primes (RG-75) - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       requestBody:
@@ -357,7 +357,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Campagne' } ]
     post:
       tags: [Campagnes]
-      summary: Pré-remplit une prime (RG-76) - rh, coord
+      summary: Pré-remplit une prime (RG-76) - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       requestBody:
@@ -382,7 +382,7 @@ paths:
       - { name: n, in: path, required: true, schema: { type: string, enum: [pp, pe] } }
     delete:
       tags: [Campagnes]
-      summary: Retire les primes pré-remplies non modifiées - rh, coord
+      summary: Retire les primes pré-remplies non modifiées - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       responses:
@@ -395,7 +395,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Campagne' } ]
     get:
       tags: [Campagnes]
-      summary: Historique du paramétrage (RG-07) - rh, coord, Directrice
+      summary: Historique du paramétrage (RG-07) - rh, Direction
       x-statut: propose
       responses:
         '200':
@@ -423,7 +423,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Equipe' } ]
     patch:
       tags: [Organisation]
-      summary: Regroupement, manager ou N+1 d'une équipe (RG-16) - rh, coord
+      summary: Regroupement, manager ou N+1 d'une équipe (RG-16) - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       requestBody:
@@ -443,7 +443,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Nni' } ]
     post:
       tags: [Organisation]
-      summary: Change l'équipe d'un salarié (RG-16) - rh, coord
+      summary: Change l'équipe d'un salarié (RG-16) - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       requestBody:
@@ -560,7 +560,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Campagne' } ]
     get:
       tags: [Mesures]
-      summary: Mesures du périmètre (rs réservé aux RH et à la Directrice, RG-40)
+      summary: Mesures du périmètre (rs réservé aux RH et à la Direction, RG-40)
       x-statut: propose
       parameters:
         - { name: equipe, in: query, schema: { type: string } }
@@ -808,7 +808,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Campagne' } ]
     put:
       tags: [Dossiers]
-      summary: Désigne la Directrice (RG-92) - rh, coord
+      summary: Désigne la Direction (RG-92) - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       requestBody:
@@ -817,9 +817,9 @@ paths:
           application/json:
             schema:
               type: object
-              required: [directrice]
+              required: [direction]
               properties:
-                directrice: { type: string, description: NNI }
+                direction: { type: string, description: NNI }
       responses:
         '200': { description: Enregistré }
         '409': { $ref: '#/components/responses/Conflit' }
@@ -827,7 +827,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Campagne' }, { $ref: '#/components/parameters/Equipe' } ]
     put:
       tags: [Dossiers]
-      summary: Désigne le N+1 d'une équipe pour la campagne (RG-92) - rh, coord
+      summary: Désigne le N+1 d'une équipe pour la campagne (RG-92) - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       requestBody:
@@ -871,7 +871,7 @@ paths:
       - { name: dispositif, in: path, required: true, schema: { type: string, enum: [pp, pe, rc, gl] } }
     put:
       tags: [Enveloppes]
-      summary: Paramètre une enveloppe en euros (RG-81, RG-87) - rh, coord, dir
+      summary: Paramètre une enveloppe en euros (RG-81, RG-87) - rh, dir
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       requestBody:
@@ -909,7 +909,7 @@ paths:
               type: object
               required: [responsable, total]
               properties:
-                responsable: { type: string, description: NNI d'un membre du CODIR (pas la Directrice) }
+                responsable: { type: string, description: NNI d'un membre du CODIR (pas la Direction) }
                 total: { type: integer, minimum: 0 }
                 remiseAZero: { type: boolean, default: false }
       responses:
@@ -982,7 +982,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Campagne' } ]
     get:
       tags: [Exceptions]
-      summary: Exceptions de la campagne et permanentes - rh, coord
+      summary: Exceptions de la campagne et permanentes - rh
       x-statut: propose
       responses:
         '200':
@@ -1040,7 +1040,7 @@ paths:
                 items: { $ref: '#/components/schemas/Delegation' }
     post:
       tags: [Delegations]
-      summary: Ajoute une délégation - rh, coord
+      summary: Ajoute une délégation - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       requestBody:
@@ -1055,7 +1055,7 @@ paths:
     parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
     delete:
       tags: [Delegations]
-      summary: Retire une délégation - rh, coord
+      summary: Retire une délégation - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       responses:
@@ -1064,7 +1064,7 @@ paths:
   /api/imports:
     post:
       tags: [Imports]
-      summary: Envoie l'extraction RH pour analyse - rh, coord
+      summary: Envoie l'extraction RH pour analyse - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       requestBody:
@@ -1088,7 +1088,7 @@ paths:
     parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
     get:
       tags: [Imports]
-      summary: Rapport d'analyse - rh, coord
+      summary: Rapport d'analyse - rh
       x-statut: propose
       responses:
         '200':
@@ -1100,7 +1100,7 @@ paths:
     parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
     post:
       tags: [Imports]
-      summary: Applique l'import (RG-101, PV-14) - rh, coord
+      summary: Applique l'import (RG-101, PV-14) - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       responses:
@@ -1119,7 +1119,7 @@ paths:
               schema: { $ref: '#/components/schemas/Grille' }
     put:
       tags: [Imports]
-      summary: Remplace la grille (RG-103) - rh, coord
+      summary: Remplace la grille (RG-103) - rh
       x-statut: propose
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       requestBody:
@@ -1153,7 +1153,7 @@ paths:
       - { name: type, in: path, required: true, schema: { type: string, enum: [csv, si-rh, synthese] } }
     get:
       tags: [Reportings]
-      summary: Exports (RG-112 à RG-114) ; si-rh réservé aux RH et à la coordination (PV-22)
+      summary: Exports (RG-112 à RG-114) ; si-rh réservé aux RH (PV-22)
       x-statut: propose
       responses:
         '200':
@@ -1294,7 +1294,7 @@ components:
         statut: { type: string, enum: [ok, base indisponible] }
     Role:
       type: string
-      enum: [manager, mdm, dir, rh, coord]
+      enum: [manager, mdm, dir, rh]
     Moi:
       type: object
       required: [nni, role, mode]
@@ -1310,7 +1310,7 @@ components:
           description: (cible) équipes visibles
         profil:
           type: string
-          enum: [manager, n1, codir, directrice, rh, coord]
+          enum: [manager, n1, codir, direction, rh]
           description: (cible) place dans le circuit
         droits:
           type: array
@@ -1323,7 +1323,7 @@ components:
         nni: { type: string }
         nom: { type: [string, 'null'] }
         role: { $ref: '#/components/schemas/Role' }
-        perimetre: { type: [string, 'null'], description: équipe (manager), SDUM ou service (mdm), DUM (dir), null pour la Directrice }
+        perimetre: { type: [string, 'null'], description: équipe (manager), SDUM ou service (mdm), DUM (dir), null pour la Direction }
         majLe: { type: string, format: date-time }
         majPar: { type: [string, 'null'] }
     StatutCampagne:
@@ -1371,7 +1371,7 @@ components:
         - $ref: '#/components/schemas/CampagneModif'
         - type: object
           properties:
-            directrice: { type: [string, 'null'] }
+            direction: { type: [string, 'null'] }
             libelles:
               type: object
               additionalProperties: { type: string }
@@ -1573,7 +1573,7 @@ components:
             properties:
               nni: { type: string }
               nom: { type: string }
-              etape: { type: string, enum: [n1, codir, directrice] }
+              etape: { type: string, enum: [n1, codir, direction] }
         etape: { type: integer, minimum: 0 }
         attendu: { type: [string, 'null'] }
         verrouille: { type: boolean }
