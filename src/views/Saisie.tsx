@@ -63,7 +63,10 @@ const ROWS: [RowKey | '', string][] = [
 ];
 
 /** Le tableau est modifiable par le manager de l'équipe et par la direction. */
-const typer = () => ['manager', 'dir'].includes(user().role);
+const EDITABLES: MType[] = ['nr', 'gf', 'ai', 'pp', 'pe', 'jd'];
+/** Champs de saisie : managers et direction, et toute personne qui peut ajuster ce salarié
+ *  (le chef de service qui a le dossier en main, par exemple). */
+const typer = (n: string) => ['manager', 'dir'].includes(user().role) || EDITABLES.some((t) => canEdit(n, t));
 const anc = (y: number) => (y < 1 ? '< 1 an' : `${Math.floor(y)} an${s(Math.floor(y))}`);
 
 const commit = (n: string, t: MType, v: number | boolean) => {
@@ -177,7 +180,7 @@ function Hints({ n }: { n: string }) {
 function Euro({ e, t, label }: { e: Employee; t: MType; label: string }) {
   const n = e.nni,
     v = +vv(n, t) || 0;
-  if (!typer()) return <span className="num">{v ? fE(v) : '–'}</span>;
+  if (!typer(n)) return <span className="num">{v ? fE(v) : '–'}</span>;
   return (
     <CommitInput
       className={'cell w' + (v ? ' on' : '')}
@@ -197,7 +200,7 @@ function Jdd({ e }: { e: Employee }) {
     v = +vv(n, 'jd') || 0;
   if (!jddOk(n) && !v) return <span className="mut" title="Au forfait jours : pas de JDD">Forfait jours</span>;
   const eur = v ? <span className="sub">{fE(jddEur(n, v))}</span> : null;
-  if (!typer())
+  if (!typer(n))
     return (
       <>
         <span className="num">{v ? frDec(v) + ' j' : '–'}</span>
@@ -240,7 +243,7 @@ function After({ e }: { e: Employee }) {
 
 function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }) {
   const n = e.nni,
-    ed = typer();
+    ed = typer(n);
   if (e.ns) {
     const ai = +vv(n, 'ai') || 0;
     return (
@@ -254,7 +257,7 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
         <td className="grp" colSpan={2}>
           <div className="inl">
             <Euro e={e} t="ai" label={TYPES.ai.lib} />
-            {(ai > 0 || typer()) && (
+            {(ai > 0 || typer(n)) && (
               <span className="sub">{ai ? `+${fP(rate(n, ai))} du fixe` : 'Augmentation en € par an'}</span>
             )}
           </div>
@@ -402,7 +405,7 @@ function A1({ n, t, pct }: { n: string; t: 'pp' | 'pe'; pct?: boolean }) {
 function Pct({ e, t, label }: { e: Employee; t: MType; label: string }) {
   const n = e.nni,
     v = +vv(n, t) || 0;
-  if (!typer()) return <span className="num">{v ? fP(rate(n, v, t)) : '–'}</span>;
+  if (!typer(n)) return <span className="num">{v ? fP(rate(n, v, t)) : '–'}</span>;
   return (
     <CommitInput
       className="cell pct"
