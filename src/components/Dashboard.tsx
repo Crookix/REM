@@ -24,29 +24,14 @@ function Lines({ rows }: { rows: [string, string, string?][] }) {
   );
 }
 
-/** Bloc d'enveloppe en euros : enveloppe, taux, consommé, restant et jauge. */
-function EurBlock({
-  t,
-  dot,
-  taux,
-  cons,
-}: {
-  t: string;
-  dot: number;
-  taux?: number;
-  cons: number;
-}) {
-  const over = cons > dot;
+/** Enveloppe en euros sur une seule ligne : consommé / enveloppe (part consommée), puis la jauge. */
+function EurBlock({ t, dot, cons }: { t: string; dot: number; taux?: number; cons: number }) {
   return (
     <div className="dsub">
       <h4>{t}</h4>
-      <Lines
-        rows={[
-          ["Enveloppe", fE(dot), taux != null ? `(${fP(taux)})` : undefined],
-          ["Consommé", fE(cons), `(${pc(cons, dot)})`],
-          [over ? "Dépassement" : "Restant", fE(Math.abs(dot - cons))],
-        ]}
-      />
+      <div className={"dfig" + (cons > dot ? " over" : "")}>
+        {fE(cons)} <small>/ {fE(dot)} ({pc(cons, dot)})</small>
+      </div>
       <Gauge d={{ dot, prop: cons, val: 0 }} u="eur" sm />
     </div>
   );
@@ -227,20 +212,9 @@ export function Dashboard({ ids }: { ids: string[] }) {
           <div className="dgrid">
             <div className="dsub">
               <h4>Statutaires</h4>
-              <Lines
-                rows={[
-                  [
-                    "Enveloppe",
-                    `≈ ${fE(st.dotEur)}`,
-                    `(${pc(st.dotEur, st.masse)})`,
-                  ],
-                  ["Consommé", fE(st.consEur), `(${pc(st.consEur, st.masse)})`],
-                  [
-                    nrOver ? "Dépassement" : "Restant",
-                    `${Math.abs(st.dotNR - st.consNR)} NR`,
-                  ],
-                ]}
-              />
+              <div className={"dfig" + (nrOver ? " over" : "")}>
+                {st.consNR} <small>/ {st.dotNR} NR ({pc(st.consNR, st.dotNR)})</small>
+              </div>
               <Gauge d={{ dot: st.dotNR, prop: st.consNR, val: 0 }} u="nr" sm />
             </div>
             {d.ns.n > 0 ? (

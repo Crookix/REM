@@ -4177,3 +4177,9 @@
     gap: var(--s3);
   }
 }
+
+@layer views {
+  .dfig.over {
+    color: var(--over, #fe5716);
+  }
+}
