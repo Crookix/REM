@@ -2,7 +2,7 @@ import { ScopePicker } from './components/ScopePicker';
 import { selectPath, selectedPath } from './state/model';
 import { ReviewFlow } from './components/ReviewFlow';
 import { scopeTeams } from './state/model';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { closeDrawer, MobileBar, Side } from './components/Shell';
 import { openSearch, Search } from './components/Search';
 import { useFocusTrap } from './components/useFocusTrap';
@@ -223,6 +223,12 @@ function Tip() {
 
 export function App() {
   useApp();
+  // un changement de périmètre recrée la vue : on reste à la même hauteur de page
+  useLayoutEffect(() => {
+    if (ui.keepY == null) return;
+    window.scrollTo(0, ui.keepY);
+    ui.keepY = null;
+  });
   const onKey = useCallback((ev: KeyboardEvent) => {
     const tg = ev.target as HTMLElement;
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName) || tg.isContentEditable;

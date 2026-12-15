@@ -6,6 +6,7 @@ export function changeScope(next:string[]) {
   ui.F={team:'',grp:'',gf:'',q:'',anc:'',al:false,st:''};
   ui.AT2=ui.HP=ui.OF.t='';
   ui.SA=false;
+  ui.keepY=window.scrollY;
   ui.sel.clear();
   emit();
 }

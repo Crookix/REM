@@ -89,6 +89,8 @@ export const ui = {
   HP: '',
   /** Propositions : afficher tous les salariés du périmètre sans descendre par niveau. */
   SA: false,
+  /** Hauteur de page à retrouver après un changement de périmètre. */
+  keepY: null as number | null,
   AT: 'campagne' as AdminTab,
   /** Filtres de l'organigramme et de la liste des rattachements. */
   OF: { t: '', d: 'equipes', aq: '', at: '' },
