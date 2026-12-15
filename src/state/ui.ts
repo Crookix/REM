@@ -7,8 +7,8 @@ import { useSyncExternalStore } from 'react';
 import type { Role } from '../domain/types';
 import { canUndo, type Notify } from './model';
 
-export type View = 'accueil' | 'saisie' | 'arbitrage' | 'annonces' | 'enveloppes' | 'bilan' | 'orga' | 'admin';
-export const VIEWS: View[] = ['accueil', 'saisie', 'arbitrage', 'annonces', 'enveloppes', 'bilan', 'orga', 'admin'];
+export type View = 'accueil' | 'saisie' | 'validation' | 'annonces' | 'enveloppes' | 'bilan' | 'orga' | 'admin';
+export const VIEWS: View[] = ['accueil', 'saisie', 'validation', 'annonces', 'enveloppes', 'bilan', 'orga', 'admin'];
 
 export interface NavItem {
   id: View;
@@ -19,20 +19,17 @@ export interface NavSection {
   items: NavItem[];
 }
 
-/** Libellé de l'écran des décisions selon le profil : chacun y fait un travail différent. */
-export const arbLabel = (r: Role) =>
-  r === 'dir' ? 'Arbitrage' : r === 'rh' ? 'Contrôles RH' : r === 'coord' ? 'Contrôles et décisions' : 'Décisions';
 export const saisieLabel = (r: Role) => (r === 'manager' ? 'Mes propositions' : 'Propositions');
 
 /**
- * Navigation propre à chaque profil : le manager prépare et annonce, le manager de managers suit,
- * la direction arbitre, les RH contrôlent et administrent.
+ * Navigation propre à chaque profil : le manager prépare et annonce, le circuit (N+1, CODIR, Directrice)
+ * valide les dossiers d'équipe, les RH administrent.
  */
 export function navFor(r: Role): NavSection[] {
   const camp: NavItem[] = [
     { id: 'accueil', l: 'Accueil' },
     { id: 'saisie', l: saisieLabel(r) },
-    { id: 'arbitrage', l: arbLabel(r) },
+    { id: 'validation', l: 'Validations' },
   ];
   if (r === 'manager') camp.push({ id: 'annonces', l: 'Annonces' });
   const suivi: NavItem[] = [];
@@ -82,9 +79,9 @@ export const ui = {
   F: { q: '', grp: '', team: '', gf: '', anc: '', st: '', al: false },
   /** Volet du tableau : avancements ou primes. */
   ST: 'av' as SaisieTab,
-  /** Filtre de la liste des décisions ('' = filtre par défaut du profil). */
+  /** Filtre de la liste des validations ('' = filtre par défaut du profil). */
   AF: '',
-  /** Équipe filtrée dans la liste des décisions. */
+  /** Équipe filtrée dans la liste des validations. */
   AT2: '',
   /** Mesures cochées pour une action en lot. */
   sel: new Set<string>(),

@@ -6,7 +6,7 @@ import { phase } from '../state/model';
 const MS: [keyof Campaign, string][] = [
   ['ouv', 'Ouverture'],
   ['trans', 'Transmission'],
-  ['arb', 'Arbitrage'],
+  ['arb', 'Validation finale'],
   ['clo', 'Clôture'],
 ];
 
@@ -21,10 +21,10 @@ export function phaseText(c: Campaign): string {
       return `En préparation. Ouverture de la saisie prévue le ${fL(c.ouv)}.`;
     case 'saisie':
       return `Saisie ouverte. Transmission avant le ${fL(c.trans)}, ${days(daysBetween(t, c.trans))}.`;
-    case 'arbitrage':
-      return `Arbitrage en cours jusqu’au ${fL(c.arb)}, ${days(daysBetween(t, c.arb))}.`;
+    case 'validation':
+      return `Validation des dossiers en cours, validation finale avant le ${fL(c.arb)}, ${days(daysBetween(t, c.arb))}.`;
     case 'annonces':
-      return `Arbitrage terminé. Annonces aux salariés avant la clôture du ${fL(c.clo)}.`;
+      return `Validation terminée. Annonces aux salariés avant la clôture du ${fL(c.clo)}.`;
     default:
       return 'Campagne clôturée : consultation et exports seulement.';
   }

@@ -136,7 +136,7 @@ describe('réserve CODIR et NR stratégiques', () => {
     expect(r0.prop).toBe(2);
     const e = M.E.find((x) => !x.ns && !M.gm(x.nni, 'rs') && x.team === 'expl')!;
     M.setVal(e.nni, 'rs', 1, noop);
-    expect(M.gm(e.nni, 'rs')!.st).toBe('transmise');
+    expect(M.gm(e.nni, 'rs')!.st).toBe('validee');
     expect(M.env(ids, 'rs').prop).toBe(3);
     expect(M.env(ids, 'nr').prop).toBe(nr0);
     expect(M.newSit(e.nni).nr).toBe(G.lvl(e.nr, 1 + (+M.vc(e.nni, 'nr') || 0) + (M.vc(e.nni, 'gf') ? 2 : 0)));

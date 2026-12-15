@@ -923,7 +923,7 @@
     gap: 6px;
     justify-content: flex-end;
   }
-  /* groupes d'un même salarié (arbitrage) */
+  /* groupes d'un même salarié (validations) */
   tbody.emp th[scope='rowgroup'] {
     background: var(--sheet);
     color: var(--ink);
@@ -2847,7 +2847,7 @@
     color: var(--mut);
     font-size: var(--t-sm);
   }
-  /* sélection en lot (arbitrage) */
+  /* sélection en lot */
   .batch {
     display: flex;
     flex-wrap: wrap;

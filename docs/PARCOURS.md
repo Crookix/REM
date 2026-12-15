@@ -1,14 +1,14 @@
 # Parcours par profil
 
-Chaque profil arrive sur un accueil qui lui dit où en est la campagne et quelle est sa prochaine action. La frise de campagne (ouverture, transmission, arbitrage, clôture) reste visible en haut de chaque écran.
+Chaque profil arrive sur un accueil qui lui dit où en est la campagne et quelle est sa prochaine action. La frise de campagne (ouverture, transmission, validation finale, clôture) reste visible en haut de chaque écran.
 
 ## Manager
 
 1. **Accueil** : « 9 sur 10 salariés examinés », la liste À faire (salariés à examiner, mesures renvoyées, enveloppe dépassée, annonces), ses enveloppes.
 2. **Revue** (« Commencer » ou « Continuer la revue ») : la fiche s’ouvre sur le premier salarié à examiner. On voit sa situation, ses repères (délai depuis le dernier avancement, ancienneté comparée), son parcours sur 5 ans et sa place dans l’unité selon l’âge, anonymisée. On propose NR, changement de GF, primes, ou « Pas de mesure cette année », puis « Salarié suivant ».
-3. **Transmettre** : depuis la fiche du dernier salarié, l’accueil ou le tableau. Les mesures restent modifiables jusqu’à la décision.
-4. **Décisions** : ce qui est renvoyé, avec le message de la direction, s’ouvre sur l’onglet « À corriger ».
-5. **Annonces** : pour chaque salarié dont tout est décidé, un texte à relire et copier, puis « Annonce faite ». Les salariés sans mesure sont dans la liste : leur expliquer la décision compte aussi.
+3. **Valider ma saisie** : verrouille la saisie de l’équipe et envoie le dossier dans le circuit (N+1, membre du CODIR, Directrice).
+4. **Validations** : où en est chaque mesure. Si un dossier est renvoyé, son motif s’affiche et l’onglet « À corriger » s’ouvre.
+5. **Annonces** : pour chaque salarié dont tout est validé, un texte à relire et copier, puis « Annonce faite ». Les salariés sans mesure sont dans la liste : leur expliquer la décision compte aussi.
 
 Moment clé : la fin de la revue, quand le pied de fiche propose « Transmettre N mesures ».
 
@@ -16,22 +16,25 @@ Moment clé : la fin de la revue, quand le pied de fiche propose « Transmettre 
 
 Accueil de pilotage : équipes ayant transmis, avancement par équipe, points d’attention, enveloppes. Les propositions se lisent par regroupement puis par équipe. Pendant la saisie, « Copier une relance » prépare un message pour un manager en retard.
 
-## Direction
+## Circuit de validation (N+1, CODIR, Directrice)
 
-1. **Accueil** : « Arbitrer 23 mesures », dont celles avec alerte RH, et l’enveloppe globale.
-2. **Arbitrage** : une ligne par mesure, groupée par salarié. « Tout sélectionner » prend seulement les mesures sans alerte ; le total NR et € s’affiche avant « Valider ». Une mesure avec alerte se valide seule, avec une justification gardée dans l’historique. Renvoyer au manager demande un message.
-3. **Préparer le point d’arbitrage** : note chiffrée à relire et copier pour la réunion.
-4. **Enveloppes** et **Bilan** pour le suivi et les exports.
+Il n’y a pas d’arbitrage mesure par mesure. Chaque étape valide le dossier de l’équipe en entier ou le renvoie au manager avec un motif. La personne qui a le dossier en main peut ajuster une proposition avant de valider. La validation finale de la Directrice valide toutes les mesures du dossier.
+
+1. **Accueil** : « Valider N dossiers », l’avancement et les enveloppes.
+2. **Validations** : les dossiers en attente, puis les mesures par état (en validation, avec alerte RH, renvoyées, validées, pas encore transmises).
+3. **Enveloppes** et **Reportings** pour le suivi et les exports.
+
+La réserve CODIR, attribuée par la Directrice ou les RH, est validée d’office.
 
 ## RH
 
-1. **Accueil** : en préparation, une liste de contrôle (calendrier, enveloppes, barème, données, délégations) qui mène aux onglets d’administration ; pendant la campagne, le nombre de mesures à contrôler et les anomalies signalées.
-2. **Contrôles** : onglet « À contrôler », marquage conforme en lot, signalement d’anomalie mesure par mesure.
+1. **Accueil** : en préparation, une liste de contrôle (calendrier, enveloppes, barème, données, délégations) qui mène aux onglets d’administration ; pendant la campagne, les mesures en validation et les alertes RH.
+2. **Validations** : suivi en lecture. Les RH ne contrôlent pas chaque mesure : elles valident seulement les changements de plage et peuvent signaler une anomalie.
 3. **Administration** : campagnes, enveloppes, barème, import de l’extraction « Outil Reconnaissance » (lu dans le navigateur, rien n’est envoyé), équipes, délégations, droits.
 
 ## Coordination
 
-Vue d’ensemble en lecture des contrôles et décisions, accès à l’administration.
+Vue d’ensemble en lecture des validations, accès à l’administration.
 
 ## Partout
 

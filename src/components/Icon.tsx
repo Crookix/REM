@@ -49,7 +49,7 @@ const ICON: Record<string, ReactNode> = {
       <path d="M5 17V13M9 17v-6M13 17V9M17 17V7" />
     </>
   ),
-  arbitrage: (
+  validation: (
     <>
       <path d="M12 3.5 4.5 6.5v5c0 4.4 3.2 7.6 7.5 9 4.3-1.4 7.5-4.6 7.5-9v-5z" />
       <path d="m8.8 12 2.3 2.3 4.4-4.6" />

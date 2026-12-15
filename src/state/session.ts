@@ -35,7 +35,7 @@ const memeLibelle = (a: string | undefined, b: string) => !!a && a.trim().toLowe
 
 /**
  * Profil du circuit de validation qui correspond à une habilitation dir ou mdm :
- * - dir sans périmètre : la Directrice (validation finale et arbitrage) ;
+ * - dir sans périmètre : la Directrice (validation finale) ;
  * - dir avec une DUM : le membre du CODIR responsable de cette direction ;
  * - mdm avec une SDUM ou un service : le chef de service (N+1) des équipes concernées.
  */

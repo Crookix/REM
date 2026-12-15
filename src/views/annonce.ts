@@ -43,7 +43,7 @@ export function prepareAnnonce(n: string) {
   openModal({
     title: `Annonce à ${EMP[n].nom}`,
     text: wait
-      ? `${wait} mesure${wait > 1 ? 's sont' : ' est'} encore en arbitrage : ${wait > 1 ? 'elles n’apparaissent' : 'elle n’apparaît'} pas dans ce texte.`
+      ? `${wait} mesure${wait > 1 ? 's sont' : ' est'} encore en validation : ${wait > 1 ? 'elles n’apparaissent' : 'elle n’apparaît'} pas dans ce texte.`
       : 'Relisez et complétez le texte avant de le copier. Rien n’est envoyé au salarié.',
     label: 'Texte de l’entretien',
     value: annonceText(n),

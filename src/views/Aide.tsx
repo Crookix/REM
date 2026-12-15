@@ -7,26 +7,25 @@ import { isDum, camp, ENVS, nrCost, user } from '../state/model';
 const ROLE_TXT: Record<Role, string[]> = {
   manager: [
     'Vous proposez les mesures de votre équipe : NR, changement de GF, primes, augmentations des non statutaires.',
-    'Vous pouvez dépasser une enveloppe : la direction le verra à l’arbitrage.',
+    'Vous pouvez dépasser une enveloppe : le circuit de validation le verra.',
     'La validation verrouille la saisie de l’équipe. Un retour motivé permet de la corriger.',
-    'Une fois les décisions prises, vous préparez l’annonce à chaque salarié.',
+    'Une fois le dossier validé par la Directrice, vous préparez l’annonce à chaque salarié.',
   ],
   mdm: [
     'Vous validez les dossiers reçus ou demandez une correction au manager.',
     'Vous voyez l’avancement de chaque équipe et pouvez relancer un manager.',
   ],
   dir: [
-    'Vous arbitrez : valider, renvoyer au manager avec un commentaire, ou modifier une proposition.',
-    'Une mesure avec une alerte RH se valide une par une, avec une justification conservée dans l’historique.',
+    'Vous faites la validation finale des dossiers d’équipe : elle valide toutes leurs mesures. Vous pouvez aussi renvoyer un dossier au manager avec un motif, ou ajuster une proposition avant de valider.',
     'Vous pouvez ajuster les enveloppes dans Administration.',
   ],
   rh: [
     'Vous préparez la campagne : calendrier, enveloppes, barème, import des données, délégations.',
-    'Vous contrôlez les propositions : conforme, ou anomalie signalée à la direction et au manager.',
+    'Vous validez les changements de plage et pouvez signaler une anomalie sur une mesure.',
     'À la clôture, vous produisez le fichier d’intégration du SI RH.',
   ],
   coord: [
-    'Vous préparez la campagne avec les RH et suivez les contrôles et les décisions.',
+    'Vous préparez la campagne avec les RH et suivez les validations.',
   ],
 };
 
@@ -65,8 +64,8 @@ export function Aide({ onClose }: { onClose: () => void }) {
           <dd>{fL(c.ouv)}</dd>
           <dt>Transmission</dt>
           <dd>{fL(c.trans)}, date limite pour les managers</dd>
-          <dt>Arbitrage</dt>
-          <dd>{fL(c.arb)}, décisions de la direction</dd>
+          <dt>Validation finale</dt>
+          <dd>{fL(c.arb)}, dossiers validés par la Directrice</dd>
           <dt>Clôture</dt>
           <dd>{fL(c.clo)}, plus aucune modification</dd>
         </dl>

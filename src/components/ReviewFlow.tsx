@@ -1,4 +1,4 @@
-import { selectedPath, hierarchy, scopeTeams, selectTeam, teamPath, camp, dossier, gOf, locked, myTeams, pendingFor, progress, readyForDecision, resendReturned, returnedAfterReview, reviewerName, reviewRoute, reviewTeam, submitTeam, TEAM, TEAMS, user } from '../state/model';
+import { selectedPath, hierarchy, scopeTeams, selectTeam, teamPath, camp, dossier, gOf, locked, myTeams, pendingFor, progress, reviewerName, reviewRoute, reviewTeam, submitTeam, TEAM, TEAMS, user } from '../state/model';
 import { emit, go, notify, openModal, ui } from '../state/ui';
 
 function inspect(id:string) {
@@ -23,15 +23,15 @@ function decide(id:string,back:boolean) {
   const next = d.route[d.step+1];
   openModal({
     title:back ? 'Renvoyer au manager' : 'Valider le dossier',
-    text:TEAM[id].nom + ' · ' + (back ? 'La saisie sera rouverte pour cette équipe.' : next ? 'Transmission à '+reviewerName(next) : 'Les mesures seront disponibles pour arbitrage individuel.'),
+    text:TEAM[id].nom + ' · ' + (back ? 'La saisie sera rouverte pour cette équipe.' : next ? 'Transmission à '+reviewerName(next) : 'Validation finale : toutes les mesures de l’équipe seront validées.'),
     label:'Correction demandée', noInput:!back, min:back ? 5 : 0,err:'Indiquez le motif du retour.',
-    ok:back ? 'Renvoyer' : next ? 'Valider et transmettre' : 'Confirmer la validation',
+    ok:back ? 'Renvoyer' : next ? 'Valider et transmettre' : 'Valider le dossier et ses mesures',
     onOk:v => {reviewTeam(id,back ? v : null,notify);emit();}
   });
 }
 export function ReviewFlow() {
   const u=user(), mgr=u.role==='manager', home=ui.base==='accueil', table=ui.base==='saisie';
-  if (!home && !table && ui.base!=='arbitrage') return null;
+  if (!home && !table && ui.base!=='validation') return null;
   const ids = mgr ? myTeams(u) : TEAMS.map(t => t.id);
   const open=camp().statut==='ouverte';
   const rows=ids.filter(id => {
@@ -61,15 +61,13 @@ export function ReviewFlow() {
       const p=progress([id]);
       const focused=table && ui.F.team===id;
       const route=locked(id) ? d!.route : reviewRoute(id);
-      const back=mgr ? returnedAfterReview(id).length : 0;
       return <article className="review-item" key={id}>
         <div>
           <strong>{teamPath(id)}</strong>
           <div className="review-state">{d?.reason ? 'Correction demandée · '+d.reason :
             mine ? 'À valider · transmis par '+d?.history.at(-1)?.by :
             pending ? (mgr ? 'Saisie verrouillée · ' : '') + 'En attente · '+reviewerName(pending) :
-            back ? `Dossier validé · ${back} mesure${back>1?'s':''} renvoyée${back>1?'s':''} par la Directrice, à corriger` :
-            d ? 'Dossier validé par la Directrice' : `${p.exam} / ${p.n} salariés examinés`}</div>
+            d ? 'Dossier et mesures validés' : `${p.exam} / ${p.n} salariés examinés`}</div>
           <details>
             <summary>Circuit de validation</summary>
             <p>Manager · {TEAM[id].mgr} → {route.map(reviewerName).join(' → ')}</p>
@@ -78,20 +76,17 @@ export function ReviewFlow() {
         </div>
         <div className="review-actions">
           {mgr && open && !locked(id) && <button className="btn pri" onClick={()=>submit(id)}>Valider ma saisie</button>}
-          {back > 0 && open && <button className="btn pri" onClick={()=>{resendReturned(id,notify);emit();}}>Retransmettre {back > 1 ? 'les '+back+' mesures corrigées' : 'la mesure corrigée'}</button>}
           {mine && !focused && <button className="btn pri" onClick={()=>inspect(id)}>Examiner le dossier</button>}
           {mine && focused && open && <>
             <button className="btn" onClick={()=>decide(id,true)}>Renvoyer au manager</button>
             <button className="btn pri" onClick={()=>decide(id,false)}>Valider le dossier</button>
           </>}
-          {readyForDecision(id) && open && table && <button className="btn pri" onClick={()=>{ui.AT2=id;ui.AF='todo';go('arbitrage');emit();}}>Arbitrer les mesures</button>}
         </div>
       </article>;
     })}
   </section>;
   if (home && rows.some(id=>hierarchy(id).length>selectedPath().length)) {
     if (mgr && !rows.some(id=>dossier(id))) return null;
-    if (mgr && rows.some(id=>returnedAfterReview(id).length)) return content;
     return <details className="review-settings" key={u.id+JSON.stringify(selectedPath())}>
       <summary>{mgr ? 'Suivi des validations' : waiting.length+' dossier'+(waiting.length>1?'s':'')+' à valider'}</summary>
       {content}

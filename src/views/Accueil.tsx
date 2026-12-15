@@ -1,5 +1,5 @@
 import { changeScope } from '../components/ScopePicker';
-import { hierarchy, selectedPath, locked, canDecide, isDum, pendingFor } from '../state/model';
+import { hierarchy, selectedPath, locked, isDum, pendingFor } from '../state/model';
 import type { ReactNode } from 'react';
 import { EnvStrip, Gauge, gaugeLabel, Meter } from '../components/Gauge';
 import { Dashboard } from '../components/Dashboard';
@@ -21,7 +21,6 @@ import {
   myTeams,
   phase,
   progress,
-  rhTodo,
   S,
   scopeMeasures,
   scopeTeams,
@@ -50,10 +49,10 @@ function Todo({ ic, icls, children, action }: { ic: string; icls?: string; child
   );
 }
 
-/** Liste d'un écran filtré, pour ouvrir l'arbitrage sur le bon onglet. */
+/** Ouvre l'écran des validations sur le bon onglet. */
 const goArb = (f: string) => {
   ui.AF = f;
-  go('arbitrage');
+  go('validation');
 };
 
 /* ======================================================= manager */
@@ -146,8 +145,8 @@ function ManagerHome() {
                 <div>
                   <b>Tout est à jour, merci {first(u.nom)}.</b>
                   <p>
-                    {ph === 'saisie' || ph === 'arbitrage'
-                      ? `La direction arbitre jusqu’au ${fL(c.arb)}. Vous serez prévenu ici de chaque décision.`
+                    {ph === 'saisie' || ph === 'validation'
+                      ? `Validation finale jusqu’au ${fL(c.arb)}. Vous serez prévenu ici de l’avancement de votre dossier.`
                       : 'Rien ne vous attend pour l’instant.'}
                   </p>
                 </div>
@@ -243,9 +242,9 @@ function ManagerHome() {
             <EnvStrip ids={ts} col />
           </section>
           <section className="panel" aria-labelledby="h-dec">
-            <h2 id="h-dec">Décisions de la direction</h2>
+            <h2 id="h-dec">Validation de vos mesures</h2>
             <p className="m0">
-              <b>{p.val}</b> mesure{s(p.val)} validée{s(p.val)}, <b>{p.sent}</b> en arbitrage
+              <b>{p.val}</b> mesure{s(p.val)} validée{s(p.val)}, <b>{p.sent}</b> en validation
               {p.back ? (
                 <>
                   , <b>{p.back}</b> renvoyée{s(p.back)}
@@ -253,8 +252,8 @@ function ManagerHome() {
               ) : null}
               .
             </p>
-            <button className="btn sm mt3" onClick={() => go('arbitrage')}>
-              Voir les décisions
+            <button className="btn sm mt3" onClick={() => go('validation')}>
+              Voir les validations
             </button>
           </section>
         </div>
@@ -410,7 +409,7 @@ function Attention({ ids }: { ids: string[] }) {
         );
     }),
   );
-  const al = ms.filter((m) => m.st !== 'brouillon' && alertOpen(m));
+  const al = ms.filter((m) => m.st !== 'brouillon' && m.st !== 'validee' && alertOpen(m));
   if (al.length)
     items.push(
       <Todo
@@ -438,7 +437,7 @@ function Attention({ ids }: { ids: string[] }) {
         key="mod"
         ic="info"
         action={
-          <button className="btn sm" onClick={() => goArb('mod')}>
+          <button className="btn sm" onClick={() => goArb('cours')}>
             Voir
           </button>
         }
@@ -449,7 +448,7 @@ function Attention({ ids }: { ids: string[] }) {
         <span className="sub">{md.map((m: Measure) => `${EMP[m.nni].nom}, ${lc(TYPES[m.t].lib)}`).join(' ; ')}</span>
       </Todo>,
     );
-  if (ph === 'saisie' || ph === 'arbitrage') {
+  if (ph === 'saisie' || ph === 'validation') {
     const none = rows.filter(row => !row.ids.some(teamSent));
     if (none.length)
       items.push(
@@ -556,9 +555,9 @@ function PilotageHome() {
     ids = scopeTeams(),
     ms = scopeMeasures(),
     p = progress(ids);
-  const toArb = ms.filter((m) => r === 'dir' ? canDecide(m) : m.st === 'transmise'),
-    toCtl = ms.filter(rhTodo),
-    al = toArb.filter(alertOpen),
+  const enCours = ms.filter((m) => m.st === 'transmise'),
+    mine = ids.filter((id) => pendingFor(id) === u.id),
+    al = enCours.filter(alertOpen),
     flagged = ms.filter((m) => m.rh && m.st !== 'validee'),
     levels = branches(ids),
     totals = levels.length ? levels.map(row=>row.ids) : [ids],
@@ -567,20 +566,16 @@ function PilotageHome() {
     if (ph === 'preparation') return `Ouverture le ${fL(c.ouv)}`;
     if (ph === 'cloturee') return 'Campagne clôturée';
     if (ph === 'annonces') return 'Campagne en phase d’annonce';
-    return ph === 'saisie' ? `Transmission avant le ${fL(c.trans)}` : `Arbitrage jusqu’au ${fL(c.arb)}`;
+    return ph === 'saisie' ? `Transmission avant le ${fL(c.trans)}` : `Validation finale avant le ${fL(c.arb)}`;
   })();
   const cta =
-    r === 'dir' && toArb.length ? (
-      <button className="btn pri lg" onClick={() => goArb('todo')}>
-        Arbitrer {toArb.length} mesure{s(toArb.length)}
+    mine.length && c.statut === 'ouverte' ? (
+      <button className="btn pri lg" onClick={() => goArb('cours')}>
+        Valider {mine.length} dossier{s(mine.length)}
       </button>
-    ) : r === 'rh' && toCtl.length && ph !== 'preparation' ? (
-      <button className="btn pri lg" onClick={() => goArb('ctl')}>
-        Contrôler {toCtl.length} mesure{s(toCtl.length)}
-      </button>
-    ) : r === 'coord' && (toCtl.length || toArb.length) && ph !== 'preparation' ? (
-      <button className="btn pri lg" onClick={() => goArb(toArb.length ? 'todo' : 'ctl')}>
-        Suivre les contrôles et décisions
+    ) : (r === 'rh' || r === 'coord') && enCours.length && ph !== 'preparation' ? (
+      <button className="btn pri lg" onClick={() => goArb('cours')}>
+        Suivre les validations
       </button>
     ) : (r === 'mdm' || isDum(u)) && levels.length ? (
       <button className="btn pri lg" onClick={() => go('saisie')}>
@@ -591,7 +586,7 @@ function PilotageHome() {
     <>
       <div className="hello">
         <div>
-          <h1>{isDum(u) ? 'Ma direction' : r === 'dir' ? 'Directrice · Arbitrage' : r === 'rh' ? 'Contrôle RH' : r === 'coord' ? 'Coordination de la campagne' : 'Suivi de la campagne'}</h1>
+          <h1>{isDum(u) ? 'Ma direction' : r === 'dir' ? 'Directrice' : r === 'rh' ? 'Pilotage RH' : r === 'coord' ? 'Coordination de la campagne' : 'Suivi de la campagne'}</h1>
           <p className="lede">{lede}</p>
         </div>
         <div className="hello-acts">
@@ -626,23 +621,18 @@ function PilotageHome() {
         </div>
         {r === 'rh' || r === 'coord' ? (
           <div className="tile">
-            <span className="tile-l">À contrôler</span>
-            <span className="tile-v">{toCtl.length}</span>
-            <span className={'tile-s' + (flagged.length ? ' w' : '')}>
-              {flagged.length ? `${flagged.length} anomalie${s(flagged.length)} signalée${s(flagged.length)}` : 'Aucune anomalie signalée'}
+            <span className="tile-l">Mesures en validation</span>
+            <span className="tile-v">{enCours.length}</span>
+            <span className={'tile-s' + (al.length || flagged.length ? ' w' : '')}>
+              {al.length ? `dont ${al.length} avec une alerte RH` : 'Aucune alerte RH ouverte'}
             </span>
-          </div>
-        ) : isDum(u) || r === 'mdm' ? (
-          <div className="tile">
-            <span className="tile-l">Dossiers à valider</span>
-            <span className="tile-v">{ids.filter(id => pendingFor(id) === u.id).length}</span>
           </div>
         ) : (
           <div className="tile">
-            <span className="tile-l">{r === 'dir' ? 'À arbitrer' : 'En arbitrage'}</span>
-            <span className="tile-v">{toArb.length}</span>
+            <span className="tile-l">Dossiers à valider</span>
+            <span className="tile-v">{mine.length}</span>
             <span className={'tile-s' + (al.length ? ' w' : '')}>
-              {al.length ? `dont ${al.length} avec une alerte RH` : 'Aucune alerte RH ouverte'}
+              {enCours.length} mesure{s(enCours.length)} en validation{al.length ? `, dont ${al.length} avec une alerte RH` : ''}
             </span>
           </div>
         )}

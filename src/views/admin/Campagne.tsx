@@ -77,7 +77,7 @@ function NewCampForm() {
           <input id="nc-trans" type="date" value={f.trans} onChange={upd('trans')} />
         </label>
         <label className="field" htmlFor="nc-arb">
-          Arbitrage final
+          Validation finale
           <input id="nc-arb" type="date" value={f.arb} onChange={upd('arb')} />
         </label>
         <label className="field" htmlFor="nc-clo">
@@ -110,7 +110,7 @@ function Liste() {
               <tr>
                 <th>Campagne</th>
                 <th>Saisie</th>
-                <th>Arbitrage final</th>
+                <th>Validation finale</th>
                 <th>Statut</th>
                 <th className="r">Mesures</th>
                 <th className="r">Actions</th>
@@ -248,7 +248,7 @@ function Calendrier() {
       {!order && (
         <div className="callout">
           <Icon n="alert" s={18} />
-          <div>Les dates ne se suivent pas : l’ouverture précède la transmission, puis l’arbitrage et la clôture.</div>
+          <div>Les dates ne se suivent pas : l’ouverture précède la transmission, puis la validation finale et la clôture.</div>
         </div>
       )}
       <div className="scroll">
@@ -263,7 +263,7 @@ function Calendrier() {
           <tbody>
             {df('ouv', 'Ouverture de la saisie')}
             {df('trans', 'Limite de transmission')}
-            {df('arb', 'Arbitrage final')}
+            {df('arb', 'Validation finale')}
             {df('clo', 'Clôture')}
             {jalons().map((j) => (
               <tr key={j.id}>
