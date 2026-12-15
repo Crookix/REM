@@ -1,0 +1,1701 @@
+openapi: 3.1.0
+info:
+  title: API REM
+  version: 0.2.0
+  description: |
+    API de l'application REM (campagnes de rémunération).
+
+    - Les opérations marquées `x-statut: existant` sont servies aujourd'hui par le serveur Node.js (`server/app.mjs`).
+    - Les opérations marquées `x-statut: propose` sont la cible du backend Python ; elles n'existent pas encore.
+      Les données de campagne sont aujourd'hui dans le navigateur (localStorage).
+
+    Voir docs/technique/04-contrats-api.md pour les conventions, les droits et les règles RG-xx citées.
+servers:
+  - url: /
+    description: Même origine que le site
+tags:
+  - name: Systeme
+  - name: Authentification
+  - name: Campagnes
+  - name: Organisation
+  - name: Mesures
+  - name: Dossiers
+  - name: Enveloppes
+  - name: Exceptions
+  - name: Delegations
+  - name: Imports
+  - name: Reportings
+  - name: Habilitations
+security:
+  - session: []
+
+paths:
+  /health:
+    get:
+      tags: [Systeme]
+      summary: Contrôle de santé (alias /sante)
+      x-statut: existant
+      security: []
+      responses:
+        '200':
+          description: Serveur et base disponibles
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sante' }
+        '503':
+          description: Base indisponible
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sante' }
+
+  /auth/connexion:
+    get:
+      tags: [Authentification]
+      summary: Démarre la connexion Gardian (OIDC, code + PKCE)
+      x-statut: existant
+      security: []
+      responses:
+        '302':
+          description: Redirection vers Gardian ; pose le cookie rem_connexion (10 min)
+  /auth/retour:
+    get:
+      tags: [Authentification]
+      summary: Retour de Gardian, ouverture de la session
+      x-statut: existant
+      security: []
+      parameters:
+        - { name: code, in: query, schema: { type: string } }
+        - { name: state, in: query, required: true, schema: { type: string } }
+        - { name: error, in: query, schema: { type: string } }
+      responses:
+        '302':
+          description: Session ouverte ; pose le cookie rem_session et redirige vers le site
+        '400':
+          description: Connexion expirée ou commencée dans un autre onglet (page HTML)
+          content: { text/html: { schema: { type: string } } }
+        '401':
+          description: Connexion refusée par Gardian, échange impossible ou NNI absent du jeton (page HTML)
+          content: { text/html: { schema: { type: string } } }
+  /auth/deconnexion:
+    post:
+      tags: [Authentification]
+      summary: Ferme la session et renvoie l'adresse de fin de session Gardian
+      x-statut: existant
+      parameters:
+        - $ref: '#/components/parameters/XRequestedWith'
+      responses:
+        '200':
+          description: Session fermée
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url: { type: [string, 'null'], description: Adresse de fin de session Gardian, ou null }
+        '403':
+          description: Requête venant d'un autre site
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erreur' }
+
+  /api/moi:
+    get:
+      tags: [Authentification]
+      summary: Identité et habilitation de la personne connectée
+      x-statut: existant
+      description: |
+        Existant : renvoie nni, nom, role, equipe, mode. Cible : ajoute perimetre, profil et droits.
+      responses:
+        '200':
+          description: Connecté et habilité
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Moi' }
+        '401':
+          description: Non connecté
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  erreur: { const: non_connecte }
+                  connexion: { type: [string, 'null'], example: auth/connexion }
+        '403':
+          description: Connecté sans habilitation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  erreur: { const: non_habilite }
+                  nni: { type: string }
+                  nom: { type: [string, 'null'] }
+
+  /api/campagnes:
+    get:
+      tags: [Campagnes]
+      summary: Liste des campagnes
+      x-statut: propose
+      responses:
+        '200':
+          description: Campagnes
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CampagneResume' }
+    post:
+      tags: [Campagnes]
+      summary: Crée une campagne (RG-01, RG-02) - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NouvelleCampagne' }
+      responses:
+        '201':
+          description: Créée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Campagne' }
+        '400': { $ref: '#/components/responses/Invalide' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/campagnes/{c}:
+    parameters: [ { $ref: '#/components/parameters/Campagne' } ]
+    get:
+      tags: [Campagnes]
+      summary: Campagne complète (calendrier, référentiels, règles effectives)
+      x-statut: propose
+      responses:
+        '200':
+          description: Campagne
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Campagne' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    patch:
+      tags: [Campagnes]
+      summary: Modifie des champs simples (RG-06) - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' }, { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CampagneModif' }
+      responses:
+        '200':
+          description: Modifiée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Campagne' }
+        '400': { $ref: '#/components/responses/Invalide' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '412': { $ref: '#/components/responses/VersionPerimee' }
+  /api/campagnes/{c}/statut:
+    parameters: [ { $ref: '#/components/parameters/Campagne' } ]
+    post:
+      tags: [Campagnes]
+      summary: Change le statut (RG-03) - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [statut]
+              properties:
+                statut: { $ref: '#/components/schemas/StatutCampagne' }
+      responses:
+        '200': { description: Statut changé }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/campagnes/{c}/jalons:
+    parameters: [ { $ref: '#/components/parameters/Campagne' } ]
+    post:
+      tags: [Campagnes]
+      summary: Ajoute un jalon (RG-05) - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Jalon' }
+      responses:
+        '201': { description: Ajouté }
+        '400': { $ref: '#/components/responses/Invalide' }
+  /api/campagnes/{c}/jalons/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Campagne' }
+      - { name: id, in: path, required: true, schema: { type: string } }
+    patch:
+      tags: [Campagnes]
+      summary: Modifie un jalon - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Jalon' }
+      responses:
+        '200': { description: Modifié }
+    delete:
+      tags: [Campagnes]
+      summary: Retire un jalon - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      responses:
+        '204': { description: Retiré }
+  /api/campagnes/{c}/regles:
+    parameters: [ { $ref: '#/components/parameters/Campagne' } ]
+    delete:
+      tags: [Campagnes]
+      summary: Rétablit les règles par défaut - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      responses:
+        '204': { description: Règles par défaut rétablies }
+  /api/campagnes/{c}/regles/{cle}:
+    parameters:
+      - { $ref: '#/components/parameters/Campagne' }
+      - name: cle
+        in: path
+        required: true
+        description: Type de mesure (NR avt choix, NR mobilité, GF ADP, GF mobilité, AI Reconnaissance, AI Professionnalisation) ou nature (pp, pe, jd, rs)
+        schema: { type: string }
+    put:
+      tags: [Campagnes]
+      summary: Règle d'un type de mesure (RG-22, RG-24) - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Regle' }
+      responses:
+        '200':
+          description: Règle effective et nombre de dates d'effet mises à jour
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  regle: { $ref: '#/components/schemas/Regle' }
+                  datesMisesAJour: { type: integer }
+  /api/campagnes/{c}/plages:
+    parameters: [ { $ref: '#/components/parameters/Campagne' } ]
+    put:
+      tags: [Campagnes]
+      summary: Plages M3E (RG-70) - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { $ref: '#/components/schemas/Plage' }
+      responses:
+        '200': { description: Enregistrées }
+        '400': { $ref: '#/components/responses/Invalide' }
+  /api/campagnes/{c}/taux-rvi:
+    parameters: [ { $ref: '#/components/parameters/Campagne' } ]
+    put:
+      tags: [Campagnes]
+      summary: Taux de RVI par dispositif, 0 à 30 % (RG-74) - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: { type: number, minimum: 0, maximum: 30 }
+              example: { RPC: 8, RPM: 6, RPEM: 3.5, PAC: 4, PC2A: 5, ICH: 10 }
+      responses:
+        '200': { description: Enregistrés }
+  /api/campagnes/{c}/alertes:
+    parameters: [ { $ref: '#/components/parameters/Campagne' } ]
+    put:
+      tags: [Campagnes]
+      summary: Seuils d'alerte en années, 0 désactive (RG-77) - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Alertes' }
+      responses:
+        '200': { description: Enregistrés }
+  /api/campagnes/{c}/taux-defaut:
+    parameters: [ { $ref: '#/components/parameters/Campagne' } ]
+    put:
+      tags: [Campagnes]
+      summary: Taux pré-remplis des primes (RG-75) - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TauxDefaut' }
+      responses:
+        '200': { description: Enregistrés }
+  /api/campagnes/{c}/preremplissages:
+    parameters: [ { $ref: '#/components/parameters/Campagne' } ]
+    post:
+      tags: [Campagnes]
+      summary: Pré-remplit une prime (RG-76) - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nature]
+              properties:
+                nature: { type: string, enum: [pp, pe] }
+      responses:
+        '200':
+          description: Nombre de primes créées
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Compte' }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/campagnes/{c}/preremplissages/{n}:
+    parameters:
+      - { $ref: '#/components/parameters/Campagne' }
+      - { name: n, in: path, required: true, schema: { type: string, enum: [pp, pe] } }
+    delete:
+      tags: [Campagnes]
+      summary: Retire les primes pré-remplies non modifiées - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      responses:
+        '200':
+          description: Nombre de primes retirées
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Compte' }
+  /api/campagnes/{c}/historique:
+    parameters: [ { $ref: '#/components/parameters/Campagne' } ]
+    get:
+      tags: [Campagnes]
+      summary: Historique du paramétrage (RG-07) - rh, coord, Directrice
+      x-statut: propose
+      responses:
+        '200':
+          description: Entrées, plus récentes d'abord
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/EntreeHistorique' }
+
+  /api/organisation:
+    get:
+      tags: [Organisation]
+      summary: Hiérarchie du périmètre (DUM, SDUM, service, équipe)
+      x-statut: propose
+      responses:
+        '200':
+          description: Équipes visibles
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Equipe' }
+  /api/equipes/{e}:
+    parameters: [ { $ref: '#/components/parameters/Equipe' } ]
+    patch:
+      tags: [Organisation]
+      summary: Regroupement, manager ou N+1 d'une équipe (RG-16) - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                regroupement: { type: string }
+                managerNni: { type: string }
+                n1Nni: { type: [string, 'null'] }
+      responses:
+        '200': { description: Modifiée }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/salaries/{nni}/mutation:
+    parameters: [ { $ref: '#/components/parameters/Nni' } ]
+    post:
+      tags: [Organisation]
+      summary: Change l'équipe d'un salarié (RG-16) - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [equipe]
+              properties:
+                equipe: { type: string }
+      responses:
+        '200': { description: Muté }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/campagnes/{c}/salaries:
+    parameters: [ { $ref: '#/components/parameters/Campagne' } ]
+    get:
+      tags: [Organisation]
+      summary: Salariés du périmètre (RG-17, RG-45)
+      x-statut: propose
+      parameters:
+        - { name: equipe, in: query, schema: { type: string } }
+        - { name: statut, in: query, schema: { type: string, enum: [todo, none, draft, sent, back, mod, val] } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Taille' }
+      responses:
+        '200':
+          description: Page de salariés
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  elements:
+                    type: array
+                    items: { $ref: '#/components/schemas/Salarie' }
+                  total: { type: integer }
+  /api/campagnes/{c}/salaries/{nni}:
+    parameters: [ { $ref: '#/components/parameters/Campagne' }, { $ref: '#/components/parameters/Nni' } ]
+    get:
+      tags: [Organisation]
+      summary: Fiche salarié (projection, historique, repères)
+      x-statut: propose
+      responses:
+        '200':
+          description: Fiche
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Fiche' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /api/campagnes/{c}/salaries/{nni}/commentaire:
+    parameters: [ { $ref: '#/components/parameters/Campagne' }, { $ref: '#/components/parameters/Nni' } ]
+    put:
+      tags: [Organisation]
+      summary: Commentaire du manager (RG-37)
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [texte]
+              properties:
+                texte: { type: string, maxLength: 4000 }
+      responses:
+        '200': { description: Enregistré }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/campagnes/{c}/salaries/{nni}/examen:
+    parameters: [ { $ref: '#/components/parameters/Campagne' }, { $ref: '#/components/parameters/Nni' } ]
+    put:
+      tags: [Organisation]
+      summary: Examen du manager, sans mesure ou validé (RG-38)
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode]
+              properties:
+                mode: { type: string, enum: [none, ok] }
+      responses:
+        '204': { description: Marqué }
+        '409': { $ref: '#/components/responses/Conflit' }
+    delete:
+      tags: [Organisation]
+      summary: Remet « à examiner »
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      responses:
+        '204': { description: Retiré }
+  /api/campagnes/{c}/salaries/{nni}/annonce:
+    parameters: [ { $ref: '#/components/parameters/Campagne' }, { $ref: '#/components/parameters/Nni' } ]
+    put:
+      tags: [Organisation]
+      summary: Annonce faite (RG-110)
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      responses:
+        '204': { description: Notée }
+    delete:
+      tags: [Organisation]
+      summary: Annonce remise à faire
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      responses:
+        '204': { description: Retirée }
+
+  /api/campagnes/{c}/mesures:
+    parameters: [ { $ref: '#/components/parameters/Campagne' } ]
+    get:
+      tags: [Mesures]
+      summary: Mesures du périmètre (rs réservé aux RH et à la Directrice, RG-40)
+      x-statut: propose
+      parameters:
+        - { name: equipe, in: query, schema: { type: string } }
+        - { name: nature, in: query, schema: { $ref: '#/components/schemas/Nature' } }
+        - { name: statut, in: query, schema: { $ref: '#/components/schemas/StatutMesure' } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Taille' }
+      responses:
+        '200':
+          description: Page de mesures
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  elements:
+                    type: array
+                    items: { $ref: '#/components/schemas/Mesure' }
+                  total: { type: integer }
+  /api/campagnes/{c}/salaries/{nni}/mesures/{n}:
+    parameters:
+      - { $ref: '#/components/parameters/Campagne' }
+      - { $ref: '#/components/parameters/Nni' }
+      - { $ref: '#/components/parameters/NatureChemin' }
+    put:
+      tags: [Mesures]
+      summary: Crée ou modifie une mesure (RG-30 à RG-35, RG-21, RG-26 à RG-28, RG-71)
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' }, { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MesureSaisie' }
+      responses:
+        '200':
+          description: Mesure à jour (absente si supprimée)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mesure: { oneOf: [ { $ref: '#/components/schemas/Mesure' }, { type: 'null' } ] }
+                  enveloppe: { $ref: '#/components/schemas/TotalEnveloppe' }
+        '400': { $ref: '#/components/responses/Invalide' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        '412': { $ref: '#/components/responses/VersionPerimee' }
+    delete:
+      tags: [Mesures]
+      summary: Supprime un brouillon jamais transmis, ou un NR stratégique
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      responses:
+        '204': { description: Supprimée }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/campagnes/{c}/salaries/{nni}/mesures/{n}/journal:
+    parameters:
+      - { $ref: '#/components/parameters/Campagne' }
+      - { $ref: '#/components/parameters/Nni' }
+      - { $ref: '#/components/parameters/NatureChemin' }
+    get:
+      tags: [Mesures]
+      summary: Journal d'une mesure (RG-36)
+      x-statut: propose
+      responses:
+        '200':
+          description: Entrées
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/EntreeJournal' }
+  /api/campagnes/{c}/salaries/{nni}/dates-effet:
+    parameters: [ { $ref: '#/components/parameters/Campagne' }, { $ref: '#/components/parameters/Nni' } ]
+    post:
+      tags: [Mesures]
+      summary: Applique une date d'effet à plusieurs natures (RG-26)
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [natures, dateEffet]
+              properties:
+                natures:
+                  type: array
+                  items: { $ref: '#/components/schemas/Nature' }
+                dateEffet: { type: string, format: date }
+      responses:
+        '200': { description: Dates enregistrées (les dates imposées ou forcées sont ignorées) }
+  /api/campagnes/{c}/salaries/{nni}/mesures/{n}/validation-plage:
+    parameters:
+      - { $ref: '#/components/parameters/Campagne' }
+      - { $ref: '#/components/parameters/Nni' }
+      - { $ref: '#/components/parameters/NatureChemin' }
+    post:
+      tags: [Mesures]
+      summary: Les RH valident le changement de plage (RG-72) - rh
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      responses:
+        '200': { description: Validé }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /api/campagnes/{c}/salaries/{nni}/mesures/{n}/anomalie:
+    parameters:
+      - { $ref: '#/components/parameters/Campagne' }
+      - { $ref: '#/components/parameters/Nni' }
+      - { $ref: '#/components/parameters/NatureChemin' }
+    post:
+      tags: [Mesures]
+      summary: Les RH signalent une anomalie (RG-73) - rh
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [texte]
+              properties:
+                texte: { type: string, minLength: 1 }
+      responses:
+        '200': { description: Signalée }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /api/campagnes/{c}/dossiers:
+    parameters: [ { $ref: '#/components/parameters/Campagne' } ]
+    get:
+      tags: [Dossiers]
+      summary: Dossiers d'équipe du périmètre
+      x-statut: propose
+      parameters:
+        - { name: attente, in: query, schema: { type: string, enum: [moi] } }
+      responses:
+        '200':
+          description: Dossiers
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Dossier' }
+  /api/campagnes/{c}/dossiers/validations:
+    parameters: [ { $ref: '#/components/parameters/Campagne' } ]
+    post:
+      tags: [Dossiers]
+      summary: Valide plusieurs dossiers en attente (RG-97)
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [equipes]
+              properties:
+                equipes:
+                  type: array
+                  items: { type: string }
+      responses:
+        '200':
+          description: Résultat par équipe
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    equipe: { type: string }
+                    ok: { type: boolean }
+                    erreur: { type: [string, 'null'] }
+  /api/campagnes/{c}/dossiers/{e}:
+    parameters: [ { $ref: '#/components/parameters/Campagne' }, { $ref: '#/components/parameters/Equipe' } ]
+    get:
+      tags: [Dossiers]
+      summary: Dossier d'une équipe
+      x-statut: propose
+      responses:
+        '200':
+          description: Dossier
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dossier' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+  /api/campagnes/{c}/dossiers/{e}/envoi:
+    parameters: [ { $ref: '#/components/parameters/Campagne' }, { $ref: '#/components/parameters/Equipe' } ]
+    post:
+      tags: [Dossiers]
+      summary: Le manager valide sa saisie (RG-93)
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      responses:
+        '200':
+          description: Dossier verrouillé, mesures transmises
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dossier' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/campagnes/{c}/dossiers/{e}/validation:
+    parameters: [ { $ref: '#/components/parameters/Campagne' }, { $ref: '#/components/parameters/Equipe' } ]
+    post:
+      tags: [Dossiers]
+      summary: Le valideur attendu valide l'étape (RG-94, RG-95)
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' }, { $ref: '#/components/parameters/IfMatch' } ]
+      responses:
+        '200':
+          description: Dossier à l'étape suivante ou validé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dossier' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '412': { $ref: '#/components/responses/VersionPerimee' }
+  /api/campagnes/{c}/dossiers/{e}/renvoi:
+    parameters: [ { $ref: '#/components/parameters/Campagne' }, { $ref: '#/components/parameters/Equipe' } ]
+    post:
+      tags: [Dossiers]
+      summary: Le valideur attendu renvoie le dossier avec un motif (RG-94)
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' }, { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motif]
+              properties:
+                motif: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: Dossier déverrouillé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dossier' }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /api/campagnes/{c}/circuit:
+    parameters: [ { $ref: '#/components/parameters/Campagne' } ]
+    put:
+      tags: [Dossiers]
+      summary: Désigne la Directrice (RG-92) - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [directrice]
+              properties:
+                directrice: { type: string, description: NNI }
+      responses:
+        '200': { description: Enregistré }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/campagnes/{c}/circuit/equipes/{e}:
+    parameters: [ { $ref: '#/components/parameters/Campagne' }, { $ref: '#/components/parameters/Equipe' } ]
+    put:
+      tags: [Dossiers]
+      summary: Désigne le N+1 d'une équipe pour la campagne (RG-92) - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [n1]
+              properties:
+                n1: { type: [string, 'null'], description: NNI d'un chef de service }
+      responses:
+        '200': { description: Enregistré }
+        '409': { $ref: '#/components/responses/Conflit' }
+
+  /api/campagnes/{c}/enveloppes:
+    parameters: [ { $ref: '#/components/parameters/Campagne' } ]
+    get:
+      tags: [Enveloppes]
+      summary: Dotation, proposé et validé par dispositif (RG-81, RG-85)
+      x-statut: propose
+      parameters:
+        - name: equipes
+          in: query
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: { type: string }
+      responses:
+        '200':
+          description: Totaux
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: { $ref: '#/components/schemas/TotalEnveloppe' }
+  /api/campagnes/{c}/enveloppes/{dispositif}:
+    parameters:
+      - { $ref: '#/components/parameters/Campagne' }
+      - { name: dispositif, in: path, required: true, schema: { type: string, enum: [pp, pe, rc, gl] } }
+    put:
+      tags: [Enveloppes]
+      summary: Paramètre une enveloppe en euros (RG-81, RG-87) - rh, coord, dir
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ParamEnveloppe' }
+      responses:
+        '200': { description: Enregistrée }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /api/campagnes/{c}/directions/{dum}/nr:
+    parameters:
+      - { $ref: '#/components/parameters/Campagne' }
+      - { name: dum, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Enveloppes]
+      summary: NR d'une direction, répartition et prorata (RG-84) - rh, responsable
+      x-statut: propose
+      responses:
+        '200':
+          description: Attribution
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AttributionNR' }
+    put:
+      tags: [Enveloppes]
+      summary: Attribue les NR à une direction et désigne le responsable (RG-83) - rh
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [responsable, total]
+              properties:
+                responsable: { type: string, description: NNI d'un membre du CODIR (pas la Directrice) }
+                total: { type: integer, minimum: 0 }
+                remiseAZero: { type: boolean, default: false }
+      responses:
+        '200': { description: Attribué }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/campagnes/{c}/directions/{dum}/nr/repartition:
+    parameters:
+      - { $ref: '#/components/parameters/Campagne' }
+      - { name: dum, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [Enveloppes]
+      summary: Le responsable répartit les NR entre les équipes (RG-84)
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [valeurs]
+              properties:
+                valeurs:
+                  type: object
+                  additionalProperties: { type: integer, minimum: 0 }
+      responses:
+        '200': { description: Réparti }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/campagnes/{c}/reserve:
+    parameters: [ { $ref: '#/components/parameters/Campagne' } ]
+    put:
+      tags: [Enveloppes]
+      summary: Réserve CODIR de l'unité, en NR (RG-42) - rh
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nr]
+              properties:
+                nr: { type: integer, minimum: 0 }
+      responses:
+        '200': { description: Enregistrée }
+  /api/campagnes/{c}/tableau-de-bord:
+    parameters: [ { $ref: '#/components/parameters/Campagne' } ]
+    get:
+      tags: [Enveloppes]
+      summary: Indicateurs de l'accueil (dash)
+      x-statut: propose
+      parameters:
+        - name: equipes
+          in: query
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: { type: string }
+      responses:
+        '200':
+          description: Indicateurs
+          content:
+            application/json:
+              schema: { type: object }
+
+  /api/campagnes/{c}/exceptions:
+    parameters: [ { $ref: '#/components/parameters/Campagne' } ]
+    get:
+      tags: [Exceptions]
+      summary: Exceptions de la campagne et permanentes - rh, coord
+      x-statut: propose
+      responses:
+        '200':
+          description: Exceptions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Exception' }
+    post:
+      tags: [Exceptions]
+      summary: Pose une exception sur un ou plusieurs salariés (RG-53 à RG-56) - rh
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NouvelleException' }
+      responses:
+        '200':
+          description: Nombre posé et refus
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  posees: { type: integer }
+                  refus:
+                    type: array
+                    items: { type: string }
+        '403': { $ref: '#/components/responses/Interdit' }
+  /api/exceptions/{id}:
+    parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+    delete:
+      tags: [Exceptions]
+      summary: Retire une exception - rh
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      responses:
+        '204': { description: Retirée }
+
+  /api/delegations:
+    get:
+      tags: [Delegations]
+      summary: Délégations (RG-18)
+      x-statut: propose
+      responses:
+        '200':
+          description: Délégations
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Delegation' }
+    post:
+      tags: [Delegations]
+      summary: Ajoute une délégation - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Delegation' }
+      responses:
+        '201': { description: Ajoutée }
+        '400': { $ref: '#/components/responses/Invalide' }
+  /api/delegations/{id}:
+    parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+    delete:
+      tags: [Delegations]
+      summary: Retire une délégation - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      responses:
+        '204': { description: Retirée }
+
+  /api/imports:
+    post:
+      tags: [Imports]
+      summary: Envoie l'extraction RH pour analyse - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [fichier]
+              properties:
+                fichier: { type: string, format: binary }
+                feuille: { type: string }
+      responses:
+        '202':
+          description: Analyse
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RapportImport' }
+        '413': { $ref: '#/components/responses/Invalide' }
+  /api/imports/{id}:
+    parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+    get:
+      tags: [Imports]
+      summary: Rapport d'analyse - rh, coord
+      x-statut: propose
+      responses:
+        '200':
+          description: Rapport
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RapportImport' }
+  /api/imports/{id}/application:
+    parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+    post:
+      tags: [Imports]
+      summary: Applique l'import (RG-101, PV-14) - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      responses:
+        '200': { description: Appliqué }
+        '409': { $ref: '#/components/responses/Conflit' }
+  /api/bareme:
+    get:
+      tags: [Imports]
+      summary: Grille NR × échelon
+      x-statut: propose
+      responses:
+        '200':
+          description: Grille
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Grille' }
+    put:
+      tags: [Imports]
+      summary: Remplace la grille (RG-103) - rh, coord
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Grille' }
+      responses:
+        '200': { description: Remplacée }
+
+  /api/campagnes/{c}/bilan:
+    parameters: [ { $ref: '#/components/parameters/Campagne' } ]
+    get:
+      tags: [Reportings]
+      summary: Bilan proposé ou validé (RG-111)
+      x-statut: propose
+      parameters:
+        - { name: mode, in: query, schema: { type: string, enum: [prop, val], default: prop } }
+        - { name: equipe, in: query, schema: { type: string } }
+        - { name: nature, in: query, schema: { $ref: '#/components/schemas/Nature' } }
+        - { name: statut, in: query, schema: { $ref: '#/components/schemas/StatutMesure' } }
+      responses:
+        '200':
+          description: Bilan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Bilan' }
+  /api/campagnes/{c}/exports/{type}:
+    parameters:
+      - { $ref: '#/components/parameters/Campagne' }
+      - { name: type, in: path, required: true, schema: { type: string, enum: [csv, si-rh, synthese] } }
+    get:
+      tags: [Reportings]
+      summary: Exports (RG-112 à RG-114) ; si-rh réservé aux RH et à la coordination (PV-22)
+      x-statut: propose
+      responses:
+        '200':
+          description: Fichier texte
+          content:
+            text/csv: { schema: { type: string } }
+            text/plain: { schema: { type: string } }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /api/habilitations:
+    get:
+      tags: [Habilitations]
+      summary: Liste des habilitations - rh
+      x-statut: propose
+      responses:
+        '200':
+          description: Habilitations
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Habilitation' }
+  /api/habilitations/{nni}:
+    parameters: [ { $ref: '#/components/parameters/Nni' } ]
+    put:
+      tags: [Habilitations]
+      summary: Crée ou modifie une habilitation - rh
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Habilitation' }
+      responses:
+        '200': { description: Enregistrée }
+        '400': { $ref: '#/components/responses/Invalide' }
+    delete:
+      tags: [Habilitations]
+      summary: Retire une habilitation et ferme ses sessions - rh
+      x-statut: propose
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      responses:
+        '204': { description: Retirée }
+  /api/journal:
+    get:
+      tags: [Habilitations]
+      summary: Journal des connexions et des habilitations - rh
+      x-statut: propose
+      parameters:
+        - { name: limite, in: query, schema: { type: integer, default: 200, maximum: 1000 } }
+      responses:
+        '200':
+          description: Entrées
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    quand: { type: string, format: date-time }
+                    nni: { type: [string, 'null'] }
+                    action: { type: string }
+                    detail: { type: [string, 'null'] }
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: rem_session
+      description: Jeton de session opaque (HttpOnly, SameSite=Lax), seule son empreinte SHA-256 est en base.
+  parameters:
+    Campagne: { name: c, in: path, required: true, schema: { type: string }, description: Identifiant de campagne }
+    Equipe: { name: e, in: path, required: true, schema: { type: string }, description: Identifiant d'équipe }
+    Nni: { name: nni, in: path, required: true, schema: { type: string, pattern: '^[A-Za-z0-9._-]{1,64}$' } }
+    NatureChemin: { name: n, in: path, required: true, schema: { $ref: '#/components/schemas/Nature' } }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    Taille: { name: taille, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 200 } }
+    XRequestedWith:
+      name: X-Requested-With
+      in: header
+      required: true
+      description: Protection CSRF, doit valoir fetch
+      schema: { type: string, const: fetch }
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      description: Version connue de la ressource
+      schema: { type: string }
+  responses:
+    Invalide:
+      description: Requête invalide
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erreur' }
+    Interdit:
+      description: Rôle ou périmètre insuffisant
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erreur' }
+    Introuvable:
+      description: Inconnu ou hors périmètre
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erreur' }
+    Conflit:
+      description: Règle métier, dossier verrouillé ou campagne fermée
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erreur' }
+    VersionPerimee:
+      description: La ressource a changé depuis la lecture
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erreur' }
+  schemas:
+    Erreur:
+      type: object
+      required: [erreur]
+      properties:
+        erreur:
+          type: string
+          examples: [requete_invalide, non_connecte, non_habilite, interdit, introuvable, regle_metier, dossier_verrouille, campagne_fermee, version_perimee, requete_refusee]
+        message: { type: string }
+        details:
+          type: object
+          properties:
+            regle: { type: string, example: RG-93 }
+            salaries:
+              type: array
+              items: { type: string }
+    Sante:
+      type: object
+      properties:
+        statut: { type: string, enum: [ok, base indisponible] }
+    Role:
+      type: string
+      enum: [manager, mdm, dir, rh, coord]
+    Moi:
+      type: object
+      required: [nni, role, mode]
+      properties:
+        nni: { type: string }
+        nom: { type: [string, 'null'] }
+        role: { $ref: '#/components/schemas/Role' }
+        equipe: { type: [string, 'null'], description: Périmètre texte de l'habilitation }
+        mode: { type: string, enum: [oidc, entete, dev] }
+        perimetre:
+          type: array
+          items: { type: string }
+          description: (cible) équipes visibles
+        profil:
+          type: string
+          enum: [manager, n1, codir, directrice, rh, coord]
+          description: (cible) place dans le circuit
+        droits:
+          type: array
+          items: { type: string }
+          description: (cible) actions autorisées
+    Habilitation:
+      type: object
+      required: [role]
+      properties:
+        nni: { type: string }
+        nom: { type: [string, 'null'] }
+        role: { $ref: '#/components/schemas/Role' }
+        perimetre: { type: [string, 'null'], description: équipe (manager), SDUM ou service (mdm), DUM (dir), null pour la Directrice }
+        majLe: { type: string, format: date-time }
+        majPar: { type: [string, 'null'] }
+    StatutCampagne:
+      type: string
+      enum: [preparation, ouverte, cloturee]
+    CampagneResume:
+      type: object
+      properties:
+        id: { type: string }
+        nom: { type: string }
+        annee: { type: integer }
+        statut: { $ref: '#/components/schemas/StatutCampagne' }
+        ouverture: { type: string, format: date }
+        transmission: { type: string, format: date }
+        validationFinale: { type: string, format: date }
+        cloture: { type: string, format: date }
+    NouvelleCampagne:
+      type: object
+      required: [annee, ouverture, transmission, validationFinale, cloture]
+      properties:
+        nom: { type: string }
+        annee: { type: integer, minimum: 2020, maximum: 2100 }
+        ouverture: { type: string, format: date }
+        transmission: { type: string, format: date }
+        validationFinale: { type: string, format: date }
+        cloture: { type: string, format: date }
+        copierDe: { type: [string, 'null'] }
+    CampagneModif:
+      type: object
+      properties:
+        nom: { type: string }
+        ouverture: { type: string, format: date }
+        transmission: { type: string, format: date }
+        validationFinale: { type: string, format: date }
+        cloture: { type: string, format: date }
+        effet: { type: string, format: date }
+        effetPrime: { type: string, format: date }
+        snb: { type: number, minimum: -20, maximum: 20 }
+        snbEffet: { type: string, format: date }
+        moisMasse: { type: integer, minimum: 1, maximum: 12 }
+        jddDiviseur: { type: number, minimum: 1, maximum: 31 }
+    Campagne:
+      allOf:
+        - $ref: '#/components/schemas/CampagneResume'
+        - $ref: '#/components/schemas/CampagneModif'
+        - type: object
+          properties:
+            directrice: { type: [string, 'null'] }
+            libelles:
+              type: object
+              additionalProperties: { type: string }
+            jalons:
+              type: array
+              items: { $ref: '#/components/schemas/Jalon' }
+            regles:
+              type: object
+              additionalProperties: { $ref: '#/components/schemas/Regle' }
+            plages:
+              type: array
+              items: { $ref: '#/components/schemas/Plage' }
+            tauxRvi:
+              type: object
+              additionalProperties: { type: number }
+            alertes: { $ref: '#/components/schemas/Alertes' }
+            tauxDefaut: { $ref: '#/components/schemas/TauxDefaut' }
+            version: { type: integer }
+    Jalon:
+      type: object
+      required: [libelle, date]
+      properties:
+        id: { type: string }
+        libelle: { type: string, minLength: 1 }
+        date: { type: string, format: date }
+    Regle:
+      type: object
+      properties:
+        date: { type: string, enum: [imposee, mois, libre] }
+        jour: { type: [string, 'null'], pattern: '^\d{2}-\d{2}$' }
+        saisie: { type: boolean }
+        enveloppe: { type: boolean }
+        code: { type: string }
+        jdd: { type: string, enum: [hf, tous] }
+    Plage:
+      type: object
+      required: [m3e, min, max]
+      properties:
+        m3e: { type: string, enum: [A, B, C, D, E, F, G, H, I] }
+        min: { type: integer, minimum: 1, maximum: 25 }
+        max: { type: integer, minimum: 1, maximum: 25 }
+    Alertes:
+      type: object
+      properties:
+        sansNR: { type: number, minimum: 0, maximum: 40, multipleOf: 0.5 }
+        tempsGF: { type: number, minimum: 0, maximum: 40, multipleOf: 0.5 }
+    TauxDefaut:
+      type: object
+      properties:
+        pp: { type: number, minimum: 0, maximum: 100 }
+        pe: { type: number, minimum: 0, maximum: 100 }
+        ppSelonDispositif: { type: boolean }
+    Compte:
+      type: object
+      properties:
+        nombre: { type: integer }
+    EntreeHistorique:
+      type: object
+      properties:
+        le: { type: string, format: date-time }
+        par: { type: string }
+        texte: { type: string }
+    Equipe:
+      type: object
+      properties:
+        id: { type: string }
+        nom: { type: string }
+        niveau: { type: string, enum: [Équipe, FSDUM, SDUM, Direct] }
+        dum: { type: string }
+        sdum: { type: [string, 'null'] }
+        service: { type: [string, 'null'] }
+        codeFsdum: { type: [string, 'null'] }
+        codeSdum: { type: [string, 'null'] }
+        manager: { type: string }
+        managerNni: { type: [string, 'null'] }
+        n1Nni: { type: [string, 'null'] }
+        responsableDumNni: { type: [string, 'null'] }
+    Salarie:
+      type: object
+      properties:
+        nni: { type: string }
+        nom: { type: string }
+        poste: { type: string }
+        equipe: { type: string }
+        statutaire: { type: boolean }
+        gf: { type: integer }
+        nr: { type: integer }
+        echelon: { type: integer, minimum: 4, maximum: 12 }
+        fixe: { type: integer }
+        m3e: { type: [string, 'null'] }
+        forfaitJours: { type: boolean }
+        eligibleJdd: { type: boolean }
+        exclu: { type: boolean }
+        statut: { type: string, enum: [todo, none, draft, sent, back, mod, val] }
+        alertes:
+          type: array
+          items: { type: string }
+        examine: { type: boolean }
+        annonce: { type: [string, 'null'], format: date-time }
+    Fiche:
+      allOf:
+        - $ref: '#/components/schemas/Salarie'
+        - type: object
+          properties:
+            projection:
+              type: object
+              properties:
+                base: { type: integer }
+                echelon: { type: integer }
+                mesures: { type: integer }
+                snb: { type: integer }
+                fin: { type: integer }
+                annee: { type: integer }
+            historique:
+              type: array
+              items:
+                type: object
+                properties:
+                  annee: { type: integer }
+                  gf: { type: integer }
+                  nr: { type: integer }
+                  echelon: { type: integer }
+                  fixe: { type: integer }
+                  evenements:
+                    type: array
+                    items: { type: string }
+            reperes:
+              type: array
+              items: { type: string }
+            commentaire: { type: [string, 'null'] }
+            mesures:
+              type: array
+              items: { $ref: '#/components/schemas/Mesure' }
+            exceptions:
+              type: array
+              items: { $ref: '#/components/schemas/Exception' }
+    Nature:
+      type: string
+      enum: [nr, gf, ai, pp, pe, jd, rs]
+    StatutMesure:
+      type: string
+      enum: [brouillon, transmise, validee, renvoyee]
+    MesureSaisie:
+      type: object
+      properties:
+        valeur:
+          oneOf:
+            - { type: number, minimum: 0 }
+            - { type: boolean }
+        type: { type: string, enum: ['NR avt choix', 'NR mobilité', 'GF ADP', 'GF mobilité', 'AI Reconnaissance', 'AI Professionnalisation'] }
+        priorite: { type: string, enum: [P1, P2, P3] }
+        dateEffet: { type: string, format: date }
+        plageVisee: { type: string, enum: [A, B, C, D, E, F, G, H, I] }
+    Mesure:
+      type: object
+      properties:
+        nni: { type: string }
+        nature: { $ref: '#/components/schemas/Nature' }
+        type: { type: [string, 'null'] }
+        valeur:
+          oneOf:
+            - { type: number }
+            - { type: boolean }
+        priorite: { type: [string, 'null'], enum: [P1, P2, P3, null] }
+        plageVisee: { type: [string, 'null'] }
+        dateEffet: { type: [string, 'null'], format: date }
+        statut: { $ref: '#/components/schemas/StatutMesure' }
+        valeurTransmise:
+          oneOf:
+            - { type: number }
+            - { type: boolean }
+            - { type: 'null' }
+        motifRenvoi: { type: [string, 'null'] }
+        anomalieRh: { type: [string, 'null'] }
+        plageValideeRh: { type: boolean }
+        preremplie: { type: boolean }
+        alertes:
+          type: array
+          items: { type: string }
+        surcoutAnnuel: { type: integer }
+        version: { type: integer }
+    EntreeJournal:
+      type: object
+      properties:
+        le: { type: string, format: date-time }
+        par: { type: string }
+        action: { type: string }
+        avant: { type: string }
+        apres: { type: string }
+        justification: { type: [string, 'null'] }
+    Dossier:
+      type: object
+      properties:
+        equipe: { type: string }
+        circuit:
+          type: array
+          items:
+            type: object
+            properties:
+              nni: { type: string }
+              nom: { type: string }
+              etape: { type: string, enum: [n1, codir, directrice] }
+        etape: { type: integer, minimum: 0 }
+        attendu: { type: [string, 'null'] }
+        verrouille: { type: boolean }
+        valide: { type: boolean }
+        motifRenvoi: { type: [string, 'null'] }
+        historique:
+          type: array
+          items:
+            type: object
+            properties:
+              par: { type: string }
+              le: { type: string, format: date-time }
+              action: { type: string }
+        version: { type: integer }
+    TotalEnveloppe:
+      type: object
+      properties:
+        dotation: { type: number }
+        propose: { type: number }
+        valide: { type: number }
+        unite: { type: string, enum: [nr, eur] }
+    ParamEnveloppe:
+      type: object
+      properties:
+        mode: { type: string, enum: [pct, eur] }
+        pct: { type: number, minimum: 0 }
+        valeurs:
+          type: object
+          additionalProperties: { type: number, minimum: 0 }
+        libelle: { type: string }
+    AttributionNR:
+      type: object
+      properties:
+        dum: { type: string }
+        responsable: { type: [string, 'null'] }
+        total: { type: integer }
+        reparti: { type: integer }
+        valable: { type: boolean, description: faux si les équipes de la direction ont changé depuis l'attribution }
+        repartition:
+          type: object
+          additionalProperties: { type: integer }
+        prorata:
+          type: object
+          additionalProperties: { type: integer }
+    Exception:
+      type: object
+      properties:
+        id: { type: string }
+        nni: { type: string }
+        genre: { type: string, enum: [jdd, exclu, fj, date, montant, env] }
+        nature: { oneOf: [ { $ref: '#/components/schemas/Nature' }, { type: 'null' } ] }
+        valeur:
+          oneOf:
+            - { type: string }
+            - { type: number }
+            - { type: boolean }
+            - { type: 'null' }
+        motif: { type: string }
+        par: { type: string }
+        le: { type: string, format: date-time }
+        campagne: { type: [string, 'null'], description: null = permanente }
+    NouvelleException:
+      type: object
+      required: [nnis, genre, motif]
+      properties:
+        nnis:
+          type: array
+          minItems: 1
+          items: { type: string }
+        genre: { type: string, enum: [jdd, exclu] }
+        valeur: { type: boolean }
+        motif: { type: string, minLength: 1 }
+        permanente: { type: boolean, default: false }
+    Delegation:
+      type: object
+      required: [equipe, beneficiaire, type]
+      properties:
+        id: { type: string }
+        equipe: { type: string }
+        beneficiaire: { type: string, description: NNI }
+        type: { type: string, enum: [saisie, lecture] }
+        du: { type: [string, 'null'], format: date }
+        au: { type: [string, 'null'], format: date }
+        motif: { type: string }
+    RapportImport:
+      type: object
+      properties:
+        id: { type: string }
+        fichier: { type: string }
+        feuille: { type: string }
+        lignes: { type: integer }
+        anomalies:
+          type: array
+          items: { type: string }
+        arrivees: { type: integer }
+        departs: { type: integer }
+        changements: { type: integer }
+        etat: { type: string, enum: [analyse, pret, applique, rejete] }
+    Grille:
+      type: object
+      description: NR (60 à 370) vers 9 montants mensuels bruts (échelons 4 à 12)
+      additionalProperties:
+        type: array
+        minItems: 9
+        maxItems: 9
+        items: { type: number }
+    Bilan:
+      type: object
+      properties:
+        surcoutAnnee: { type: integer }
+        surcoutAnneePleine: { type: integer }
+        primes: { type: integer }
+        beneficiaires: { type: integer }
+        equipes:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              surcoutAnnee: { type: integer }
+              surcoutAnneePleine: { type: integer }
+              primes: { type: integer }
+              beneficiaires: { type: integer }
+              nombre:
+                type: object
+                additionalProperties: { type: integer }
