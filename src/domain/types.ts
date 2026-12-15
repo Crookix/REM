@@ -1,4 +1,5 @@
-export type Role = 'manager' | 'mdm' | 'rh' | 'dir';
+/** lecteur : vue en lecture seule sur un périmètre (adjoint, assistant…). */
+export type Role = 'manager' | 'mdm' | 'rh' | 'dir' | 'lecteur';
 /**
  * nr : NR individuels, gf : changement de GF, ai : augmentation individuelle (non statutaires), pp/pe : primes,
  * rs : NR stratégiques pris sur la réserve CODIR (RH et direction seulement),
@@ -30,6 +31,13 @@ export interface User {
   nom: string;
   role: Role;
   team?: string;
+  /** Administrateur : tous les droits RH, et lui seul donne ou retire des droits. */
+  admin?: boolean;
+  /**
+   * Droit sur un périmètre (libellé d'une équipe, d'un service, d'une SDUM ou d'une direction) :
+   * en lecture seule pour le rôle lecteur, en saisie pour un manager (« Saisie sur un périmètre »).
+   */
+  perim?: string;
 }
 
 /** Une ligne d'historique : [année, libellé]. */

@@ -157,9 +157,9 @@ describe('habilitations', () => {
     expect(r.status).toBe(403);
     expect(await r.json()).toEqual({ erreur: 'non_habilite', nni: 'B77777', nom: 'Bruno' });
   });
-  it('donne le rôle RH aux NNI de REM_ADMINS', async () => {
+  it('donne le rôle administrateur aux NNI de REM_ADMINS', async () => {
     const { get } = await demarrer({ DEV_NNI: 'b77777', REM_ADMINS: 'A1, B77777' });
-    expect(await (await get('/api/moi')).json()).toMatchObject({ nni: 'B77777', role: 'rh', mode: 'dev' });
+    expect(await (await get('/api/moi')).json()).toMatchObject({ nni: 'B77777', role: 'admin', mode: 'dev' });
   });
   it('lit le rôle et l’équipe dans la base', async () => {
     const { get, db } = await demarrer({ DEV_NNI: 'C1' });
@@ -196,14 +196,14 @@ describe('rôles cumulés', () => {
 
 describe('API des habilitations', () => {
   const H = { 'X-Requested-With': 'fetch', 'Content-Type': 'application/json' };
-  async function rh() {
+  async function admin() {
     const s = await demarrer({ DEV_NNI: 'R1' });
-    s.db.habiliter({ nni: 'R1', role: 'rh', nom: 'Rose' });
+    s.db.habiliter({ nni: 'R1', role: 'admin', nom: 'Rose' });
     s.envoyer = (m, p, corps) => s.get('/api/habilitations' + p, { method: m, headers: H, body: corps && JSON.stringify(corps) });
     return s;
   }
-  it('laisse les RH ajouter, modifier et retirer un rôle, et le journalise', async () => {
-    const { get, envoyer, db } = await rh();
+  it('laisse l’administrateur ajouter, modifier et retirer un rôle, et le journalise', async () => {
+    const { get, envoyer, db } = await admin();
     let r = await envoyer('POST', '', { nni: 'a1', nom: 'Anne', role: 'manager', equipe: 'Mécanique' });
     expect(r.status).toBe(201);
     const { habilitation: h } = await r.json();
@@ -219,31 +219,39 @@ describe('API des habilitations', () => {
     expect((await envoyer('DELETE', '/' + h.id)).status).toBe(404);
     const liste = await (await get('/api/habilitations')).json();
     expect(liste.modifiable).toBe(true);
-    expect(liste.habilitations.map((x) => x.role).sort()).toEqual(['mdm', 'rh']);
+    expect(liste.habilitations.map((x) => x.role).sort()).toEqual(['admin', 'mdm']);
     expect(liste.historique[0]).toMatchObject({ nni: 'R1', action: 'retrait' });
     expect(db.journalHabilitations().length).toBeGreaterThanOrEqual(4);
   });
   it('refuse les données invalides', async () => {
-    const { envoyer } = await rh();
+    const { envoyer } = await admin();
     expect((await envoyer('POST', '', { nni: 'A1', role: 'coord' })).status).toBe(400);
     expect((await envoyer('POST', '', { nni: 'A1', role: 'manager' })).status).toBe(400);
+    expect((await envoyer('POST', '', { nni: 'A1', role: 'lecteur' })).status).toBe(400);
+    expect((await envoyer('POST', '', { nni: 'A1', role: 'lecteur', equipe: 'CPO' })).status).toBe(201);
+    expect((await envoyer('POST', '', { nni: 'A1', role: 'saisie' })).status).toBe(400);
+    expect((await envoyer('POST', '', { nni: 'A1', role: 'saisie', equipe: 'VASCO' })).status).toBe(201);
     expect((await envoyer('PUT', '/abc', { role: 'rh' })).status).toBe(404);
     expect((await envoyer('PATCH', '/1', { role: 'rh' })).status).toBe(405);
   });
-  it('interdit à une RH de toucher à ses propres habilitations', async () => {
-    const { envoyer, db } = await rh();
+  it('interdit à l’administrateur de toucher à ses propres droits', async () => {
+    const { envoyer, db } = await admin();
     expect((await envoyer('POST', '', { nni: 'r1', role: 'dir' })).status).toBe(409);
     const [moi] = db.habilitationsDe('R1');
     expect((await envoyer('DELETE', '/' + moi.id)).status).toBe(409);
   });
-  it('garde au moins une habilitation RH', async () => {
+  it('garde au moins un administrateur', async () => {
     const s = await demarrer({ DEV_NNI: 'R1', REM_ADMINS: 'R1' });
-    const h = s.db.habiliter({ nni: 'R2', role: 'rh' });
+    const h = s.db.habiliter({ nni: 'R2', role: 'admin' });
     const envoyer = (m, corps) => s.get('/api/habilitations/' + h, { method: m, headers: H, body: corps && JSON.stringify(corps) });
     expect((await envoyer('PUT', { role: 'manager', equipe: 'X' })).status).toBe(409);
     expect((await envoyer('DELETE')).status).toBe(409);
   });
-  it('réserve la lecture aux RH et à la Direction, et l’écriture aux RH', async () => {
+  it('réserve la lecture aux RH et à la Direction, et l’écriture à l’administrateur', async () => {
+    const r = await demarrer({ DEV_NNI: 'R5' });
+    r.db.habiliter({ nni: 'R5', role: 'rh' });
+    expect((await (await r.get('/api/habilitations')).json()).modifiable).toBe(false);
+    expect((await r.get('/api/habilitations', { method: 'POST', headers: H, body: '{"nni":"A1","role":"rh"}' })).status).toBe(403);
     const s = await demarrer({ DEV_NNI: 'D1' });
     s.db.habiliter({ nni: 'D1', role: 'dir' });
     const l = await (await s.get('/api/habilitations')).json();
@@ -254,7 +262,7 @@ describe('API des habilitations', () => {
     expect((await s.get('/api/habilitations')).status).toBe(403);
   });
   it('refuse une modification venue d’un autre site', async () => {
-    const { get } = await rh();
+    const { get } = await admin();
     const r = await get('/api/habilitations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"nni":"A1","role":"rh"}' });
     expect(r.status).toBe(403);
   });

@@ -6,6 +6,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { COOKIE_ETAT, COOKIE_ROLE, COOKIE_SESSION, cookie, lireCookies, nouveauJeton } from './auth.mjs';
+import { GESTION_DROITS } from './config.mjs';
 
 /** Mêmes règles que public/_headers, pour que le site se comporte pareil partout. */
 export const CSP =
@@ -83,7 +84,7 @@ export function creerApp({ cfg, db, oidc = null, journal = console }) {
     const habs = db.habilitationsDe(id.nni);
     if (!habs.length) {
       if (cfg.admins.some((a) => a.toUpperCase() === id.nni.toUpperCase()))
-        return { nni: id.nni.toUpperCase(), nom: id.nom, role: 'rh', equipe: null, actif: null, roles: [] };
+        return { nni: id.nni.toUpperCase(), nom: id.nom, role: 'admin', equipe: null, actif: null, roles: [] };
       return null;
     }
     const choisi = Number(lireCookies(req)[COOKIE_ROLE]);
@@ -217,8 +218,8 @@ export function creerApp({ cfg, db, oidc = null, journal = console }) {
   }
 
   /**
-   * Habilitations : lues par les RH et la Direction ; modifiées par les RH seulement (rôle actif RH).
-   * Une RH ne touche pas à ses propres habilitations, et la dernière habilitation RH ne peut pas partir.
+   * Habilitations : lues par l'administrateur, les RH et la Direction ; modifiées par l'administrateur seulement
+   * (rôle actif). Il ne touche pas à ses propres droits, et le dernier administrateur ne peut pas partir.
    *   GET    /api/habilitations        liste et historique
    *   POST   /api/habilitations        ajoute un rôle à une personne { nni, nom, role, equipe }
    *   PUT    /api/habilitations/:id    change le rôle, le périmètre ou le nom
@@ -230,8 +231,12 @@ export function creerApp({ cfg, db, oidc = null, journal = console }) {
     const d = droits(id, req);
     if (!d) return json(res, 403, { erreur: 'non_habilite' });
     if (m === 'GET' && idCible === null) {
-      if (d.role !== 'rh' && !(d.role === 'dir' && !d.equipe)) return json(res, 403, { erreur: 'reserve_rh' });
-      return json(res, 200, { habilitations: db.habilitations(), historique: db.journalHabilitations(50), modifiable: d.role === 'rh' });
+      if (!['admin', 'rh'].includes(d.role) && !(d.role === 'dir' && !d.equipe)) return json(res, 403, { erreur: 'reserve_rh' });
+      return json(res, 200, {
+        habilitations: db.habilitations(),
+        historique: db.journalHabilitations(50),
+        modifiable: GESTION_DROITS.includes(d.role),
+      });
     }
     const permis = idCible === null ? ['POST'] : ['PUT', 'DELETE'];
     if (!permis.includes(m)) {
@@ -239,11 +244,13 @@ export function creerApp({ cfg, db, oidc = null, journal = console }) {
       return json(res, 405, { erreur: 'methode_refusee' });
     }
     if (!memeSite(req)) return json(res, 403, { erreur: 'requete_refusee' });
-    if (d.role !== 'rh') return json(res, 403, { erreur: 'reserve_rh', message: 'Seules les RH modifient les habilitations.' });
+    if (!GESTION_DROITS.includes(d.role))
+      return json(res, 403, { erreur: 'reserve_admin', message: 'Seul un administrateur donne ou retire des droits.' });
     const soi = (nni) => String(nni || '').toUpperCase() === d.nni.toUpperCase();
     const refusSoi = () =>
-      json(res, 409, { erreur: 'soi_meme', message: 'Vous ne pouvez pas modifier vos propres habilitations : demandez-le à une autre RH.' });
-    const refusDerniere = () => json(res, 409, { erreur: 'derniere_rh', message: 'Impossible de retirer la dernière habilitation RH.' });
+      json(res, 409, { erreur: 'soi_meme', message: 'Vous ne pouvez pas modifier vos propres droits : demandez-le à un autre administrateur.' });
+    const refusDerniere = () =>
+      json(res, 409, { erreur: 'dernier_admin', message: 'Impossible de retirer le dernier administrateur.' });
 
     let avant = null;
     if (idCible !== null) {
@@ -251,9 +258,9 @@ export function creerApp({ cfg, db, oidc = null, journal = console }) {
       if (!avant) return json(res, 404, { erreur: 'introuvable', message: 'Habilitation introuvable.' });
       if (soi(avant.nni)) return refusSoi();
     }
-    const derniereRh = avant && avant.role === 'rh' && db.nbRole('rh') <= 1;
+    const dernierAdmin = avant && avant.role === 'admin' && db.nbRole('admin') <= 1;
     if (m === 'DELETE') {
-      if (derniereRh) return refusDerniere();
+      if (dernierAdmin) return refusDerniere();
       db.retirerHabilitation(avant.id, d.nni);
       return json(res, 200, { ok: true });
     }
@@ -269,7 +276,7 @@ export function creerApp({ cfg, db, oidc = null, journal = console }) {
         const n = db.habiliter({ nni: corps.nni, nom: corps.nom, role: corps.role, equipe: corps.equipe }, d.nni);
         return json(res, 201, { habilitation: db.habilitation(n) });
       }
-      if (derniereRh && corps.role !== 'rh') return refusDerniere();
+      if (dernierAdmin && corps.role !== 'admin') return refusDerniere();
       return json(res, 200, { habilitation: db.modifier(avant.id, { nom: corps.nom, role: corps.role, equipe: corps.equipe }, d.nni) });
     } catch (e) {
       return json(res, 400, { erreur: 'invalide', message: e.message });

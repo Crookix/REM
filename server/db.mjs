@@ -80,7 +80,7 @@ function migrer(db) {
 }
 
 /** Ordre du rôle actif par défaut quand une personne en a plusieurs. */
-const PRIORITE = ['rh', 'dir', 'mdm', 'manager'];
+const PRIORITE = ['admin', 'rh', 'dir', 'mdm', 'manager', 'saisie', 'lecteur'];
 const parPriorite = (a, b) => PRIORITE.indexOf(a.role) - PRIORITE.indexOf(b.role) || a.id - b.id;
 
 function creerDepot(db) {
@@ -115,9 +115,11 @@ function creerDepot(db) {
     if (!ROLES.includes(role)) throw new Error(`Rôle inconnu : « ${role} ». Rôles : ${ROLES.join(', ')}.`);
     equipe = typeof equipe === 'string' ? equipe.trim().slice(0, 120) || null : null;
     if (equipe === '-') equipe = null;
-    if (role === 'rh') equipe = null;
+    if (role === 'rh' || role === 'admin') equipe = null;
     if (role === 'manager' && !equipe) throw new Error('Un manager doit être rattaché à une équipe (code FSDUM ou SDUM).');
     if (role === 'mdm' && !equipe) throw new Error('Un chef de service doit être rattaché à une SDUM ou un service.');
+    if ((role === 'lecteur' || role === 'saisie') && !equipe)
+      throw new Error('Un droit sur un périmètre demande une équipe, un service, une SDUM ou une direction.');
     return { role, equipe };
   };
   const nniValide = (nni) => typeof nni === 'string' && /^[A-Za-z0-9._-]{1,64}$/.test(nni);
@@ -129,7 +131,7 @@ function creerDepot(db) {
 
     /** Une habilitation, par son identifiant. */
     habilitation: (id) => q.hab.get(Number(id)) || null,
-    /** Toutes les habilitations d'une personne, la plus haute d'abord (rh, dir, mdm, manager). */
+    /** Toutes les habilitations d'une personne, la plus haute d'abord (admin, rh, dir, mdm, manager, saisie, lecteur). */
     habilitationsDe: (nni) => q.habsNni.all(String(nni).toUpperCase()).sort(parPriorite),
     habilitations: () => q.habs.all(),
     /** Nombre d'habilitations de ce rôle (pour ne pas retirer la dernière RH). */

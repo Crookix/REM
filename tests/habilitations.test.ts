@@ -1,7 +1,7 @@
 /* Écran Droits en démonstration : habilitations gardées dans le navigateur, mêmes règles qu'au serveur. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ajouter, charger, habLibelle, modifier, perimetreConnu, perimetres, reinitialiserDemo, retirer } from '../src/state/habilitations';
-import { grps, load, resetDemo, setUser, TEAMS } from '../src/state/model';
+import { allowedTeams, canAdm, canEdit, E, grps, load, resetDemo, setUser, TEAM, TEAMS } from '../src/state/model';
 
 const memoire = new Map<string, string>();
 globalThis.localStorage ??= {
@@ -18,14 +18,14 @@ describe('habilitations (démo)', () => {
     load();
     resetDemo();
     reinitialiserDemo();
-    setUser('ig');
+    setUser('ad');
   });
 
   it('part des profils de démo, avec la Direction, le CODIR et sans coordination', async () => {
     const e = await charger();
     expect(e.modifiable).toBe(true);
     const libs = new Set(e.habilitations.map(habLibelle));
-    expect([...libs].sort()).toEqual(['CODIR', 'Chef de service', 'Direction', 'Manager', 'RH']);
+    expect([...libs].sort()).toEqual(['Administrateur', 'CODIR', 'Chef de service', 'Direction', 'Manager', 'RH', 'Saisie sur un périmètre', 'Vue sur un périmètre']);
     expect(e.habilitations.every(perimetreConnu)).toBe(true);
     expect(e.habilitations.some((h) => (h.role as string) === 'coord')).toBe(false);
   });
@@ -47,13 +47,14 @@ describe('habilitations (démo)', () => {
     expect((await charger()).habilitations.filter((h) => h.nni === rh.nni)).toHaveLength(1);
   });
 
-  it('exige un périmètre et garde au moins une RH', async () => {
+  it('exige un périmètre et garde au moins un administrateur', async () => {
     const e = await charger();
     await expect(ajouter({ nni: 'X1', nom: 'X', profil: 'mdm', equipe: '' }, e)).rejects.toThrow(/périmètre/);
     await expect(ajouter({ nni: 'x y', nom: 'X', profil: 'rh', equipe: '' }, e)).rejects.toThrow(/NNI/);
-    const rhs = e.habilitations.filter((h) => h.role === 'rh');
-    for (const h of rhs.slice(1)) await retirer(h.id, await charger());
-    await expect(retirer(rhs[0].id, await charger())).rejects.toThrow(/dernière habilitation RH/);
+    await expect(ajouter({ nni: 'X1', nom: 'X', profil: 'lecteur', equipe: '' }, e)).rejects.toThrow(/périmètre/);
+    const admins = e.habilitations.filter((h) => h.role === 'admin');
+    expect(admins).toHaveLength(1);
+    await expect(retirer(admins[0].id, e)).rejects.toThrow(/dernier administrateur/);
   });
 
   it('propose les périmètres de l’organisation et lit seulement pour un autre rôle', async () => {
@@ -62,5 +63,36 @@ describe('habilitations (démo)', () => {
     expect(perimetres('direction')).toEqual([]);
     setUser('pa');
     expect((await charger()).modifiable).toBe(false);
+    setUser('ig');
+    expect((await charger()).modifiable).toBe(false);
+  });
+});
+
+describe('vue sur un périmètre', () => {
+  it('voit les équipes de son périmètre seulement, sans rien pouvoir modifier', () => {
+    load();
+    resetDemo();
+    setUser('vu');
+    const ids = allowedTeams();
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids.every((id) => TEAM[id].sdum === 'CPO')).toBe(true);
+    const e = E.find((x) => ids.includes(x.team) && !x.ns)!;
+    expect(canEdit(e.nni, 'nr')).toBe(false);
+    expect(canAdm()).toBe(false);
+  });
+});
+
+describe('saisie sur un périmètre', () => {
+  it('saisit les propositions de toutes les équipes de son périmètre, comme un manager', () => {
+    load();
+    resetDemo();
+    setUser('sp');
+    const ids = allowedTeams();
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids.every((id) => TEAM[id].sdum === 'VASCO')).toBe(true);
+    const e = E.find((x) => ids.includes(x.team) && !x.ns)!;
+    expect(canEdit(e.nni, 'pe')).toBe(true);
+    const ailleurs = E.find((x) => !ids.includes(x.team) && !x.ns)!;
+    expect(canEdit(ailleurs.nni, 'pe')).toBe(false);
   });
 });

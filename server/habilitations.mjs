@@ -1,14 +1,15 @@
 /*
  * Gérer les habilitations depuis le serveur. Les RH le font d'ordinaire dans l'application
- * (Paramètres › Droits) ; la ligne de commande sert au premier démarrage et en secours.
+ * (Paramètres › Droits, par l'administrateur) ; la ligne de commande sert au premier démarrage et en secours.
  *   node --env-file=.env server/habilitations.mjs lister
  *   node --env-file=.env server/habilitations.mjs ajouter <NNI> <role> [périmètre] [nom...]
  *   node --env-file=.env server/habilitations.mjs retirer <NNI> [n°]
  * Une personne peut cumuler plusieurs rôles : « ajouter » ajoute un rôle sans retirer les autres.
- * Rôles : manager, mdm, dir, rh. Le périmètre est :
+ * Rôles : admin, rh, dir, mdm, manager, saisie, lecteur. Le périmètre est :
  *   - manager : son équipe (libellé FSDUM ou SDUM) ;
  *   - mdm : la SDUM ou le service dont il est le chef de service (N+1) ;
- *   - dir : la DUM dont il est responsable au CODIR, ou « - » pour la Direction (validation finale).
+ *   - dir : la DUM dont il est responsable au CODIR, ou « - » pour la Direction (validation finale) ;
+ *   - saisie, lecteur : l'équipe, le service, la SDUM ou la direction qu'il saisit ou voit en lecture seule.
  */
 import { lireConfig } from './config.mjs';
 import { ouvrirBase } from './db.mjs';
@@ -24,7 +25,7 @@ try {
     for (const h of l) console.log([h.id, h.nni, h.role, h.equipe || '-', h.nom || ''].join('\t'));
   } else if (cmd === 'ajouter' && args.length >= 2) {
     const [nni, role, ...reste] = args;
-    let equipe = ['manager', 'mdm', 'dir'].includes(role) ? reste.shift() ?? null : null;
+    let equipe = ['manager', 'mdm', 'dir', 'saisie', 'lecteur'].includes(role) ? reste.shift() ?? null : null;
     if (equipe === '-') equipe = null;
     db.habiliter({ nni, role, equipe, nom: reste.join(' ') || null }, par);
     console.log(`${nni.toUpperCase()} habilité(e) : ${role}${equipe ? ' / ' + equipe : ''}.`);

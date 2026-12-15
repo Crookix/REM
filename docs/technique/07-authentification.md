@@ -23,7 +23,7 @@ Côté frontend (`src/state/session.ts`) : `GET api/moi` au démarrage ; 200 →
 
 ### 1.2 Habilitations
 
-Table `habilitations` (SQLite) : identifiant, NNI, nom, rôle, périmètre (`equipe`), date et auteur de la dernière modification. Une personne peut **cumuler plusieurs rôles** (une ligne par rôle et périmètre, unique sur NNI + rôle + périmètre). Les RH la gèrent dans **Paramètres › Droits** (API ci-dessous) ; la ligne de commande sert au premier démarrage et en secours :
+Table `habilitations` (SQLite) : identifiant, NNI, nom, rôle, périmètre (`equipe`), date et auteur de la dernière modification. Une personne peut **cumuler plusieurs rôles** (une ligne par rôle et périmètre, unique sur NNI + rôle + périmètre). L'**administrateur** la gère dans **Paramètres › Droits** (API ci-dessous), pour n'importe quel salarié de l'extraction ou un NNI saisi ; la ligne de commande sert au premier démarrage et en secours :
 
 ```bat
 npm run habilitations -- ajouter A12345 manager "Mécanique" Karim Benali
@@ -36,22 +36,26 @@ npm run habilitations -- retirer A12345      # tous ses rôles
 npm run habilitations -- retirer A12345 7    # le rôle n° 7 de « lister »
 ```
 
-Contrôles (`db.mjs`, `habiliter`) : NNI de 1 à 64 caractères `[A-Za-z0-9._-]`, rôle parmi `manager`, `mdm`, `dir`, `rh` (la coordination a été fondue dans les RH : une ancienne habilitation `coord` devient `rh` à l'ouverture de la base) ; un `manager` doit avoir une équipe, un `mdm` une SDUM ou un service. Chaque changement est journalisé avec le compte système qui l'a fait.
+Contrôles (`db.mjs`, `habiliter`) : NNI de 1 à 64 caractères `[A-Za-z0-9._-]`, rôle parmi `admin`, `rh`, `dir`, `mdm`, `manager`, `saisie`, `lecteur` (la coordination a été fondue dans les RH : une ancienne habilitation `coord` devient `rh` à l'ouverture de la base) ; un `manager` doit avoir une équipe, un `mdm` une SDUM ou un service, un `saisie` ou un `lecteur` un périmètre (équipe, service, SDUM ou direction).
 
-Repli : un NNI listé dans `REM_ADMINS` sans habilitation reçoit le rôle `rh` (premier démarrage).
+- `admin` (Administrateur) : tous les droits RH ; lui seul donne et retire des rôles et des droits.
+- `saisie` (Saisie sur un périmètre) : droit particulier ; voit et saisit les propositions de toutes les équipes du périmètre, comme un manager (profil `manager` avec `User.perim`).
+- `lecteur` (Vue sur un périmètre) : droit particulier ; voit en lecture seule les propositions, fiches, enveloppes et reportings des équipes de son périmètre, par exemple un adjoint. Chaque changement est journalisé avec le compte système qui l'a fait.
 
-**Rôle actif.** Quand une personne a plusieurs habilitations, `GET /api/moi` renvoie aussi `roles` (identifiant, rôle, périmètre) et `actif`. Par défaut le rôle actif est le plus haut (RH, puis Direction ou CODIR, chef de service, manager). La personne en change dans son profil (`POST /api/moi/role { id }`) : le choix est gardé dans le cookie `rem_role`, revérifié à chaque requête contre ses propres habilitations.
+Repli : un NNI listé dans `REM_ADMINS` sans habilitation reçoit le rôle `admin` (premier démarrage).
+
+**Rôle actif.** Quand une personne a plusieurs habilitations, `GET /api/moi` renvoie aussi `roles` (identifiant, rôle, périmètre) et `actif`. Par défaut le rôle actif est le plus haut (administrateur, RH, Direction ou CODIR, chef de service, manager, vue). La personne en change dans son profil (`POST /api/moi/role { id }`) : le choix est gardé dans le cookie `rem_role`, revérifié à chaque requête contre ses propres habilitations.
 
 **API des habilitations** (`server/app.mjs`) :
 
 | Méthode | Chemin | Qui | Effet |
 |---|---|---|---|
-| GET | `/api/habilitations` | RH, Direction | Liste, 50 derniers changements, `modifiable` (RH) |
-| POST | `/api/habilitations` | RH | Ajoute un rôle `{ nni, nom, role, equipe }` (201) |
-| PUT | `/api/habilitations/:id` | RH | Change rôle, périmètre ou nom ; ferme les sessions si le rôle ou le périmètre change |
-| DELETE | `/api/habilitations/:id` | RH | Retire ce rôle ; ferme les sessions de la personne |
+| GET | `/api/habilitations` | admin, RH, Direction | Liste, 50 derniers changements, `modifiable` (admin) |
+| POST | `/api/habilitations` | admin | Ajoute un rôle `{ nni, nom, role, equipe }` (201) |
+| PUT | `/api/habilitations/:id` | admin | Change rôle, périmètre ou nom ; ferme les sessions si le rôle ou le périmètre change |
+| DELETE | `/api/habilitations/:id` | admin | Retire ce rôle ; ferme les sessions de la personne |
 
-Garde-fous : requêtes du même site seulement (`X-Requested-With: fetch`, origine), une RH ne modifie pas ses propres habilitations (409 `soi_meme`), la dernière habilitation RH ne peut être ni retirée ni changée (409 `derniere_rh`). Chaque changement est écrit au journal avec le NNI de la RH qui l'a fait.
+Garde-fous : requêtes du même site seulement (`X-Requested-With: fetch`, origine), l'administrateur ne modifie pas ses propres droits (409 `soi_meme`), le dernier administrateur ne peut être ni retiré ni changé (409 `dernier_admin`). Chaque changement est écrit au journal avec le NNI de l'administrateur qui l'a fait.
 
 ### 1.3 Du rôle au profil du circuit
 
@@ -64,6 +68,9 @@ Le serveur ne connaît que le rôle et un périmètre texte. Le frontend en déd
 | `dir` + DUM | Le membre du CODIR responsable de cette DUM | Libellé du regroupement, puis `dumOwner` |
 | `dir` sans périmètre (`-`) | La Direction | `directorId()` |
 | `rh` | Profil générique | – |
+| `admin` | Profil RH qui gère aussi les droits (`User.admin`) | – |
+| `saisie` + périmètre | Profil manager sur toutes les équipes du périmètre (`myTeams`, `dansPerimetre`) | Idem |
+| `lecteur` + périmètre | Profil en lecture seule sur les équipes du périmètre (`User.perim`, `dansPerimetre`) | Libellé ou code d'équipe, service, SDUM ou direction |
 
 Si aucun profil ne correspond (libellé mal saisi), la personne reçoit un profil générique `srv` sans équipe : elle ne voit rien à valider.
 

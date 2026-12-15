@@ -9,12 +9,13 @@ import { directorId, dumOwner, grps, S, save, supervisorId, surIdentite, TEAM, T
 export interface Moi {
   nni: string;
   nom: string | null;
-  role: Role;
+  /** admin : un profil RH qui donne aussi les droits. */
+  role: Role | 'admin' | 'saisie';
   equipe: string | null;
   mode: 'oidc' | 'entete' | 'dev';
   /** Quand la personne cumule plusieurs habilitations : celle qui est active et la liste. */
   actif?: number;
-  roles?: { id: number; role: Role; equipe: string | null }[];
+  roles?: { id: number; role: Role | 'admin' | 'saisie'; equipe: string | null }[];
 }
 export type EtatSession =
   | { k: 'demo' }
@@ -65,11 +66,14 @@ export function appliquerMoi(moi: Moi) {
   const team = moi.role === 'manager' ? equipeDe(moi.equipe) : undefined;
   let u: User | undefined =
     moi.role === 'manager' ? USERS.find((x) => x.role === 'manager' && x.team === team && !!team) : profilDe(moi);
+  const role: Role = moi.role === 'admin' ? 'rh' : moi.role === 'saisie' ? 'manager' : moi.role;
   if (!u) {
     u = USERS.find((x) => x.id === 'srv');
-    if (!u) USERS.push((u = { id: 'srv', nom: '', role: moi.role }));
-    u.role = moi.role;
+    if (!u) USERS.push((u = { id: 'srv', nom: '', role }));
+    u.role = role;
     u.team = team;
+    u.admin = moi.role === 'admin';
+    u.perim = moi.role === 'lecteur' || moi.role === 'saisie' ? moi.equipe || undefined : undefined;
   }
   u.nom = moi.nom || moi.nni;
   S.user = u.id;

@@ -412,13 +412,23 @@ const myDel = (u: User, typ?: string) =>
     .filter((d) => d.a === u.id && delAct(d) && (!typ || d.t === typ) && TEAM[d.team])
     .map((d) => d.team);
 export const myTeams = (u: User) =>
-  u.role === 'manager' ? [...new Set([u.team!, ...myDel(u, 'saisie')])].filter((t) => !!TEAM[t]) : [];
+  u.role === 'manager'
+    ? [...new Set([u.team!, ...TEAMS.filter((t) => dansPerimetre(t, u.perim)).map((t) => t.id), ...myDel(u, 'saisie')])].filter(
+        (t) => !!TEAM[t],
+      )
+    : [];
+/** L'équipe est-elle dans le périmètre (libellé ou code d'équipe, de service, de SDUM ou de direction) ? */
+export const dansPerimetre = (t: Team, perim?: string) => {
+  const p = (perim || '').trim().toLowerCase();
+  return !!p && [t.id, t.nom, t.service, t.sdum, t.grp || ENTITE].some((x) => !!x && x.toLowerCase() === p);
+};
 export const allowedTeams = () => {
   const u = user();
   if (isDum(u) || u.role === 'mdm') return TEAMS.filter(t => {
     const route = locked(t.id) ? dossier(t.id)!.route : reviewRoute(t.id);
     return route.includes(u.id);
   }).map(t => t.id);
+  if (u.role === 'lecteur') return TEAMS.filter((t) => dansPerimetre(t, u.perim)).map((t) => t.id);
   return u.role === 'manager'
     ? [...new Set([...myTeams(u), ...myDel(u, 'lecture')])]
     : TEAMS.map((t) => t.id);
@@ -466,7 +476,7 @@ export function scopeName(){
 }
 
 /** Dans le nuage GF/NR, manager et manager de managers voient des points anonymes. */
-export const anonPts = () => ['manager', 'mdm'].includes(user().role);
+export const anonPts = () => ['manager', 'mdm', 'lecteur'].includes(user().role);
 export const canSee = (n: string) => !!EMP[n] && scopeTeams().includes(EMP[n].team);
 export const scopeEmps = () => {
   const t = scopeTeams();
@@ -1317,7 +1327,7 @@ export function applyImport() {
       : 'Unité importée';
   USERS.length = 0;
   TEAMS.forEach((t, i) => USERS.push({ id: 'm' + (i + 1), nom: t.mgr, role: 'manager', team: t.id }));
-  DEMO.U.filter(u=>u.role==='rh').forEach(u=>USERS.push({...u}));
+  DEMO.U.filter(u=>u.role==='rh'||u.role==='lecteur'||!!u.perim).forEach(u=>USERS.push({...u}));
   USERS.push({id:'pa',nom:'Direction',role:'dir'});
   for(const group of grps()) USERS.push({id:'dum:'+group,nom:group,role:'dir'});
   const sections=new Set<string>();
@@ -1592,7 +1602,9 @@ export const supervisorId = (id:string) => S.org?.tm?.[id] ??
 export function roleLabel(u:User) {
   if (u.role === 'dir') return isDum(u) ? 'CODIR' : 'Direction';
   if (u.role === 'mdm') return 'Chef de service';
-  return {manager:'Manager',rh:'RH'}[u.role];
+  if (u.admin) return 'Administrateur';
+  if (u.role === 'manager' && u.perim) return 'Saisie sur un périmètre';
+  return {manager:'Manager',rh:'RH',lecteur:'Vue sur un périmètre'}[u.role];
 }
 export const reviewerName = (id: string) => {
   const u = USERS.find(u => u.id === id);

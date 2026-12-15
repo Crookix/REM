@@ -19,6 +19,9 @@ const ROLE_TXT: Record<Role, string[]> = {
     'Vous faites la validation finale des dossiers d’équipe : elle valide toutes leurs mesures. Vous pouvez aussi renvoyer un dossier au manager avec un motif, ou ajuster une proposition avant de valider.',
     'Vous pouvez ajuster les enveloppes dans Administration.',
   ],
+  lecteur: [
+    'Vous voyez les propositions, les fiches, les enveloppes et les reportings de votre périmètre, en lecture seule.',
+  ],
   rh: [
     'Vous préparez la campagne : calendrier, enveloppes, barème, import des données, délégations.',
     'Vous validez les changements de plage et pouvez signaler une anomalie sur une mesure.',

@@ -14,24 +14,28 @@ import {
   profilOf,
   retirer,
   type Saisie,
+  sansPerimetre,
 } from '../../state/habilitations';
+import { E, EMP, TEAM } from '../../state/model';
 import { connecte } from '../../state/session';
 import { notify } from '../../state/ui';
 
 /** Ce que permet chaque rôle (lecture seule : les contrôles sont dans l'application). */
 const MATRICE: [string, ...Profil[]][] = [
-  ['Créer, ouvrir et clôturer une campagne', 'rh'],
-  ['Paramétrer calendrier, mesures salariales, alertes et référentiels', 'rh'],
-  ['Importer le fichier RH, gérer l’organisation, les délégations et les habilitations', 'rh'],
-  ['Poser une exception sur un salarié', 'rh'],
-  ['Attribuer les NR aux directions', 'rh'],
-  ['Fixer les autres enveloppes', 'rh', 'direction'],
+  ['Donner un rôle ou des droits à un salarié, les retirer', 'admin'],
+  ['Créer, ouvrir et clôturer une campagne', 'admin', 'rh'],
+  ['Paramétrer calendrier, mesures salariales, alertes et référentiels', 'admin', 'rh'],
+  ['Importer le fichier RH, gérer l’organisation et les délégations', 'admin', 'rh'],
+  ['Poser une exception sur un salarié', 'admin', 'rh'],
+  ['Attribuer les NR aux directions', 'admin', 'rh'],
+  ['Fixer les autres enveloppes', 'admin', 'rh', 'direction'],
   ['Répartir les NR de sa direction', 'codir'],
-  ['Saisir et transmettre les propositions de son équipe', 'manager'],
+  ['Saisir et transmettre les propositions de son équipe ou de son périmètre', 'manager', 'saisie'],
   ['Valider ou renvoyer un dossier, en ajustant une proposition si besoin', 'direction', 'codir', 'mdm'],
-  ['Signaler une anomalie', 'rh'],
+  ['Signaler une anomalie', 'admin', 'rh'],
+  ['Voir les propositions, fiches, enveloppes et reportings de son périmètre', 'admin', 'rh', 'direction', 'codir', 'mdm', 'manager', 'saisie', 'lecteur'],
 ];
-const COLONNES: Profil[] = ['rh', 'direction', 'codir', 'mdm', 'manager'];
+const COLONNES: Profil[] = ['admin', 'rh', 'direction', 'codir', 'mdm', 'manager', 'saisie', 'lecteur'];
 
 const VIDE: Saisie = { nni: '', nom: '', profil: 'manager', equipe: '' };
 
@@ -49,6 +53,7 @@ function Formulaire({
     h ? { nni: h.nni, nom: h.nom || '', profil: profilOf(h), equipe: h.equipe || '' } : VIDE,
   );
   const [err, setErr] = useState('');
+  const [sal, setSal] = useState('');
   const [enCours, setEnCours] = useState(false);
   const p = PROFILS.find((x) => x.v === s.profil)!;
   const options = perimetres(s.profil);
@@ -77,6 +82,31 @@ function Formulaire({
           : 'Pour donner un deuxième rôle à une personne déjà habilitée, saisissez le même NNI : elle choisira son rôle actif dans son profil.'}
       </p>
       <div className="bar" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
+        {!h && E.length > 0 && (
+          <label className="field" htmlFor="hb-sal">
+            Salarié
+            <input
+              id="hb-sal"
+              type="search"
+              list="hb-sal-l"
+              autoComplete="off"
+              placeholder="Nom ou NNI"
+              value={sal}
+              onChange={(e) => {
+                setSal(e.target.value);
+                const nni = /\(([^()]+)\)\s*$/.exec(e.target.value)?.[1];
+                if (nni && EMP[nni]) setS({ ...s, nni, nom: EMP[nni].nom });
+              }}
+            />
+            <datalist id="hb-sal-l">
+              {E.map((x) => (
+                <option key={x.nni} value={`${x.nom} (${x.nni})`}>
+                  {TEAM[x.team]?.nom || ''}
+                </option>
+              ))}
+            </datalist>
+          </label>
+        )}
         <label className="field" htmlFor="hb-nni">
           NNI
           <input
@@ -204,7 +234,7 @@ export function Droits() {
         <p className="note">
           Qui a accès à REM, avec quel rôle et sur quel périmètre. Une personne peut cumuler plusieurs rôles (par exemple RH et
           manager d’une équipe) et choisit son rôle actif dans son profil.
-          {!mod && etat && ' Seules les RH modifient les habilitations.'}
+          {!mod && etat && ' Seul l’administrateur donne ou retire des droits.'}
         </p>
         {!connecte() && (
           <div className="callout b">
@@ -260,7 +290,7 @@ export function Droits() {
                         <td className="num">{h.nni}</td>
                         <td>{habLibelle(h)}</td>
                         <td>
-                          {h.equipe || (profilOf(h) === 'rh' || profilOf(h) === 'direction' ? 'Toute l’unité' : '–')}
+                          {h.equipe || (sansPerimetre(profilOf(h)) ? 'Toute l’unité' : '–')}
                           {!perimetreConnu(h) && <span className="hab-warn">Introuvable dans l’organisation</span>}
                         </td>
                         <td className="num">{h.maj_le ? fD(h.maj_le.slice(0, 10)) : '–'}</td>

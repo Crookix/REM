@@ -24,7 +24,10 @@ export const USERS_DEMO: User[] = [
  {id:'pa',nom:'Pauline Arnaud',role:'dir' as Role},
  {id:'cl',nom:'Camille Laurent',role:'dir' as Role},
  {id:'jl',nom:'Julien Leroy',role:'dir' as Role},
- {id:'md',nom:'Margaux Delorme',role:'rh' as Role}
+ {id:'md',nom:'Margaux Delorme',role:'rh' as Role},
+ {id:'ad',nom:'Adri',role:'rh' as Role,admin:true},
+ {id:'vu',nom:'Lucie Garnier',role:'lecteur' as Role,perim:'CPO'},
+ {id:'sp',nom:'Hugo Lambert',role:'manager' as Role,perim:'VASCO'}
 ];
 
 export const ROLES: Record<Role, string> = {
@@ -32,6 +35,7 @@ export const ROLES: Record<Role, string> = {
   mdm: 'chef de service',
   rh: 'RH',
   dir: 'direction',
+  lecteur: 'vue sur un périmètre',
 };
 
 /**

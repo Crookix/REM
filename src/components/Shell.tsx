@@ -327,7 +327,10 @@ function Ident() {
     "CODIR",
     "Chef de service",
     "Manager",
+    "Saisie sur un périmètre",
+    "Vue sur un périmètre",
     "RH",
+    "Administrateur",
   ];
   const area = (x: typeof u) =>
     S.imp && isDum(x)
