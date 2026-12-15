@@ -1,4 +1,4 @@
-import { locked, isDum, disp, forfaitSrc, jddEur, jddJour, jddOk } from '../state/model';
+import { locked, disp, forfaitSrc, jddEur, jddJour, jddOk } from '../state/model';
 import { useEffect, useRef, useState } from 'react';
 import { addExc, dateBloquee, dateNote, EXC_LIB, EXC_POSABLES, excOf, excs, excVal, exclu, removeExc } from '../state/model';
 import { Actions, hasActions } from '../components/Actions';
@@ -74,10 +74,12 @@ const commit = (n: string, t: MType, v: number | boolean) => {
   setVal(n, t, v, notify);
   emit();
 };
-/** Peut saisir : le manager de l'équipe, ou la direction. */
+const EDITABLES: MType[] = ['nr', 'gf', 'ai', 'pp', 'pe', 'jd'];
+/** Mêmes droits que l'écran de saisie : le manager tant que sa saisie n'est pas validée
+ *  (ou sur une mesure renvoyée), puis la personne qui a le dossier de l'équipe en main. */
 const editorOf = (e: Employee) => {
   const u = user();
-  return (u.role === 'manager' && !locked(e.team) && myTeams(u).includes(e.team)) || (u.role === 'dir' && !isDum(u));
+  return (u.role === 'manager' && !locked(e.team) && myTeams(u).includes(e.team)) || EDITABLES.some((t) => canEdit(e.nni, t));
 };
 
 /* ---------- situation ---------- */
