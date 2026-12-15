@@ -49,10 +49,11 @@ function Todo({ ic, icls, children, action }: { ic: string; icls?: string; child
   );
 }
 
-/** Ouvre l'écran des validations sur le bon onglet. */
+/** Ouvre les propositions filtrées : « al » = alertes, « cours » = transmis en attente. */
 const goArb = (f: string) => {
-  ui.AF = f;
-  go('validation');
+  ui.F.st = f === 'cours' ? 'sent' : '';
+  ui.F.al = f === 'al';
+  go('saisie');
 };
 
 /* ======================================================= manager */
@@ -276,8 +277,8 @@ function ManagerHome() {
               ) : null}
               .
             </p>
-            <button className="btn sm mt3" onClick={() => go('validation')}>
-              Voir les validations
+            <button className="btn sm mt3" onClick={() => go('saisie')}>
+              Voir les propositions
             </button>
           </section>
         </div>

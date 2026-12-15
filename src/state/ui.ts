@@ -7,8 +7,8 @@ import { useSyncExternalStore } from 'react';
 import type { Role } from '../domain/types';
 import { canUndo, type Notify } from './model';
 
-export type View = 'accueil' | 'saisie' | 'validation' | 'annonces' | 'enveloppes' | 'bilan' | 'orga' | 'admin';
-export const VIEWS: View[] = ['accueil', 'saisie', 'validation', 'annonces', 'enveloppes', 'bilan', 'orga', 'admin'];
+export type View = 'accueil' | 'saisie' | 'annonces' | 'enveloppes' | 'bilan' | 'orga' | 'admin';
+export const VIEWS: View[] = ['accueil', 'saisie', 'annonces', 'enveloppes', 'bilan', 'orga', 'admin'];
 
 export interface NavItem {
   id: View;
@@ -29,7 +29,6 @@ export function navFor(r: Role): NavSection[] {
   const camp: NavItem[] = [
     { id: 'accueil', l: 'Accueil' },
     { id: 'saisie', l: saisieLabel(r) },
-    { id: 'validation', l: 'Validations' },
   ];
   if (r === 'manager') camp.push({ id: 'annonces', l: 'Annonces' });
   const suivi: NavItem[] = [];
@@ -80,7 +79,6 @@ export const ui = {
   /** Volet du tableau : avancements ou primes. */
   ST: 'av' as SaisieTab,
   /** Filtre de la liste des validations ('' = filtre par défaut du profil). */
-  AF: '',
   /** Équipe filtrée dans la liste des validations. */
   AT2: '',
   /** Mesures cochées pour une action en lot. */

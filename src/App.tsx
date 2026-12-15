@@ -13,7 +13,6 @@ import { Accueil } from './views/Accueil';
 import { Admin } from './views/Admin';
 import { Aide } from './views/Aide';
 import { Annonces } from './views/Annonces';
-import { Validation } from './views/Validation';
 import { Bilan } from './views/Bilan';
 import { Enveloppes } from './views/Enveloppes';
 import { Fiche } from './views/Fiche';
@@ -23,7 +22,6 @@ import { Saisie } from './views/Saisie';
 const PAGES: Record<View, () => React.ReactNode> = {
   accueil: Accueil,
   saisie: Saisie,
-  validation: Validation,
   annonces: Annonces,
   enveloppes: Enveloppes,
   bilan: Bilan,
@@ -34,7 +32,8 @@ const PAGES: Record<View, () => React.ReactNode> = {
 /* ---------- navigation par ancre (#accueil, #fiche-H40218…) ---------- */
 
 function route() {
-  const h = location.hash.slice(1);
+  let h = location.hash.slice(1);
+  if (h === 'validation') h = 'saisie';
   if (h.startsWith('fiche-') && EMP[h.slice(6)]) {
     if (!canSee(h.slice(6))) {
       history.replaceState(null, '', '#' + ui.base);

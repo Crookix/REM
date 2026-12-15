@@ -71,7 +71,7 @@ function badge(id: View): number {
     return u.role === "manager"
       ? myTeams(u).filter((t) => dossier(t)?.reason).length
       : TEAMS.filter((t) => pendingFor(t.id) === u.id).length;
-  if (id === "validation" && u.role === "manager")
+  if (id === "saisie" && u.role === "manager")
     return scopeMeasures().filter(
       (m) => m.st === "renvoyee" && myTeams(u).includes(EMP[m.nni].team),
     ).length;
@@ -86,7 +86,7 @@ function badge(id: View): number {
 }
 const BADGE_TXT: Partial<Record<View, string>> = {
   accueil: "dossiers à traiter",
-  validation: "à corriger",
+  saisie: "à corriger",
   annonces: "à faire",
 };
 
@@ -417,7 +417,6 @@ function Ident() {
                 };
                 ui.HP = ui.AT2 = ui.OF.t = "";
                 ui.AT = isDum(user()) ? "env" : "campagne";
-                ui.AF = "";
                 ui.sel.clear();
                 if (ui.drawer === "fiche" && ui.ficheN && !inScope(ui.ficheN))
                   closeDrawer();

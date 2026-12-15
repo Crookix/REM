@@ -1722,14 +1722,28 @@ const perCamp = (k: 'rev' | 'ann') => {
 };
 /** Le manager a examiné ce salarié et ne propose rien cette année. */
 export const isRev = (n: string) => !!(S.rev && S.rev[S.cur] && S.rev[S.cur][n]);
-export function setRev(n: string, on: boolean, notify: Notify) {
+/** Examen du manager : « ok » = validé et prêt, « none » = sans mesure, « » = à examiner. */
+export type RevMode = '' | 'none' | 'ok';
+export const revMode = (n: string): RevMode => {
+  const v = S.rev && S.rev[S.cur] && S.rev[S.cur][n];
+  return !v ? '' : String(v).startsWith('ok:') ? 'ok' : 'none';
+};
+export function setRev(n: string, mode: RevMode | boolean, notify: Notify) {
+  const md: RevMode = mode === true ? 'none' : mode === false ? '' : mode;
   if (locked(EMP[n].team) || !myTeams(user()).includes(EMP[n].team) || camp().statut !== 'ouverte') return;
   snap();
   const r = perCamp('rev');
-  if (on) r[n] = now();
+  if (md) r[n] = (md === 'ok' ? 'ok:' : 'none:') + now();
   else delete r[n];
   save();
-  notify(on ? `${EMP[n].nom} : examiné, sans mesure cette année.` : `${EMP[n].nom} : à examiner de nouveau.`, true);
+  notify(
+    md === 'ok'
+      ? `${EMP[n].nom} : validé.`
+      : md === 'none'
+        ? `${EMP[n].nom} : examiné, sans mesure cette année.`
+        : `${EMP[n].nom} : à examiner de nouveau.`,
+    true,
+  );
 }
 /** Mesures dont la valeur n'est pas nulle. */
 export const liveMeasures = (n: string) => measuresOf(n).filter((m) => m.val);

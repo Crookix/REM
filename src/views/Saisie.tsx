@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CommitInput } from '../components/CommitInput';
+import { RevSelect, canRev } from '../components/RevSelect';
 import { hierarchy, selectedPath } from '../state/model';
 import { changeScope } from '../components/ScopePicker';
 import { EnvStrip, Gauge } from '../components/Gauge';
@@ -148,7 +149,11 @@ function Status({ n }: { n: string }) {
     op = measuresOf(n).filter(alertOpen).length;
   return (
     <div className="stcell">
-      <span className={'pill ' + st.c}>{st.l}</span>
+      {canRev(n) && ['todo', 'none', 'draft'].includes(st.k) ? (
+        <RevSelect n={n} />
+      ) : (
+        <span className={'pill ' + st.c}>{st.l}</span>
+      )}
       {op > 0 && (
         <span className="al">
           <Icon n="alert" s={14} />
