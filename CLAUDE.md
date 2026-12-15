@@ -14,6 +14,6 @@ Le projet utilise les skills de [gstack](https://github.com/garrytan/gstack) (pa
   cd ~/.claude/skills/gstack && ./setup
   ```
 
-Répartition avec Spec Kit, quand il est présent (commandes `/speckit.*`) : Spec Kit sert à écrire la spec, le plan et les tâches ; gstack sert à relire le code (`/review`), à le tester dans un navigateur (`/qa`) et à préparer la PR (`/gstack-ship`). Ne pas utiliser `/office-hours` ou `/autoplan` pour remplacer une spec Spec Kit.
+Répartition avec Spec Kit (commandes `/speckit-*`, voir le README) : Spec Kit sert à écrire la spec, le plan et les tâches ; gstack sert à relire le code (`/review`), à le tester dans un navigateur (`/qa`) et à préparer la PR (`/gstack-ship`). Ne pas utiliser `/office-hours` ou `/autoplan` pour remplacer une spec Spec Kit.
 
 Dans les sessions cloud, le navigateur de `/qa` est le Chromium déjà présent dans le conteneur (`GSTACK_CHROMIUM_PATH`). Il n'atteint que les sites autorisés par les réglages réseau de l'environnement ; l'application lancée en local (`npm run dev`) reste accessible.
