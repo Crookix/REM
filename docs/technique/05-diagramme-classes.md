@@ -174,6 +174,8 @@ classDiagram
     +string nom
     +Role role
     +string team
+    +bool admin
+    +string perim
   }
   class ImportData {
     +string file
@@ -216,7 +218,7 @@ classDiagram
 
 | Type | Valeurs |
 |---|---|
-| `Role` | `manager`, `mdm`, `rh`, `dir` (Direction sans périmètre, CODIR avec une DUM) |
+| `Role` | `manager`, `mdm`, `rh`, `dir` (Direction sans périmètre, CODIR avec une DUM), `lecteur` (vue sur un périmètre). Côté frontend, `admin` est un `rh` avec `User.admin`, et `saisie` un `manager` avec `User.perim` |
 | `MType` | `nr`, `gf`, `ai`, `pp`, `pe`, `rs`, `jd` |
 | `EnvKey` | `nr`, `pp`, `pe`, `rc`, `gl`, `rs` |
 | `MStatus` | `brouillon`, `transmise`, `validee`, `renvoyee` |
@@ -235,9 +237,10 @@ Particularités à connaître :
 ```mermaid
 classDiagram
   class Habilitation {
-    +string nni PK
+    +int id PK
+    +string nni
     +string nom
-    +Role role
+    +RoleServeur role
     +string equipe
     +datetime maj_le
     +string maj_par
@@ -263,9 +266,11 @@ classDiagram
     +string action
     +string detail
   }
-  Session "*" ..> "0..1" Habilitation : nni
-  EntreeJournal "*" ..> "0..1" Habilitation : nni
+  Session "*" ..> "*" Habilitation : nni
+  EntreeJournal "*" ..> "*" Habilitation : nni
 ```
+
+`RoleServeur` : `admin`, `rh`, `dir`, `mdm`, `manager`, `saisie`, `lecteur`. Une personne peut avoir plusieurs lignes (unicité sur NNI + rôle + périmètre). Le rôle actif choisi est dans le cookie `rem_role` (identifiant de l'habilitation), pas en base.
 
 Aucune clé étrangère : une session peut exister pour un NNI sans habilitation (la personne voit alors la page « accès pas encore ouvert »).
 

@@ -21,13 +21,13 @@ Nature : **Info manquante** (donnée absente du dépôt), **Décision** (choix �
 |---|---|---|---|---|---|
 | PV-06 | Anomalie | **Contrôles de droits côté client** | Le serveur ne vérifie que l'identité ; les droits sont dans `model.ts`. Plusieurs fonctions ne vérifient pas le rôle (`setCampStatus`, `setCampField`, `setCampLib`, `setEnv*`, `setPlage`, `setRviTaux`, `addDelegation`, `removeDelegation`, `replaceGrid`, `commitImport`, `setAnn`) : seul l'écran les cache. `setUser` reste appelable depuis la console. | Tous les contrôles côté serveur ([07](07-authentification.md) §3.4). En attendant, ajouter les contrôles manquants dans `model.ts`. | Développement |
 | PV-07 | Résolu | **Gestion des habilitations** | L'administrateur gère les habilitations dans Paramètres › Droits (API `/api/habilitations`, journalisée) ; la ligne de commande reste pour le premier démarrage. | – | – |
-| PV-08 | Anomalie | **Profil du circuit retrouvé par libellé** | `profilDe` rapproche le périmètre de l'habilitation des libellés de DUM, SDUM ou service (sans casse). Une faute de frappe donne un profil sans équipe ; deux libellés identiques sont confondus. Le rattachement N+1 saisi par les RH (`org.tm`) peut contredire l'habilitation `mdm`. | Périmètre stocké par code de l'extraction ; N+1 désigné par NNI. | RH |
+| PV-08 | Anomalie | **Profil du circuit retrouvé par libellé** | `profilDe` rapproche le périmètre de l'habilitation des libellés de DUM, SDUM ou service (sans casse). Une faute de frappe donne un profil sans équipe ; deux libellés identiques sont confondus. Le rattachement N+1 saisi par les RH (`org.tm`) peut contredire l'habilitation `mdm`. Les périmètres `saisie` et `lecteur` sont aussi des libellés (`dansPerimetre` : identifiant, nom, service, SDUM ou direction de l'équipe) : deux niveaux homonymes élargissent le périmètre, un renommage dans l'extraction coupe l'accès. L'écran Droits signale seulement un libellé inconnu. | Périmètre stocké et choisi par code de l'extraction ; N+1 désigné par NNI. | RH |
 | PV-09 | Anomalie | **Manager identifié par son nom** | `Team.mgr` est un nom, déduit de la colonne Manager ; changer le manager choisit un nom. | Manager par NNI (colonne « Manager-NNI » si elle existe dans l'extraction). | RH |
-| PV-22 | Décision | **Accès aux exports SI RH** | Tout profil peut produire l'export SI RH de son périmètre. | Réserver aux RH et à la coordination ; tracer chaque export. | RH |
+| PV-22 | Décision | **Accès aux exports SI RH** | Tout profil peut produire l'export SI RH de son périmètre. | Réserver aux RH ; tracer chaque export. | RH |
 | PV-23 | Décision | **Délégation à un non-manager** | Seul un profil manager bénéficie d'une délégation. | Autoriser tout utilisateur désigné par les RH (adjoint). | Métier |
 | PV-24 | Résolu | **Rôle d'administration** | Rôle `admin` : tous les droits RH, et lui seul donne ou retire des droits ; `REM_ADMINS` le donne au premier démarrage. | – | – |
 | PV-25 | Résolu | **Cumul de rôles** | Une personne peut avoir plusieurs habilitations ; elle choisit son rôle actif dans son profil (`POST /api/moi/role`). | – | – |
-| PV-32 | Résolu | **Matrice « Droits »** | Matrice refaite (RH, Direction, CODIR, chef de service, manager) ; la ligne « Valider ou renvoyer une mesure » est retirée. | – | – |
+| PV-32 | Résolu | **Matrice « Droits »** | Matrice refaite (administrateur, RH, Direction, CODIR, chef de service, manager, saisie et vue sur un périmètre) ; la ligne « Valider ou renvoyer une mesure » est retirée. | – | – |
 | PV-34 | Anomalie | **Direction par défaut** | Sans désignation, la Direction est le premier utilisateur `dir` de la liste (`directorId`) ; en démo, `pa`. Après import, un profil générique « Direction ». | Désignation explicite obligatoire avant l'ouverture de la campagne (contrôle à l'ouverture). | RH |
 
 ## 3. Règles de gestion
@@ -79,3 +79,5 @@ Nature : **Info manquante** (donnée absente du dépôt), **Décision** (choix �
 | Date d'effet d'une prime héritée du NR | Les dates viennent de la règle de chaque type de mesure (RG-25). |
 | Dotation NR par ratio d'effectif | Attribution par direction puis répartition par le membre du CODIR (RG-82 à RG-84). |
 | Assistant par mots-clés | Retiré de l'application. |
+| Habilitations seulement en ligne de commande, une par personne | Écran Droits et API `/api/habilitations` réservés à l'administrateur, rôles cumulables avec rôle actif (PV-07, PV-24, PV-25). |
+| Rôle « coordination » | Supprimé ; les habilitations `coord` existantes sont converties en `rh` au démarrage (`db.mjs`). |

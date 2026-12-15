@@ -26,9 +26,9 @@ Toutes les règles ci-dessous sont **[Existant]** : elles sont codées dans `src
 | RG-14 | Hiérarchie : DUM → SDUM → service (FSDUM) → équipe. L'équipe est construite à l'import à partir du libellé d'équipe, sinon de la FSDUM, de la SDUM ou de la DUM ; les salariés d'une SDUM qui a aussi des sous-équipes forment une équipe « Rattachement direct ». | `applyImport`, `hierarchy` |
 | RG-15 | Le manager d'une équipe est le nom le plus fréquent de la colonne Manager de ses salariés (« Manager à préciser » sinon). | `applyImport` |
 | RG-16 | Les RH peuvent déplacer un salarié, changer le regroupement d'une équipe, son N+1 (`tm`) ou son manager. Déplacer un salarié est **refusé** tant que son équipe d'origine ou d'arrivée a un dossier en cours de validation dans une campagne non clôturée. | `orgSet`, `applyOrg` |
-| RG-17 | Périmètre visible : un manager voit ses équipes, celles qu'il a en délégation de saisie et celles en délégation de lecture. Un chef de service (`mdm`) ou un membre du CODIR voit les équipes dont le circuit de validation passe par lui. La Direction, les RH et la coordination voient tout. | `allowedTeams`, `myTeams` |
+| RG-17 | Périmètre visible : un manager voit ses équipes, celles de son périmètre de saisie (`saisie`), celles qu'il a en délégation de saisie et celles en délégation de lecture. Un profil « Vue sur un périmètre » (`lecteur`) voit les équipes de son périmètre, en lecture seule. Une équipe est dans un périmètre si son identifiant, son nom, son service, sa SDUM ou sa direction porte ce libellé (sans casse). Un chef de service (`mdm`) ou un membre du CODIR voit les équipes dont le circuit de validation passe par lui. La Direction et les RH (administrateur compris) voient tout. | `allowedTeams`, `myTeams`, `dansPerimetre` |
 | RG-18 | Une délégation (équipe, bénéficiaire, saisie ou lecture, du, au, motif) n'est active qu'entre ses dates, comparées à la date du jour. La date de fin ne peut pas précéder la date de début. Seul un manager en bénéficie. | `delAct`, `addDelegation` |
-| RG-19 | Dans le nuage GF/NR de l'accueil, le manager et le chef de service voient des points anonymes. | `anonPts` |
+| RG-19 | Dans le nuage GF/NR de l'accueil, le manager (y compris en saisie sur un périmètre), la vue sur un périmètre et le chef de service voient des points anonymes. | `anonPts` |
 
 ## 3. Mesures
 
@@ -195,7 +195,20 @@ flowchart LR
 | RG-114 | Synthèse pour la direction : surcoûts, primes, bénéficiaires, consommation des enveloppes NR, RVI, PVPA, nombre de mesures en validation. | `exportTxt('dir')` |
 | RG-115 | Historique sur 5 ans d'un salarié : GF, NR, échelon et fixe reconstitués à partir de l'historique. | `hist5` |
 
-## 12. Annulation
+## 12. Habilitations
+
+Ces règles sont contrôlées **par le serveur** (`server/db.mjs`, `server/app.mjs`), et reprises dans l'écran pour répondre tout de suite (`src/state/habilitations.ts`).
+
+| Id | Règle | Code |
+|---|---|---|
+| RG-121 | Rôles : `admin`, `rh`, `dir` (Direction sans périmètre, CODIR avec une DUM), `mdm`, `manager`, `saisie`, `lecteur`. Un `manager` a une équipe, un `mdm` une SDUM ou un service, `saisie` et `lecteur` un périmètre (équipe, service, SDUM ou direction) ; `admin` et `rh` n'en ont pas (`-` = aucun). Périmètre et nom limités à 120 caractères. | `controler`, `habiliter` |
+| RG-122 | Une personne peut cumuler plusieurs habilitations ; une seule par (NNI, rôle, périmètre). Ajouter une habilitation identique renvoie l'existante. | index `habilitations_unique` |
+| RG-123 | Rôle actif par défaut : le plus haut (admin, rh, dir, mdm, manager, saisie, lecteur) ; la personne peut en choisir un autre parmi les siens. | `habilitationsDe`, `choisirRole` |
+| RG-124 | Seul l'administrateur (rôle actif) ajoute, modifie ou retire une habilitation ; les RH et la Direction la consultent. Il ne peut pas modifier ses propres droits, ni retirer ou changer le dernier administrateur. | `habilitations()` (app.mjs) |
+| RG-125 | Changer le rôle ou le périmètre d'une habilitation, ou la retirer, ferme toutes les sessions de la personne. Chaque ajout, changement et retrait est journalisé avec le NNI de l'administrateur. | `modifier`, `retirerHabilitation` |
+| RG-126 | Sans habilitation, un NNI listé dans `REM_ADMINS` est administrateur (premier démarrage). Une ancienne habilitation `coord` devient `rh` à l'ouverture de la base. | `droits`, `ouvrirBase` |
+
+## 13. Annulation
 
 | Id | Règle | Code |
 |---|---|---|

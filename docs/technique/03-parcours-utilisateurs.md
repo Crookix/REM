@@ -10,9 +10,13 @@ Ce document décrit les profils, les écrans et les parcours **[Existant]** de `
 | Chef de service (N+1) | `mdm` | Une SDUM ou un service | Valide ou renvoie les dossiers de ses équipes (1re étape) ; peut ajuster une mesure avant de valider |
 | Membre du CODIR | `dir` | Une DUM | Répartit les NR de sa direction ; valide ou renvoie les dossiers (2e étape) |
 | Direction | `dir` | `-` (aucun) | Validation finale des dossiers ; attribue les NR stratégiques (réserve CODIR) ; voit tout |
-| RH (DRH) | `rh` | – | Prépare et administre la campagne : calendrier, règles, enveloppes, attribution des NR aux directions, exceptions, import, organisation ; valide les changements de plage ; signale des anomalies ; attribue les NR stratégiques |
+| RH | `rh` | – | Prépare et administre la campagne : calendrier, règles, enveloppes, attribution des NR aux directions, exceptions, import, organisation, délégations ; valide les changements de plage ; signale des anomalies ; attribue les NR stratégiques ; voit les habilitations |
+| Administrateur | `admin` | – | Tout ce que font les RH, et seul à donner ou retirer des rôles et des droits (Paramètres › Droits), sauf les siens |
+| Saisie sur un périmètre | `saisie` | Équipe, service, SDUM ou direction | Comme un manager, sur toutes les équipes du périmètre (ex. un adjoint qui saisit pour plusieurs équipes) |
+| Vue sur un périmètre | `lecteur` | Équipe, service, SDUM ou direction | Voit en lecture seule les propositions, fiches, enveloppes et reportings des équipes du périmètre |
 
-**[Existant]** Le rôle vient de l'habilitation tenue sur le serveur ; le frontend le traduit en profil du circuit (`session.ts` : `appliquerMoi`, `profilDe`). En démonstration (sans serveur), un sélecteur permet de prendre n'importe quel profil.
+La coordination n'existe plus : ses habilitations sont devenues RH (commit `99690a9`).
+**[Existant]** Le rôle vient de l'habilitation tenue sur le serveur ; le frontend le traduit en profil du circuit (`session.ts` : `appliquerMoi`, `profilDe`). Une personne peut **cumuler plusieurs habilitations** (ex. RH qui manage aussi une équipe) : elle choisit son rôle actif dans le menu de son profil, et l'application se recharge avec ce rôle (`choisirRole`, `POST /api/moi/role`). En démonstration (sans serveur), un sélecteur permet de prendre n'importe quel profil.
 
 ## 2. Écrans
 
@@ -30,7 +34,7 @@ Ce document décrit les profils, les écrans et les parcours **[Existant]** de `
 | Accès refusé | `Acces.tsx` | personne sans habilitation | « Votre accès à REM n'est pas encore ouvert », avec son NNI à transmettre aux RH |
 | Aide | `Aide.tsx` | tous | Aide en ligne |
 
-Rubriques des Paramètres : **Campagne** (nom, calendrier, statut, jalons), **Mesures salariales** (règles par type, taux de RVI, pré-remplissage), **Enveloppes** (dotations, attribution et répartition des NR, réserve CODIR), **Exceptions salariés**, **Alertes**, **Référentiels** (grille IEG, SNB, plages M3E, mois couverts, valeur du JDD), **Imports et organisation**, **Délégations**, **Droits** (matrice en lecture), **Codes d'export**, **Historique**.
+Rubriques des Paramètres : **Campagne** (nom, calendrier, statut, jalons), **Mesures salariales** (règles par type, taux de RVI, pré-remplissage), **Enveloppes** (dotations, attribution et répartition des NR, réserve CODIR), **Exceptions salariés**, **Alertes**, **Référentiels** (grille IEG, SNB, plages M3E, mois couverts, valeur du JDD), **Imports et organisation**, **Délégations**, **Droits** (habilitations : qui a quel rôle sur quel périmètre, ajout, modification et retrait par l'administrateur, historique des 50 derniers changements, matrice des droits par profil), **Codes d'export**, **Historique**.
 
 Partout : menu à gauche (calendrier de la campagne, écrans du profil, sommaire de la page ouverte ; replié sur écran étroit), recherche (Ctrl K, ⌘ K ou /), notification avec « Annuler » (RG-120).
 
@@ -97,12 +101,27 @@ flowchart LR
 
 Plusieurs dossiers peuvent être validés en lot (RG-97). Le N+1 et le membre du CODIR ne voient que les équipes dont le circuit passe par eux (RG-17).
 
-### 3.5 Connexion
+### 3.5 Administrateur : donner des droits
+
+```mermaid
+flowchart TD
+  A[Paramètres › Droits] --> B[Chercher un salarié de l'extraction<br/>ou saisir un NNI]
+  B --> C[Choisir le profil<br/>Administrateur, RH, Direction, CODIR,<br/>chef de service, manager, saisie, vue]
+  C --> D[Choisir le périmètre<br/>équipe, service, SDUM ou direction]
+  D --> E{Contrôles}
+  E -->|périmètre requis manquant,<br/>doublon, ses propres droits,<br/>dernier administrateur| F[Refus avec message]
+  E -->|ok| G[Habilitation enregistrée et journalisée<br/>sessions fermées si rôle ou périmètre changé]
+```
+
+Les RH et la Direction voient la liste en lecture ; seul l'administrateur modifie. Un périmètre absent de l'organisation importée est signalé.
+
+### 3.6 Connexion et rôle actif
 
 ```mermaid
 flowchart TD
   A[Ouverture de REM] --> B{GET api/moi}
-  B -->|200| C[Profil de l'habilitation<br/>sélecteur de profil masqué]
+  B -->|200| C[Profil du rôle actif<br/>sélecteur de profil masqué]
+  C -->|plusieurs rôles| R[Changer de rôle dans le profil<br/>POST api/moi/role] --> A
   B -->|401 + adresse| D[Redirection vers Gardian] --> A
   B -->|403| E[Page « accès pas encore ouvert »<br/>avec le NNI]
   B -->|404 ou réponse non JSON| F[Mode démonstration<br/>sélecteur de profil]
@@ -116,6 +135,6 @@ flowchart TD
 | Partage des données | Chaque navigateur a sa copie : un dossier transmis n'arrive pas chez le N+1 | Données sur le serveur : le dossier transmis apparaît immédiatement dans les dossiers à valider du N+1 |
 | Import RH | Lu dans le navigateur de la personne qui importe ; efface toutes les mesures | Envoyé au serveur, rapport d'analyse avant application, import incrémental par NNI (PV-14) |
 | Profils après import | Générés à partir de l'extraction (`m1`, `dum:…`, `sdum:…`) et rapprochés de l'habilitation par libellé | Utilisateurs = habilitations du serveur, rattachées aux équipes par code ; plus de profils générés |
-| Habilitations | Ligne de commande sur le serveur | Écran « Droits » branché sur l'API, réservé aux RH (PV-07) |
+| Habilitations | Écran « Droits » géré par l'administrateur, périmètres par libellé | Même écran, périmètres choisis par code de l'organisation (PV-08) |
 | Notifications | Messages à l'écran (« Notification envoyée ») | Courriel ou Teams à la transmission, au renvoi et à la validation finale (PV-21) |
 | Mode démonstration | Sélecteur de profil sans serveur | Conservé pour la démo statique uniquement, désactivé quand l'API répond |

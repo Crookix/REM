@@ -9,8 +9,8 @@ Ce document décrit ce qu'il faut construire **[Proposé]** pour remplacer le se
 | Site statique et en-têtes de sécurité | `server/app.mjs` (`fichier`, `entetes`) | Oui, à l'identique (ou servi par le frontal) |
 | Contrôle de santé `/health` | `app.mjs` | Oui, même réponse |
 | Connexion Gardian, sessions, déconnexion | `auth.mjs`, `app.mjs`, `db.mjs` | Oui, mêmes URL et cookies |
-| Habilitations et journal | `db.mjs`, `habilitations.mjs` (CLI) | Oui + API et écran |
-| `/api/moi` | `app.mjs` | Oui, enrichi |
+| Habilitations (cumulables) et journal | `db.mjs`, `habilitations.mjs` (CLI) | Oui, à l'identique : l'API `/api/habilitations` et l'écran Droits existent déjà |
+| `/api/moi`, `/api/moi/role` (rôle actif, cookie `rem_role`) | `app.mjs` | Oui, `/api/moi` enrichi |
 | Logique métier (≈ 2 450 lignes) | `src/state/model.ts` (navigateur) | Oui, découpée en services |
 | Lecture de l'extraction RH | `src/domain/importRH.ts` (SheetJS, navigateur) | Oui, côté serveur |
 | Grille IEG, calculs | `src/domain/grille.ts`, `model.ts` | Oui ; les calculs d'affichage peuvent rester aussi côté client |
@@ -103,7 +103,7 @@ flowchart LR
 
 | Lot | Contenu | Critère de fin |
 |---|---|---|
-| 0 | Remplacer `server/` par FastAPI : mêmes routes, mêmes cookies, mêmes en-têtes ; table `habilitation` ; reprise des habilitations SQLite | `tests/serveur.test.mjs` et `tests/session.test.ts` passent contre le backend Python (adapter le premier en tests HTTP) |
+| 0 | Remplacer `server/` par FastAPI : mêmes routes, mêmes cookies, mêmes en-têtes ; `/api/moi/role`, `/api/habilitations` ; table `habilitation` ; reprise des habilitations SQLite | `tests/serveur.test.mjs`, `tests/session.test.ts` et `tests/habilitations.test.ts` passent contre le backend Python (adapter le premier en tests HTTP) |
 | 1 | Import RH côté serveur, organisation par code, salariés, barème | Même résultat que `importRH.ts` sur les fichiers de test (`tests/import.test.ts`) |
 | 2 | Campagnes, règles, plages, taux, alertes, enveloppes, NR des directions | `tests/admin-refonte.test.ts`, `regles-exceptions.test.ts`, `snb-echelon.test.ts` rejoués en pytest |
 | 3 | Mesures, circuit de dossiers, exceptions, délégations, examen, annonces | `tests/parcours.test.ts`, `jdd.test.ts`, `model.test.ts` rejoués ; deux navigateurs voient le même dossier |

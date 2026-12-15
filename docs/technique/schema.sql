@@ -6,7 +6,7 @@
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- ---------- Types ----------
-CREATE TYPE role_rem          AS ENUM ('manager', 'mdm', 'dir', 'rh');
+CREATE TYPE role_rem          AS ENUM ('admin', 'rh', 'dir', 'mdm', 'manager', 'saisie', 'lecteur');
 CREATE TYPE statut_campagne   AS ENUM ('preparation', 'ouverte', 'cloturee');
 CREATE TYPE nature_mesure     AS ENUM ('nr', 'gf', 'ai', 'pp', 'pe', 'jd', 'rs');
 CREATE TYPE statut_mesure     AS ENUM ('brouillon', 'transmise', 'validee', 'renvoyee');
@@ -15,7 +15,7 @@ CREATE TYPE mode_date         AS ENUM ('imposee', 'mois', 'libre');
 CREATE TYPE dispositif_env    AS ENUM ('nr', 'pp', 'pe', 'rc', 'gl', 'rs');
 CREATE TYPE mode_enveloppe    AS ENUM ('pct', 'eur', 'u', 'ratio');
 CREATE TYPE niveau_org        AS ENUM ('DUM', 'SDUM', 'FSDUM');
-CREATE TYPE type_etape        AS ENUM ('n1', 'codir', 'directrice');
+CREATE TYPE type_etape        AS ENUM ('n1', 'codir', 'direction');
 CREATE TYPE genre_exception   AS ENUM ('jdd', 'exclu', 'fj', 'date', 'montant', 'env');
 CREATE TYPE type_delegation   AS ENUM ('saisie', 'lecture');
 CREATE TYPE etat_import       AS ENUM ('analyse', 'pret', 'applique', 'rejete');
@@ -31,19 +31,22 @@ CREATE TABLE utilisateur (
 );
 
 CREATE TABLE habilitation (
-  id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  -- entier, comme aujourd'hui : il est dans l'URL /api/habilitations/{id} et le cookie rem_role
+  id               bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   utilisateur_id   uuid NOT NULL REFERENCES utilisateur(id) ON DELETE CASCADE,
   role             role_rem NOT NULL,
-  -- code FSDUM/SDUM/DUM de l'extraction ; NULL pour la Direction et les RH
+  -- code FSDUM/SDUM/DUM de l'extraction ; NULL pour l'administrateur, les RH et la Direction
   perimetre_code   text,
   perimetre_libelle text,
   debut            date,
   fin              date,
   maj_le           timestamptz NOT NULL DEFAULT now(),
   maj_par          text,
-  CHECK (role NOT IN ('manager', 'mdm') OR perimetre_code IS NOT NULL),
+  CHECK (role NOT IN ('manager', 'mdm', 'saisie', 'lecteur') OR perimetre_code IS NOT NULL),
+  CHECK (role NOT IN ('admin', 'rh') OR perimetre_code IS NULL),
   CHECK (fin IS NULL OR debut IS NULL OR fin >= debut),
-  UNIQUE (utilisateur_id, role, perimetre_code)
+  -- rôles cumulables : une ligne par (personne, rôle, périmètre)
+  UNIQUE NULLS NOT DISTINCT (utilisateur_id, role, perimetre_code)
 );
 
 CREATE TABLE session (
@@ -201,7 +204,7 @@ CREATE TABLE campagne (
   taux_defaut_pe       numeric(5,2) CHECK (taux_defaut_pe BETWEEN 0 AND 100),
   pp_selon_dispositif  boolean NOT NULL DEFAULT false,
   grille_id            uuid REFERENCES grille(id),
-  directrice_id        uuid REFERENCES utilisateur(id),
+  direction_id         uuid REFERENCES utilisateur(id),
   version              integer NOT NULL DEFAULT 1,
   UNIQUE (unite_id, annee),
   CHECK (ouverture < transmission AND transmission < validation_finale AND validation_finale <= cloture)

@@ -105,7 +105,7 @@ paths:
       summary: Identité et habilitation de la personne connectée
       x-statut: existant
       description: |
-        Existant : renvoie nni, nom, role, equipe, mode. Cible : ajoute perimetre, profil et droits.
+        Existant : renvoie nni, nom, role, equipe, mode, et actif et roles quand la personne a plusieurs habilitations. Cible : ajoute perimetre, profil et droits.
       responses:
         '200':
           description: Connecté et habilité
@@ -131,6 +131,37 @@ paths:
                   erreur: { const: non_habilite }
                   nni: { type: string }
                   nom: { type: [string, 'null'] }
+
+  /api/moi/role:
+    post:
+      tags: [Authentification]
+      summary: Choisit le rôle actif parmi ses habilitations
+      x-statut: existant
+      description: Pose le cookie rem_role (id de l'habilitation), revérifié à chaque requête. Renvoie /api/moi avec ce rôle.
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id: { type: integer }
+      responses:
+        '200':
+          description: Rôle actif changé
+          headers:
+            Set-Cookie: { schema: { type: string, example: rem_role=12; Path=/; HttpOnly; SameSite=Lax } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Moi' }
+        '401': { $ref: '#/components/responses/NonConnecte' }
+        '403':
+          description: Autre site (requete_refusee) ou rôle qui n'est pas à la personne (role_inconnu)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erreur' }
 
   /api/campagnes:
     get:
@@ -1166,38 +1197,100 @@ paths:
   /api/habilitations:
     get:
       tags: [Habilitations]
-      summary: Liste des habilitations - rh
-      x-statut: propose
+      summary: Liste des habilitations et historique - admin, rh, Direction
+      x-statut: existant
+      description: Rôle actif admin, rh, ou dir sans périmètre (Direction). Sinon 403 reserve_rh.
       responses:
         '200':
-          description: Habilitations
+          description: Habilitations, 50 derniers changements, et si la personne peut les modifier
           content:
             application/json:
               schema:
-                type: array
-                items: { $ref: '#/components/schemas/Habilitation' }
-  /api/habilitations/{nni}:
-    parameters: [ { $ref: '#/components/parameters/Nni' } ]
-    put:
+                type: object
+                required: [habilitations, historique, modifiable]
+                properties:
+                  habilitations:
+                    type: array
+                    items: { $ref: '#/components/schemas/Habilitation' }
+                  historique:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        quand: { type: string, format: date-time }
+                        nni: { type: [string, 'null'], description: auteur du changement }
+                        action: { type: string, enum: [habilitation, retrait] }
+                        detail: { type: string }
+                  modifiable: { type: boolean, description: vrai si le rôle actif est admin }
+        '401': { $ref: '#/components/responses/NonConnecte' }
+        '403': { $ref: '#/components/responses/Interdit' }
+    post:
       tags: [Habilitations]
-      summary: Crée ou modifie une habilitation - rh
-      x-statut: propose
+      summary: Ajoute un rôle à une personne - admin
+      x-statut: existant
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/Habilitation' }
+            schema: { $ref: '#/components/schemas/HabilitationSaisie' }
       responses:
-        '200': { description: Enregistrée }
+        '201':
+          description: Créée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  habilitation: { $ref: '#/components/schemas/Habilitation' }
         '400': { $ref: '#/components/responses/Invalide' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409': { $ref: '#/components/responses/Conflit' }
+        '413': { $ref: '#/components/responses/Invalide' }
+  /api/habilitations/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    put:
+      tags: [Habilitations]
+      summary: Change le rôle, le périmètre ou le nom - admin
+      x-statut: existant
+      description: Un changement de rôle ou de périmètre ferme les sessions de la personne.
+      parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HabilitationSaisie' }
+      responses:
+        '200':
+          description: Modifiée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  habilitation: { $ref: '#/components/schemas/Habilitation' }
+        '400': { $ref: '#/components/responses/Invalide' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
     delete:
       tags: [Habilitations]
-      summary: Retire une habilitation et ferme ses sessions - rh
-      x-statut: propose
+      summary: Retire ce rôle et ferme les sessions de la personne - admin
+      x-statut: existant
       parameters: [ { $ref: '#/components/parameters/XRequestedWith' } ]
       responses:
-        '204': { description: Retirée }
+        '200':
+          description: Retirée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { const: true }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/Conflit' }
   /api/journal:
     get:
       tags: [Habilitations]
@@ -1252,6 +1345,11 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Erreur' }
+    NonConnecte:
+      description: Non connecté (non_connecte)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erreur' }
     Interdit:
       description: Rôle ou périmètre insuffisant
       content:
@@ -1279,7 +1377,7 @@ components:
       properties:
         erreur:
           type: string
-          examples: [requete_invalide, non_connecte, non_habilite, interdit, introuvable, regle_metier, dossier_verrouille, campagne_fermee, version_perimee, requete_refusee]
+          examples: [requete_invalide, non_connecte, non_habilite, role_inconnu, reserve_rh, reserve_admin, soi_meme, dernier_admin, invalide, trop_gros, json_invalide, interdit, introuvable, regle_metier, dossier_verrouille, campagne_fermee, version_perimee, requete_refusee]
         message: { type: string }
         details:
           type: object
@@ -1294,7 +1392,8 @@ components:
         statut: { type: string, enum: [ok, base indisponible] }
     Role:
       type: string
-      enum: [manager, mdm, dir, rh]
+      enum: [admin, rh, dir, mdm, manager, saisie, lecteur]
+      description: dir sans périmètre = Direction, avec périmètre = membre du CODIR responsable de DUM
     Moi:
       type: object
       required: [nni, role, mode]
@@ -1304,6 +1403,16 @@ components:
         role: { $ref: '#/components/schemas/Role' }
         equipe: { type: [string, 'null'], description: Périmètre texte de l'habilitation }
         mode: { type: string, enum: [oidc, entete, dev] }
+        actif: { type: integer, description: id de l'habilitation active, si plusieurs }
+        roles:
+          type: array
+          description: habilitations de la personne, si plusieurs
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              role: { $ref: '#/components/schemas/Role' }
+              equipe: { type: [string, 'null'] }
         perimetre:
           type: array
           items: { type: string }
@@ -1318,14 +1427,23 @@ components:
           description: (cible) actions autorisées
     Habilitation:
       type: object
-      required: [role]
+      required: [id, nni, role]
       properties:
+        id: { type: integer }
         nni: { type: string }
         nom: { type: [string, 'null'] }
         role: { $ref: '#/components/schemas/Role' }
-        perimetre: { type: [string, 'null'], description: équipe (manager), SDUM ou service (mdm), DUM (dir), null pour la Direction }
-        majLe: { type: string, format: date-time }
-        majPar: { type: [string, 'null'] }
+        equipe: { type: [string, 'null'], description: "libellé du périmètre : équipe (manager), SDUM ou service (mdm), DUM (dir CODIR), équipe, service, SDUM ou direction (saisie, lecteur) ; null pour admin, rh et la Direction" }
+        maj_le: { type: string, format: date-time }
+        maj_par: { type: [string, 'null'] }
+    HabilitationSaisie:
+      type: object
+      required: [role]
+      properties:
+        nni: { type: string, pattern: '^[A-Za-z0-9._-]{1,64}$', description: obligatoire en POST }
+        nom: { type: [string, 'null'] }
+        role: { $ref: '#/components/schemas/Role' }
+        equipe: { type: [string, 'null'], maxLength: 120 }
     StatutCampagne:
       type: string
       enum: [preparation, ouverte, cloturee]

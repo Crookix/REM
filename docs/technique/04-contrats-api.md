@@ -12,7 +12,10 @@ Source : `server/app.mjs`. Toutes les réponses JSON sont en UTF-8 ; les pages d
 | GET | `/auth/connexion` | `302` vers Gardian | Crée la transaction (`state`, vérificateur PKCE, `nonce`, 10 min) et pose le cookie `rem_connexion`. Hors mode `oidc` : `302 ./`. |
 | GET | `/auth/retour?code=…&state=…` | `302 ../` + cookie `rem_session` | Vérifie `state` (cookie + base), échange le code, lit le NNI (`OIDC_CLAIM_NNI`). Erreurs en page HTML : 400 « Connexion expirée », 401 « Connexion refusée / impossible ». |
 | POST | `/auth/deconnexion` | `200 {"url": "<fin de session Gardian>" \| null}` ; `403 {"erreur":"requete_refusee"}` | Exige `X-Requested-With: fetch` et une origine du même site. Supprime la session et le cookie. |
-| GET | `/api/moi` | voir ci-dessous | Seule route métier. |
+| GET | `/api/moi` | voir §1.1 | Identité et rôle actif. |
+| POST | `/api/moi/role` | voir §1.2 | Change le rôle actif (personne qui cumule plusieurs habilitations). |
+| GET, POST | `/api/habilitations` | voir §1.3 | Liste et ajout des habilitations. |
+| PUT, DELETE | `/api/habilitations/{id}` | voir §1.3 | Modification et retrait d'une habilitation. |
 | * | `/api/*`, `/auth/*` (autres) | `404 {"erreur":"introuvable"}` | |
 | GET, HEAD | tout autre chemin | fichier de `dist/`, sinon `index.html` | Autres méthodes : `405 {"erreur":"methode_refusee"}`. |
 
@@ -21,14 +24,32 @@ Source : `server/app.mjs`. Toutes les réponses JSON sont en UTF-8 ; les pages d
 | Cas | Statut | Corps |
 |---|---|---|
 | Connecté et habilité (ou NNI dans `REM_ADMINS`) | 200 | `{"nni":"A12345","nom":"Karim Benali","role":"manager","equipe":"Mécanique","mode":"oidc"}` |
+| Idem, avec plusieurs habilitations | 200 | `{"nni":"B67890","nom":"Inès Gauthier","role":"rh","equipe":null,"actif":4,"roles":[{"id":4,"role":"rh","equipe":null},{"id":9,"role":"manager","equipe":"Mécanique"}],"mode":"oidc"}` |
 | Pas de session | 401 | `{"erreur":"non_connecte","connexion":"auth/connexion"}` (`connexion` vaut `null` hors mode `oidc`) |
 | Connecté sans habilitation | 403 | `{"erreur":"non_habilite","nni":"A12345","nom":"Karim Benali"}` |
 
-`role` ∈ `manager`, `mdm`, `dir`, `rh`. Avec plusieurs habilitations, la réponse contient aussi `actif` et `roles` (voir [07](07-authentification.md) §1.2). `equipe` est le périmètre texte de l'habilitation (libellé ou code d'équipe, de SDUM/service ou de DUM ; `null` pour la Direction, les RH et la coordination). `mode` ∈ `oidc`, `entete`, `dev`.
+`role` est le rôle actif ∈ `admin`, `rh`, `dir`, `mdm`, `manager`, `saisie`, `lecteur`. Avec plusieurs habilitations, la réponse contient aussi `actif` (identifiant de l'habilitation active) et `roles`. `equipe` est le périmètre texte de l'habilitation active (libellé ou code d'équipe, de service, de SDUM ou de DUM ; `null` pour l'administrateur, les RH et la Direction). `mode` ∈ `oidc`, `entete`, `dev`.
 
 Le frontend (`session.ts`, `ouvrirSession`) interprète une réponse non JSON ou un 404 comme « pas de serveur REM » et passe en démonstration.
 
-### 1.2 En-têtes de sécurité [Existant]
+### 1.2 `POST /api/moi/role`
+
+Corps `{"id": 9}` (identifiant d'une habilitation de la personne). Exige `X-Requested-With: fetch` et le même site. Réponses : `200` avec le même corps que `/api/moi` et le cookie `rem_role` ; `403 {"erreur":"role_inconnu"}` si l'habilitation n'est pas à elle ; `401`. Le choix est journalisé (`role_actif`). Le frontend recharge la page (`choisirRole`).
+
+### 1.3 `/api/habilitations`
+
+Corps JSON limité à 16 Ko ; toute modification exige `X-Requested-With: fetch` et le même site.
+
+| Méthode | Chemin | Qui (rôle actif) | Corps | Réponses |
+|---|---|---|---|---|
+| GET | `/api/habilitations` | admin, rh, Direction (`dir` sans périmètre) | – | `200 {"habilitations":[{id,nni,nom,role,equipe,maj_le,maj_par}],"historique":[{quand,nni,action,detail}],"modifiable":bool}` (50 derniers changements) ; `403 reserve_rh` |
+| POST | `/api/habilitations` | admin | `{"nni","nom","role","equipe"}` | `201 {"habilitation":{…}}` (l'existante si identique) ; `400 invalide` (rôle inconnu, périmètre manquant) ; `409 soi_meme` |
+| PUT | `/api/habilitations/{id}` | admin | `{"nom","role","equipe"}` | `200 {"habilitation":{…}}` ; ferme les sessions si rôle ou périmètre change ; `404` ; `409 soi_meme`, `409 dernier_admin` ; `400 invalide` (doublon) |
+| DELETE | `/api/habilitations/{id}` | admin | – | `200 {"ok":true}` ; ferme les sessions ; `404` ; `409 soi_meme`, `409 dernier_admin` |
+
+Autres refus : `403 reserve_admin` (modification par un non-administrateur), `403 requete_refusee` (autre site), `405 methode_refusee`, `413 trop_gros`, `400 json_invalide`.
+
+### 1.4 En-têtes de sécurité [Existant]
 
 `Content-Security-Policy` stricte (`default-src 'self'`, `frame-ancestors 'none'`, `form-action 'none'`…), `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `Permissions-Policy` restrictive, `Strict-Transport-Security` quand les cookies sont sécurisés. Fichiers de `assets/` en cache immuable, le reste en `no-cache`. Le backend Python doit les reprendre à l'identique.
 
@@ -216,12 +237,11 @@ Exemple de dossier :
 
 ### 3.10 Habilitations et journal
 
+`/api/moi/role` et `/api/habilitations` existent déjà (§1.2, §1.3) : le backend Python les reprend avec les mêmes chemins, corps et codes d'erreur. Évolution proposée : le périmètre est envoyé par **code** de l'organisation (`perimetreCode`) en plus du libellé (PV-08).
+
 | Méthode | Chemin | Droits | Rôle |
 |---|---|---|---|
-| GET | `/api/habilitations` | rh | Remplace `habilitations lister` |
-| PUT | `/api/habilitations/{nni}` | rh | `{"role":"manager","perimetre":"Mécanique","nom":"…"}` ; mêmes contrôles que `habiliter()` (manager et mdm ont un périmètre) |
-| DELETE | `/api/habilitations/{nni}` | rh | Ferme aussi ses sessions |
-| GET | `/api/journal` | rh | Connexions et changements d'habilitation |
+| GET | `/api/journal` | admin | Connexions, changements de rôle actif et d'habilitation, exports, refus d'accès |
 
 ## 4. Correspondance avec le modèle actuel
 
@@ -245,4 +265,4 @@ Chaque route cible remplace une fonction de `src/state/model.ts` ; la vérificat
 | `addDelegation`, `removeDelegation` | `/api/delegations` |
 | `commitImport`, `replaceGrid` | `/api/imports…`, `PUT /api/bareme` |
 | `bilanData`, `exportTxt`, `dash` | `…/bilan`, `…/exports/*`, `…/tableau-de-bord` |
-| `server/habilitations.mjs` | `/api/habilitations` |
+| `server/habilitations.mjs` (CLI) | Commande d'administration du backend Python (premier démarrage, secours) |

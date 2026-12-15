@@ -36,12 +36,12 @@ Source : `server/db.mjs` (mode WAL, requêtes préparées).
 
 | Table | Colonnes | Rôle |
 |---|---|---|
-| `habilitations` | `nni` (PK), `nom`, `role`, `equipe`, `maj_le`, `maj_par` | Droits d'accès |
+| `habilitations` | `id` (PK), `nni`, `nom`, `role` (admin, rh, dir, mdm, manager, saisie, lecteur), `equipe` (libellé du périmètre), `maj_le`, `maj_par` ; index unique `habilitations_unique` (`nni`, `role`, `IFNULL(equipe,'')`) | Droits d'accès, cumulables : une ligne par rôle et périmètre |
 | `sessions` | `empreinte` (PK, SHA-256 du jeton), `nni`, `nom`, `id_token`, `expire`, `cree_le` ; index sur `expire` | Sessions ouvertes |
 | `connexions_en_cours` | `etat` (PK), `verificateur`, `nonce`, `expire` | Transactions OIDC (10 min) |
 | `journal` | `id`, `quand`, `nni`, `action`, `detail` | Connexions et changements d'habilitation |
 
-Pas de migration versionnée : le schéma est créé par `CREATE TABLE IF NOT EXISTS` au démarrage.
+Pas de migration versionnée : le schéma est créé par `CREATE TABLE IF NOT EXISTS` au démarrage. Seule exception, `migrer()` recrée `habilitations` avec un `id` quand elle date de la première version (NNI clé primaire) en gardant les lignes. Le rôle actif n'est pas en base : il est dans le cookie `rem_role` (id de l'habilitation), revérifié à chaque requête.
 
 ## 2. Modèle cible [Proposé]
 
@@ -106,7 +106,7 @@ erDiagram
 | Table | Rôle | Clé | Origine dans l'existant |
 |---|---|---|---|
 | `utilisateur` | Personne qui se connecte (NNI unique) | `id` | `habilitations.nni`, `User` |
-| `habilitation` | Rôle et périmètre (code), avec dates | `id` | `habilitations` (SQLite) |
+| `habilitation` | Rôle et périmètre (code), avec dates ; plusieurs par personne | `id` (entier) | `habilitations` (SQLite) |
 | `session`, `connexion_en_cours` | Sessions BFF et transactions OIDC | `empreinte`, `etat` | Tables SQLite homonymes |
 | `unite` | Unité (entité de l'extraction) | `id` | `ENTITE` |
 | `noeud_organisation` | DUM, SDUM, FSDUM avec code et parent | `id` | `Employee.dum/sdum/fsdum` et leurs codes |
@@ -138,7 +138,8 @@ erDiagram
 | `exception_rh` : motif non vide ; nature absente pour `jdd`, `exclu`, `fj` ; une par genre, nature et portée | RG-53, RG-54 |
 | `enveloppe` : NR toujours en mode `u` ; dotations NR entières | RG-82 |
 | `dossier_etape` : un valideur une seule fois par dossier | RG-91 |
-| `habilitation` : `manager` et `mdm` ont un périmètre | `db.mjs` |
+| `habilitation` : `manager`, `mdm`, `saisie` et `lecteur` ont un périmètre ; `admin`, `rh` sans ; `dir` avec (CODIR) ou sans (Direction) | `db.mjs` (`habiliter`) |
+| `habilitation` : unique par (personne, rôle, périmètre) ; au moins un `admin` | `db.mjs`, `app.mjs` (`dernier_admin`) |
 | `delegation`, `habilitation` : fin ≥ début | RG-18 |
 
 ### 2.4 Données calculées (non stockées)
@@ -170,7 +171,7 @@ Un seul serveur PostgreSQL suffit largement ; index prévus sur (`campagne_id`, 
 
 | Source | Reprise |
 |---|---|
-| SQLite `habilitations` | Script : une ligne → `utilisateur` + `habilitation` ; le périmètre libellé est rapproché du code de l'extraction, les non-rapprochés sont listés aux RH |
+| SQLite `habilitations` | Script : une ligne → `habilitation` (un `utilisateur` par NNI distinct) ; le périmètre libellé est rapproché du code de l'extraction, les non-rapprochés sont listés aux RH |
 | SQLite `journal` | Copié dans `audit` |
 | SQLite `sessions`, `connexions_en_cours` | Non repris (reconnexion) |
 | `localStorage` | Pas de reprise automatique : les données sont propres à chaque navigateur. Option : un export JSON depuis le navigateur des RH (`AppState`) importé une fois pour la campagne en cours, après accord des RH (PV-33) |
