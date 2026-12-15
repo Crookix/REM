@@ -1,0 +1,148 @@
+# 07. Authentification et autorisations
+
+## 1. Ce qui existe [Existant]
+
+### 1.1 Authentification
+
+Le serveur Node (`server/`) authentifie la personne selon `AUTH_MODE` :
+
+| Mode | Fonctionnement | Usage |
+|---|---|---|
+| `oidc` | OpenID Connect avec **Gardian**, flux « code d'autorisation » avec PKCE (S256), `state` et `nonce` vérifiés, côté serveur (`openid-client` 6). Le NNI est lu dans l'attribut `OIDC_CLAIM_NNI` (`sub` par défaut), le nom dans `OIDC_CLAIM_NOM` (`name`). Authentification du client : `client_secret_post` (défaut), `client_secret_basic` ou aucune. | Production |
+| `entete` | Un proxy SSO placé devant REM pose le NNI (et le nom) dans un en-tête (`AUTH_HEADER_NNI`, `x-remote-user` par défaut). Le serveur ne doit être joignable que par ce proxy (`TRUST_PROXY=1`). | Alternative si l'entreprise a un proxy SSO |
+| `dev` | Identité fixe (`DEV_NNI`). **Refusé si `NODE_ENV=production`.** | Poste de développement |
+
+Session (mode `oidc`) :
+
+- jeton aléatoire de 32 octets dans le cookie `rem_session` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` en production) ; la base ne garde que son **empreinte SHA-256**, avec le NNI, le nom, l'`id_token` (pour la déconnexion) et l'expiration (8 h, `SESSION_HOURS`) ;
+- transaction de connexion (`state`, vérificateur, `nonce`) en base pendant 10 minutes, utilisable une fois ; cookie `rem_connexion` pour lier le retour au navigateur qui a commencé ;
+- déconnexion `POST /auth/deconnexion`, refusée si elle ne porte pas `X-Requested-With: fetch` ou vient d'une autre origine ; elle ferme aussi la session Gardian (`end_session_endpoint`, `id_token_hint`) quand Gardian le permet ;
+- chaque connexion est écrite dans le journal SQLite.
+
+Côté frontend (`src/state/session.ts`) : `GET api/moi` au démarrage ; 200 → la personne prend le profil correspondant et le sélecteur de profil disparaît ; 401 → redirection vers Gardian ; 403 → page « Votre accès à REM n'est pas encore ouvert » avec le NNI ; 404 ou réponse non JSON → **mode démonstration** avec sélecteur de profil.
+
+### 1.2 Habilitations
+
+Table `habilitations` (SQLite) : NNI (clé), nom, rôle, périmètre (`equipe`), date et auteur de la dernière modification. Gérée **uniquement en ligne de commande** :
+
+```bat
+npm run habilitations -- ajouter A12345 manager "Mécanique" Karim Benali
+npm run habilitations -- ajouter C24680 mdm "CPO" Hélène Marchetti
+npm run habilitations -- ajouter D13579 dir "COPM" Camille Laurent
+npm run habilitations -- ajouter E97531 dir - Pauline Arnaud
+npm run habilitations -- ajouter B67890 rh Inès Gauthier
+npm run habilitations -- retirer A12345
+```
+
+Contrôles (`db.mjs`, `habiliter`) : NNI de 1 à 64 caractères `[A-Za-z0-9._-]`, rôle parmi `manager`, `mdm`, `dir`, `rh`, `coord` ; un `manager` doit avoir une équipe, un `mdm` une SDUM ou un service. Chaque changement est journalisé avec le compte système qui l'a fait.
+
+Repli : un NNI listé dans `REM_ADMINS` sans habilitation reçoit le rôle `rh` (premier démarrage).
+
+### 1.3 Du rôle au profil du circuit
+
+Le serveur ne connaît que le rôle et un périmètre texte. Le frontend en déduit la place de la personne (`appliquerMoi`, `profilDe`, `equipeDe`) :
+
+| Habilitation | Profil dans l'application | Rapprochement |
+|---|---|---|
+| `manager` + équipe | Le manager de cette équipe | Identifiant interne de l'équipe, ou libellé identique (sans casse) |
+| `mdm` + SDUM/service | Le chef de service (N+1) des équipes de cette SDUM ou de ce service | Libellé du profil, sinon de la SDUM ou du service, puis `supervisorId` |
+| `dir` + DUM | Le membre du CODIR responsable de cette DUM | Libellé du regroupement, puis `dumOwner` |
+| `dir` sans périmètre (`-`) | La Directrice | `directorId()` |
+| `rh`, `coord` | Profil générique | – |
+
+Si aucun profil ne correspond (libellé mal saisi), la personne reçoit un profil générique `srv` sans équipe : elle ne voit rien à valider.
+
+### 1.4 Autorisations
+
+Toutes les autorisations métier sont **contrôlées dans le navigateur** par `model.ts`. Matrice effective du code :
+
+| Action | manager | mdm (N+1) | dir CODIR | Directrice | rh | coord | Fonction |
+|---|---|---|---|---|---|---|---|
+| Voir les équipes | siennes + délégations | circuit | circuit | toutes | toutes | toutes | `allowedTeams` |
+| Proposer, modifier une mesure | ses équipes, dossier non verrouillé ou mesure renvoyée | – | – | – | – | – | `canEdit` |
+| Ajuster une mesure transmise | – | si dossier en attente chez lui | idem | idem | – | – | `canEdit` |
+| Valider sa saisie | ✓ | – | – | – | – | – | `submitTeam` |
+| Valider / renvoyer un dossier | – | étape 1 | étape 2 | étape finale | – | – | `reviewTeam` |
+| Voir et attribuer les NR stratégiques | – | – | – | ✓ | ✓ | – | `canRes` |
+| Valider un changement de plage, signaler | – | – | – | – | ✓ | – | `Actions.tsx` |
+| Exceptions salariés | – | – | – | – | ✓ | – | `addExc`, `removeExc` |
+| Attribuer les NR aux directions | – | – | – | – | ✓ | – | `grantNR` |
+| Répartir les NR de sa direction | – | – | responsable | – | – | – | `allocateNR` |
+| Autres enveloppes | – | – | ✓ | ✓ | ✓ | ✓ | `canEnv` (écran) |
+| Paramétrage (campagne, règles, alertes, pré-remplissage, organisation, circuit) | – | – | – | – | ✓ | ✓ | `canAdm` |
+| Écran Paramètres | – | – | sa direction | lecture | ✓ | ✓ | `Admin.tsx` |
+| Commentaire, examen | ses équipes | – | – | – | – | – | `setComment`, `setRev` |
+| Exports | périmètre | périmètre | périmètre | tout | tout | tout | `exportTxt` |
+
+## 2. Écarts et risques relevés
+
+| Constat | Risque | Point |
+|---|---|---|
+| Les contrôles de droits et les données sont dans le navigateur ; le serveur ne vérifie que l'identité | Une personne peut modifier son `localStorage` ou appeler les fonctions du modèle (ex. `setUser`, `setVal`) depuis la console et se donner n'importe quel profil. Aujourd'hui sans conséquence partagée (chacun a sa copie), mais bloquant dès que les données seront centralisées. | PV-06 |
+| Plusieurs fonctions de modification ne vérifient pas le rôle dans le modèle : `setCampStatus`, `setCampField`, `setCampLib`, `setEnvMode`/`setEnvValue`/`setEnvParam`, `setPlage`, `setRviTaux`, `addDelegation`, `removeDelegation`, `replaceGrid`, `commitImport`, `setAnn` ; seul l'écran les cache | Une action réservée devient possible dès que l'écran change | PV-06 |
+| L'import RH charge l'extraction complète dans le navigateur de la personne qui importe | Données personnelles de toute l'unité sur un poste | PV-16 |
+| Profil du circuit retrouvé par libellé | Un libellé différent de l'extraction donne une personne sans équipe ; deux libellés identiques sont confondus | PV-08 |
+| L'onglet « Droits » affiche encore « Valider ou renvoyer une mesure : direction », alors que l'arbitrage par mesure a disparu | Documentation trompeuse pour les RH | PV-32 |
+| Le libellé du N+1 importé est la SDUM ; un rattachement `tm` saisi par les RH le remplace | Cohérence à garder entre habilitation `mdm` et rattachement | PV-08 |
+| Habilitations en ligne de commande seulement | Les RH dépendent de l'exploitation pour ouvrir un accès | PV-07 |
+
+## 3. Préparer l'intégration à l'annuaire d'entreprise [Proposé]
+
+Gardian est déjà branché en OIDC. Les adaptations portent sur la configuration, la reprise par le backend Python et la source des rôles.
+
+### 3.1 À obtenir de l'équipe Gardian [À valider PV-01, PV-02]
+
+| Information | Pourquoi |
+|---|---|
+| Adresse de l'émetteur, identifiant et secret du client | Configuration (`OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`) |
+| **Nom de l'attribut qui porte le NNI** | Aujourd'hui `sub` par défaut, sans confirmation. Si Gardian émet un identifiant technique en `sub`, renseigner `OIDC_CLAIM_NNI` |
+| Méthode d'authentification du client | `client_secret_post` ou `client_secret_basic` |
+| Prise en charge de la fin de session (`end_session_endpoint`) | Déconnexion complète |
+| Autorité de certification | `NODE_EXTRA_CA_CERTS` aujourd'hui, `SSL_CERT_FILE` / `REQUESTS_CA_BUNDLE` en Python |
+| Attributs disponibles (unité, DUM, courriel, groupes) | Pour pré-remplir ou contrôler le périmètre, et pour les notifications |
+| Durée de vie des sessions Gardian et politique de réauthentification | Aligner `SESSION_HOURS` |
+
+### 3.2 Reprise dans le backend Python
+
+```mermaid
+flowchart LR
+  B[Navigateur] -->|cookie rem_session| API[FastAPI BFF]
+  API -->|code + PKCE| G[Gardian]
+  API --> S[(sessions<br/>empreinte SHA-256)]
+  API --> H[(habilitations)]
+  API --> AUTHZ{Autorisation<br/>rôle + périmètre}
+  AUTHZ --> SVC[Services métier]
+```
+
+- Garder le **modèle BFF** actuel : le jeton OIDC reste côté serveur ; seul un cookie opaque va au navigateur.
+- Bibliothèque : **Authlib** (client OIDC : découverte, PKCE, `nonce`, fin de session). Mêmes routes `/auth/connexion`, `/auth/retour`, `/auth/deconnexion`, même cookie, même table de sessions : le frontend ne change pas.
+- Garder les trois modes (`oidc`, `entete`, `dev`) et le refus du mode `dev` en production.
+- Garder la protection CSRF actuelle (en-tête `X-Requested-With: fetch` et contrôle d'origine) pour **toutes** les requêtes qui modifient.
+- Purger les sessions et transactions expirées (tâche périodique).
+- Ajouter une **durée d'inactivité** (ex. 1 h) en plus de la durée absolue de 8 h **[À valider]**.
+
+### 3.3 Source des rôles et des périmètres [À valider PV-05]
+
+| Option | Description | Avantages | Limites |
+|---|---|---|---|
+| **A. Habilitations dans REM (recommandé)** | Comme aujourd'hui : table tenue par les RH, avec un écran « Droits » branché sur l'API | Déjà en place ; périmètres fins (équipe, SDUM, DUM) que l'annuaire ne connaît pas ; RH autonomes | Saisie manuelle chaque campagne |
+| B. Groupes de l'annuaire | Rôle porté par un groupe Gardian (`REM_RH`, `REM_DIR`…), périmètre déduit de l'unité | Gestion centralisée | Groupes à créer et maintenir ; périmètre du circuit difficile à exprimer |
+| C. Mixte | Rôles RH et coordination par groupes ; managers et circuit déduits de l'extraction RH (Manager-NNI, N+1) et confirmés par les RH | Moins de saisie | Dépend de la qualité de l'extraction |
+
+Dans tous les cas, le périmètre doit être stocké par **code** (FSDUM, SDUM, DUM de l'extraction) et non par libellé, et une personne doit pouvoir cumuler plusieurs habilitations (ex. RH qui manage une équipe) **[PV-25]**.
+
+### 3.4 Autorisations côté serveur [Proposé]
+
+Chaque route de l'API applique trois contrôles, dans cet ordre :
+
+1. **Rôle** : l'action est-elle permise au rôle (matrice §1.4) ?
+2. **Périmètre** : l'équipe ou le salarié est-il dans les équipes visibles (`allowedTeams` recalculé côté serveur à partir des habilitations, des délégations actives et des circuits) ? Sinon `404` (ne pas révéler l'existence).
+3. **État** : campagne ouverte, dossier non verrouillé, étape du circuit attendue, mesure non validée (règles RG-30 à RG-33, RG-93, RG-94).
+
+Les données renvoyées sont **filtrées** : NR stratégiques réservés aux RH et à la Directrice ; âge, sexe, absences et commentaires RH limités selon l'analyse RGPD (PV-16) ; points anonymes pour manager et N+1 (RG-19).
+
+### 3.5 Exploitation
+
+- Journal d'audit : connexions, refus d'accès (403), changements d'habilitation, exports SI RH, toutes les modifications métier.
+- Retirer une habilitation ferme les sessions ouvertes de la personne.
+- Les secrets (`OIDC_CLIENT_SECRET`, chaîne de connexion à la base) viennent de l'environnement ou d'un coffre (secret OpenShift), jamais du dépôt.
