@@ -3800,3 +3800,290 @@
     color: var(--marine-mut);
   }
 }
+
+/* ============================================================ accueil : relief, couleurs, chiffres lisibles */
+@layer views {
+  /* fond gris bleuté : les cartes blanches se détachent */
+  .sheet:has(.hello) {
+    background: var(--alu);
+  }
+  .sheet:has(.hello) .view > .sec,
+  .sheet:has(.hello) .view > .dash {
+    margin-top: var(--s7);
+  }
+
+  /* quatre chiffres en tête */
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s4);
+    margin-bottom: var(--s4);
+  }
+  .kpi {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'h h' 'v r' 's r';
+    align-items: end;
+    gap: var(--s1) var(--s3);
+    padding: var(--s4) var(--s5) var(--s5);
+    border-radius: var(--r-blk);
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    box-shadow:
+      0 1px 2px rgb(11 21 51 / 0.06),
+      0 10px 24px -14px rgb(11 21 51 / 0.28);
+    overflow: hidden;
+  }
+  .kpi::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--val), var(--prop));
+  }
+  .kpi-h {
+    grid-area: h;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: var(--s3);
+  }
+  .kpi-h h3 {
+    margin: 0;
+    font-size: var(--t-md);
+    font-weight: 600;
+    color: var(--mut);
+  }
+  .kpi-ic {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: var(--blue-w);
+    color: var(--blue-ink);
+  }
+  .kpi-v {
+    grid-area: v;
+    font-size: clamp(32px, 3.2vw, 44px);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+    color: var(--marine-num, light-dark(#001a70, #e8ecf6));
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .kpi-v small {
+    font-size: var(--t-md);
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--mut);
+  }
+  .kpi-s {
+    grid-area: s;
+    margin: var(--s1) 0 0;
+    font-size: var(--t-sm);
+    color: var(--mut);
+  }
+  .kpi-s.over {
+    color: var(--org-ink);
+    font-weight: 600;
+  }
+  .kpi .ring {
+    grid-area: r;
+    width: 60px;
+    height: 60px;
+    align-self: center;
+  }
+  .ring-t {
+    fill: none;
+    stroke: var(--blue-w);
+    stroke-width: 6;
+  }
+  .ring-v {
+    fill: none;
+    stroke: var(--val);
+    stroke-width: 6;
+    stroke-linecap: round;
+  }
+  .ring text {
+    font-size: 11px;
+    font-weight: 700;
+    fill: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .ring.over .ring-v {
+    stroke: var(--org);
+  }
+  /* le premier chiffre est la tuile marine */
+  .kpi.k-main {
+    background: linear-gradient(140deg, #001a70 0%, #0a3aa8 62%, #1057c8 100%);
+    border-color: transparent;
+    box-shadow: 0 14px 30px -14px rgb(0 26 112 / 0.7);
+  }
+  .kpi.k-main::before {
+    background: linear-gradient(90deg, #fe5716, #ff8a4d);
+  }
+  .kpi.k-main .kpi-h h3,
+  .kpi.k-main .kpi-s,
+  .kpi.k-main .kpi-v small {
+    color: rgb(255 255 255 / 0.82);
+  }
+  .kpi.k-main .kpi-v {
+    color: #fff;
+  }
+  .kpi.k-main .kpi-s.over {
+    color: #ffc9ad;
+  }
+  .kpi.k-main .kpi-ic {
+    background: rgb(255 255 255 / 0.16);
+    color: #fff;
+  }
+  .kpi.k-main .ring-t {
+    stroke: rgb(255 255 255 / 0.22);
+  }
+  .kpi.k-main .ring-v {
+    stroke: #fff;
+  }
+  .kpi.k-main .ring text {
+    fill: #fff;
+  }
+  .kpi.k-main .ring.over .ring-v {
+    stroke: #ff8a4d;
+  }
+
+  /* cartes du détail : relief et repère de couleur */
+  .dcard {
+    position: relative;
+    padding: var(--s5);
+    border-color: var(--line);
+    box-shadow:
+      0 1px 2px rgb(11 21 51 / 0.05),
+      0 10px 24px -16px rgb(11 21 51 / 0.25);
+  }
+  .dcard h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: var(--s4);
+    font-size: var(--t-lg);
+    letter-spacing: -0.01em;
+  }
+  .dcard h3::before {
+    content: '';
+    width: 5px;
+    height: 20px;
+    border-radius: 3px;
+    background: var(--val);
+  }
+  .dcard:nth-of-type(2) h3::before {
+    background: var(--act);
+  }
+  .dcard:nth-of-type(3) h3::before {
+    background: var(--prop);
+  }
+  .dcard:nth-of-type(4) h3::before {
+    background: var(--blue-ink);
+  }
+  .dcard:nth-of-type(5) h3::before {
+    background: var(--edge);
+  }
+  .dsub h4 {
+    font-size: var(--t-md);
+    color: var(--ink);
+  }
+  .dfig {
+    font-size: clamp(30px, 2.8vw, 38px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: light-dark(#001a70, #e8ecf6);
+  }
+  .dl dd {
+    font-size: var(--t-md);
+  }
+  .dl > div {
+    padding: 5px 0;
+  }
+
+  /* avancement et chiffres de synthèse : cartes sur fond gris */
+  .sheet:has(.hello) .view > .sec > .scroll {
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    border-radius: var(--r-blk);
+    box-shadow:
+      0 1px 2px rgb(11 21 51 / 0.05),
+      0 10px 24px -16px rgb(11 21 51 / 0.25);
+  }
+  .sec-h h2 {
+    font-size: var(--t-xl);
+    letter-spacing: -0.02em;
+  }
+  .sheet:has(.hello) .tiles {
+    gap: var(--s4);
+    border: 0;
+    margin-top: var(--s7);
+  }
+  .sheet:has(.hello) .tile,
+  .sheet:has(.hello) .tile + .tile {
+    padding: var(--s4) var(--s5);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--val);
+    border-radius: var(--r-blk);
+    background: var(--sheet);
+    box-shadow:
+      0 1px 2px rgb(11 21 51 / 0.05),
+      0 10px 24px -16px rgb(11 21 51 / 0.25);
+  }
+  .sheet:has(.hello) .tile:nth-child(2) {
+    border-left-color: var(--act);
+  }
+  .sheet:has(.hello) .tile:nth-child(3) {
+    border-left-color: var(--prop);
+  }
+  .sheet:has(.hello) .tile-l {
+    font-size: var(--t-md);
+    font-weight: 600;
+  }
+  .sheet:has(.hello) .tile-v {
+    font-size: clamp(34px, 3.4vw, 46px);
+    font-weight: 800;
+    color: light-dark(#001a70, #e8ecf6);
+    font-variant-numeric: tabular-nums;
+  }
+  .sheet:has(.hello) .tile-s {
+    font-size: var(--t-sm);
+  }
+
+  /* remonte d'un cran au survol seulement sur les cartes qui s'ouvrent ; ici rien ne bouge */
+  @media (max-width: 1280px) {
+    .kpis {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 620px) {
+    .kpis {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .sheet:has(.hello) .ruler {
+    margin-top: var(--s8);
+  }
+
+  /* accueil du manager : les cartes de la colonne de droite et la liste « À faire » */
+  .sheet:has(.hello) .cols .panel,
+  .sheet:has(.hello) .cols .envs {
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    border-radius: var(--r-blk);
+    box-shadow:
+      0 1px 2px rgb(11 21 51 / 0.05),
+      0 10px 24px -16px rgb(11 21 51 / 0.25);
+  }
+  .sheet:has(.hello) .cols h2 {
+    font-size: var(--t-lg);
+    letter-spacing: -0.01em;
+  }
+}

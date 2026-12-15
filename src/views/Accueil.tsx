@@ -2,7 +2,7 @@ import { changeScope } from '../components/ScopePicker';
 import { hierarchy, selectedPath, locked, isDum, pendingFor } from '../state/model';
 import type { ReactNode } from 'react';
 import { EnvStrip, Gauge, gaugeLabel, Meter } from '../components/Gauge';
-import { Dashboard } from '../components/Dashboard';
+import { Dashboard, Kpi } from '../components/Dashboard';
 import { Icon } from '../components/Icon';
 import { Ruler } from '../components/Ruler';
 import { fE, fL, plural, lc } from '../domain/format';
@@ -115,28 +115,52 @@ function ManagerHome() {
           </button>
         </div>
       </div>
-      <Ruler c={c} />
+      <section className="sec" aria-labelledby="h-tdb">
+        <div className="sec-h">
+          <h2 id="h-tdb">{ts.length === 1 ? 'Tableau de bord' : 'Tableau de bord de vos équipes'}</h2>
+        </div>
+      <div className="kpis">
+        <Kpi
+          main
+          id="k-ex"
+          ic="check"
+          label="Salariés examinés"
+          value={p.exam}
+          unit={`sur ${p.n}`}
+          sub={p.n - p.exam ? `${p.n - p.exam} à examiner` : 'Tous examinés'}
+          ring={[p.exam, p.n]}
+        />
+        <Kpi
+          id="k-tr"
+          ic="validation"
+          label="Mesures transmises"
+          value={p.sent}
+          sub={`${p.draft} brouillon${s(p.draft)}, ${p.back} renvoyée${s(p.back)}`}
+          ring={[p.sent, p.val + p.sent + p.back + p.draft]}
+        />
+        <Kpi
+          id="k-va"
+          ic="check"
+          label="Mesures validées"
+          value={p.val}
+          sub={`sur ${p.val + p.sent + p.back + p.draft} mesures`}
+          ring={[p.val, p.val + p.sent + p.back + p.draft]}
+        />
+        <Kpi
+          id="k-nr2"
+          ic="saisie"
+          label="NR de l’équipe"
+          value={nrE.prop}
+          unit={`sur ${nrE.dot} NR`}
+          sub={nrE.prop > nrE.dot ? `Dépassement de ${nrE.prop - nrE.dot} NR` : `${nrE.dot - nrE.prop} NR restants`}
+          over={nrE.prop > nrE.dot}
+          ring={[nrE.prop, nrE.dot]}
+        />
+      </div>
+      </section>
 
       <div className="cols mt7">
         <div className="stack">
-          <section className="panel" aria-labelledby="h-team">
-            <h2 id="h-team">{ts.length === 1 ? teamName : 'Vos équipes'}</h2>
-            <div className="prog">
-              <div className="prog-big">
-                {p.exam} <small>sur {p.n} salariés examinés</small>
-              </div>
-              <Meter
-                parts={[{ v: p.exam, c: 'v' }]}
-                total={p.n}
-                label={`${p.exam} salariés examinés sur ${p.n}`}
-              />
-              <p className="note mt0">
-                {p.draft} brouillon{s(p.draft)}, {p.sent} transmise{s(p.sent)}, {p.back} renvoyée{s(p.back)},{' '}
-                {p.val} validée{s(p.val)}.
-              </p>
-            </div>
-          </section>
-
           <section aria-labelledby="h-todo">
             <h2 id="h-todo">À faire</h2>
             {allDone && !longWait.length && !toAnnounce.length ? (
@@ -258,6 +282,7 @@ function ManagerHome() {
           </section>
         </div>
       </div>
+      <Ruler c={c} />
     </>
   );
 }
@@ -598,8 +623,8 @@ function PilotageHome() {
           }}>{isDum(u) ? 'Répartir les NR' : r === 'dir' ? 'Voir les dotations' : r === 'rh' ? 'Attribuer les NR' : 'Paramètres'}</button>}
         </div>
       </div>
-      <Ruler c={c} />
       {(r === 'rh' || r === 'coord') && c.statut === 'preparation' && <Prep />}
+      <EnvConso all={ids} />
       <section className="sec" aria-labelledby="h-teams">
         <div className="sec-h">
           <h2 id="h-teams">{!selectedPath().length ? 'Avancement par direction' : 'Avancement'}</h2>
@@ -607,7 +632,6 @@ function PilotageHome() {
         </div>
         <TeamsTable ids={ids} />
       </section>
-      <EnvConso all={ids} />
 
       <div className="tiles mt7">
         <div className="tile">
@@ -648,6 +672,7 @@ function PilotageHome() {
       <div className="sec">
         <Attention ids={ids} />
       </div>
+      <Ruler c={c} />
     </>
   );
 }
