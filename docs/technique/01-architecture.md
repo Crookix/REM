@@ -17,7 +17,7 @@ flowchart LR
     RP["IIS / reverse proxy / route OpenShift<br/>terminaison HTTPS"]
   end
   subgraph Serveur["Serveur REM (Node.js 22)"]
-    N["server/app.mjs<br/>site statique, /health,<br/>/auth/*, /api/moi"]
+    N["server/app.mjs<br/>site statique, /health,<br/>/auth/*, /api/moi,<br/>/api/habilitations"]
     DB[("SQLite<br/>DATA_DIR/rem.sqlite<br/>habilitations, sessions,<br/>journal")]
     N <--> DB
   end
@@ -50,10 +50,10 @@ Le serveur ne connaît que l'identité et le rôle. **Aucune donnée de campagne
 |---|---|
 | `server/index.mjs` | Démarrage : lit la configuration, ouvre la base, crée le client OIDC, écoute (`PORT`, 8080). Arrêt propre sur SIGINT/SIGTERM. |
 | `server/config.mjs` | Lit les variables d'environnement et refuse une configuration incomplète. `AUTH_MODE=dev` est refusé quand `NODE_ENV=production`. |
-| `server/auth.mjs` | Cookies (`rem_session`, `rem_connexion`), client Gardian (`openid-client` 6 : découverte, PKCE S256, `state`, `nonce`, fin de session), jetons de session aléatoires (32 octets). |
+| `server/auth.mjs` | Cookies (`rem_session`, `rem_connexion`, `rem_role` pour le rôle actif), client Gardian (`openid-client` 6 : découverte, PKCE S256, `state`, `nonce`, fin de session), jetons de session aléatoires (32 octets). |
 | `server/db.mjs` | Base SQLite (`node:sqlite`, mode WAL) : habilitations, sessions, connexions en cours, journal. Requêtes préparées. |
-| `server/app.mjs` | Routage : `/health` (ou `/sante`), `/auth/connexion`, `/auth/retour`, `/auth/deconnexion`, `/api/moi`, fichiers statiques de `dist/` avec repli sur `index.html`. En-têtes de sécurité. |
-| `server/habilitations.mjs` | Outil en ligne de commande : `lister`, `ajouter <NNI> <rôle> [périmètre] [nom]`, `retirer <NNI>`. |
+| `server/app.mjs` | Routage : `/health` (ou `/sante`), `/auth/connexion`, `/auth/retour`, `/auth/deconnexion`, `/api/moi`, `/api/moi/role` (rôle actif), `/api/habilitations` (liste, ajout, modification, retrait par l'administrateur), fichiers statiques de `dist/` avec repli sur `index.html`. En-têtes de sécurité. |
+| `server/habilitations.mjs` | Outil en ligne de commande, pour le premier démarrage et en secours : `lister`, `ajouter <NNI> <rôle> [périmètre] [nom]` (ajoute un rôle sans retirer les autres), `retirer <NNI> [n°]`. |
 
 Dépendance unique côté serveur : `openid-client`. Pas de framework HTTP, pas de module à compiler. Node 22.13 ou plus récent est requis pour `node:sqlite`.
 
@@ -80,7 +80,7 @@ Dépendance unique côté serveur : `openid-client`. Pas de framework HTTP, pas 
 | `TRUST_PROXY` | non | Faire confiance à `X-Forwarded-*` |
 | `COOKIE_SECURE` | oui en production | Cookies `Secure` |
 | `SESSION_HOURS` | 8 | Durée de session |
-| `REM_ADMINS` | – | NNI qui reçoivent le rôle `rh` sans habilitation (premier démarrage) |
+| `REM_ADMINS` | – | NNI qui reçoivent le rôle `admin` sans habilitation (premier démarrage) |
 | `DEV_NNI`, `DEV_NOM` | `DEV00001`, « Utilisateur de développement » | Identité fixe en mode `dev` |
 | `NODE_EXTRA_CA_CERTS` | – | Autorité de certification interne |
 
@@ -123,7 +123,7 @@ Principes du code actuel :
 | Données dans le navigateur | Pas de partage : le dossier transmis par un manager n'apparaît pas chez son N+1, sauf sur le même poste et le même profil. Perte en cas de nettoyage du navigateur. | README « Suite prévue », PV-04 |
 | Contrôles de droits côté client | Une personne peut modifier son `localStorage` ou appeler les fonctions du modèle depuis la console. | PV-06 |
 | Import RH dans le navigateur | Toute l'extraction (âge, sexe, absences, rémunérations de l'unité) est chargée chez la personne qui importe. | PV-16 |
-| Habilitations hors interface | Seul l'outil en ligne de commande les gère. L'onglet « Droits » du paramétrage décrit la matrice mais ne gère pas les habilitations du serveur. | PV-07 |
+| Habilitations par libellé | Les périmètres sont des libellés (équipe, service, SDUM, direction) rapprochés de l'organisation importée. L'écran Droits signale un libellé inconnu, mais un renommage dans l'extraction coupe l'accès. | PV-08 |
 | Profils de circuit dérivés côté client | Le serveur ne connaît que rôle + périmètre texte ; le frontend retrouve le profil du circuit par libellé (`profilDe`). Un libellé mal saisi donne une personne sans équipe. | PV-08 |
 
 ## 4. Architecture cible [Proposé]

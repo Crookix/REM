@@ -1,6 +1,6 @@
 # Documentation technique REM
 
-Cette documentation décrit l'application REM (suivi des campagnes de rémunération) telle qu'elle existe sur la branche `main` au 15 décembre 2026 (commit `713df8b`), puis ce qu'il faut construire pour remplacer le serveur actuel par un **backend Python** relié à une **base de données**, en conservant le frontend React/TypeScript.
+Cette documentation décrit l'application REM (suivi des campagnes de rémunération) telle qu'elle existe sur la branche `main` au 15 décembre 2026 (commit `99690a9`), puis ce qu'il faut construire pour remplacer le serveur actuel par un **backend Python** relié à une **base de données**, en conservant le frontend React/TypeScript.
 
 Elle s'adresse à l'équipe qui reprendra l'application : développeurs backend et frontend, architecte, RSSI et équipe d'exploitation. Elle complète les documents déjà présents : [AUDIT.md](../AUDIT.md) (audit de l'interface), [PARCOURS.md](../PARCOURS.md) (parcours par profil) et [DEPLOIEMENT.md](../DEPLOIEMENT.md) (installation du serveur actuel).
 
@@ -24,12 +24,12 @@ Les règles de gestion sont numérotées `RG-xx` dans [02-regles-metier.md](02-r
 2. **Un petit serveur Node.js** (`server/`, sans framework, modules intégrés plus `openid-client`) qui :
    - sert le site construit (`dist/`) avec des en-têtes de sécurité stricts ;
    - authentifie la personne par le **SSO Gardian** (OpenID Connect, code + PKCE), par un en-tête posé par un proxy SSO, ou en mode développement ;
-   - tient les **habilitations** (NNI, rôle, périmètre), les sessions et un journal dans une base **SQLite** intégrée à Node (`DATA_DIR/rem.sqlite`) ;
-   - expose une seule route d'API métier : `GET /api/moi`.
+   - tient les **habilitations** (NNI, rôle, périmètre ; plusieurs par personne), les sessions et un journal dans une base **SQLite** intégrée à Node (`DATA_DIR/rem.sqlite`) ;
+   - expose trois groupes de routes d'API : `GET /api/moi` (qui suis-je), `POST /api/moi/role` (changer de rôle actif) et `/api/habilitations` (gestion des droits par l'administrateur, écran Paramètres › Droits).
 
 Sans serveur (`npm run dev`, hébergement statique), le frontend reste en démonstration avec un sélecteur de profil.
 
-Conséquence : avec le serveur, la personne est bien identifiée et reçoit le rôle de son habilitation, mais **les données et les contrôles de droits restent dans son navigateur**. Chaque personne a sa propre copie des données ; rien n'est partagé entre utilisateurs ; un utilisateur averti peut modifier son `localStorage`. La prochaine étape annoncée par le README est de mettre les données de campagne sur le serveur, filtrées par périmètre. C'est l'objet des sections [Proposé] de cette documentation.
+Conséquence : avec le serveur, la personne est bien identifiée et reçoit le rôle de son habilitation, et les habilitations sont contrôlées par le serveur ; mais **les données de campagne et les contrôles de droits métier restent dans son navigateur**. Chaque personne a sa propre copie des données ; rien n'est partagé entre utilisateurs ; un utilisateur averti peut modifier son `localStorage`. La prochaine étape annoncée par le README est de mettre les données de campagne sur le serveur, filtrées par périmètre. C'est l'objet des sections [Proposé] de cette documentation.
 
 ## Sommaire
 
@@ -55,7 +55,7 @@ Ces choix ne sont pas encore confirmés (voir [10-points-a-valider.md](10-points
 - annuaire : **Gardian**, déjà branché en OIDC dans `server/`. Le NNI est lu dans un attribut du jeton (`OIDC_CLAIM_NNI`, `sub` par défaut) dont le nom réel reste à obtenir (PV-01, PV-02) ;
 - base de données : **PostgreSQL 16** ; framework : **FastAPI**, SQLAlchemy 2 et Alembic (PV-03). Le README de `main` évoque aussi SQLite par défaut ou SQL Server : le DDL fourni est portable à quelques types près ;
 - import RH : **traité côté serveur** (envoi du fichier), pour en garder la trace et filtrer les données par périmètre (PV-04) ;
-- les habilitations restent tenues **dans REM** par les RH (comme aujourd'hui), et non par des groupes de l'annuaire (PV-05).
+- les habilitations restent tenues **dans REM** par l'administrateur (comme aujourd'hui), et non par des groupes de l'annuaire (PV-05).
 
 ## Glossaire
 
@@ -69,7 +69,9 @@ Ces choix ne sont pas encore confirmés (voir [10-points-a-valider.md](10-points
 | **Circuit de validation** | Suite des valideurs d'un dossier : N+1 (chef de service), membre du CODIR responsable de la DUM, Direction. |
 | **Réserve CODIR** | Enveloppe de NR stratégiques de l'unité, attribuée par la Direction ou les RH, validée d'office. |
 | **NNI** | Identifiant salarié (ex. `H40218`). Sert aussi d'identifiant de connexion. |
-| **Habilitation** | Droit d'accès d'une personne : NNI, rôle, périmètre (équipe, SDUM/service ou DUM). Tenue dans la base du serveur. |
+| **Habilitation** | Droit d'accès d'une personne : NNI, rôle (`admin`, `rh`, `dir`, `mdm`, `manager`, `saisie`, `lecteur`), périmètre (équipe, service, SDUM ou DUM). Une personne peut en cumuler plusieurs et choisit son rôle actif. Tenue dans la base du serveur. |
+| **Administrateur** | Profil RH qui, seul, donne et retire des droits. |
+| **Saisie / Vue sur un périmètre** | Droits particuliers : saisir comme un manager, ou voir en lecture seule, toutes les équipes d'un périmètre. |
 | **Gardian** | SSO d'entreprise (OpenID Connect). |
 | **GF / NR / échelon** | Groupe fonctionnel, niveau de rémunération (ligne de la grille IEG), échelon (colonne 4 à 12). |
 | **Grille IEG / barème** | Table NR × échelon du salaire mensuel brut ; annuel = mensuel × 13. Revalorisée par le SNB. |

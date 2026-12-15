@@ -72,29 +72,37 @@ Le serveur ne connaît que le rôle et un périmètre texte. Le frontend en déd
 | `saisie` + périmètre | Profil manager sur toutes les équipes du périmètre (`myTeams`, `dansPerimetre`) | Idem |
 | `lecteur` + périmètre | Profil en lecture seule sur les équipes du périmètre (`User.perim`, `dansPerimetre`) | Libellé ou code d'équipe, service, SDUM ou direction |
 
-Si aucun profil ne correspond (libellé mal saisi), la personne reçoit un profil générique `srv` sans équipe : elle ne voit rien à valider.
+Si aucun profil ne correspond (libellé mal saisi), la personne reçoit un profil générique `srv` sans équipe : elle ne voit rien à valider. L'écran Droits signale un périmètre inconnu de l'organisation (`perimetreConnu`, `src/state/habilitations.ts`).
+
+Sans serveur (démonstration), l'écran Droits travaille sur une copie locale (`localStorage`, clé `rem-habilitations-demo`) construite à partir des profils de démo : elle montre l'écran mais ne donne aucun accès.
 
 ### 1.4 Autorisations
 
 Toutes les autorisations métier sont **contrôlées dans le navigateur** par `model.ts`. Matrice effective du code :
 
-| Action | manager | mdm (N+1) | dir CODIR | Direction | rh | Fonction |
-|---|---|---|---|---|---|---|
-| Voir les équipes | siennes + délégations | circuit | circuit | toutes | toutes | `allowedTeams` |
-| Proposer, modifier une mesure | ses équipes, dossier non verrouillé ou mesure renvoyée | – | – | – | – | `canEdit` |
-| Ajuster une mesure transmise | – | si dossier en attente chez lui | idem | idem | – | `canEdit` |
-| Valider sa saisie | ✓ | – | – | – | – | `submitTeam` |
-| Valider / renvoyer un dossier | – | étape 1 | étape 2 | étape finale | – | `reviewTeam` |
-| Voir et attribuer les NR stratégiques | – | – | – | ✓ | ✓ | `canRes` |
-| Valider un changement de plage, signaler | – | – | – | – | ✓ | `Actions.tsx` |
-| Exceptions salariés | – | – | – | – | ✓ | `addExc`, `removeExc` |
-| Attribuer les NR aux directions | – | – | – | – | ✓ | `grantNR` |
-| Répartir les NR de sa direction | – | – | responsable | – | – | `allocateNR` |
-| Autres enveloppes | – | – | ✓ | ✓ | ✓ | `canEnv` (écran) |
-| Paramétrage (campagne, règles, alertes, pré-remplissage, organisation, circuit) | – | – | – | – | ✓ | `canAdm` |
-| Écran Paramètres | – | – | sa direction | lecture | ✓ | `Admin.tsx` |
-| Commentaire, examen | ses équipes | – | – | – | – | `setComment`, `setRev` |
-| Exports | périmètre | périmètre | périmètre | tout | tout | `exportTxt` |
+Dans le frontend, `admin` devient un profil `rh` marqué `admin`, et `saisie` un profil `manager` avec un périmètre (`User.perim`) : ils ont donc les droits de ces profils, plus la gestion des droits pour l'administrateur.
+
+| Action | manager | saisie (périmètre) | lecteur (périmètre) | mdm (N+1) | dir CODIR | Direction | rh | admin | Fonction |
+|---|---|---|---|---|---|---|---|---|---|
+| Voir les équipes | siennes + délégations | celles du périmètre + délégations | celles du périmètre | circuit | circuit | toutes | toutes | toutes | `allowedTeams`, `dansPerimetre` |
+| Proposer, modifier une mesure | ses équipes, dossier non verrouillé ou mesure renvoyée | idem, sur le périmètre | – | – | – | – | – | – | `canEdit`, `myTeams` |
+| Ajuster une mesure transmise | – | – | – | si dossier en attente chez lui | idem | idem | – | – | `canEdit` |
+| Valider sa saisie | ✓ | ✓ | – | – | – | – | – | – | `submitTeam` |
+| Valider / renvoyer un dossier | – | – | – | étape 1 | étape 2 | étape finale | – | – | `reviewTeam` |
+| Voir et attribuer les NR stratégiques | – | – | – | – | – | ✓ | ✓ | ✓ | `canRes` |
+| Valider un changement de plage, signaler | – | – | – | – | – | – | ✓ | ✓ | `Actions.tsx` |
+| Exceptions salariés, attribuer les NR aux directions | – | – | – | – | – | – | ✓ | ✓ | `addExc`, `grantNR` |
+| Répartir les NR de sa direction | – | – | – | – | responsable | – | – | – | `allocateNR` |
+| Autres enveloppes | – | – | – | – | ✓ | ✓ | ✓ | ✓ | `canEnv` (écran) |
+| Paramétrage (campagne, règles, alertes, pré-remplissage, organisation, circuit, délégations, import) | – | – | – | – | – | – | ✓ | ✓ | `canAdm` |
+| Écran Paramètres | – | – | – | – | Répartition NR | lecture | ✓ | ✓ | `Admin.tsx` |
+| Voir les habilitations | – | – | – | – | – | ✓ | ✓ | ✓ | `GET /api/habilitations` |
+| Donner ou retirer des droits | – | – | – | – | – | – | – | ✓ (pas les siens) | `/api/habilitations` |
+| Commentaire, examen | ses équipes | périmètre | – | – | – | – | – | – | `setComment`, `setRev` |
+| Exports | périmètre | périmètre | périmètre | périmètre | périmètre | tout | tout | tout | `exportTxt` |
+| Points anonymes dans le nuage GF/NR | ✓ | ✓ | ✓ | ✓ | – | – | – | – | `anonPts` |
+
+Seuls `/api/moi`, `/api/moi/role` et `/api/habilitations` sont contrôlés par le serveur ; tout le reste l'est dans le navigateur.
 
 ## 2. Écarts et risques relevés
 
@@ -105,6 +113,9 @@ Toutes les autorisations métier sont **contrôlées dans le navigateur** par `m
 | L'import RH charge l'extraction complète dans le navigateur de la personne qui importe | Données personnelles de toute l'unité sur un poste | PV-16 |
 | Profil du circuit retrouvé par libellé | Un libellé différent de l'extraction donne une personne sans équipe ; deux libellés identiques sont confondus | PV-08 |
 | Le libellé du N+1 importé est la SDUM ; un rattachement `tm` saisi par les RH le remplace | Cohérence à garder entre habilitation `mdm` et rattachement | PV-08 |
+| Les périmètres `saisie` et `lecteur` sont aussi des libellés, comparés à l'identifiant, au nom, au service, à la SDUM ou à la direction de chaque équipe | Un même libellé à deux niveaux (ex. service et équipe homonymes) élargit le périmètre | PV-08 |
+| Le rôle actif est un cookie (`rem_role`) non signé | Sans risque : il est revérifié à chaque requête contre les habilitations de la personne | – |
+| Un changement de rôle ou de périmètre, ou un retrait, ferme les sessions de la personne ; un ajout de rôle non | Sans risque : les droits sont relus en base à chaque requête, le rôle ajouté apparaît au prochain chargement de la page | – |
 
 ## 3. Préparer l'intégration à l'annuaire d'entreprise [Proposé]
 
@@ -145,11 +156,11 @@ flowchart LR
 
 | Option | Description | Avantages | Limites |
 |---|---|---|---|
-| **A. Habilitations dans REM (recommandé)** | Comme aujourd'hui : table tenue par les RH, avec un écran « Droits » branché sur l'API | Déjà en place ; périmètres fins (équipe, SDUM, DUM) que l'annuaire ne connaît pas ; RH autonomes | Saisie manuelle chaque campagne |
+| **A. Habilitations dans REM (recommandé, en place)** | Comme aujourd'hui : table tenue par l'administrateur dans Paramètres › Droits | Déjà en place ; périmètres fins (équipe, SDUM, DUM, droits sur un périmètre) que l'annuaire ne connaît pas ; RH autonomes | Saisie manuelle |
 | B. Groupes de l'annuaire | Rôle porté par un groupe Gardian (`REM_RH`, `REM_DIR`…), périmètre déduit de l'unité | Gestion centralisée | Groupes à créer et maintenir ; périmètre du circuit difficile à exprimer |
 | C. Mixte | Rôles RH par groupes ; managers et circuit déduits de l'extraction RH (Manager-NNI, N+1) et confirmés par les RH | Moins de saisie | Dépend de la qualité de l'extraction |
 
-Dans tous les cas, le périmètre doit être stocké par **code** (FSDUM, SDUM, DUM de l'extraction) et non par libellé, et une personne doit pouvoir cumuler plusieurs habilitations (ex. RH qui manage une équipe) **[PV-25]**.
+Dans tous les cas, le périmètre doit être stocké par **code** (FSDUM, SDUM, DUM de l'extraction) et non par libellé. Le cumul de rôles et le choix du rôle actif, déjà en place, sont à garder.
 
 ### 3.4 Autorisations côté serveur [Proposé]
 
@@ -159,7 +170,7 @@ Chaque route de l'API applique trois contrôles, dans cet ordre :
 2. **Périmètre** : l'équipe ou le salarié est-il dans les équipes visibles (`allowedTeams` recalculé côté serveur à partir des habilitations, des délégations actives et des circuits) ? Sinon `404` (ne pas révéler l'existence).
 3. **État** : campagne ouverte, dossier non verrouillé, étape du circuit attendue, mesure non validée (règles RG-30 à RG-33, RG-93, RG-94).
 
-Les données renvoyées sont **filtrées** : NR stratégiques réservés aux RH et à la Direction ; âge, sexe, absences et commentaires RH limités selon l'analyse RGPD (PV-16) ; points anonymes pour manager et N+1 (RG-19).
+Les données renvoyées sont **filtrées** : NR stratégiques réservés aux RH et à la Direction ; âge, sexe, absences et commentaires RH limités selon l'analyse RGPD (PV-16) ; points anonymes pour manager, saisie, lecteur et N+1 (RG-19).
 
 ### 3.5 Exploitation
 

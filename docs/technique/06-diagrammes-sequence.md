@@ -35,10 +35,11 @@ sequenceDiagram
   S->>DB: ouvrirSession(empreinte SHA-256 du jeton, NNI, nom, id_token, 8 h)
   S-->>B: 302 ../ + cookie rem_session (HttpOnly)
   B->>S: GET /api/moi
-  S->>DB: session puis habilitation(NNI)
-  alt habilité ou NNI dans REM_ADMINS
-    S-->>B: 200 nni, nom, role, equipe, mode
-    B->>B: appliquerMoi : profil du circuit, sélecteur masqué
+  S->>DB: session puis habilitationsDe(NNI)
+  alt au moins une habilitation, ou NNI dans REM_ADMINS (admin)
+    S->>S: rôle actif = cookie rem_role s'il est à la personne, sinon le plus haut
+    S-->>B: 200 nni, nom, role, equipe, mode (+ actif, roles si plusieurs)
+    B->>B: appliquerMoi : profil du circuit, sélecteur de rôle si plusieurs
   else sans habilitation
     S-->>B: 403 non_habilite, nni
     B->>B: page « accès pas encore ouvert »
@@ -64,6 +65,60 @@ sequenceDiagram
   B->>G: navigation vers url (id_token_hint, post_logout_redirect_uri)
   G-->>B: 302 vers REM
 ```
+
+## 2 bis. Changer de rôle actif [Existant]
+
+Une personne qui cumule plusieurs habilitations (par exemple RH et manager d'une équipe) choisit le rôle avec lequel elle travaille. Source : `server/app.mjs` (`choisirRole`, `droits`), `src/state/session.ts`.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as Navigateur
+  participant S as Serveur REM
+  participant DB as SQLite
+  B->>S: POST /api/moi/role, corps id, X-Requested-With fetch
+  S->>S: même site ? sinon 403 requete_refusee
+  S->>DB: habilitationsDe(NNI de la session)
+  alt id parmi les habilitations de la personne
+    S->>DB: journal role_actif
+    S-->>B: 200 /api/moi avec ce rôle + cookie rem_role=id
+    B->>B: appliquerMoi : écrans et droits du nouveau rôle
+  else id inconnu ou à quelqu'un d'autre
+    S-->>B: 403 role_inconnu
+  end
+  Note over S: à chaque requête, rem_role est revérifié contre les habilitations en base
+```
+
+## 2 ter. Donner ou retirer un droit (administrateur) [Existant]
+
+Source : `server/app.mjs` (`habilitations`), `server/db.mjs`, `src/state/habilitations.ts`, `src/screens/Droits.tsx`.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor A as Administrateur
+  participant B as Navigateur (Droits)
+  participant S as Serveur REM
+  participant DB as SQLite
+  A->>B: ouvre Droits
+  B->>S: GET /api/habilitations
+  S-->>B: 200 habilitations, historique (50), modifiable
+  A->>B: ajoute, modifie ou retire un rôle
+  B->>S: POST /api/habilitations ou PUT, DELETE /api/habilitations/id
+  S->>S: même site, rôle actif admin, corps JSON ≤ 16 Ko
+  alt sur ses propres droits
+    S-->>B: 409 soi_meme
+  else retrait du dernier administrateur
+    S-->>B: 409 dernier_admin
+  else valide
+    S->>DB: écrit l'habilitation (unique par NNI, rôle, équipe)
+    S->>DB: journal, et sessions de la personne fermées si rôle ou périmètre change
+    S-->>B: 201 ou 200 habilitation
+    B->>S: GET /api/habilitations (rafraîchit)
+  end
+```
+
+En mode démonstration (sans serveur), le même écran travaille sur une copie locale `rem-habilitations-demo`.
 
 ## 3. Saisie et circuit dans le navigateur [Existant]
 
