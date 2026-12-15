@@ -3804,7 +3804,7 @@
 /* ============================================================ accueil : relief, couleurs, chiffres lisibles */
 @layer views {
   /* fond gris bleuté : les cartes blanches se détachent */
-  .sheet:has(.hello) {
+  .sheet {
     background: var(--alu);
   }
   .sheet:has(.hello) .view > .sec,
@@ -4008,7 +4008,7 @@
   }
 
   /* avancement et chiffres de synthèse : cartes sur fond gris */
-  .sheet:has(.hello) .view > .sec > .scroll {
+  .sheet .view .scroll {
     background: var(--sheet);
     border: 1px solid var(--line);
     border-radius: var(--r-blk);
@@ -4020,13 +4020,13 @@
     font-size: var(--t-xl);
     letter-spacing: -0.02em;
   }
-  .sheet:has(.hello) .tiles {
+  .sheet .tiles {
     gap: var(--s4);
     border: 0;
     margin-top: var(--s7);
   }
-  .sheet:has(.hello) .tile,
-  .sheet:has(.hello) .tile + .tile {
+  .sheet .tile,
+  .sheet .tile + .tile {
     padding: var(--s4) var(--s5);
     border: 1px solid var(--line);
     border-left: 4px solid var(--val);
@@ -4036,23 +4036,23 @@
       0 1px 2px rgb(11 21 51 / 0.05),
       0 10px 24px -16px rgb(11 21 51 / 0.25);
   }
-  .sheet:has(.hello) .tile:nth-child(2) {
+  .sheet .tile:nth-child(2) {
     border-left-color: var(--act);
   }
-  .sheet:has(.hello) .tile:nth-child(3) {
+  .sheet .tile:nth-child(3) {
     border-left-color: var(--prop);
   }
-  .sheet:has(.hello) .tile-l {
+  .sheet .tile-l {
     font-size: var(--t-md);
     font-weight: 600;
   }
-  .sheet:has(.hello) .tile-v {
+  .sheet .tile-v {
     font-size: clamp(34px, 3.4vw, 46px);
     font-weight: 800;
     color: light-dark(#001a70, #e8ecf6);
     font-variant-numeric: tabular-nums;
   }
-  .sheet:has(.hello) .tile-s {
+  .sheet .tile-s {
     font-size: var(--t-sm);
   }
 
@@ -4068,13 +4068,13 @@
     }
   }
 
-  .sheet:has(.hello) .ruler {
+  .sheet .ruler {
     margin-top: var(--s8);
   }
 
   /* accueil du manager : les cartes de la colonne de droite et la liste « À faire » */
-  .sheet:has(.hello) .cols .panel,
-  .sheet:has(.hello) .cols .envs {
+  .sheet .cols .panel,
+  .sheet .cols .envs {
     background: var(--sheet);
     border: 1px solid var(--line);
     border-radius: var(--r-blk);
@@ -4082,8 +4082,80 @@
       0 1px 2px rgb(11 21 51 / 0.05),
       0 10px 24px -16px rgb(11 21 51 / 0.25);
   }
-  .sheet:has(.hello) .cols h2 {
+  .sheet .cols h2 {
     font-size: var(--t-lg);
     letter-spacing: -0.01em;
+  }
+
+  /* filtres et sélecteurs de périmètre : cartes blanches sur le fond gris */
+  .sheet .scope-picker,
+  .sheet .report-filters,
+  .sheet .bar,
+  .sheet .envs.stick {
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    border-radius: var(--r-blk);
+    box-shadow:
+      0 1px 2px rgb(11 21 51 / 0.05),
+      0 10px 24px -16px rgb(11 21 51 / 0.25);
+  }
+  /* chiffres de synthèse des écrans (reportings, organigramme) */
+  .sheet .figs {
+    gap: var(--s4);
+    border: 0;
+  }
+  .sheet .figs > div,
+  .sheet .figs > div + div {
+    padding: var(--s4) var(--s5);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--val);
+    border-radius: var(--r-blk);
+    background: var(--sheet);
+    box-shadow:
+      0 1px 2px rgb(11 21 51 / 0.05),
+      0 10px 24px -16px rgb(11 21 51 / 0.25);
+  }
+  .sheet .figs > div:nth-child(2) {
+    border-left-color: var(--act);
+  }
+  .sheet .figs > div:nth-child(3) {
+    border-left-color: var(--prop);
+  }
+  .sheet .figs > div:nth-child(4) {
+    border-left-color: var(--blue-ink);
+  }
+  .sheet .ilab {
+    font-size: var(--t-md);
+    font-weight: 600;
+  }
+  .sheet .ifig {
+    font-size: clamp(34px, 3.4vw, 46px);
+    font-weight: 800;
+    color: light-dark(#001a70, #e8ecf6);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* enveloppes : le chiffre pris et la dotation se lisent de loin */
+  .sheet .env-f {
+    font-size: clamp(24px, 2.2vw, 30px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: light-dark(#001a70, #e8ecf6);
+    font-variant-numeric: tabular-nums;
+  }
+  .sheet .env-f small {
+    font-size: var(--t-sm);
+  }
+  .sheet .env-l {
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+  .sheet .env-s {
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+
+  .sheet .bar {
+    padding: var(--s3) var(--s4);
   }
 }
