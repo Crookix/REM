@@ -87,6 +87,8 @@ export const ui = {
   BM: 'prop' as 'prop' | 'val',
   /** Périmètre des enveloppes à l'accueil : '' (tout), 'g:<regroupement>' ou 't:<équipe>'. */
   HP: '',
+  /** Propositions : afficher tous les salariés du périmètre sans descendre par niveau. */
+  SA: false,
   AT: 'campagne' as AdminTab,
   /** Filtres de l'organigramme et de la liste des rattachements. */
   OF: { t: '', d: 'equipes', aq: '', at: '' },

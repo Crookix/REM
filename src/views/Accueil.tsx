@@ -1,4 +1,4 @@
-import { changeScope } from '../components/ScopePicker';
+import { changeScope, HomePath } from '../components/ScopePicker';
 import { hierarchy, selectedPath, locked, isDum, pendingFor } from '../state/model';
 import type { ReactNode } from 'react';
 import { EnvStrip, Gauge, gaugeLabel, Meter } from '../components/Gauge';
@@ -313,16 +313,6 @@ function branches(ids:string[]) {
     grouped.set(next.key,group);
   }
   return [...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,'fr'));
-}
-
-function HomePath() {
-  const path=selectedPath(), id=scopeTeams()[0];
-  const nodes=id ? hierarchy(id).slice(0,path.length) : [];
-  return <nav className="crumb home-path" aria-label="Niveau affiché">
-    <button className="lnk" aria-current={!path.length?'page':undefined} onClick={()=>changeScope([])}>Direction</button>
-    {nodes.map((node,i)=><span key={node.key}> › <button className="lnk" aria-current={i===nodes.length-1?'page':undefined}
-      onClick={()=>changeScope(path.slice(0,i+1))}>{node.name}</button></span>)}
-  </nav>;
 }
 
 function TeamsTable({ ids }: { ids: string[] }) {

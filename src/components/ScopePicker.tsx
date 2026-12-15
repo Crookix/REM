@@ -1,10 +1,11 @@
-import { allowedTeams, hierarchy, matchesPath, selectedPath, selectPath, E, type Level } from '../state/model';
+import { allowedTeams, hierarchy, matchesPath, scopeTeams, selectedPath, selectPath, E, type Level } from '../state/model';
 import { emit, ui } from '../state/ui';
 
 export function changeScope(next:string[]) {
   selectPath(next);
   ui.F={team:'',grp:'',gf:'',q:'',anc:'',al:false,st:''};
   ui.AT2=ui.HP=ui.OF.t='';
+  ui.SA=false;
   ui.sel.clear();
   emit();
 }
@@ -39,3 +40,14 @@ export function ScopePicker(){
     {path.length>0 && <button className="linkbtn" onClick={()=>changeScope([])}>Tout afficher</button>}
   </section>;
 }
+/** Fil d'Ariane du périmètre : Direction › Sous-direction › Service › Équipe. */
+export function HomePath() {
+  const path=selectedPath(), id=scopeTeams()[0];
+  const nodes=id ? hierarchy(id).slice(0,path.length) : [];
+  return <nav className="crumb home-path" aria-label="Niveau affiché">
+    <button className="lnk" aria-current={!path.length?'page':undefined} onClick={()=>changeScope([])}>Direction</button>
+    {nodes.map((node,i)=><span key={node.key}> › <button className="lnk" aria-current={i===nodes.length-1?'page':undefined}
+      onClick={()=>changeScope(path.slice(0,i+1))}>{node.name}</button></span>)}
+  </nav>;
+}
+
