@@ -100,6 +100,8 @@ export const ui = {
   ficheList: [] as string[],
   modal: null as ModalOpts | null,
   pal: false,
+  /** Écran étroit : menu ouvert. */
+  nav: false,
   toast: { msg: '', undo: false, on: false, id: 0 },
   impMsg: '',
 };

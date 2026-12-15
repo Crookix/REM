@@ -586,7 +586,7 @@ function PilotageHome() {
     <>
       <div className="hello">
         <div>
-          <h1>{isDum(u) ? 'Ma direction' : r === 'dir' ? 'Directrice' : r === 'rh' ? 'Pilotage RH' : r === 'coord' ? 'Coordination de la campagne' : 'Suivi de la campagne'}</h1>
+          <h1>{isDum(u) ? 'Ma direction' : r === 'dir' ? 'Pilotage de la campagne' : r === 'rh' ? 'Pilotage RH' : r === 'coord' ? 'Coordination de la campagne' : 'Suivi de la campagne'}</h1>
           <p className="lede">{lede}</p>
         </div>
         <div className="hello-acts">

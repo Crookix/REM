@@ -1,36 +1,14 @@
-import { changeScope, ScopePicker } from './components/ScopePicker';
-import { selectPath, selectedPath, teamPath } from './state/model';
+import { ScopePicker } from './components/ScopePicker';
+import { selectPath, selectedPath } from './state/model';
 import { ReviewFlow } from './components/ReviewFlow';
-import { scopeTeams, dossier, pendingFor, TEAMS } from './state/model';
+import { scopeTeams } from './state/model';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Icon } from './components/Icon';
-import { MiniRuler } from './components/Ruler';
+import { closeDrawer, MobileBar, Side } from './components/Shell';
 import { openSearch, Search } from './components/Search';
 import { useFocusTrap } from './components/useFocusTrap';
-import { roleLabel, dumOwner, grps, isDum, supervisorId } from './state/model';
-import { ini } from './domain/format';
-import {
-  announced,
-  camp,
-  canSee,
-  EMP,
-  inScope,
-  liveMeasures,
-  myTeams,
-  resetDemo,
-  restoreUndo,
-  S,
-  scopeEmps,
-  scopeMeasures,
-  setUser,
-  STATUTS,
-  switchCamp,
-  TEAM,
-  user,
-  USERS,
-} from './state/model';
-import { closeModal, emit, navFor, notify, ui, useApp, VIEWS, type View } from './state/ui';
-import { connecte, seDeconnecter } from './state/session';
+import { isDum } from './state/model';
+import { canSee, EMP, restoreUndo, S, user } from './state/model';
+import { closeModal, emit, notify, ui, useApp, VIEWS, type View } from './state/ui';
 import { Accueil } from './views/Accueil';
 import { Admin } from './views/Admin';
 import { Aide } from './views/Aide';
@@ -75,6 +53,7 @@ function route() {
     ui.F.team = ui.F.grp = ui.AT2 = ui.OF.t = '';
   }
   ui.base = nb;
+  ui.nav = false;
   ui.sel.clear();
   if (ui.drawer === 'fiche') ui.drawer = null;
   emit();
@@ -83,244 +62,6 @@ function route() {
     setTimeout(() => document.getElementById('main')?.focus({ preventScroll: true }), 0);
   }
 }
-
-export function closeDrawer() {
-  if (ui.drawer === 'fiche' && location.hash.startsWith('#fiche-')) history.replaceState(null, '', '#' + ui.base);
-  ui.drawer = null;
-  emit();
-}
-
-function openHelp() {
-  ui.drawer = 'aide';
-  emit();
-}
-
-/* ---------- badges : ce qui attend la personne ---------- */
-
-function badge(id: View): number {
-  const u = user();
-  if (id === 'accueil' && camp().statut === 'ouverte')
-    return u.role === 'manager' ? myTeams(u).filter(t => dossier(t)?.reason).length
-      : TEAMS.filter(t => pendingFor(t.id) === u.id).length;
-  if (id === 'validation' && u.role === 'manager')
-    return scopeMeasures().filter((m) => m.st === 'renvoyee' && myTeams(u).includes(EMP[m.nni].team)).length;
-  if (id === 'annonces' && u.role === 'manager')
-    return scopeEmps().filter(
-      (e) => myTeams(u).includes(e.team) && liveMeasures(e.nni).some((m) => m.st === 'validee') && !announced(e.nni),
-    ).length;
-  return 0;
-}
-const BADGE_TXT: Partial<Record<View, string>> = {
-  accueil: 'dossiers à traiter',
-  validation: 'à corriger',
-  annonces: 'à faire',
-};
-
-/* ---------- cadre ---------- */
-
-function CampSelect() {
-  return (
-    <label className="camp-sel" htmlFor="camp">
-      <span>Campagne</span>
-      <select
-        id="camp"
-        value={S.cur}
-        onChange={(e) => {
-          switchCamp(e.target.value);
-          ui.F.team = ui.F.grp = ui.HP = ui.OF.t = ui.AT2 = '';
-          if (ui.drawer === 'fiche' && ui.ficheN && !inScope(ui.ficheN)) closeDrawer();
-          ui.sel.clear();
-          notify(`Vous consultez ${camp().nom}.`);
-        }}
-      >
-        {S.camps.map((x) => (
-          <option key={x.id} value={x.id}>
-            {x.nom}, {STATUTS[x.statut].toLowerCase()}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-/** Profil : bouton de la barre haute qui ouvre la carte d'identité (et le choix du profil en démonstration). */
-function Ident() {
-  const u = user();
-  const roleTxt = roleLabel(u);
-  const groups = grps();
-  const box = useRef<HTMLDetailsElement>(null);
-  const profiles = ['Directrice','Direction','Sous-direction','Chef de service','Manager','DRH','Coordination'];
-  const area = (x:typeof u) => S.imp && isDum(x) ? '' : isDum(x) ? groups.filter(g => dumOwner(g) === x.id).join(', ') :
-    x.role === 'mdm' ? [...new Set(TEAMS.filter(t => supervisorId(t.id) === x.id).map(t => t.service || t.grp))].join(', ') :
-    x.team && TEAM[x.team] ? teamPath(x.team) : '';
-  useEffect(() => {
-    const out = (ev: MouseEvent) => {
-      const d = box.current;
-      if (d?.open && !d.contains(ev.target as Node)) d.open = false;
-    };
-    const esc = (ev: KeyboardEvent) => {
-      const d = box.current;
-      if (ev.key === 'Escape' && d?.open) {
-        d.open = false;
-        d.querySelector('summary')?.focus();
-      }
-    };
-    document.addEventListener('mousedown', out);
-    document.addEventListener('keydown', esc);
-    return () => {
-      document.removeEventListener('mousedown', out);
-      document.removeEventListener('keydown', esc);
-    };
-  }, []);
-  return (
-    <details className="ident" ref={box}>
-      <summary aria-label={`${u.nom}, ${roleTxt}. Profil et session`}>
-        <span className="av" aria-hidden="true">
-          {ini(u.nom)}
-        </span>
-        <span className="ident-short">
-          <b>{u.nom}</b>
-          <span>{roleTxt}</span>
-        </span>
-        <Icon n="chev" s={14} />
-      </summary>
-      <div className="ident-pop">
-        <div className="ident-who">
-          <span className="av" aria-hidden="true">
-            {ini(u.nom)}
-          </span>
-          <div>
-            <b>{u.nom}</b>
-            <span>
-              {roleTxt}{u.role === 'dir' ? ' · CODIR' : ''}
-              {area(u) && <small className="active-area">{area(u)}</small>}
-            </span>
-          </div>
-        </div>
-        {connecte() ? (
-          <p>
-            Connecté par le SSO de l’entreprise.{' '}
-            {S.imp ? `Données importées le ${S.imp.date}, gardées dans ce navigateur.` : 'Données de démonstration.'}{' '}
-            <button className="linkbtn" onClick={() => void seDeconnecter()}>
-              Se déconnecter
-            </button>
-          </p>
-        ) : (
-          <>
-            <label className="profile-label" htmlFor="user">
-              Profil de démonstration
-            </label>
-            <select
-              id="user"
-              value={S.user}
-              onChange={(e) => {
-                setUser(e.target.value);
-                ui.F = {q:'',team:'',grp:'',st:'',al:false,gf:'',anc:''};
-                ui.HP = ui.AT2 = ui.OF.t = '';
-                ui.AT = isDum(user()) ? 'env' : 'campagne';
-                ui.AF = '';
-                ui.sel.clear();
-                if (ui.drawer === 'fiche' && ui.ficheN && !inScope(ui.ficheN)) closeDrawer();
-                notify(`Vous consultez maintenant en tant que ${user().nom}.`);
-                if (!navFor(user().role).some((s) => s.items.some((i) => i.id === ui.base))) location.hash = 'accueil';
-              }}
-            >
-              {profiles.map(role => {
-                const members=USERS.filter(x => roleLabel(x) === role);
-                return members.length > 0 && <optgroup key={role} label={role === 'Direction' ? 'CODIR · Directions' : role === 'Directrice' ? 'CODIR · Directrice' : role}>
-                  {members.map(x => <option key={x.id} value={x.id}>{x.nom}{area(x) ? ' · '+area(x) : ''}</option>)}
-                </optgroup>;
-              })}
-            </select>
-            <p>
-              {S.imp
-                ? `Données importées le ${S.imp.date}, gardées dans ce navigateur.`
-                : 'Démonstration avec des données fictives, gardées dans ce navigateur.'}{' '}
-              {__RECETTE__ ? `Version de recette du ${__RECETTE__.date.split('-').reverse().join('/')} (${__RECETTE__.commit}). ` : ''}
-              <button
-                className="linkbtn"
-                onClick={() => {
-                  resetDemo();
-                  ui.sel.clear();
-                  if (ui.drawer) closeDrawer();
-                  notify('Démonstration remise à zéro.');
-                }}
-              >
-                Réinitialiser
-              </button>
-            </p>
-          </>
-        )}
-      </div>
-    </details>
-  );
-}
-
-/** Barre haute (façon Panorama) : marque, navigation, recherche, aide et profil. */
-function Bar() {
-  const u = user();
-  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
-  return (
-    <header className="topbar">
-      <div className="bar-in">
-        <a className="brand" href="#accueil" onClick={() => changeScope([])} aria-label="REM, accueil">
-          <span className="logo" aria-hidden="true">EDF</span>
-          <span className="brand-name">
-            <b>REM</b>
-            <span>Suivi de la reconnaissance</span>
-          </span>
-        </a>
-        <nav className="nav" aria-label="Navigation principale">
-          {navFor(u.role).map((s, k) => (
-            <div className="nav-sec" key={s.l} role="group" aria-label={s.l}>
-              {k > 0 && <span className="nav-sep" aria-hidden="true" />}
-              {s.items.map(({ id, l }) => {
-                const b = badge(id);
-                return (
-                  <a key={id} href={'#' + id} onClick={id==='accueil' ? ()=>changeScope([]) : undefined} aria-current={ui.base === id ? 'page' : undefined}>
-                    <span>{isDum(u) && id === 'admin' ? 'Répartition NR' : l}</span>
-                    {b > 0 && (
-                      <span className="badge">
-                        {b}
-                        <span className="sr"> {BADGE_TXT[id]}</span>
-                      </span>
-                    )}
-                  </a>
-                );
-              })}
-            </div>
-          ))}
-        </nav>
-        <span className="sp" />
-        <div className="bar-acts">
-          <button className="btn sm" onClick={openSearch} aria-keyshortcuts="Control+K /">
-            <Icon n="search" s={16} />
-            <span className="bar-lbl">Rechercher</span>
-            <kbd aria-hidden="true">{mac ? '⌘ K' : 'Ctrl K'}</kbd>
-          </button>
-          <button className="btn sm" onClick={openHelp}>
-            <Icon n="help" s={16} />
-            <span className="bar-lbl">Aide</span>
-          </button>
-          <Ident />
-        </div>
-      </div>
-    </header>
-  );
-}
-
-/** Bandeau marine : la campagne affichée et où elle en est. Le titre de la page vient s'y loger. */
-function Band() {
-  return (
-    <div className="band">
-      <div className="band-in">
-        <CampSelect />
-        <MiniRuler c={camp()} />
-      </div>
-    </div>
-  );
-}
-
 
 function Drawer() {
   const ref = useRef<HTMLElement>(null);
@@ -497,6 +238,10 @@ export function App() {
       emit();
     } else if (ui.modal) closeModal();
     else if (ui.drawer) closeDrawer();
+    else if (ui.nav) {
+      ui.nav = false;
+      emit();
+    }
   }, []);
   useEffect(() => {
     window.addEventListener('hashchange', route);
@@ -521,10 +266,10 @@ export function App() {
         Aller au contenu
       </a>
       <div className="app">
-        <Bar />
+        <MobileBar />
+        <Side />
         <main>
           <div className="sheet">
-            <Band />
             <div className="view" id="main" tabIndex={-1}>
               <ScopePicker />
               <ReviewFlow />
