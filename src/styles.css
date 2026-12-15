@@ -451,6 +451,7 @@
   /* sommaire de la page ouverte : filet à gauche, la section lue en bleu */
   .sub {
     list-style: none;
+    min-width: 0;
     margin: 6px 0 8px 19px;
     padding: 0;
     border-left: 2px solid var(--line);
@@ -483,6 +484,8 @@
     font: inherit;
     font-size: var(--t-sm);
     line-height: 1.3;
+    white-space: normal;
+    overflow-wrap: anywhere;
     cursor: pointer;
   }
   .sub button:hover {
