@@ -37,7 +37,7 @@ import {
 } from "../state/model";
 import { choisirRole, connecte, seDeconnecter, session } from "../state/session";
 import { habLibelle } from "../state/habilitations";
-import { emit, navFor, notify, ui, type View } from "../state/ui";
+import { emit, navFor, notify, ui, type AdminTab, type View } from "../state/ui";
 import { ADMIN_GROUPS, ADMIN_LABEL } from "../views/Admin";
 import { Icon } from "./Icon";
 import { changeScope } from "./ScopePicker";
@@ -257,41 +257,46 @@ function goSection(id: string) {
 /** Sous l'écran ouvert : les rubriques des paramètres, ou les sections de la page. */
 function SubNav({ id, secs, on }: { id: View; secs: Sec[]; on: string }) {
   const u = user();
-  if (id === "admin" && ["rh", "dir"].includes(u.role) && !isDum(u))
+  if (id === "admin" && ["rh", "dir"].includes(u.role) && !isDum(u)) {
+    // un titre de catégorie n'apparaît que s'il apporte quelque chose : pas pour un item seul,
+    // ni quand il répète son premier item. Les items sans titre passent en tête.
+    const titled = (g: (typeof ADMIN_GROUPS)[number]) =>
+      g.keys.length > 1 && g.title !== ADMIN_LABEL[g.keys[0]];
+    const lead = ADMIN_GROUPS.filter((g) => !titled(g)).flatMap((g) => g.keys);
+    const groups = ADMIN_GROUPS.filter(titled);
+    const item = (k: AdminTab) => (
+      <li key={k}>
+        <button
+          type="button"
+          aria-current={ui.AT === k ? "true" : undefined}
+          onClick={() => {
+            ui.AT = k;
+            ui.nav = false;
+            emit();
+            window.scrollTo(0, 0);
+            setTimeout(
+              () => document.getElementById("main")?.focus({ preventScroll: true }),
+              0,
+            );
+          }}
+        >
+          {ADMIN_LABEL[k]}
+        </button>
+      </li>
+    );
     return (
       <div className="sub">
-        {ADMIN_GROUPS.map((g) => (
+        <ul>{lead.map(item)}</ul>
+        {groups.map((g) => (
           <div key={g.title} role="group" aria-label={g.title}>
             <span className="sub-h">{g.title}</span>
-            <ul>
-              {g.keys.map((k) => (
-                <li key={k}>
-                  <button
-                    type="button"
-                    aria-current={ui.AT === k ? "true" : undefined}
-                    onClick={() => {
-                      ui.AT = k;
-                      ui.nav = false;
-                      emit();
-                      window.scrollTo(0, 0);
-                      setTimeout(
-                        () =>
-                          document
-                            .getElementById("main")
-                            ?.focus({ preventScroll: true }),
-                        0,
-                      );
-                    }}
-                  >
-                    {ADMIN_LABEL[k]}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <ul>{g.keys.map(item)}</ul>
           </div>
         ))}
       </div>
     );
+  }
+  if (id === "bilan") return null;
   if (secs.length < 2) return null;
   return (
     <ul className="sub">
