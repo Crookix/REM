@@ -21,7 +21,7 @@ import { prepareAnnonce } from './annonce';
 
 type Grp = 'ready' | 'wait' | 'none' | 'todo';
 
-/** Prêt à annoncer : toutes les mesures sont validées. En attente : une décision manque encore. */
+/** Prêt à annoncer : toutes les mesures sont validées. En attente : une validation manque encore. */
 function grp(e: Employee): Grp {
   const ms = liveMeasures(e.nni);
   if (!ms.length) return examined(e.nni) ? 'none' : 'todo';
@@ -151,14 +151,14 @@ export function Annonces() {
           {gain > 0 && <span className="tile-s">dont {fE(gain)} de primes</span>}
         </div>
         <div className="tile">
-          <span className="tile-l">En attente de décision</span>
+          <span className="tile-l">En attente de validation</span>
           <span className="tile-v">{wait.length}</span>
         </div>
       </div>
 
       {[
-        ['ready', 'Mesures validées', ready, 'Rien n’est encore validé pour votre équipe. Les décisions arrivent ici au fil de l’arbitrage.'],
-        ['wait', 'En attente de décision', wait, ''],
+        ['ready', 'Mesures validées', ready, 'Rien n’est encore validé pour votre équipe. Les mesures arrivent ici quand la Directrice valide le dossier.'],
+        ['wait', 'En attente de validation', wait, ''],
         ['none', 'Sans mesure cette année', none, ''],
       ].map(([k, l, xs, empty]) =>
         (xs as Employee[]).length || empty ? (

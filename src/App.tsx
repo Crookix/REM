@@ -1,7 +1,7 @@
 import { changeScope, ScopePicker } from './components/ScopePicker';
 import { selectPath, selectedPath, teamPath } from './state/model';
 import { ReviewFlow } from './components/ReviewFlow';
-import { scopeTeams, canDecide, dossier, pendingFor, TEAMS } from './state/model';
+import { scopeTeams, dossier, pendingFor, TEAMS } from './state/model';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from './components/Icon';
 import { MiniRuler } from './components/Ruler';
@@ -19,7 +19,6 @@ import {
   myTeams,
   resetDemo,
   restoreUndo,
-  rhTodo,
   S,
   scopeEmps,
   scopeMeasures,
@@ -36,7 +35,7 @@ import { Accueil } from './views/Accueil';
 import { Admin } from './views/Admin';
 import { Aide } from './views/Aide';
 import { Annonces } from './views/Annonces';
-import { Arbitrage } from './views/Arbitrage';
+import { Validation } from './views/Validation';
 import { Bilan } from './views/Bilan';
 import { Enveloppes } from './views/Enveloppes';
 import { Fiche } from './views/Fiche';
@@ -46,7 +45,7 @@ import { Saisie } from './views/Saisie';
 const PAGES: Record<View, () => React.ReactNode> = {
   accueil: Accueil,
   saisie: Saisie,
-  arbitrage: Arbitrage,
+  validation: Validation,
   annonces: Annonces,
   enveloppes: Enveloppes,
   bilan: Bilan,
@@ -103,12 +102,8 @@ function badge(id: View): number {
   if (id === 'accueil' && camp().statut === 'ouverte')
     return u.role === 'manager' ? myTeams(u).filter(t => dossier(t)?.reason).length
       : TEAMS.filter(t => pendingFor(t.id) === u.id).length;
-  if (id === 'arbitrage') {
-    const ms = scopeMeasures();
-    if (u.role === 'dir') return ms.filter(canDecide).length;
-    if (u.role === 'rh' || u.role === 'coord') return ms.filter(rhTodo).length;
-    if (u.role === 'manager') return ms.filter((m) => m.st === 'renvoyee' && myTeams(u).includes(EMP[m.nni].team)).length;
-  }
+  if (id === 'validation' && u.role === 'manager')
+    return scopeMeasures().filter((m) => m.st === 'renvoyee' && myTeams(u).includes(EMP[m.nni].team)).length;
   if (id === 'annonces' && u.role === 'manager')
     return scopeEmps().filter(
       (e) => myTeams(u).includes(e.team) && liveMeasures(e.nni).some((m) => m.st === 'validee') && !announced(e.nni),
@@ -117,7 +112,7 @@ function badge(id: View): number {
 }
 const BADGE_TXT: Partial<Record<View, string>> = {
   accueil: 'dossiers à traiter',
-  arbitrage: 'en attente de vous',
+  validation: 'à corriger',
   annonces: 'à faire',
 };
 
@@ -283,7 +278,7 @@ function Bar() {
                 const b = badge(id);
                 return (
                   <a key={id} href={'#' + id} onClick={id==='accueil' ? ()=>changeScope([]) : undefined} aria-current={ui.base === id ? 'page' : undefined}>
-                    <span>{isDum(u) && id === 'arbitrage' ? 'Décisions' : isDum(u) && id === 'admin' ? 'Répartition NR' : l}</span>
+                    <span>{isDum(u) && id === 'admin' ? 'Répartition NR' : l}</span>
                     {b > 0 && (
                       <span className="badge">
                         {b}

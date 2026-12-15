@@ -44,62 +44,51 @@ describe('examen des salariés', () => {
   });
 });
 
-describe('actions en lot', () => {
-  it('valide d’un coup les mesures transmises sans alerte, jamais celles qui en ont une', () => {
-    M.setUser('kb');
-    M.submitTeam('meca', quiet);
-    for (const u of ['hm', 'cl', 'pa']) {
-      M.setUser(u);
-      M.reviewTeam('meca', null, quiet);
-    }
-    const all = Object.values(M.S.m).filter((m) => M.EMP[m.nni] && m.st === 'transmise');
-    const ok = all.filter(M.batchable),
-      ko = all.filter((m) => !M.batchable(m));
-    expect(ok.length).toBeGreaterThan(0);
-    expect(ko.length).toBeGreaterThan(0);
-    const keys = all.map((m) => m.nni + ':' + m.t);
-    expect(M.validateMany(keys, quiet)).toBe(ok.length);
-    ok.forEach((m) => expect(M.S.m[m.nni + ':' + m.t].st).toBe('validee'));
-    ko.forEach((m) => expect(M.S.m[m.nni + ':' + m.t].st).toBe('transmise'));
-  });
-  it('marque conformes les mesures contrôlables par les RH', () => {
-    const ok = Object.values(M.S.m).filter((m) => M.EMP[m.nni] && M.rhBatchable(m));
-    expect(ok.length).toBeGreaterThan(0);
-    M.rhOkMany(
-      ok.map((m) => m.nni + ':' + m.t),
-      quiet,
-    );
-    ok.forEach((m) => expect(M.S.m[m.nni + ':' + m.t].rhOk).toBeTruthy());
-    expect(Object.values(M.S.m).filter((m) => M.EMP[m.nni] && M.rhBatchable(m))).toHaveLength(0);
-  });
-});
-
 describe('circuit de validation', () => {
-  it('ne renvoie au manager que la mesure refusée, puis la retransmet directement à la Directrice', () => {
+  it('valide toutes les mesures de l’équipe avec le dossier, à la validation finale', () => {
     M.setUser('kb');
     M.submitTeam('meca', quiet);
     expect(M.locked('meca')).toBe(true);
-    for (const u of ['hm', 'cl', 'pa']) {
-      M.setUser(u);
-      M.reviewTeam('meca', null, quiet);
-    }
-    const ms = Object.values(M.S.m).filter((m) => M.EMP[m.nni].team === 'meca' && m.st === 'transmise' && m.t !== 'rs');
-    const [refusee, ...autres] = ms;
-    const k = refusee.nni + ':' + refusee.t;
-    M.sendBack(k, 'À revoir', quiet);
-    expect(M.S.m[k].st).toBe('renvoyee');
-    autres.forEach((m) => expect(m.st).toBe('transmise'));
-    expect(M.locked('meca')).toBe(true);
-
-    M.setUser('kb');
-    expect(M.canEdit(refusee.nni, refusee.t)).toBe(true);
-    expect(M.canEdit(autres[0].nni, autres[0].t)).toBe(false);
-    expect(M.returnedAfterReview('meca')).toHaveLength(1);
-    M.resendReturned('meca', quiet);
-    expect(M.S.m[k].st).toBe('transmise');
-
+    const ms = () => Object.values(M.S.m).filter((m) => M.EMP[m.nni].team === 'meca' && m.t !== 'rs' && m.val);
+    expect(ms().length).toBeGreaterThan(0);
+    M.setUser('hm');
+    M.reviewTeam('meca', null, quiet);
+    M.setUser('cl');
+    M.reviewTeam('meca', null, quiet);
+    // avant la Directrice, rien n'est validé
+    expect(ms().filter((m) => m.st === 'transmise').length).toBeGreaterThan(0);
+    expect(M.stM(ms().find((m) => m.st === 'transmise')!).l).toBe('En validation');
     M.setUser('pa');
-    expect(M.canDecide(M.S.m[k])).toBe(true);
+    M.reviewTeam('meca', null, quiet);
+    expect(M.dossierValide('meca')).toBe(true);
+    ms().forEach((m) => expect(m.st).toBe('validee'));
+  });
+  it('laisse la personne qui a le dossier en main ajuster une mesure avant de valider', () => {
+    M.setUser('kb');
+    M.submitTeam('meca', quiet);
+    const m = Object.values(M.S.m).find((x) => M.EMP[x.nni].team === 'meca' && x.t === 'nr' && x.st === 'transmise')!;
+    expect(M.canEdit(m.nni, 'nr')).toBe(false);
+    M.setUser('hm');
+    expect(M.canEdit(m.nni, 'nr')).toBe(true);
+    M.setUser('cl');
+    expect(M.canEdit(m.nni, 'nr')).toBe(false);
+  });
+  it('renvoie tout le dossier au manager avec un motif', () => {
+    M.setUser('kb');
+    M.submitTeam('meca', quiet);
+    const ms = Object.values(M.S.m).filter((m) => M.EMP[m.nni].team === 'meca' && m.st === 'transmise' && m.t !== 'rs');
+    expect(ms.length).toBeGreaterThan(0);
+    M.setUser('hm');
+    M.reviewTeam('meca', 'À revoir', quiet);
+    expect(M.locked('meca')).toBe(false);
+    ms.forEach((m) => expect(m.st).toBe('renvoyee'));
+  });
+  it('valide d’office la réserve CODIR attribuée par la Directrice', () => {
+    M.setUser('pa');
+    const e = M.E.find((x) => !x.ns && !M.gm(x.nni, 'rs'))!;
+    expect(M.setVal(e.nni, 'rs', 1, quiet)).toBe(true);
+    expect(M.gm(e.nni, 'rs')!.st).toBe('validee');
+    expect(M.canEdit(e.nni, 'rs')).toBe(true);
   });
   it('ne montre la réserve CODIR qu’à la Directrice et aux RH', () => {
     M.setUser('pa');
@@ -146,7 +135,7 @@ describe('étape de la campagne', () => {
     vi.setSystemTime(new Date(c.ouv + 'T12:00:00'));
     expect(M.phase()).toBe('saisie');
     vi.setSystemTime(new Date(c.arb + 'T12:00:00'));
-    expect(M.phase()).toBe('arbitrage');
+    expect(M.phase()).toBe('validation');
     vi.setSystemTime(new Date(c.clo + 'T12:00:00'));
     expect(M.phase()).toBe('annonces');
     vi.useRealTimers();

@@ -667,7 +667,7 @@ function Projection({ e }: { e: Employee }) {
   );
 }
 
-/* ---------- décisions et contrôles ---------- */
+/* ---------- suivi des mesures ---------- */
 
 function MBlock({ m }: { m: Measure }) {
   const s2 = stM(m),
@@ -689,27 +689,17 @@ function MBlock({ m }: { m: Measure }) {
       </div>
       {m.ret && m.st === 'renvoyee' && (
         <div className="alr">
-          <b>Renvoyée par la direction :</b> {m.ret}
+          <b>Dossier renvoyé :</b> {m.ret}
         </div>
       )}
       {a.length ? (
-        <div className={'alr ' + (m.ovr ? 'ov' : '')}>
-          {m.ovr ? (
-            <>
-              <b>Alerte outrepassée par {m.ovr.by} :</b> {m.ovr.j}
-              <br />
-              <span className="mut">{a.join(' ')}</span>
-            </>
-          ) : (
-            <>
-              <b>Alerte RH :</b> {a.join(' ')}
-            </>
-          )}
+        <div className="alr">
+          <b>Alerte RH :</b> {a.join(' ')}
         </div>
-      ) : m.rhOk ? (
+      ) : m.t === 'gf' && m.rhOk && m.val ? (
         <div className="l2">
           <span className="ck">
-            <Icon n="check" s={14} /> Contrôle RH conforme
+            <Icon n="check" s={14} /> Changement de plage validé par les RH
           </span>
         </div>
       ) : null}
@@ -733,7 +723,7 @@ function Decisions({ e }: { e: Employee }) {
   return (
     <section aria-labelledby="h-dec">
       <div className="sec-h">
-        <h3 id="h-dec">Décisions et contrôles</h3>
+        <h3 id="h-dec">Suivi des mesures</h3>
         {own && val && (
           <button className="btn sm" onClick={() => prepareAnnonce(n)}>
             Préparer l’annonce

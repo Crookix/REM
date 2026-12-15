@@ -62,7 +62,7 @@ Le périmètre place la personne dans le circuit de validation :
 
 - `manager` : son équipe, avec le libellé FSDUM de l’extraction RH (ou de la SDUM, si l’équipe n’a pas de FSDUM) ;
 - `mdm` : la SDUM ou le service dont il valide les dossiers ;
-- `dir` : la DUM dont il est responsable au CODIR, ou `-` pour la Directrice, qui fait la validation finale et l’arbitrage.
+- `dir` : la DUM dont il est responsable au CODIR, ou `-` pour la Directrice, qui fait la validation finale.
 
 ```bat
 npm run habilitations -- lister
