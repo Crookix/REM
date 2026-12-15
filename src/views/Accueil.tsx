@@ -361,7 +361,6 @@ function TeamsTable({ ids }: { ids: string[] }) {
                     onClick={() => {
                       if (!leaf) {
                         changeScope(row.path);
-                        window.scrollTo(0,0);
                         return;
                       }
                       ui.F.team = t;
@@ -631,6 +630,7 @@ function PilotageHome() {
           <h2 id="h-teams">{!selectedPath().length ? 'Avancement par direction' : 'Avancement'}</h2>
           {!levels.length && <button className="btn pri" onClick={()=>go('saisie')}>Voir les salariés</button>}
         </div>
+        <HomePath />
         <TeamsTable ids={ids} />
       </section>
 
@@ -682,5 +682,5 @@ export function Accueil() {
   const u = user(), ids = scopeTeams();
   // Un manager garde son accueil d'équipe ; la vue de pilotage ne sert que s'il suit aussi d'autres équipes (délégation en lecture).
   const mine = u.role === 'manager' && (ids.every((id) => myTeams(u).includes(id)) || !branches(ids).length);
-  return mine ? <ManagerHome /> : <><HomePath /><PilotageHome /></>;
+  return mine ? <ManagerHome /> : <PilotageHome />;
 }
