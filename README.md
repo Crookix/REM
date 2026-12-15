@@ -23,6 +23,10 @@ Node 22 ou plus récent.
 - `src/views` : un fichier par écran, `src/views/admin` pour les onglets d’administration.
 - `src/styles.css` : la feuille de style de la maquette.
 
+## Documentation technique
+
+La documentation pour la reprise de l’application et la réalisation d’un backend Python (architecture, règles métier, API, modèle de données, authentification) est dans [`docs/technique/`](docs/technique/README.md).
+
 ## Déployer sur Cloudflare Pages
 
 Dans Cloudflare, Workers et Pages, Créer, Pages, Connecter à Git, puis choisir ce dépôt :

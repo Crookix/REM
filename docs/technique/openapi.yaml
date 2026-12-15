@@ -1,0 +1,864 @@
+openapi: 3.1.0
+info:
+  title: API REM (proposition)
+  version: 0.1.0
+  description: |
+    Contrat proposé pour le backend Python de REM. Aucun de ces endpoints n'existe dans le code actuel :
+    ils remplacent les fonctions de src/state/model.ts. Voir docs/technique/04-contrats-api.md.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+  - bearer: []
+tags:
+  - name: session
+  - name: campagnes
+  - name: enveloppes
+  - name: saisie
+  - name: arbitrage
+  - name: fiche
+  - name: bilan
+  - name: organisation
+  - name: referentiels
+  - name: import
+  - name: assistant
+
+paths:
+  /me:
+    get:
+      tags: [session]
+      summary: Profil, rôle, périmètre et droits de l'utilisateur connecté
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+  /meta:
+    get:
+      tags: [referentiels]
+      summary: Types de mesure, dispositifs, statuts, rôles et matrice des droits
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object } } } }
+
+  /campaigns:
+    get:
+      tags: [campagnes]
+      summary: Liste des campagnes
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Campaign' } } } }
+    post:
+      tags: [campagnes]
+      summary: Créer une campagne (RG-71, RG-72)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CampaignCreate' } } }
+      responses:
+        '201': { description: Créée, content: { application/json: { schema: { $ref: '#/components/schemas/Campaign' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /campaigns/{cid}:
+    parameters: [ { $ref: '#/components/parameters/cid' } ]
+    get:
+      tags: [campagnes]
+      summary: Détail d'une campagne
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Campaign' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [campagnes]
+      summary: Modifier paramètres et libellés (RG-75)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CampaignPatch' } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Campaign' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+  /campaigns/{cid}/open:
+    parameters: [ { $ref: '#/components/parameters/cid' } ]
+    post:
+      tags: [campagnes]
+      summary: Ouvrir la saisie (preparation -> ouverte)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Campaign' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+  /campaigns/{cid}/close:
+    parameters: [ { $ref: '#/components/parameters/cid' } ]
+    post:
+      tags: [campagnes]
+      summary: Clôturer (ouverte -> cloturee)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Campaign' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /campaigns/{cid}/envelope-config:
+    parameters: [ { $ref: '#/components/parameters/cid' } ]
+    get:
+      tags: [enveloppes]
+      summary: Configuration des cinq dispositifs
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: { $ref: '#/components/schemas/EnvelopeConfig' } }
+  /campaigns/{cid}/envelope-config/{key}:
+    parameters: [ { $ref: '#/components/parameters/cid' }, { $ref: '#/components/parameters/envKey' } ]
+    put:
+      tags: [enveloppes]
+      summary: Mode et paramètre d'un dispositif
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode]
+              properties:
+                mode: { type: string, enum: [u, ratio, eur, pct] }
+                pct: { type: number, minimum: 0 }
+                ratio: { type: number, minimum: 0 }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/EnvelopeConfig' } } } }
+  /campaigns/{cid}/envelope-config/{key}/teams/{tid}:
+    parameters: [ { $ref: '#/components/parameters/cid' }, { $ref: '#/components/parameters/envKey' }, { $ref: '#/components/parameters/tid' } ]
+    put:
+      tags: [enveloppes]
+      summary: Dotation d'une équipe (RG-67)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [value], properties: { value: { type: number, minimum: 0 } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/EnvelopeConfig' } } } }
+  /campaigns/{cid}/envelope-config/nr/split:
+    parameters: [ { $ref: '#/components/parameters/cid' } ]
+    post:
+      tags: [enveloppes]
+      summary: Répartir un total de NR au prorata des effectifs statutaires (RG-66)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [total], properties: { total: { type: integer, minimum: 1 } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/EnvelopeConfig' } } } }
+  /campaigns/{cid}/envelopes:
+    parameters:
+      - { $ref: '#/components/parameters/cid' }
+      - { name: teamIds, in: query, schema: { type: array, items: { type: string, format: uuid } }, style: form, explode: false }
+    get:
+      tags: [enveloppes]
+      summary: Dotation, proposé et validé par équipe et total (RG-60 à RG-64)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/EnvelopeReport' } } } }
+
+  /campaigns/{cid}/employees:
+    parameters:
+      - { $ref: '#/components/parameters/cid' }
+      - { name: teamId, in: query, schema: { type: string, format: uuid } }
+      - { name: group, in: query, schema: { type: string } }
+      - { name: q, in: query, schema: { type: string } }
+      - { name: gf, in: query, schema: { type: string, description: 'Numéro de GF ou NS' } }
+      - { name: seniority, in: query, schema: { type: string, enum: [a, b, c] } }
+      - { name: status, in: query, schema: { type: string } }
+      - { name: withOpenAlert, in: query, schema: { type: boolean } }
+      - { $ref: '#/components/parameters/limit' }
+      - { $ref: '#/components/parameters/cursor' }
+    get:
+      tags: [saisie]
+      summary: Lignes du tableau de saisie (périmètre appliqué)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/EmployeeRow' } }
+                  total: { type: integer }
+                  nextCursor: { type: [string, 'null'] }
+  /campaigns/{cid}/employees/{nni}:
+    parameters: [ { $ref: '#/components/parameters/cid' }, { $ref: '#/components/parameters/nni' } ]
+    get:
+      tags: [fiche]
+      summary: Fiche salarié
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/EmployeeSheet' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /campaigns/{cid}/employees/{nni}/measures/{type}:
+    parameters: [ { $ref: '#/components/parameters/cid' }, { $ref: '#/components/parameters/nni' }, { $ref: '#/components/parameters/mtype' } ]
+    put:
+      tags: [saisie]
+      summary: Saisir, modifier ou retirer une mesure (RG-40 à RG-46)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/MeasureInput' } } }
+      responses:
+        '200': { description: Mesure à jour, content: { application/json: { schema: { $ref: '#/components/schemas/MeasureResult' } } } }
+        '204': { description: Brouillon jamais transmis supprimé (valeur 0) }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /campaigns/{cid}/employees/{nni}/effective-date:
+    parameters: [ { $ref: '#/components/parameters/cid' }, { $ref: '#/components/parameters/nni' } ]
+    put:
+      tags: [saisie]
+      summary: Date d'effet des avancements (RG-47)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date, types]
+              properties:
+                date: { type: string, format: date }
+                types: { type: array, items: { $ref: '#/components/schemas/MType' } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Measure' } } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /campaigns/{cid}/employees/{nni}/peers:
+    parameters:
+      - { $ref: '#/components/parameters/cid' }
+      - { $ref: '#/components/parameters/nni' }
+      - { name: indicator, in: query, required: true, schema: { type: string, enum: [nr, gf] } }
+    get:
+      tags: [fiche]
+      summary: Nuage GF/NR par âge, anonymisé selon le profil (RG-84)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Peers' } } } }
+  /campaigns/{cid}/employees/{nni}/comment:
+    parameters: [ { $ref: '#/components/parameters/cid' }, { $ref: '#/components/parameters/nni' } ]
+    put:
+      tags: [fiche]
+      summary: Commentaire du manager (RG-83)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [text], properties: { text: { type: string, maxLength: 4000 } } } } }
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Problem' }
+  /campaigns/{cid}/employees/{nni}/announcement:
+    parameters: [ { $ref: '#/components/parameters/cid' }, { $ref: '#/components/parameters/nni' } ]
+    get:
+      tags: [fiche]
+      summary: Texte d'annonce au salarié (RG-115)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  text: { type: string }
+                  pendingCount: { type: integer }
+  /campaigns/{cid}/transmissions:
+    parameters: [ { $ref: '#/components/parameters/cid' } ]
+    post:
+      tags: [saisie]
+      summary: Transmettre les brouillons et mesures renvoyées (RG-45)
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { teamIds: { type: array, items: { type: string, format: uuid } } } } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transmitted: { type: integer }
+                  deleted: { type: integer }
+                  message: { type: string }
+
+  /campaigns/{cid}/measures:
+    parameters:
+      - { $ref: '#/components/parameters/cid' }
+      - { name: filter, in: query, schema: { type: string, enum: [todo, alert, modified, returned, validated], default: todo } }
+      - { $ref: '#/components/parameters/limit' }
+      - { $ref: '#/components/parameters/cursor' }
+    get:
+      tags: [arbitrage]
+      summary: Liste d'arbitrage et compteurs
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  counts: { type: object, additionalProperties: { type: integer } }
+                  items: { type: array, items: { $ref: '#/components/schemas/ArbitrationItem' } }
+  /measures/{mid}/validate:
+    parameters: [ { $ref: '#/components/parameters/mid' } ]
+    post:
+      tags: [arbitrage]
+      summary: Valider (direction, RG-48)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              properties:
+                version: { type: integer }
+                justification: { type: string, minLength: 10 }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MeasureResult' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /measures/{mid}/send-back:
+    parameters: [ { $ref: '#/components/parameters/mid' } ]
+    post:
+      tags: [arbitrage]
+      summary: Renvoyer au manager (direction, RG-49)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [comment, version], properties: { comment: { type: string, minLength: 5 }, version: { type: integer } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MeasureResult' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+  /measures/{mid}/rh-check:
+    parameters: [ { $ref: '#/components/parameters/mid' } ]
+    post:
+      tags: [arbitrage]
+      summary: Contrôle RH conforme (RG-50)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [version], properties: { version: { type: integer } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MeasureResult' } } } }
+  /measures/{mid}/rh-anomaly:
+    parameters: [ { $ref: '#/components/parameters/mid' } ]
+    post:
+      tags: [arbitrage]
+      summary: Signaler une anomalie (RG-51)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [text, version], properties: { text: { type: string, minLength: 5 }, version: { type: integer } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MeasureResult' } } } }
+  /measures/{mid}/revert:
+    parameters: [ { $ref: '#/components/parameters/mid' } ]
+    post:
+      tags: [arbitrage]
+      summary: Annuler la dernière action de l'utilisateur sur la mesure (cible de RG-120)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [eventId], properties: { eventId: { type: string, format: uuid } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MeasureResult' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /campaigns/{cid}/summary:
+    parameters:
+      - { $ref: '#/components/parameters/cid' }
+      - { name: mode, in: query, schema: { type: string, enum: [prop, val], default: prop } }
+    get:
+      tags: [bilan]
+      summary: Bilan chiffré (RG-34)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Summary' } } } }
+  /campaigns/{cid}/exports/{kind}:
+    parameters:
+      - { $ref: '#/components/parameters/cid' }
+      - name: kind
+        in: path
+        required: true
+        schema: { type: string, enum: [consolidated.xlsx, consolidated.csv, si-acr.csv, si-evic.csv, si-nonstat.csv, direction.txt] }
+    get:
+      tags: [bilan]
+      summary: Fichier d'export (RG-110 à RG-114)
+      responses:
+        '200':
+          description: Fichier
+          content:
+            text/csv: { schema: { type: string } }
+            text/plain: { schema: { type: string } }
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
+
+  /org:
+    get:
+      tags: [organisation]
+      summary: Entité, regroupements et équipes du périmètre
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Org' } } } }
+  /teams/{tid}:
+    parameters: [ { $ref: '#/components/parameters/tid' } ]
+    patch:
+      tags: [organisation]
+      summary: Regroupement, manager ou rattachement d'une équipe (RG-92)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                group: { type: string }
+                managerNni: { type: string }
+                parentManagerId: { type: [string, 'null'], format: uuid }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Team' } } } }
+  /employees/{nni}:
+    parameters: [ { $ref: '#/components/parameters/nni' } ]
+    patch:
+      tags: [organisation]
+      summary: Changer l'équipe d'un salarié (RG-92)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [teamId], properties: { teamId: { type: string, format: uuid } } } } }
+      responses:
+        '200': { description: OK }
+  /delegations:
+    get:
+      tags: [organisation]
+      summary: Délégations
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Delegation' } } } } }
+    post:
+      tags: [organisation]
+      summary: Ajouter une délégation (RG-82)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/DelegationInput' } } }
+      responses:
+        '201': { description: Créée, content: { application/json: { schema: { $ref: '#/components/schemas/Delegation' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /delegations/{did}:
+    parameters: [ { name: did, in: path, required: true, schema: { type: string, format: uuid } } ]
+    delete:
+      tags: [organisation]
+      summary: Retirer une délégation
+      responses:
+        '204': { description: Supprimée }
+  /users:
+    get:
+      tags: [referentiels]
+      summary: Profils applicatifs
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/User' } } } } }
+
+  /grids/current:
+    get:
+      tags: [referentiels]
+      summary: Grille en vigueur
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Grid' } } } }
+  /grids:
+    post:
+      tags: [referentiels]
+      summary: Remplacer la grille (RG-09, RG-10)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - { type: object, required: [text], properties: { text: { type: string } } }
+                - { type: object, required: [levels], properties: { levels: { $ref: '#/components/schemas/GridLevels' } } }
+      responses:
+        '201':
+          description: Créée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count: { type: integer }
+                  bad: { type: integer }
+                  grid: { $ref: '#/components/schemas/Grid' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /grids/reset:
+    post:
+      tags: [referentiels]
+      summary: Rétablir la grille IEG 2027
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Grid' } } } }
+
+  /imports:
+    post:
+      tags: [import]
+      summary: Analyser une extraction « Outil Reconnaissance » (RG-100 à RG-106)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
+      responses:
+        '201': { description: Analysée, content: { application/json: { schema: { $ref: '#/components/schemas/ImportReport' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /imports/latest:
+    get:
+      tags: [import]
+      summary: Dernier import appliqué
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ImportReport' } } } }
+  /imports/{iid}/commit:
+    parameters: [ { name: iid, in: path, required: true, schema: { type: string, format: uuid } } ]
+    post:
+      tags: [import]
+      summary: Appliquer un import analysé (RG-107)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { message: { type: string } } } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /campaigns/{cid}/assistant:
+    parameters: [ { $ref: '#/components/parameters/cid' } ]
+    post:
+      tags: [assistant]
+      summary: Réponse calculée à une question (RG-123)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [question], properties: { question: { type: string, maxLength: 500 } } } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  kind: { type: string, enum: [employee, envelope, modified, synthesis, rules, unknown] }
+                  markdown: { type: string }
+                  source: { type: string }
+                  editableText: { type: [string, 'null'] }
+
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: rem_session }
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    cid: { name: cid, in: path, required: true, schema: { type: string, format: uuid } }
+    tid: { name: tid, in: path, required: true, schema: { type: string, format: uuid } }
+    mid: { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
+    nni: { name: nni, in: path, required: true, schema: { type: string, pattern: '^[A-Z0-9]{1,8}$' } }
+    mtype: { name: type, in: path, required: true, schema: { $ref: '#/components/schemas/MType' } }
+    envKey: { name: key, in: path, required: true, schema: { $ref: '#/components/schemas/EnvKey' } }
+    limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 200 } }
+    cursor: { name: cursor, in: query, schema: { type: string } }
+  responses:
+    Problem:
+      description: Erreur (RFC 9457)
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+  schemas:
+    Role: { type: string, enum: [manager, mdm, rh, dir, coord] }
+    MType: { type: string, enum: [nr, gf, ai, pp, pe] }
+    EnvKey: { type: string, enum: [nr, pp, pe, rc, gl] }
+    MStatus: { type: string, enum: [brouillon, transmise, validee, renvoyee] }
+    CampStatus: { type: string, enum: [preparation, ouverte, cloturee] }
+    Problem:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code: { type: string }
+        errors: { type: object, additionalProperties: { type: string } }
+    Me:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        nni: { type: [string, 'null'] }
+        displayName: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+        teamId: { type: [string, 'null'], format: uuid }
+        scope:
+          type: object
+          properties:
+            editTeamIds: { type: array, items: { type: string, format: uuid } }
+            readTeamIds: { type: array, items: { type: string, format: uuid } }
+            anonymousPeers: { type: boolean }
+        permissions: { type: object, additionalProperties: { type: boolean } }
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+        teamId: { type: [string, 'null'], format: uuid }
+    Campaign:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string, examples: [c2027] }
+        name: { type: string }
+        year: { type: integer }
+        openDate: { type: string, format: date }
+        transmitDate: { type: string, format: date }
+        arbitrationDate: { type: string, format: date }
+        closeDate: { type: string, format: date }
+        effectDate: { type: string, format: date }
+        bonusEffectDate: { type: string, format: date }
+        status: { $ref: '#/components/schemas/CampStatus' }
+        bonusCapPct: { type: number }
+        minYearsSinceAdvancement: { type: number }
+        labels: { type: object, additionalProperties: { type: string } }
+        version: { type: integer }
+    CampaignCreate:
+      type: object
+      required: [year, openDate, transmitDate, arbitrationDate, closeDate]
+      properties:
+        name: { type: string }
+        year: { type: integer, minimum: 2020, maximum: 2100 }
+        openDate: { type: string, format: date }
+        transmitDate: { type: string, format: date }
+        arbitrationDate: { type: string, format: date }
+        closeDate: { type: string, format: date }
+        copyFromCampaignId: { type: [string, 'null'], format: uuid }
+    CampaignPatch:
+      type: object
+      properties:
+        name: { type: string }
+        year: { type: integer }
+        openDate: { type: string, format: date }
+        transmitDate: { type: string, format: date }
+        arbitrationDate: { type: string, format: date }
+        closeDate: { type: string, format: date }
+        effectDate: { type: string, format: date }
+        bonusEffectDate: { type: string, format: date }
+        bonusCapPct: { type: number, minimum: 0 }
+        minYearsSinceAdvancement: { type: number, minimum: 0 }
+        labels: { type: object, additionalProperties: { type: string, minLength: 1 } }
+        version: { type: integer }
+    EnvelopeConfig:
+      type: object
+      properties:
+        key: { $ref: '#/components/schemas/EnvKey' }
+        mode: { type: string, enum: [u, ratio, eur, pct] }
+        pct: { type: [number, 'null'] }
+        ratio: { type: [number, 'null'] }
+        teamValues: { type: object, additionalProperties: { type: number } }
+    EnvTotals:
+      type: object
+      properties:
+        dot: { type: number }
+        prop: { type: number }
+        val: { type: number }
+    EnvelopeReport:
+      type: object
+      properties:
+        keys: { type: array, items: { $ref: '#/components/schemas/EnvKey' } }
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              teamId: { type: string, format: uuid }
+              teamName: { type: string }
+            additionalProperties: { $ref: '#/components/schemas/EnvTotals' }
+        total: { type: object, additionalProperties: { $ref: '#/components/schemas/EnvTotals' } }
+        labels: { type: object, additionalProperties: { type: string } }
+        units: { type: object, additionalProperties: { type: string, enum: [nr, eur] } }
+    LogEntry:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        at: { type: string, format: date-time }
+        author: { type: string }
+        action: { type: string }
+        before: { type: string }
+        after: { type: string }
+        justification: { type: string }
+    Override:
+      type: object
+      properties:
+        by: { type: string }
+        justification: { type: string }
+        at: { type: string, format: date-time }
+    Measure:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/MType' }
+        nni: { type: string }
+        value: { oneOf: [ { type: number }, { type: boolean } ] }
+        rate: { type: [number, 'null'], description: 'Taux en % du fixe pour les primes et augmentations' }
+        display: { type: string }
+        effectiveDate: { type: string, format: date }
+        status: { $ref: '#/components/schemas/MStatus' }
+        sentValue: { oneOf: [ { type: number }, { type: boolean }, { type: 'null' } ] }
+        modifiedAfterSend: { type: boolean }
+        returnComment: { type: [string, 'null'] }
+        rhAnomaly: { type: [string, 'null'] }
+        rhOk: { type: boolean }
+        override: { oneOf: [ { $ref: '#/components/schemas/Override' }, { type: 'null' } ] }
+        alerts: { type: array, items: { type: string } }
+        editable: { type: boolean }
+        log: { type: array, items: { $ref: '#/components/schemas/LogEntry' } }
+        version: { type: integer }
+    MeasureInput:
+      type: object
+      properties:
+        value: { oneOf: [ { type: integer, minimum: 0 }, { type: boolean } ] }
+        rate: { type: number, minimum: 0, description: 'Prime de performance saisie en taux' }
+        version: { type: integer }
+    MeasureResult:
+      type: object
+      properties:
+        measure: { $ref: '#/components/schemas/Measure' }
+        message: { type: string }
+    NewSituation:
+      type: object
+      properties:
+        gf: { type: [integer, 'null'] }
+        nr: { type: [integer, 'null'] }
+        units: { type: integer }
+        increase: { type: [integer, 'null'] }
+        fixedSalary: { type: integer }
+    EmployeeRow:
+      type: object
+      properties:
+        nni: { type: string }
+        name: { type: string }
+        position: { type: string }
+        teamId: { type: string, format: uuid }
+        nonStatutory: { type: boolean }
+        gf: { type: [integer, 'null'] }
+        nr: { type: [integer, 'null'] }
+        echelon: { type: [integer, 'null'] }
+        fixedSalary: { type: integer }
+        seniorityGf: { type: [number, 'null'] }
+        seniorityNr: { type: [number, 'null'] }
+        lastAdvancementYear: { type: integer }
+        measures: { type: object, additionalProperties: { $ref: '#/components/schemas/Measure' } }
+        newSituation: { $ref: '#/components/schemas/NewSituation' }
+        employeeStatus: { type: object, properties: { label: { type: string }, tone: { type: string } } }
+        openAlerts: { type: integer }
+    EmployeeSheet:
+      allOf:
+        - $ref: '#/components/schemas/EmployeeRow'
+        - type: object
+          properties:
+            age: { type: [integer, 'null'] }
+            monthlySalary: { type: number }
+            managerName: { type: string }
+            gfPeerNote: { type: [string, 'null'] }
+            history5:
+              type: array
+              items:
+                type: object
+                properties:
+                  year: { type: integer }
+                  gf: { type: integer }
+                  nr: { type: integer }
+                  echelon: { type: integer }
+                  fixedSalary: { type: integer }
+                  events: { type: array, items: { type: string } }
+            hrExtract: { type: object, additionalProperties: { type: string } }
+            comment: { type: [string, 'null'] }
+            commentEditable: { type: boolean }
+            previousCampaigns: { type: array, items: { type: object, properties: { year: { type: string }, label: { type: string } } } }
+    Peers:
+      type: object
+      properties:
+        anonymous: { type: boolean }
+        points:
+          type: array
+          items:
+            type: object
+            properties:
+              age: { type: integer }
+              value: { type: integer }
+              self: { type: boolean }
+              name: { type: [string, 'null'] }
+        note: { type: string }
+    ArbitrationItem:
+      allOf:
+        - $ref: '#/components/schemas/Measure'
+        - type: object
+          properties:
+            employeeName: { type: string }
+            teamName: { type: string }
+            statusLabel: { type: string }
+            sentDisplay: { type: [string, 'null'] }
+            actions: { type: array, items: { type: string, enum: [validate, send-back, rh-check, rh-anomaly] } }
+    Summary:
+      type: object
+      properties:
+        year: { type: integer }
+        costYear: { type: number }
+        costFullYear: { type: number }
+        bonuses: { type: number }
+        beneficiaries: { type: integer }
+        headcount: { type: integer }
+        teams:
+          type: array
+          items:
+            type: object
+            properties:
+              teamId: { type: string, format: uuid }
+              costYear: { type: number }
+              costFullYear: { type: number }
+              bonuses: { type: number }
+              counts: { type: object, additionalProperties: { type: integer } }
+              beneficiaries: { type: integer }
+    Team:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        group: { type: string }
+        managerName: { type: string }
+        managerNni: { type: [string, 'null'] }
+        parentManagerId: { type: [string, 'null'], format: uuid }
+        headcount: { type: integer }
+        statutoryHeadcount: { type: integer }
+    Org:
+      type: object
+      properties:
+        entity: { type: string }
+        groups: { type: array, items: { type: string } }
+        teams: { type: array, items: { $ref: '#/components/schemas/Team' } }
+        movedEmployees: { type: integer }
+    DelegationInput:
+      type: object
+      required: [teamId, delegateUserId, kind]
+      properties:
+        teamId: { type: string, format: uuid }
+        delegateUserId: { type: string, format: uuid }
+        kind: { type: string, enum: [saisie, lecture] }
+        from: { type: [string, 'null'], format: date }
+        to: { type: [string, 'null'], format: date }
+        reason: { type: string }
+    Delegation:
+      allOf:
+        - $ref: '#/components/schemas/DelegationInput'
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            active: { type: boolean }
+            createdBy: { type: string }
+    GridLevels:
+      type: object
+      description: NR -> 9 montants mensuels bruts (échelons 4 à 12)
+      additionalProperties: { type: array, items: { type: number }, minItems: 9, maxItems: 9 }
+    Grid:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        label: { type: string }
+        validFrom: { type: [string, 'null'], format: date }
+        isDefault: { type: boolean }
+        levels: { $ref: '#/components/schemas/GridLevels' }
+    ImportReport:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        fileName: { type: string }
+        sheet: { type: string }
+        importedAt: { type: string, format: date-time }
+        employees: { type: integer }
+        columnsFound: { type: integer }
+        problems: { type: array, items: { type: string } }
+        skipped: { type: integer }
+        missing: { type: array, items: { type: string } }
+        diff:
+          type: object
+          properties:
+            added: { type: integer }
+            removed: { type: integer }
+            changed: { type: integer }
+            teamsCreated: { type: integer }
