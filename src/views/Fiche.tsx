@@ -47,7 +47,6 @@ import {
   baseLib,
   S,
   scopeEmps,
-  setRev,
   setVal,
   stEmp,
   stM,
@@ -58,6 +57,7 @@ import {
   Y,
 } from '../state/model';
 import { emit, notify, openFiche, ui } from '../state/ui';
+import { RevSelect } from '../components/RevSelect';
 import { prepareAnnonce } from './annonce';
 
 /** Aide sous la priorité d'un avancement. */
@@ -566,18 +566,10 @@ function Proposition({ e }: { e: Employee }) {
 
       {res}
 
-      {own && open && !live.length && (
+      {own && open && (
         <label className="chk rev" htmlFor="p-rev">
-          <input
-            type="checkbox"
-            id="p-rev"
-            checked={isRev(n)}
-            onChange={(ev) => {
-              setRev(n, ev.target.checked, notify);
-              emit();
-            }}
-          />
-          Pas de mesure pour {first(e.nom)} cette année
+          <span>État de {first(e.nom)}</span>
+          <RevSelect n={n} label={`État de ${e.nom}`} />
         </label>
       )}
     </section>

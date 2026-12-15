@@ -1,8 +1,8 @@
-import { changeScope } from '../components/ScopePicker';
+import { changeScope, HomePath } from '../components/ScopePicker';
 import { hierarchy, selectedPath, locked, isDum, pendingFor } from '../state/model';
 import type { ReactNode } from 'react';
 import { EnvStrip, Gauge, gaugeLabel, Meter } from '../components/Gauge';
-import { Dashboard } from '../components/Dashboard';
+import { Dashboard, Kpi } from '../components/Dashboard';
 import { Icon } from '../components/Icon';
 import { Ruler } from '../components/Ruler';
 import { fE, fL, plural, lc } from '../domain/format';
@@ -49,10 +49,11 @@ function Todo({ ic, icls, children, action }: { ic: string; icls?: string; child
   );
 }
 
-/** Ouvre l'écran des validations sur le bon onglet. */
+/** Ouvre les propositions filtrées : « al » = alertes, « cours » = transmis en attente. */
 const goArb = (f: string) => {
-  ui.AF = f;
-  go('validation');
+  ui.F.st = f === 'cours' ? 'sent' : '';
+  ui.F.al = f === 'al';
+  go('saisie');
 };
 
 /* ======================================================= manager */
@@ -115,28 +116,52 @@ function ManagerHome() {
           </button>
         </div>
       </div>
-      <Ruler c={c} />
+      <section className="sec" aria-labelledby="h-tdb">
+        <div className="sec-h">
+          <h2 id="h-tdb">{ts.length === 1 ? 'Tableau de bord' : 'Tableau de bord de vos équipes'}</h2>
+        </div>
+      <div className="kpis">
+        <Kpi
+          main
+          id="k-ex"
+          ic="check"
+          label="Salariés examinés"
+          value={p.exam}
+          unit={`sur ${p.n}`}
+          sub={p.n - p.exam ? `${p.n - p.exam} à examiner` : 'Tous examinés'}
+          ring={[p.exam, p.n]}
+        />
+        <Kpi
+          id="k-tr"
+          ic="validation"
+          label="Mesures transmises"
+          value={p.sent}
+          sub={`${p.draft} brouillon${s(p.draft)}, ${p.back} renvoyée${s(p.back)}`}
+          ring={[p.sent, p.val + p.sent + p.back + p.draft]}
+        />
+        <Kpi
+          id="k-va"
+          ic="check"
+          label="Mesures validées"
+          value={p.val}
+          sub={`sur ${p.val + p.sent + p.back + p.draft} mesures`}
+          ring={[p.val, p.val + p.sent + p.back + p.draft]}
+        />
+        <Kpi
+          id="k-nr2"
+          ic="saisie"
+          label="NR de l’équipe"
+          value={nrE.prop}
+          unit={`sur ${nrE.dot} NR`}
+          sub={nrE.prop > nrE.dot ? `Dépassement de ${nrE.prop - nrE.dot} NR` : `${nrE.dot - nrE.prop} NR restants`}
+          over={nrE.prop > nrE.dot}
+          ring={[nrE.prop, nrE.dot]}
+        />
+      </div>
+      </section>
 
       <div className="cols mt7">
         <div className="stack">
-          <section className="panel" aria-labelledby="h-team">
-            <h2 id="h-team">{ts.length === 1 ? teamName : 'Vos équipes'}</h2>
-            <div className="prog">
-              <div className="prog-big">
-                {p.exam} <small>sur {p.n} salariés examinés</small>
-              </div>
-              <Meter
-                parts={[{ v: p.exam, c: 'v' }]}
-                total={p.n}
-                label={`${p.exam} salariés examinés sur ${p.n}`}
-              />
-              <p className="note mt0">
-                {p.draft} brouillon{s(p.draft)}, {p.sent} transmise{s(p.sent)}, {p.back} renvoyée{s(p.back)},{' '}
-                {p.val} validée{s(p.val)}.
-              </p>
-            </div>
-          </section>
-
           <section aria-labelledby="h-todo">
             <h2 id="h-todo">À faire</h2>
             {allDone && !longWait.length && !toAnnounce.length ? (
@@ -252,12 +277,13 @@ function ManagerHome() {
               ) : null}
               .
             </p>
-            <button className="btn sm mt3" onClick={() => go('validation')}>
-              Voir les validations
+            <button className="btn sm mt3" onClick={() => go('saisie')}>
+              Voir les propositions
             </button>
           </section>
         </div>
       </div>
+      <Ruler c={c} />
     </>
   );
 }
@@ -287,16 +313,6 @@ function branches(ids:string[]) {
     grouped.set(next.key,group);
   }
   return [...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,'fr'));
-}
-
-function HomePath() {
-  const path=selectedPath(), id=scopeTeams()[0];
-  const nodes=id ? hierarchy(id).slice(0,path.length) : [];
-  return <nav className="crumb home-path" aria-label="Niveau affiché">
-    <button className="lnk" aria-current={!path.length?'page':undefined} onClick={()=>changeScope([])}>Direction</button>
-    {nodes.map((node,i)=><span key={node.key}> › <button className="lnk" aria-current={i===nodes.length-1?'page':undefined}
-      onClick={()=>changeScope(path.slice(0,i+1))}>{node.name}</button></span>)}
-  </nav>;
 }
 
 function TeamsTable({ ids }: { ids: string[] }) {
@@ -335,7 +351,6 @@ function TeamsTable({ ids }: { ids: string[] }) {
                     onClick={() => {
                       if (!leaf) {
                         changeScope(row.path);
-                        window.scrollTo(0,0);
                         return;
                       }
                       ui.F.team = t;
@@ -586,7 +601,7 @@ function PilotageHome() {
     <>
       <div className="hello">
         <div>
-          <h1>{isDum(u) ? 'Ma direction' : r === 'dir' ? 'Directrice' : r === 'rh' ? 'Pilotage RH' : r === 'coord' ? 'Coordination de la campagne' : 'Suivi de la campagne'}</h1>
+          <h1>{isDum(u) ? 'Ma direction' : r === 'dir' ? 'Pilotage de la campagne' : r === 'rh' ? 'Pilotage RH' : r === 'coord' ? 'Coordination de la campagne' : 'Suivi de la campagne'}</h1>
           <p className="lede">{lede}</p>
         </div>
         <div className="hello-acts">
@@ -598,16 +613,16 @@ function PilotageHome() {
           }}>{isDum(u) ? 'Répartir les NR' : r === 'dir' ? 'Voir les dotations' : r === 'rh' ? 'Attribuer les NR' : 'Paramètres'}</button>}
         </div>
       </div>
-      <Ruler c={c} />
       {(r === 'rh' || r === 'coord') && c.statut === 'preparation' && <Prep />}
+      <EnvConso all={ids} />
       <section className="sec" aria-labelledby="h-teams">
         <div className="sec-h">
           <h2 id="h-teams">{!selectedPath().length ? 'Avancement par direction' : 'Avancement'}</h2>
           {!levels.length && <button className="btn pri" onClick={()=>go('saisie')}>Voir les salariés</button>}
         </div>
+        <HomePath />
         <TeamsTable ids={ids} />
       </section>
-      <EnvConso all={ids} />
 
       <div className="tiles mt7">
         <div className="tile">
@@ -648,6 +663,7 @@ function PilotageHome() {
       <div className="sec">
         <Attention ids={ids} />
       </div>
+      <Ruler c={c} />
     </>
   );
 }
@@ -656,5 +672,5 @@ export function Accueil() {
   const u = user(), ids = scopeTeams();
   // Un manager garde son accueil d'équipe ; la vue de pilotage ne sert que s'il suit aussi d'autres équipes (délégation en lecture).
   const mine = u.role === 'manager' && (ids.every((id) => myTeams(u).includes(id)) || !branches(ids).length);
-  return mine ? <ManagerHome /> : <><HomePath /><PilotageHome /></>;
+  return mine ? <ManagerHome /> : <PilotageHome />;
 }

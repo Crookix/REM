@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react';
 import { Icon } from '../components/Icon';
 import { isDum, camp, canAdm, setCampStatus, setUser, user } from '../state/model';
 import { connecte } from '../state/session';
@@ -37,11 +36,13 @@ const TABS: Record<AdminTab, { l: string; d: string; P: () => React.ReactNode }>
   codes: { l: 'Codes d’export', d: 'Codes transmis aux SI de paie pour chaque mesure.', P: Codes },
   historique: { l: 'Historique', d: 'Tous les changements de paramétrage de la campagne.', P: Historique },
 };
-const GROUPS: { title: string; keys: AdminTab[] }[] = [
+export const ADMIN_GROUPS: { title: string; keys: AdminTab[] }[] = [
   { title: 'Campagne', keys: ['campagne', 'mesures', 'env', 'exceptions', 'alertes'] },
   { title: 'Référentiels', keys: ['referentiels'] },
   { title: 'Administration', keys: ['donnees', 'delegations', 'droits', 'codes', 'historique'] },
 ];
+
+export const ADMIN_LABEL = Object.fromEntries(Object.entries(TABS).map(([k, v]) => [k, v.l])) as Record<AdminTab, string>;
 
 export function openCamp(id: string) {
   setCampStatus(id, 'ouverte');
@@ -51,14 +52,6 @@ export function openCamp(id: string) {
 export function Admin() {
   const u = user(),
     c = camp();
-  const tabRef = useRef<HTMLButtonElement>(null);
-  const focusTab = useRef(false);
-  useEffect(() => {
-    if (focusTab.current) {
-      tabRef.current?.focus();
-      focusTab.current = false;
-    }
-  });
   if (!['rh', 'dir', 'coord'].includes(u.role))
     return (
       <div className="empty">
@@ -78,7 +71,11 @@ export function Admin() {
   if (isDum(u))
     return (
       <>
-        <h1>Enveloppes de ma direction</h1>
+        <div className="head">
+          <div>
+            <h1>Répartition NR</h1>
+          </div>
+        </div>
         <EnvAdmin />
       </>
     );
@@ -88,7 +85,8 @@ export function Admin() {
     <>
       <div className="head">
         <div>
-          <h1>Paramètres</h1>
+          <p className="crumb">Paramètres</p>
+          <h1>{T.l}</h1>
         </div>
       </div>
       {c.statut === 'preparation' && canAdm() && (
@@ -125,30 +123,7 @@ export function Admin() {
           </button>
         </div>
       )}
-      <nav className="settings-nav" aria-label="Paramètres">
-        {GROUPS.map(({ title, keys }) => (
-          <div key={title}>
-            <strong>{title}</strong>
-            {keys.map((k) => (
-              <button
-                key={k}
-                id={`tab-${k}`}
-                aria-pressed={tab === k}
-                ref={tab === k ? tabRef : undefined}
-                onClick={() => {
-                  ui.AT = k;
-                  focusTab.current = true;
-                  emit();
-                }}
-              >
-                {TABS[k].l}
-              </button>
-            ))}
-          </div>
-        ))}
-      </nav>
-      <div id="apanel" role="region" aria-labelledby={`tab-${tab}`}>
-        <h2 className="sr">{T.l}</h2>
+      <div id="apanel">
         <T.P />
       </div>
     </>

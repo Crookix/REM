@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { CommitInput } from '../components/CommitInput';
+import { RevSelect, canRev } from '../components/RevSelect';
 import { hierarchy, selectedPath } from '../state/model';
-import { changeScope } from '../components/ScopePicker';
+import { changeScope, HomePath } from '../components/ScopePicker';
 import { EnvStrip, Gauge } from '../components/Gauge';
 import { Icon } from '../components/Icon';
 import { DateField, ExcBadge, MotSelect, PlageField, PriSelect } from '../components/MesureSelects';
@@ -84,7 +85,7 @@ function NextLevel({ids}:{ids:string[]}) {
     teams.push(id);
     children.set(n.key,teams);
   }
-  if(children.size<2) return null;
+  if(!children.size) return null;
   return <div className="drill">{[...children.entries()].map(([key,teams])=>{
     const d=env(teams,'nr'),p=progress(teams),n=hierarchy(teams[0])[depth];
     return <button key={key} className="dcard" onClick={()=>changeScope([...path,key])}>
@@ -148,7 +149,11 @@ function Status({ n }: { n: string }) {
     op = measuresOf(n).filter(alertOpen).length;
   return (
     <div className="stcell">
-      <span className={'pill ' + st.c}>{st.l}</span>
+      {canRev(n) && ['todo', 'none', 'draft'].includes(st.k) ? (
+        <RevSelect n={n} />
+      ) : (
+        <span className={'pill ' + st.c}>{st.l}</span>
+      )}
       {op > 0 && (
         <span className="al">
           <Icon n="alert" s={14} />
@@ -489,6 +494,7 @@ export function Saisie() {
   const back = isMgr ? E.filter((e) => myTeams(u).includes(e.team) && stEmp(e.nni).k === 'back').length : 0;
   const filtered = !!(F.q || F.gf || F.anc || F.st || F.al);
   const multi = tids.length > 1;
+  const drill = multi && !ui.SA && !filtered && !F.team && hierarchy(tids[0])[selectedPath().length] !== undefined;
   const PR = ui.ST === 'pr';
 
   const title = isMgr ? saisieLabel(u.role) : F.team ? TEAM[F.team].nom : F.grp || saisieLabel(u.role);
@@ -570,7 +576,22 @@ export function Saisie() {
 
 
 
-      <NextLevel ids={tids} />
+      {(multi || selectedPath().length > 0) && <HomePath />}
+      {multi && <NextLevel ids={tids} />}
+      {drill && (
+        <div className="callout b">
+          <div>{emps.length} salariés dans ce périmètre.</div>
+          <button
+            className="btn sm"
+            onClick={() => {
+              ui.SA = true;
+              emit();
+            }}
+          >
+            Afficher tous les salariés
+          </button>
+        </div>
+      )}
       <EnvStrip ids={tids} sticky />
 
       <div className="bar" role="search" aria-label="Filtrer les salariés">
@@ -617,6 +638,8 @@ export function Saisie() {
         )}
       </div>
 
+      {!drill && (
+        <>
       <div className="tbl-h">
         <div className="seg" role="group" aria-label="Mesures affichées">
           <button
@@ -709,6 +732,8 @@ export function Saisie() {
           </tbody>
         </table>
       </div>
+        </>
+      )}
     </>
   );
 }

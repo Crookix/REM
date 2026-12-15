@@ -31,7 +31,7 @@ function decide(id:string,back:boolean) {
 }
 export function ReviewFlow() {
   const u=user(), mgr=u.role==='manager', home=ui.base==='accueil', table=ui.base==='saisie';
-  if (!home && !table && ui.base!=='validation') return null;
+  if (!home && !table) return null;
   const ids = mgr ? myTeams(u) : TEAMS.map(t => t.id);
   const open=camp().statut==='ouverte';
   const rows=ids.filter(id => {
