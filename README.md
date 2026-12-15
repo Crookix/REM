@@ -29,6 +29,21 @@ Node 22.13 ou plus récent.
 
 La police Archivo (celle de Panorama) est empaquetée (`@fontsource-variable/archivo`) : aucun appel à un service externe. Le serveur (`server/app.mjs`) applique une politique de sécurité du contenu stricte ; `public/_headers` reprend la même pour un hébergement statique.
 
+## Spec Kit (développement guidé par les spécifications)
+
+Le dépôt est initialisé avec [Spec Kit](https://github.com/github/spec-kit) v1.5.0 pour Claude Code (scripts `sh`). Les commandes sont des skills dans `.claude/skills/`, les modèles et scripts dans `.specify/`.
+
+Dans Claude Code, à la racine du dépôt :
+
+1. `/speckit-constitution` : fixer les principes du projet (`.specify/memory/constitution.md`, encore vierge).
+2. `/speckit-specify` : décrire le besoin (le quoi et le pourquoi, sans technique).
+3. `/speckit-clarify` (facultatif) : lever les ambiguïtés.
+4. `/speckit-plan` : plan technique.
+5. `/speckit-tasks` : découpage en tâches, puis `/speckit-analyze` (facultatif).
+6. `/speckit-implement` : réalisation.
+
+Chaque fonctionnalité a son dossier dans `specs/`. Pour mettre Spec Kit à jour : `uvx --from git+https://github.com/github/spec-kit.git@vX.Y.Z specify init --here --force --integration claude --script sh`.
+
 ## Serveur d’entreprise
 
 L’application est servie par un petit serveur Node.js (`server/`), prévu pour un serveur Windows comme pour un conteneur DEVCO :
