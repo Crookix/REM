@@ -1,7 +1,7 @@
 import { Gauge, Legend } from '../components/Gauge';
 import { fE } from '../domain/format';
 import type { EnvKey, EnvTotals } from '../domain/types';
-import { ui } from '../state/ui';
+import { adminHash } from '../state/ui';
 import { teamPath, canEnv, env, envKeys, ENVS, scopeTeams } from '../state/model';
 
 /** Suivi des enveloppes : un tableau par dispositif, une ligne par équipe et le total du périmètre. */
@@ -13,7 +13,7 @@ export function Enveloppes() {
         <div>
           <h1>Suivi des enveloppes</h1>
         </div>
-        {canEnv() && <a className="btn" href="#admin" onClick={() => { ui.AT = 'env'; }}>Répartir les enveloppes</a>}
+        {canEnv() && <a className="btn" href={'#' + adminHash('env')}>Répartir les enveloppes</a>}
       </div>
       <Legend />
       {(['gl'] as EnvKey[]).concat(envKeys(tids)).map((k) => {

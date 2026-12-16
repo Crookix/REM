@@ -8,7 +8,8 @@ import { openSearch, Search } from './components/Search';
 import { useFocusTrap } from './components/useFocusTrap';
 import { isDum } from './state/model';
 import { canSee, EMP, restoreUndo, S, user } from './state/model';
-import { closeModal, emit, notify, ui, useApp, VIEWS, type View } from './state/ui';
+import { closeModal, emit, menuEpingle, notify, tabOfSlug, ui, useApp, VIEWS, type View } from './state/ui';
+import { suivreZonesDefilantes } from './components/scrollRegions';
 import { Accueil } from './views/Accueil';
 import { Admin } from './views/Admin';
 import { Aide } from './views/Aide';
@@ -45,8 +46,11 @@ function route() {
     emit();
     return;
   }
-  const nb = (VIEWS.includes(h as View) ? h : 'accueil') as View;
-  const changed = nb !== ui.base;
+  const [vue, rub] = h.split('/');
+  const nb = (VIEWS.includes(vue as View) ? vue : 'accueil') as View;
+  const at0 = ui.AT;
+  if (nb === 'admin') ui.AT = (rub && tabOfSlug(rub)) || 'campagne';
+  const changed = nb !== ui.base || (nb === 'admin' && ui.AT !== at0);
   if (nb === 'admin' || (nb === 'accueil' && changed)) {
     selectPath([]);
     ui.F.team = ui.F.grp = ui.AT2 = ui.OF.t = '';
@@ -234,6 +238,11 @@ function Tip() {
 
 export function App() {
   useApp();
+  useEffect(() => suivreZonesDefilantes(), []);
+  useEffect(() => {
+    ui.pin = menuEpingle();
+    emit();
+  }, []);
   // un changement de périmètre recrée la vue : on reste à la même hauteur de page
   useLayoutEffect(() => {
     if (ui.keepY == null) return;
@@ -281,7 +290,7 @@ export function App() {
       >
         Aller au contenu
       </a>
-      <div className="app">
+      <div className={'app' + (ui.pin ? ' pin' : '')}>
         <MobileBar />
         <Side />
         <main>
