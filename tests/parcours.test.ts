@@ -158,3 +158,33 @@ describe('données de démonstration', () => {
     ms.filter((m) => m.st === 'brouillon').forEach((m) => expect(M.locked(M.EMP[m.nni].team)).toBe(false));
   });
 });
+
+describe('rappels avant de valider un dossier', () => {
+  it('signale un dépassement d’enveloppe', () => {
+    M.setUser('kb');
+    const d = M.env(['meca'], 'nr');
+    expect(M.rappelsValidation('meca').some((x) => x.startsWith('Dépassement'))).toBe(d.prop > d.dot);
+    const e = M.E.find((x) => x.team === 'meca' && !x.ns && !M.gm(x.nni, 'nr'))!;
+    M.setVal(e.nni, 'nr', d.dot + 5, quiet);
+    expect(M.rappelsValidation('meca').find((x) => x.startsWith('Dépassement'))).toContain('Enveloppe NR +');
+  });
+  it('rappelle le motif du renvoi et dit si rien n’a changé depuis', () => {
+    M.setUser('kb');
+    M.submitTeam('meca', quiet);
+    M.setUser('hm');
+    M.reviewTeam('meca', 'Revoir les primes', quiet);
+    M.setUser('kb');
+    const r = () => M.rappelsValidation('meca').find((x) => x.startsWith('Renvoyé'))!;
+    expect(r()).toContain('« Revoir les primes »');
+    expect(r()).toContain('Rien n’a changé');
+    M.submitTeam('meca', quiet);
+    M.setUser('hm');
+    expect(r()).toContain('Rien n’a changé');
+    M.reviewTeam('meca', 'Toujours à revoir', quiet);
+    M.setUser('kb');
+    const m = Object.values(M.S.m).find((x) => M.EMP[x.nni].team === 'meca' && x.t === 'pp')!;
+    M.setVal(m.nni, 'pp', +m.val + 100, quiet);
+    expect(r()).toContain('« Toujours à revoir »');
+    expect(r()).toContain('modifiées depuis');
+  });
+});

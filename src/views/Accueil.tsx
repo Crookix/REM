@@ -33,6 +33,7 @@ import {
   announced,
 } from '../state/model';
 import { copy } from '../state/clipboard';
+import { validerSaisie } from '../components/ReviewFlow';
 import { go, openFiche, ui } from '../state/ui';
 
 const first = (nom: string) => nom.split(' ')[0];
@@ -71,6 +72,8 @@ function ManagerHome() {
     open = c.statut === 'ouverte';
   const back = scopeMeasures().filter((m) => m.st === 'renvoyee' && ts.includes(EMP[m.nni].team));
   const notExam = emps.filter((e) => !examined(e.nni) && !locked(e.team));
+  // équipes dont la saisie n'est pas encore partie dans le circuit (jamais transmise, ou renvoyée)
+  const unsent = ts.filter((t) => !locked(t) && !dossierValide(t));
   const longWait = emps.filter(
     (e) => !locked(e.team) && !e.ns && e.last && Y() - e.last >= 4 && !liveMeasures(e.nni).some((m) => m.t === 'nr' || m.t === 'gf'),
   );
@@ -84,6 +87,12 @@ function ManagerHome() {
     primary = (
       <button className="btn pri lg" onClick={() => openFiche(notExam[0].nni, ids)}>
         {p.exam ? 'Continuer la revue' : 'Commencer la revue'}
+      </button>
+    );
+  else if (open && unsent.length)
+    primary = (
+      <button className="btn pri lg" onClick={() => (unsent.length === 1 ? validerSaisie(unsent[0]) : go('saisie'))}>
+        {unsent.length === 1 ? 'Valider ma saisie' : `Valider mes saisies (${unsent.length} équipes)`}
       </button>
     );
   else if (toAnnounce.length && p.val)

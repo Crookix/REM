@@ -57,6 +57,7 @@ import {
 } from '../state/model';
 import { emit, notify, openFiche, ui } from '../state/ui';
 import { RevSelect } from '../components/RevSelect';
+import { validerSaisie } from '../components/ReviewFlow';
 import { prepareAnnonce } from './annonce';
 
 /** Aide sous la priorité d'un avancement. */
@@ -939,7 +940,23 @@ function Foot({ e, onClose }: { e: Employee; onClose: () => void }) {
     p = own ? progress(myTeams(u)) : null,
     left = list.filter((x) => !examined(x));
   let cta;
-  if (next)
+  const pt = own ? progress([e.team]) : null;
+  if (own && open && pt && pt.exam === pt.n)
+    // toute l'équipe est examinée : l'étape suivante est de transmettre
+    cta = (
+      <>
+        {next && (
+          <button className="btn" onClick={() => openFiche(next)}>
+            Salarié suivant
+            <Icon n="next" s={18} />
+          </button>
+        )}
+        <button className="btn pri" onClick={() => validerSaisie(e.team, onClose)}>
+          Valider ma saisie
+        </button>
+      </>
+    );
+  else if (next)
     cta = (
       <button className="btn pri" onClick={() => openFiche(next)}>
         Salarié suivant
