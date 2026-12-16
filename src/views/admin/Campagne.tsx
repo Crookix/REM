@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { today } from '../../domain/calendar';
 import { fD, num } from '../../domain/format';
 import { CommitInput } from '../../components/CommitInput';
 import { Icon } from '../../components/Icon';
@@ -6,8 +7,18 @@ import type { Campaign } from '../../domain/types';
 import {
   addJalon,
   camp,
+  campCount,
+  campDatePhase,
   canAdm,
+  checkCampDate,
+  checkNewCamp,
   createCamp,
+  deleteCamp,
+  phase,
+  PHASE_LIB,
+  type CampDate,
+  type NewCampInput,
+  type Phase,
   jalons,
   removeJalon,
   S,
@@ -17,7 +28,7 @@ import {
   STATUTS,
   switchCamp,
 } from '../../state/model';
-import { emit, notify, openModal, ui } from '../../state/ui';
+import { emit, notify, openModal } from '../../state/ui';
 import { openCamp } from '../Admin';
 
 function NewCampForm() {
@@ -39,24 +50,35 @@ function NewCampForm() {
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        const msg = createCamp(
-          {
-            nom: f.nom.trim(),
-            an: num(f.an.trim()),
-            ouv: f.ouv,
-            trans: f.trans,
-            arb: f.arb,
-            clo: f.clo,
-            copy: f.copy,
+        const x: NewCampInput = {
+          nom: f.nom.trim(),
+          an: num(f.an.trim()),
+          ouv: f.ouv,
+          trans: f.trans,
+          arb: f.arb,
+          clo: f.clo,
+          copy: f.copy,
+        };
+        const msg = checkNewCamp(x);
+        setErr(msg || '');
+        if (msg) return;
+        const nom = x.nom || 'Campagne ' + Math.round(x.an);
+        openModal({
+          title: `Créer ${nom} ?`,
+          text:
+            `Année d’effet ${Math.round(x.an)}. Saisie du ${fD(x.ouv)} au ${fD(x.trans)}, validation finale le ${fD(x.arb)}, clôture le ${fD(x.clo)}. ` +
+            (x.copy
+              ? `Paramétrage des mesures et enveloppes repris de ${camp().nom}. `
+              : 'Paramétrage des mesures par défaut, sans enveloppes. ') +
+            'Elle restera en préparation : les managers ne la verront pas avant l’ouverture de la saisie.',
+          noInput: true,
+          ok: 'Créer la campagne',
+          onOk: () => {
+            const m = createCamp(x, notify);
+            if (m) setErr(m);
+            emit();
           },
-          notify,
-        );
-        if (msg) {
-          setErr(msg);
-          return;
-        }
-        ui.AT = 'campagne';
-        emit();
+        });
       }}
     >
       <div className="fgrid">
@@ -98,7 +120,7 @@ function NewCampForm() {
 }
 
 function Liste() {
-  const cnt = (id: string) => Object.keys(id === S.cur ? S.m : S.store[id] || {}).length;
+  const cnt = campCount;
   const nx = Math.max(...S.camps.map((c) => c.annee)) + 1;
   return (
     <>
@@ -160,6 +182,29 @@ function Liste() {
                             Ouvrir la saisie
                           </button>
                         )}
+                        {canAdm() && x.statut === 'preparation' && S.camps.length > 1 && (
+                          <button
+                            className="btn sm"
+                            aria-label={`Supprimer ${x.nom}`}
+                            onClick={() => {
+                              const n = cnt(x.id);
+                              openModal({
+                                title: `Supprimer ${x.nom} ?`,
+                                text:
+                                  'Son calendrier et son paramétrage seront supprimés.' +
+                                  (n ? ` Ses ${n} mesure${n > 1 ? 's' : ''} aussi.` : '') +
+                                  (x.id === S.cur ? ' Vous reviendrez à la campagne la plus récente.' : ''),
+                                noInput: true,
+                                ok: 'Supprimer la campagne',
+                                onOk: () => {
+                                  deleteCamp(x.id, notify);
+                                },
+                              });
+                            }}
+                          >
+                            Supprimer
+                          </button>
+                        )}
                         {canAdm() && x.statut === 'ouverte' && (
                           <button
                             className="btn sm"
@@ -197,31 +242,58 @@ function Liste() {
   );
 }
 
+/** Ce qui change tout de suite pour les utilisateurs quand la campagne ouverte change d'étape. */
+function effet(ph: Phase): string {
+  const avant = phase();
+  if (ph === 'saisie') return 'la saisie rouvre tout de suite pour tous les managers.';
+  if (ph === 'validation')
+    return avant === 'saisie'
+      ? 'la saisie se termine tout de suite pour tous les managers.'
+      : 'la validation des dossiers reprend tout de suite.';
+  return 'la validation des dossiers se termine tout de suite : la campagne passe aux annonces.';
+}
+
 /** Calendrier de la campagne affichée : les quatre dates de pilotage, puis les dates ajoutées par les RH. */
 function Calendrier() {
   const c = camp(),
     ok = canAdm() && c.statut !== 'cloturee';
   const [lib, setLib] = useState('');
   const [date, setDate] = useState('');
+  const [dErr, setDErr] = useState('');
   const order = c.ouv < c.trans && c.trans < c.arb && c.arb <= c.clo;
   const field = (f: keyof Campaign, v: string) => {
     setCampField(f, v, num);
     notify('Enregistré.', true);
     emit();
   };
-  const df = (f: 'ouv' | 'trans' | 'arb' | 'clo', l: string) => (
+  const commitDate = (f: CampDate, v: string) => {
+    if (!v) return;
+    const err = checkCampDate(f, v);
+    setDErr(err || '');
+    if (err) return;
+    const ph = campDatePhase(f, v);
+    if (!ph) return field(f, v);
+    openModal({
+      title: `Passer la campagne ${PHASE_LIB[ph]} ?`,
+      text: `${v < today() ? `Le ${fD(v)} est déjà passé` : `Avec le ${fD(v)}`} : ${effet(ph)}`,
+      noInput: true,
+      ok: 'Enregistrer quand même',
+      onOk: () => field(f, v),
+    });
+  };
+  const df = (f: CampDate, l: string) => (
     <tr>
       <td>
         <b>{l}</b>
       </td>
       <td>
-        <input
+        <CommitInput
           className="cell d"
           type="date"
           aria-label={l}
           value={c[f]}
           disabled={!ok}
-          onChange={(e) => e.target.value && field(f, e.target.value)}
+          onCommit={(v) => commitDate(f, v)}
         />
       </td>
       <td />
@@ -312,6 +384,9 @@ function Calendrier() {
           </tbody>
         </table>
       </div>
+      <div className="err" role="alert">
+        {dErr}
+      </div>
       {ok && (
         <form
           className="bar"
@@ -350,7 +425,7 @@ function Calendrier() {
 export function Campagne() {
   return (
     <div className="adm one">
-      <Calendrier />
+      <Calendrier key={camp().id} />
       <Liste />
     </div>
   );

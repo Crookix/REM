@@ -11,6 +11,12 @@ export const pd = (s: string) => {
 };
 export const fL = (s?: string) =>
   s ? pd(s).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+/** Date ISO en toutes lettres pour un texte adressé au salarié : « 1er janvier 2027 », « 15 mars 2027 ». */
+export const fLong = (s?: string) => {
+  if (!s) return '';
+  const d = pd(s);
+  return d.getDate() === 1 ? '1er ' + d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : fL(s);
+};
 export const fD = (s?: string) =>
   s ? pd(s).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 export const now = () =>
