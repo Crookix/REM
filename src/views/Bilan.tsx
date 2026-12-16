@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { fD, fE, fP } from '../domain/format';
-import { teamPath, scopeName, TYPES, S, bilanData, exportTxt, masseProj, snb, snbEffet, scopeEmps, scopeTeams, TEAM, Y, type ExportKind } from '../state/model';
+import { HomePath, LevelName, levelHead, levelRows } from '../components/ScopePicker';
+import { selectedPath, scopeName, TYPES, S, bilanData, exportTxt, masseProj, snb, snbEffet, scopeEmps, scopeTeams, Y, type ExportKind } from '../state/model';
 import { copy } from '../state/clipboard';
 import { openFiche } from '../state/ui';
 
@@ -25,7 +26,20 @@ function Report() {
   const tids = scopeTeams();
   const employees = scopeEmps().sort((a,b) => a.nom.localeCompare(b.nom));
   const b = bilanData('prop', filter);
-  const mx = Math.max(1, ...tids.map(id => b.teams[id].full));
+  // une ligne par direction, puis par niveau en dépliant (sommes des équipes de la ligne)
+  const head = levelHead(tids);
+  const lines = levelRows(tids).map((l) => {
+    const ts = l.ids.map((id) => b.teams[id]);
+    const sum = (f: (t: (typeof ts)[number]) => number) => ts.reduce((a, t) => a + f(t), 0);
+    return {
+      ...l,
+      yr: sum((t) => t.yr),
+      full: sum((t) => t.full),
+      cnt: { nr: sum((t) => t.cnt.nr), gf: sum((t) => t.cnt.gf), pp: sum((t) => t.cnt.pp), pe: sum((t) => t.cnt.pe) },
+      ben: sum((t) => t.ben.size),
+    };
+  });
+  const mx = Math.max(1, ...lines.map(l => l.full));
   const filtered = !!(team || type || status);
   const summary = [scopeName(), type && TYPES[type as keyof typeof TYPES].lib, statuses[status]].filter(Boolean).join(' · ');
   function output(k: ExportKind) {
@@ -79,22 +93,20 @@ function Report() {
           </div>
         </div>
       </div>
+      {(tids.length > 1 || selectedPath().length > 0) && <HomePath />}
       <div className="cols">
         <section>
-          <h2>Surcoût des augmentations par équipe</h2>
-          {tids.map((id) => {
-            const T = b.teams[id];
-            return (
-              <div className="hb" key={id}>
-                <span>{TEAM[id].nom}</span>
-                <div className="tr2" data-tip={`${TEAM[id].nom} : ${fE(T.yr)} sur ${Y()}, ${fE(T.full)} en année pleine`}>
-                  <div className="full" style={{ width: (T.full / mx) * 100 + '%' }} />
-                  <div className="yr" style={{ width: (T.yr / mx) * 100 + '%' }} />
-                </div>
-                <span className="num">{fE(T.full)}</span>
+          <h2>Surcoût des augmentations par {head.toLowerCase()}</h2>
+          {lines.map((T) => (
+            <div className="hb" key={T.path.join('/') + T.ids[0]}>
+              <span><LevelName row={T} /></span>
+              <div className="tr2" data-tip={`${T.name} : ${fE(T.yr)} sur ${Y()}, ${fE(T.full)} en année pleine`}>
+                <div className="full" style={{ width: (T.full / mx) * 100 + '%' }} />
+                <div className="yr" style={{ width: (T.yr / mx) * 100 + '%' }} />
               </div>
-            );
-          })}
+              <span className="num">{fE(T.full)}</span>
+            </div>
+          ))}
           <div className="gleg">
             <span>
               <i className="sw-k" />
@@ -112,7 +124,7 @@ function Report() {
             <table>
               <thead>
                 <tr>
-                  <th>Équipe</th>
+                  <th>{head}</th>
                   <th className="r">NR</th>
                   <th className="r">GF</th>
                   <th className="r">Prime perf.</th>
@@ -121,19 +133,16 @@ function Report() {
                 </tr>
               </thead>
               <tbody>
-                {tids.map((id) => {
-                  const c = b.teams[id].cnt;
-                  return (
-                    <tr key={id}>
-                      <td>{teamPath(id)}</td>
-                      <td className="r num">{c.nr}</td>
-                      <td className="r num">{c.gf}</td>
-                      <td className="r num">{c.pp}</td>
-                      <td className="r num">{c.pe}</td>
-                      <td className="r num">{b.teams[id].ben.size}</td>
-                    </tr>
-                  );
-                })}
+                {lines.map((l) => (
+                  <tr key={l.path.join('/') + l.ids[0]}>
+                    <td><LevelName row={l} /></td>
+                    <td className="r num">{l.cnt.nr}</td>
+                    <td className="r num">{l.cnt.gf}</td>
+                    <td className="r num">{l.cnt.pp}</td>
+                    <td className="r num">{l.cnt.pe}</td>
+                    <td className="r num">{l.ben}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

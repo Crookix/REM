@@ -1,5 +1,6 @@
 import { NRAllocation } from './NRAllocation';
 import { CommitInput } from '../../components/CommitInput';
+import { HomePath, LevelName, levelHead, levelRows } from '../../components/ScopePicker';
 import { fE, fP, frDec, num } from '../../domain/format';
 import type { EnvKey } from '../../domain/types';
 import {
@@ -14,7 +15,7 @@ import {
   setEnvMode,
   setEnvParam,
   setEnvValue,
-  TEAMS, isDum, user, scopeTeams,
+  TEAMS, isDum, user, scopeTeams, selectedPath,
 } from '../../state/model';
 import { emit, notify } from '../../state/ui';
 
@@ -45,7 +46,8 @@ function Seg({ k, opts, ok }: { k: EnvKey; opts: [string, string][]; ok: boolean
   );
 }
 
-/** Enveloppe en euros (primes, reconnaissance) : montant par équipe ou % de la masse salariale. */
+/** Enveloppe en euros (primes, reconnaissance) : montant par équipe ou % de la masse salariale.
+ *  Une ligne par direction ; on descend niveau par niveau jusqu'aux équipes, où se saisit le montant. */
 function EurSection({ k, ok }: { k: EnvKey; ok: boolean }) {
   const c = camp(),
     cf = c.cfg[k],
@@ -53,7 +55,9 @@ function EurSection({ k, ok }: { k: EnvKey; ok: boolean }) {
     scope = new Set(scopeTeams()),
     teams = TEAMS.filter(t => scope.has(t.id)),
     MS = teams.reduce((a, t) => a + ms(t.id), 0),
-    tot = teams.reduce((a, t) => a + dotOf(t.id, k), 0);
+    tot = teams.reduce((a, t) => a + dotOf(t.id, k), 0),
+    lines = levelRows(teams.map((t) => t.id)),
+    sum = (ids: string[], f: (id: string) => number) => ids.reduce((a, id) => a + f(id), 0);
   if (k === 'rc' && !MS) return null;
   return (
     <section className="sec">
@@ -95,7 +99,7 @@ function EurSection({ k, ok }: { k: EnvKey; ok: boolean }) {
         <table>
           <thead>
             <tr>
-              <th>Équipe</th>
+              <th>{levelHead(teams.map((t) => t.id))}</th>
               <th className="r">{k === 'rc' ? 'Masse non statutaire' : 'Masse salariale'}</th>
               <th className="r">Dotation</th>
               <th className="r">Part de la masse</th>
@@ -103,24 +107,28 @@ function EurSection({ k, ok }: { k: EnvKey; ok: boolean }) {
             </tr>
           </thead>
           <tbody>
-            {teams.map((t) => {
-              const d = dotOf(t.id, k),
-                pr = env([t.id], k).prop;
+            {lines.map((l) => {
+              const id = l.ids[0],
+                m = sum(l.ids, ms),
+                d = sum(l.ids, (x) => dotOf(x, k)),
+                pr = env(l.ids, k).prop;
               return (
-                <tr key={t.id}>
-                  <td>{t.nom}</td>
-                  <td className="r num">{fE(ms(t.id))}</td>
+                <tr key={l.path.join('/') + id}>
+                  <td>
+                    <LevelName row={l} />
+                  </td>
+                  <td className="r num">{fE(m)}</td>
                   <td className="r">
-                    {cf.mode === 'eur' ? (
+                    {l.leaf && cf.mode === 'eur' ? (
                       <CommitInput
                         className="cell w"
-                        id={`e-${k}-${t.id}`}
+                        id={`e-${k}-${id}`}
                         inputMode="numeric"
                         value={d}
-                        aria-label={`Dotation ${c.lib[k]}, ${t.nom}`}
+                        aria-label={`Dotation ${c.lib[k]}, ${l.name}`}
                         disabled={!ok}
                         onCommit={(v) => {
-                          setEnvValue(k, t.id, num(v));
+                          setEnvValue(k, id, num(v));
                           saved();
                         }}
                       />
@@ -128,7 +136,7 @@ function EurSection({ k, ok }: { k: EnvKey; ok: boolean }) {
                       <span className="num">{fE(d)}</span>
                     )}
                   </td>
-                  <td className="r num">{ms(t.id) ? fP((d / ms(t.id)) * 100) : '–'}</td>
+                  <td className="r num">{m ? fP((d / m) * 100) : '–'}</td>
                   <td className="r num" style={over(pr, d)}>
                     {fE(pr)}
                   </td>
@@ -203,6 +211,7 @@ export function EnvAdmin() {
   return (
     <>
       <NRAllocation />
+      {(scopeTeams().length > 1 || selectedPath().length > 0) && <HomePath />}
       <EurSection k="pp" ok={ok} />
       <EurSection k="pe" ok={ok} />
       <EurSection k="rc" ok={ok} />

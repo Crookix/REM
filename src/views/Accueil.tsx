@@ -1,5 +1,5 @@
-import { changeScope, HomePath } from '../components/ScopePicker';
-import { hierarchy, selectedPath, locked, isDum, pendingFor, dossierValide } from '../state/model';
+import { branches, changeScope, HomePath } from '../components/ScopePicker';
+import { selectedPath, locked, isDum, pendingFor, dossierValide } from '../state/model';
 import type { ReactNode } from 'react';
 import { EnvStrip, Gauge, gaugeLabel, Meter } from '../components/Gauge';
 import { Dashboard, Kpi } from '../components/Dashboard';
@@ -310,19 +310,6 @@ function relance(t: string) {
   const left = p.n - p.exam;
   const txt = `Bonjour ${first(T.mgr)},\n\nLes propositions de la ${c.nom.toLowerCase()} sont attendues avant le ${fL(c.trans)}.${left ? ` Il reste ${left} salarié${s(left)} à examiner` : ''}${left && p.draft ? ' et' : left ? '' : ' Il reste'}${p.draft ? ` ${p.draft} mesure${s(p.draft)} en brouillon` : ''}${left || p.draft ? ` dans l’équipe ${T.nom}.` : ''}\n\nMerci !`;
   copy(txt, `Message de relance pour ${T.mgr} copié.`);
-}
-
-function branches(ids:string[]) {
-  const path=selectedPath();
-  const grouped=new Map<string,{name:string; ids:string[]; path:string[]}>();
-  for (const id of ids) {
-    const next=hierarchy(id)[path.length];
-    if (!next) continue;
-    const group=grouped.get(next.key) || {name:next.name,ids:[],path:[...path,next.key]};
-    group.ids.push(id);
-    grouped.set(next.key,group);
-  }
-  return [...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,'fr'));
 }
 
 function TeamsTable({ ids }: { ids: string[] }) {
