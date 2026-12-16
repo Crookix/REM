@@ -85,11 +85,12 @@ function badge(id: View): number {
     ).length;
   return 0;
 }
-const BADGE_TXT: Partial<Record<View, string>> = {
-  accueil: "dossiers à traiter",
-  saisie: "à corriger",
-  annonces: "à faire",
-};
+/** Texte lu après le nombre de la pastille, accordé au nombre. */
+const badgeTxt = (id: View, n: number) =>
+  id === "accueil" ? (n > 1 ? "dossiers à traiter" : "dossier à traiter")
+  : id === "saisie" ? "à corriger"
+  : id === "annonces" ? "à faire"
+  : "";
 
 /* ---------- campagne : choix et calendrier en étapes ---------- */
 
@@ -590,7 +591,7 @@ export function Side() {
                         {b > 0 && (
                           <span className="badge">
                             {b}
-                            <span className="sr"> {BADGE_TXT[id]}</span>
+                            <span className="sr"> {badgeTxt(id, b)}</span>
                           </span>
                         )}
                       </a>
@@ -668,7 +669,7 @@ export function MobileBar() {
         {b > 0 && (
           <span className="badge dot">
             {b}
-            <span className="sr"> éléments à traiter</span>
+            <span className="sr"> {b > 1 ? "éléments à traiter" : "élément à traiter"}</span>
           </span>
         )}
       </button>

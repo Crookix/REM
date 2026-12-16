@@ -1985,7 +1985,10 @@ export function saisirMontant(nni: string, t: MontantType, raw: string, notify: 
     notify(`Montant refusé : ${fP(Math.round(v.pct))} ${baseLib(nni, t)}, au-delà du plafond de ${frDec(v.seuil)} % fixé par les RH.`);
     return false;
   }
-  return setVal(nni, t, eur, notify);
+  // un montant saisi avec des centimes (ou un pourcentage qui en donne) est arrondi à l'euro : le dire
+  const brut = pct ? (primeBase(nni, t) * x) / 100 : x;
+  const arrondi = Math.abs(brut - eur) > 1e-9;
+  return setVal(nni, t, eur, arrondi ? (msg, u) => notify(`Montant arrondi à l’euro : ${fE(eur)}. ${msg}`, u) : notify);
 }
 
 /** Alertes d'un salarié statutaire : sans NR ou dans le même GF depuis au moins le seuil réglé. */

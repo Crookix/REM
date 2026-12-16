@@ -1,5 +1,5 @@
 import { changeScope, HomePath } from '../components/ScopePicker';
-import { hierarchy, selectedPath, locked, isDum, pendingFor } from '../state/model';
+import { hierarchy, selectedPath, locked, isDum, pendingFor, dossierValide } from '../state/model';
 import type { ReactNode } from 'react';
 import { EnvStrip, Gauge, gaugeLabel, Meter } from '../components/Gauge';
 import { Dashboard, Kpi } from '../components/Dashboard';
@@ -229,7 +229,7 @@ function ManagerHome() {
                       <b>{e.nom}</b> n’a pas eu d’avancement depuis {e.last}
                     </Todo>
                   ))}
-                {open && nrE.prop > nrE.dot && (
+                {open && nrE.prop > nrE.dot && !(ts.length > 0 && ts.every(dossierValide)) && (
                   <Todo ic="alert" icls="o">
                     <b>
                       Enveloppe NR dépassée de {nrE.prop - nrE.dot} NR
