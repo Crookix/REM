@@ -46,6 +46,8 @@ export function navFor(r: Role): NavSection[] {
 export interface ModalOpts {
   title: string;
   text?: string;
+  /** Points listés sous le texte (bilan d'une opération). */
+  items?: string[];
   label?: string;
   value?: string;
   ok: string;
