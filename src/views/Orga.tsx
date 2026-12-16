@@ -1,171 +1,165 @@
-import type { ReactNode } from 'react';
-import { changeScope } from '../components/ScopePicker';
-import { hierarchy, selectedPath } from '../state/model';
+import { useState, type ReactNode } from 'react';
 import { GrpSelect, MgrSelect, TeamSelect } from '../components/OrgSelects';
 import { fAn } from '../domain/format';
 import type { Team } from '../domain/types';
-import { ancGF, canAdm, E, ENTITE, grps, directorId, dumOwner, supervisorId, reviewerName, S, scopeEmps, scopeTeams, TEAM, USERS } from '../state/model';
-import { emit, openFiche, ui } from '../state/ui';
+import {
+  ancGF, camp, canAdm, directorId, dumOwner, E, ENTITE, hierarchy, isDum, orgMdms, scopeEmps, scopeTeams,
+  setDirector, setDumOwner, setSupervisor, supervisorId, TEAM, USERS,
+} from '../state/model';
+import { emit, notify, openFiche } from '../state/ui';
+
+const KIND: Record<string, string> = { DUM: 'DUM', SDUM: 'SDUM', Service: 'Service', FSDUM: 'Service' };
+
+type Node = { key: string; kind: string; name: string; depth: number; teams: Team[]; children: Node[]; leaf?: Team };
+
+/** Arbre DUM › SDUM › Service › Équipe des équipes visibles. */
+function tree(teams: Team[], depth = 0): Node[] {
+  const by = new Map<string, Team[]>();
+  for (const t of teams) {
+    const n = hierarchy(t.id)[depth];
+    if (n) by.set(n.key, [...(by.get(n.key) || []), t]);
+  }
+  return [...by.values()]
+    .map((ts) => {
+      const h = hierarchy(ts[0].id), n = h[depth], leaf = depth === h.length - 1 ? ts[0] : undefined;
+      return { key: n.key, kind: leaf ? 'Équipe' : n.kind, name: n.name, depth, teams: ts, leaf, children: leaf ? [] : tree(ts, depth + 1) };
+    })
+    .sort((a, b) => +!!a.leaf - +!!b.leaf || a.name.localeCompare(b.name, 'fr'));
+}
+const heads = (ts: Team[]) => E.filter((e) => ts.some((t) => t.id === e.team)).length;
+/** Chef de service commun à toutes les équipes, s'il est unique. */
+const sup = (ts: Team[]) => {
+  const s = new Set(ts.map((t) => supervisorId(t.id)));
+  return s.size === 1 ? [...s][0] : undefined;
+};
+const nom = (id?: string) => {
+  const u = USERS.find((x) => x.id === id);
+  return u?.nom;
+};
 
 export function Orga() {
+  const adm = canAdm() && camp().statut !== 'cloturee';
+  const [edit, setEdit] = useState(false);
+  const [pick, setPick] = useState<string[]>([]);
+  const on = edit && adm;
+  const roots = tree(scopeTeams().map((id) => TEAM[id]));
+  const dir = directorId();
 
-  const adm = canAdm(),
-    o = S.org || {},
-    OF = ui.OF,
-    dir = USERS.find((x) => x.id === directorId());
-  const tms = scopeTeams().map((id) => TEAM[id]),
-    moved = Object.keys(o.mv || {}).length,
-    vis = (t: Team) => !OF.t || OF.t === t.id;
-  const groups = [...new Set(tms.map((t) => t.grp || ENTITE))]
-
-    .sort((a, b) => a.localeCompare(b))
-    .map((g) => ({ g, ts: tms.filter((t) => (t.grp || ENTITE) === g) }));
-  const ids=new Set(tms.map(t=>t.id));
-  const population=E.filter(e=>ids.has(e.team));
-  const unitCount=(key:'dumCode'|'sdumCode'|'fsdumCode')=>new Set(population.map(e=>e[key]).filter(Boolean)).size;
-  const setOF = (k: keyof typeof OF, v: string) => {
-    OF[k] = v;
-    emit();
-  };
-
-  const team = (t: Team) => {
-    const es = E.filter((e) => e.team === t.id).sort((a, b) => b.gf - a.gf || a.nom.localeCompare(b.nom));
-    const disputed = !!S.imp && new Set(es.map(e=>e.mgrRaw).filter(Boolean)).size>1;
-    const unassigned = S.imp ? es.filter(e=>!e.mgrRaw).length : 0;
-    const st = es.filter((e) => !e.ns),
-      nsN = es.length - st.length,
-      med = st.length ? st.map((e) => ancGF(e.nni)!).sort((a, b) => a - b)[Math.floor((st.length - 1) / 2)] : 0;
-    return (
-      <article className="onode on-t" key={t.id}>
-        {supervisorId(t.id) && reviewerName(supervisorId(t.id)) !== t.sdum && <div className="org-service">{reviewerName(supervisorId(t.id))}</div>}
-        <h3 className="on-n"><button className="lnk" onClick={()=>changeScope(hierarchy(t.id).map(n=>n.key))}>{t.nom}</button></h3>
-        <div className="on-r">
-          {disputed && !o.mg?.[t.id] ? 'Manager proposé' : 'Manager'} {adm ? <MgrSelect t={t} cls="osel" /> : <b>{t.mgr}</b>}
-        </div>
-        {disputed && !o.mg?.[t.id] && <p className="note">Deux managers ou plus dans l’extraction. Le plus fréquent est proposé pour la démo.</p>}
-        {!!unassigned && <p className="note">{unassigned} fiche{unassigned>1?'s':''} sans manager renseigné</p>}
-        <p className="on-k">
-          <span>
-            <b>{es.length}</b> salariés
-          </span>
-          <span>
-            GF {st.length ? Math.min(...st.map((e) => e.gf)) : '–'} à {st.length ? Math.max(...st.map((e) => e.gf)) : '–'}
-          </span>
-          <span>{fAn(med)} dans le GF en médiane</span>
-          {nsN > 0 && (
-            <span>
-              {nsN} non statutaire{nsN > 1 ? 's' : ''}
-            </span>
-          )}
-        </p>
-        {adm && groups.length + (grps().length - groups.length) > 1 && (
-          <div className="on-r">
-            Direction <GrpSelect t={t} />
-          </div>
-        )}
-        <details open={OF.d === 'tous' || selectedPath().length === hierarchy(t.id).length}>
-          <summary>Voir les {es.length} salariés</summary>
-          <ul className="on-l">
-            {es.map((e) => (
-              <li key={e.nni}>
-                <div>
-                  <button className="nm" onClick={() => openFiche(e.nni)}>
-                    {e.nom}
-                  </button>
-                  {S.imp && !e.mgrRaw && <span className="sub">Manager absent du fichier</span>}
-                  {disputed && e.mgrRaw && <span className="sub">Manager du fichier · {e.mgrRaw}</span>}
-                  {e.nom === t.mgr && (
-                    <>
-                      {' '}
-                      <span className="tag">manager</span>
-                    </>
-                  )}
-                  <span className="sub">
-                    {e.ns ? 'Non statutaire' : `GF ${e.gf}, NR ${e.nr}, ${fAn(ancGF(e.nni)!)} dans le GF`}
-                    {(o.mv || {})[e.nni] ? ', changé d’équipe' : ''}
-                  </span>
-                </div>
-                {adm && <TeamSelect e={e} />}
-              </li>
-            ))}
-          </ul>
-        </details>
-      </article>
-    );
-  };
-
-  function branch(rows:Team[], depth:number):ReactNode {
-    const children=new Map<string,Team[]>();
-    for(const t of rows) {
-      const node=hierarchy(t.id)[depth];
-      if(!node) continue;
-      const group=children.get(node.key) || [];
-      group.push(t);
-      children.set(node.key,group);
-    }
-    return [...children.values()].map(items=>{
-      const nodes=hierarchy(items[0].id), node=nodes[depth];
-      if(depth===nodes.length-1) return team(items[0]);
-      const ids=new Set(items.map(t=>t.id));
-      return <section className="org-branch" key={node.key}>
-        <button className="branch-head" onClick={()=>changeScope(nodes.slice(0,depth+1).map(n=>n.key))}>
-          <b>{node.name}</b>
-          <span>{E.filter(e=>ids.has(e.team)).length} salariés ›</span>
-        </button>
-        {branch(items,depth+1)}
-      </section>;
-    });
+  // un niveau ouvert à la fois ; un niveau sans choix (une seule branche) s'ouvre seul
+  const rows: { nodes: Node[]; sel?: Node; parentSup?: string }[] = [];
+  let level = roots, parentSup: string | undefined;
+  for (let d = 0; level.length; d++) {
+    const sel = level.find((n) => n.key === pick[d]) || (level.length === 1 && !level[0].leaf ? level[0] : undefined);
+    rows.push({ nodes: level, sel, parentSup });
+    if (!sel || sel.leaf) break;
+    if (sel.kind !== 'DUM') parentSup = sup(sel.teams) ?? parentSup;
+    level = sel.children;
   }
+  const choose = (d: number, n: Node) => setPick([...rows.slice(0, d).map((r) => r.sel?.key || ''), ...(rows[d].sel === n ? [] : [n.key])]);
+  const leaf = rows[rows.length - 1].sel?.leaf;
+
+  const supSelect = (ids: string[], value: string | undefined, name: string) => (
+    <select className="osel" value={value && nom(value) ? value : ''} aria-label={`Chef de service de ${name}`}
+      onChange={(e) => (setSupervisor(ids, e.target.value, notify), emit())}>
+      <option value="" disabled>{value ? 'À affecter' : 'Plusieurs'}</option>
+      {orgMdms().map((u) => <option key={u.id} value={u.id}>{u.nom}</option>)}
+    </select>
+  );
+  const person = (label: string, id: string | undefined, input?: ReactNode) => (
+    <div className="ob-who">
+      <span>{label}</span>
+      {on && input ? input : nom(id) ? <b>{nom(id)}</b> : <i>À affecter</i>}
+    </div>
+  );
+
+  /** Responsables d'une boîte : CODIR sur la direction, chef de service s'il change, manager sur l'équipe. */
+  function who(n: Node, parentSup?: string): ReactNode {
+    if (n.kind === 'DUM') {
+      const o = dumOwner(n.name);
+      return person('CODIR', o,
+        <select className="osel" value={USERS.some((u) => u.id === o && isDum(u)) ? o : ''} aria-label={`Membre du CODIR de ${n.name}`}
+          onChange={(e) => (setDumOwner(n.name, e.target.value, notify), emit())}>
+          <option value="" disabled>À affecter</option>
+          {USERS.filter(isDum).map((u) => <option key={u.id} value={u.id}>{u.nom}</option>)}
+        </select>);
+    }
+    const s = sup(n.teams);
+    const chef = on ? (!n.leaf || n.depth === 1 || s !== parentSup) : n.depth === 1 || s !== parentSup ? !!s && nom(s) !== n.name : false;
+    return chefBox(n, s, chef);
+  }
+  function chefBox(n: Node, s: string | undefined, show: boolean): ReactNode {
+    const chef = show ? person('Chef de service', s, supSelect(n.teams.map((t) => t.id), s, n.name)) : null;
+    if (!n.leaf) return chef;
+    return (
+      <>
+        {chef}
+        <div className="ob-who"><span>Manager</span>{on ? <MgrSelect t={n.leaf} cls="osel" /> : <b>{n.leaf.mgr}</b>}</div>
+        {on && <div className="ob-who"><span>DUM</span><GrpSelect t={n.leaf} /></div>}
+      </>
+    );
+  }
+
   return (
     <>
       <div className="head">
         <div>
           <h1>Organigramme</h1>
-          <p className="lede">
-            {S.imp && unitCount('dumCode') ? ` ${unitCount('dumCode')} directions · ${unitCount('sdumCode')} sous-directions · ${unitCount('fsdumCode')} services` : ENTITE} · {scopeEmps().length} salariés
-          </p>
+          <p className="lede">{ENTITE} · {scopeEmps().length} salariés</p>
         </div>
       </div>
-      <div className="bar">
-        <label className="field" htmlFor="of-d">
-          Affichage
-          <select id="of-d" value={OF.d} onChange={(e) => setOF('d', e.target.value)}>
-            <option value="equipes">Équipes repliées</option>
-            <option value="tous">Avec tous les salariés</option>
-          </select>
-        </label>
-        {moved > 0 && (
-          <span className="count">
-            {moved} salarié{moved > 1 ? 's' : ''} changé{moved > 1 ? 's' : ''} d’équipe
-          </span>
-        )}
-      </div>
-      <div className="org">
-        <div className="onode on-top">
-          <b className="on-n">{ENTITE}</b>
-          {dir && (
-            <span className="sub">
-              Direction · {dir.nom}
-            </span>
-          )}
+      {adm && (
+        <div className="bar">
+          <button className={'btn' + (on ? ' pri' : '')} aria-pressed={on} onClick={() => setEdit(!on)}>
+            {on ? 'Terminer' : 'Modifier'}
+          </button>
         </div>
-        <div className="org-g">
-          {groups.map((g) =>
-            g.ts.some(vis) ? (
-              <section className="org-c" key={g.g}>
-                <div className="onode on-m">
-                  <h2 className="on-n"><button className="lnk" onClick={()=>changeScope([hierarchy(g.ts[0].id)[0].key])}>{g.g}</button></h2>
-                  {reviewerName(dumOwner(g.g) || '') !== g.g && <b>{dumOwner(g.g) ? reviewerName(dumOwner(g.g)!) : 'Responsable à affecter'}</b>}
-                  <span className="sub">
-                    {g.ts.length} structure{g.ts.length > 1 ? 's' : ''},{' '}
-                    {g.ts.reduce((a, t) => a + E.filter((e) => e.team === t.id).length, 0)} salariés
-                  </span>
+      )}
+      <div className="obt">
+        <div className="ob-row">
+          <div className="ob ob-root">
+            <div className="ob-h"><span className="ob-name">{ENTITE}</span></div>
+            {person('Direction', dir,
+              <select className="osel" value={dir || ''} aria-label="Direction" onChange={(e) => (setDirector(e.target.value, notify), emit())}>
+                {USERS.filter((u) => u.role === 'dir').map((u) => <option key={u.id} value={u.id}>{u.nom}</option>)}
+              </select>)}
+            <div className="ob-k">{scopeEmps().length} salariés</div>
+          </div>
+        </div>
+        {rows.map((r, d) => (
+          <div className="ob-row" key={d} role="group" aria-label={KIND[r.nodes[0].kind] || r.nodes[0].kind}>
+            {r.nodes.map((n) => (
+              <div key={n.key} className={'ob' + (r.sel === n ? ' sel' : '') + (r.sel && r.sel !== n ? ' dim' : '')}>
+                <button className="ob-h" aria-expanded={r.sel === n} onClick={() => choose(d, n)}>
+                  <span className="ob-kind">{KIND[n.kind] || n.kind}</span>
+                  <span className="ob-name">{n.name}</span>
+                </button>
+                {who(n, r.parentSup)}
+                <div className="ob-k">
+                  {heads(n.teams)} salariés{!n.leaf && n.teams.length > 1 ? ` · ${n.teams.length} équipes` : ''}
                 </div>
-                <div className="org-ts">{branch(g.ts.filter(vis),1)}</div>
-              </section>
-            ) : null,
-          )}
-        </div>
+              </div>
+            ))}
+          </div>
+        ))}
+        {leaf && (
+          <section className="ob-emps" aria-label={`Salariés de ${leaf.nom}`}>
+            <h2>{leaf.nom}</h2>
+            <ul>
+              {E.filter((e) => e.team === leaf.id)
+                .sort((a, b) => +(b.nom === leaf.mgr) - +(a.nom === leaf.mgr) || a.nom.localeCompare(b.nom, 'fr'))
+                .map((e) => (
+                  <li key={e.nni}>
+                    <div>
+                      <button className="nm" onClick={() => openFiche(e.nni)}>{e.nom}</button>
+                      {e.nom === leaf.mgr && <span className="tag">manager</span>}
+                      <span className="sub">{e.ns ? 'Non statutaire' : `GF ${e.gf} · NR ${e.nr} · ${fAn(ancGF(e.nni)!)} dans le GF`}</span>
+                    </div>
+                    {on && <TeamSelect e={e} />}
+                  </li>
+                ))}
+            </ul>
+          </section>
+        )}
       </div>
     </>
   );

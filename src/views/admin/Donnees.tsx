@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { GrpSelect, MgrSelect, TeamSelect } from '../../components/OrgSelects';
+import { TeamSelect } from '../../components/OrgSelects';
 import { grid } from '../../domain/grille';
 import { analyseFile } from '../../domain/importRH';
-import { teamPath, bilanImport, canAdm, commitImport, libBilanImport, E, ENTITE, grps, heads, resetDemo, S, TEAM, TEAMS } from '../../state/model';
+import { bilanImport, canAdm, commitImport, libBilanImport, E, resetDemo, S, TEAM, TEAMS } from '../../state/model';
 import { emit, notify, openFiche, openModal, ui } from '../../state/ui';
 
 export async function importFile(f: File) {
@@ -135,7 +135,7 @@ export function Donnees() {
     adm = canAdm();
   return (
     <>
-      <div className="adm">
+      <div className="adm one">
         <section>
           <h2>Import du fichier RH</h2>
           <div className="drop">
@@ -220,31 +220,6 @@ export function Donnees() {
             Dispositif et montants de RVI A-1, PVPA A-1, Masse salariale RVI et PVPA (assiette des taux de prime, projetée sur 12 mois), DUM, SDUM et FSDUM (libellés), Sexe, Commentaire 1, absences.
             Les autres colonnes sont ignorées.
           </p>
-        </section>
-        <section>
-          <h2>Rattachements des équipes</h2>
-          <div className="scroll" style={{ maxHeight: 480, overflowY: 'auto' }}>
-            <table>
-              <thead>
-                <tr>
-                  <th>Équipe</th>
-                  <th>Direction</th>
-                  <th>Manager</th>
-                  <th className="r">Effectif</th>
-                </tr>
-              </thead>
-              <tbody>
-                {TEAMS.map((t) => (
-                  <tr key={t.id}>
-                    <td>{teamPath(t.id)}</td>
-                    <td>{adm && grps().length > 1 ? <GrpSelect t={t} /> : t.grp || ENTITE}</td>
-                    <td>{adm ? <MgrSelect t={t} cls="osel" /> : t.mgr}</td>
-                    <td className="r num">{heads(t.id)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         </section>
       </div>
       <Moves />

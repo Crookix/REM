@@ -1656,7 +1656,7 @@ export const locked = (id: string) => !!dossier(id) && !dossier(id)?.reason;
 export const directorId = () => camp().director || USERS.find(u => u.role === 'dir')?.id;
 export const isDum = (u: User) => u.role === 'dir' && u.id !== directorId();
 const sectionId=(t:Team)=> t.sdum ? 'sdum:'+JSON.stringify([t.grp,t.parentCode || t.sdum]) : '';
-export const dumOwner = (group:string) => camp().nrGroups?.find(a=>a.group===group)?.owner ||
+export const dumOwner = (group:string) => camp().nrGroups?.find(a=>a.group===group)?.owner || S.org?.dum?.[group] ||
   (!S.imp ? ({COPM:'cl',Maintenance:'cl',Exploitation:'jl'} as Record<string,string>)[group] : 'dum:'+group);
 /** N+1 d'une équipe : le rattachement de l'organisation (Administration), sinon la hiérarchie importée. */
 export const supervisorId = (id:string) => S.org?.tm?.[id] ??
@@ -1676,16 +1676,43 @@ export function reviewRoute(id: string) {
   const first = supervisorId(id), last = directorId(), owner = dumOwner(gOf(id));
   return [...new Set([first, owner, last].filter((x): x is string => !!x))];
 }
-export function configureReview(team: string, value: string) {
-  if (!canAdm() || camp().statut === 'cloturee') return;
-  const c = camp();
-  if (!team && (camp().nrGroups?.some(g => g.owner === value) || grps().some(g => dumOwner(g) === value))) return;
-  if (team ? locked(team) : TEAMS.some(t => locked(t.id))) return;
-  if (team ? value && !orgMdms().some(u => u.id === value) : !USERS.some(u => u.id === value && u.role === 'dir')) return;
+/** Direction de l'entité : valide en dernier tous les dossiers. */
+export function setDirector(value: string, notify: Notify) {
+  if (!canAdm() || camp().statut === 'cloturee' || value === directorId()) return false;
+  if (!USERS.some(u => u.id === value && u.role === 'dir')) return false;
+  if (grps().some(g => dumOwner(g) === value)) { notify(`${reviewerName(value)} est déjà membre du CODIR d’une direction.`); return false; }
+  if (TEAMS.some(t => locked(t.id))) { notify('Changement impossible : des dossiers sont en cours de validation.'); return false; }
   snap();
-  if (team) (c.supervisors ??= {})[team] = value;
-  else c.director = value;
+  camp().director = value;
   save();
+  notify(`${reviewerName(value)} prend la Direction.`, true);
+  return true;
+}
+/** Membre du CODIR responsable d'une direction (DUM) : il suit aussi sa dotation NR. */
+export function setDumOwner(group: string, owner: string, notify: Notify) {
+  const c = camp(), teams = TEAMS.filter(t => gOf(t.id) === group).map(t => t.id);
+  if (!canAdm() || c.statut === 'cloturee' || !USERS.some(u => u.id === owner && isDum(u))) return false;
+  if (teams.some(locked)) { notify('Changement impossible pendant la validation de cette direction.'); return false; }
+  snap();
+  const o = (S.org ??= {});
+  o.dum = { ...o.dum, [group]: owner };
+  c.nrGroups?.filter(g => g.group === group).forEach(g => (g.owner = owner));
+  save();
+  notify(`${reviewerName(owner)} devient responsable de ${group}.`, true);
+  return true;
+}
+/** Chef de service (N+1) des équipes d'une sous-direction, d'un service ou d'une équipe. */
+export function setSupervisor(teams: string[], value: string, notify: Notify) {
+  if (!canAdm() || camp().statut === 'cloturee' || !orgMdms().some(u => u.id === value)) return false;
+  const free = teams.filter(t => TEAM[t] && !locked(t)), busy = teams.length - free.length;
+  if (!free.length) { notify('Changement impossible pendant la validation de ces équipes.'); return false; }
+  snap();
+  const o = (S.org ??= {});
+  o.tm = { ...o.tm, ...Object.fromEntries(free.map(t => [t, value])) };
+  save();
+  notify(`${reviewerName(value)} devient chef de service de ${free.length > 1 ? free.length + ' équipes' : TEAM[free[0]].nom}` +
+    (busy ? ` ; ${busy} équipe${busy > 1 ? 's' : ''} en cours de validation inchangée${busy > 1 ? 's' : ''}.` : '.'), !busy);
+  return true;
 }
 export const pendingFor = (id: string) => {
   const d = dossier(id);
