@@ -24,7 +24,7 @@ describe('règles par type de mesure', () => {
     expect(M.regleOf('NR mobilité')).toMatchObject({ date: 'mois', saisie: true });
     expect(M.regleOf('GF ADP')).toMatchObject({ date: 'mois', saisie: true, code: 'REC' });
     expect(M.regleOf('AI Reconnaissance')).toMatchObject({ date: 'imposee', jour: '01-01' });
-    expect(M.regleOf('jd')).toMatchObject({ env: false, code: 'JDD', jdd: 'hf' });
+    expect(M.regleOf('jd')).toMatchObject({ env: true, code: 'JDD', jdd: 'hf' });
   });
   it('applique une date imposée réglée par les RH, aux nouvelles mesures comme aux mesures en cours', () => {
     M.setUser('sf');
@@ -64,6 +64,7 @@ describe('règles par type de mesure', () => {
     const avant = M.env(ids, 'pe').prop;
     expect(avant).toBeGreaterThan(0);
     M.setRegle('pe', { env: false, code: '34X' }, noop);
+    M.setRegle('jd', { env: false }, noop);
     expect(M.env(ids, 'pe').prop).toBe(0);
     const v = Object.values(M.S.m).find((m) => m.t === 'pe' && m.st === 'validee' && M.inCamp(m));
     if (v) expect(M.exportTxt('si')).toContain(';34X;');
