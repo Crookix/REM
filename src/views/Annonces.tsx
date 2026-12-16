@@ -120,7 +120,8 @@ export function Annonces() {
   const canAnn = [...ready, ...none];
   const done = canAnn.filter((e) => announced(e.nni)).length;
   const sorted = (xs: Employee[]) => [...xs].sort((a, b) => +!!announced(a.nni) - +!!announced(b.nni));
-  const gain = ready.reduce(
+  const rest = canAnn.filter((e) => !announced(e.nni));
+  const gain = rest.reduce(
     (a, e) =>
       a +
       liveMeasures(e.nni)
@@ -146,8 +147,8 @@ export function Annonces() {
           <Meter parts={[{ v: done, c: 'v' }]} total={canAnn.length} label={`${done} annonces faites sur ${canAnn.length}`} />
         </div>
         <div className="tile">
-          <span className="tile-l">Prêts à annoncer</span>
-          <span className="tile-v">{ready.length}</span>
+          <span className="tile-l">Restent à annoncer</span>
+          <span className="tile-v">{rest.length}</span>
           {gain > 0 && <span className="tile-s">dont {fE(gain)} de primes</span>}
         </div>
         <div className="tile">

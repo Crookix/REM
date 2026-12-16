@@ -1,4 +1,4 @@
-import { locked, disp, forfaitSrc, jddEur, jddJour, jddOk, libVerif, saisirMontant, verifMontant } from '../state/model';
+import { curseurPrime, locked, disp, forfaitSrc, jddEur, jddJour, jddOk, libVerif, saisirMontant, verifMontant } from '../state/model';
 import { useEffect, useRef, useState } from 'react';
 import { addExc, dateBloquee, dateNote, EXC_LIB, EXC_POSABLES, excOf, excs, excVal, exclu, removeExc } from '../state/model';
 import { Actions, hasActions } from '../components/Actions';
@@ -54,9 +54,11 @@ import {
   user,
   vv,
   Y,
+  PAS_CURSEUR,
 } from '../state/model';
 import { emit, notify, openFiche, ui } from '../state/ui';
 import { RevSelect } from '../components/RevSelect';
+import { validerSaisie } from '../components/ReviewFlow';
 import { prepareAnnonce } from './annonce';
 
 /** Aide sous la priorité d'un avancement. */
@@ -227,10 +229,79 @@ function A1({ n, t, pct }: { n: string; t: 'pp' | 'pe'; pct?: boolean }) {
   );
 }
 
+/** Montant d'une prime, ou la valeur en cours de glissement sur son curseur. */
+const vLive = (n: string, t: MontantType) =>
+  ui.curseur && ui.curseur.n === n && ui.curseur.t === t ? ui.curseur.v : +vv(n, t) || 0;
+
+/**
+ * Curseur d'une prime : fait varier le montant par pas de 50 €, de 0 au seuil « à vérifier » des RH.
+ * Trait en pointillé au montant de l'an dernier. Affiché en direct, enregistré au lâcher (ou à chaque flèche).
+ */
+function PrimeCurseur({ e, t }: { e: Employee; t: 'pp' | 'pe' }) {
+  const n = e.nni,
+    b = curseurPrime(n, t),
+    ref = useRef<HTMLInputElement>(null),
+    v = vLive(n, t),
+    off = !canEdit(n, t);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // « change » natif : au lâcher de la souris ou à chaque flèche du clavier
+    const fin = () => {
+      const c = ui.curseur;
+      ui.curseur = null;
+      if (c && c.n === n && c.t === t && c.v !== (+vv(n, t) || 0)) saisirMontant(n, t, String(c.v), notify);
+      emit();
+    };
+    el.addEventListener('change', fin);
+    return () => {
+      el.removeEventListener('change', fin);
+      // fiche fermée en plein glissement : rien n'est enregistré, la valeur affichée revient
+      if (ui.curseur && ui.curseur.n === n && ui.curseur.t === t) ui.curseur = null;
+    };
+  }, [n, t]);
+  if (!b) return null;
+  const hors = v > b.max,
+    pos = (x: number) => `${Math.min(100, (x / b.max) * 100)}%`,
+    y = Y() - 1;
+  return (
+    <div className={'curseur' + (hors ? ' hors' : '')}>
+      <input
+        ref={ref}
+        type="range"
+        min={0}
+        max={b.max}
+        step={PAS_CURSEUR}
+        value={Math.min(v, b.max)}
+        disabled={off}
+        aria-label={`${TYPES[t].lib} pour ${e.nom}, curseur en euros`}
+        aria-valuetext={`${fE(v)}, ${fP(rate(n, v, t))} ${baseLib(n, t)}${b.a1 ? `, ${y} : ${fE(b.a1)}` : ''}`}
+        onChange={(ev) => {
+          ui.curseur = { n, t, v: +ev.target.value };
+          emit();
+        }}
+      />
+      {b.a1 != null && (
+        <span className="curseur-a1" style={{ left: pos(b.a1) }} aria-hidden="true">
+          <span>
+            {y} : {fE(b.a1)}
+          </span>
+        </span>
+      )}
+      <span className="curseur-b" aria-hidden="true">
+        <span>0 €</span>
+        <span>{fE(b.max)}</span>
+      </span>
+      {hors && <span className="sub">Au-delà du curseur : montant saisi dans le champ.</span>}
+      {gm(n, t)?.def && <span className="sub">Pré-remplie par les RH, à ajuster.</span>}
+    </div>
+  );
+}
+
 /** Taux d'une prime (sur la masse RVI ou PVPA, sinon le fixe), lié au montant : modifier l'un recalcule l'autre. */
 function PctField({ e, t, id }: { e: Employee; t: MontantType; id: string }) {
   const n = e.nni,
-    v = +vv(n, t) || 0;
+    v = vLive(n, t);
   return (
     <span className="row">
       <CommitInput
@@ -252,7 +323,7 @@ function PctField({ e, t, id }: { e: Employee; t: MontantType; id: string }) {
 
 function EuroField({ e, t, id, label }: { e: Employee; t: MontantType; id: string; label: string }) {
   const n = e.nni,
-    v = +vv(n, t) || 0,
+    v = vLive(n, t),
     chk = verifMontant(n, t, v);
   return (
     <>
@@ -438,7 +509,7 @@ function Proposition({ e }: { e: Employee }) {
         </p>
       )}
 
-      <div className="prop-g avs">
+      <div className="prop-g avs avs-t">
         {e.ns ? (
           <>
             <div className="pf">
@@ -547,7 +618,7 @@ function Proposition({ e }: { e: Employee }) {
         <div className="pf">
           <label htmlFor="p-pp">{TYPES.pp.lib}</label>
           <EuroField e={e} t="pp" id="p-pp" label={TYPES.pp.lib} />
-          <A1 n={n} t="pp" />
+          {!curseurPrime(n, 'pp') && <A1 n={n} t="pp" />}
         </div>
         <div className="pf">
           <label htmlFor="p-ppt">Taux</label>
@@ -557,13 +628,15 @@ function Proposition({ e }: { e: Employee }) {
         <div className="pf">
           <label htmlFor="p-pe">{TYPES.pe.lib}</label>
           <EuroField e={e} t="pe" id="p-pe" label={TYPES.pe.lib} />
-          <A1 n={n} t="pe" />
+          {!curseurPrime(n, 'pe') && <A1 n={n} t="pe" />}
         </div>
         <div className="pf">
           <label htmlFor="p-pet">Taux</label>
           <PctField e={e} t="pe" id="p-pet" />
           <A1 n={n} t="pe" pct />
         </div>
+        <PrimeCurseur e={e} t="pp" />
+        <PrimeCurseur e={e} t="pe" />
         <JddField e={e} />
         <div className="pf">
           <label htmlFor="p-d2">Versement</label>
@@ -580,7 +653,7 @@ function Proposition({ e }: { e: Employee }) {
 
       {res}
 
-      {own && open && (
+      {own && open && !liveMeasures(n).length && (
         <label className="chk rev" htmlFor="p-rev">
           <span>État de {first(e.nom)}</span>
           <RevSelect n={n} label={`État de ${e.nom}`} />
@@ -865,46 +938,60 @@ function Parcours({ e }: { e: Employee }) {
 }
 
 function Journal({ e }: { e: Employee }) {
-  const logs = measuresOf(e.nni)
-    .flatMap((m) => m.log.map((l) => ({ ...l, t: m.t })))
-    .reverse();
+  // un groupe titré par mesure, la plus récente d'abord, et dans chaque groupe du plus récent au plus ancien
+  const groupes = measuresOf(e.nni)
+    .filter((m) => m.log.length)
+    .reverse()
+    .map((m) => ({ t: m.t, logs: [...m.log].reverse() }));
   return (
     <section aria-labelledby="h-log">
       <h3 id="h-log">Journal</h3>
-      <ul className="tl">
-        {logs.map((l, i) => (
-          <li className="cur" key={'l' + i}>
-            <span className="d">
-              {l.d}, {l.who}
-            </span>
-            {l.a} : {lc(TYPES[l.t].lib)}
-            {l.b ? (
-              <span className="mut">
-                {' '}
-                ({l.b}, puis {l.af})
-              </span>
-            ) : l.af ? (
-              <span className="mut"> ({l.af})</span>
-            ) : null}
-            {l.j && (
-              <>
-                <br />
-                <span className="mut">« {l.j} »</span>
-              </>
-            )}
-          </li>
-        ))}
-        {e.hist
-          .slice()
-          .reverse()
-          .map((h, i) => (
-            <li key={'h' + i}>
-              <span className="d">Campagne {h[0]}</span>
-              {h[1]}
-            </li>
-          ))}
-        {!logs.length && !e.hist.length && <li className="mut">Rien pour l’instant.</li>}
-      </ul>
+      {groupes.map((g) => (
+        <div key={g.t}>
+          <h4 className="tl-h">{TYPES[g.t].lib}</h4>
+          <ul className="tl">
+            {g.logs.map((l, i) => (
+              <li className="cur" key={i}>
+                <span className="d">
+                  {l.d}, {l.who}
+                </span>
+                {l.a}
+                {l.b ? (
+                  <span className="mut">
+                    {' '}
+                    ({l.b}, puis {l.af})
+                  </span>
+                ) : l.af ? (
+                  <span className="mut"> ({l.af})</span>
+                ) : null}
+                {l.j && (
+                  <>
+                    <br />
+                    <span className="mut">« {l.j} »</span>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {e.hist.length > 0 && (
+        <div>
+          <h4 className="tl-h">Campagnes précédentes</h4>
+          <ul className="tl">
+            {e.hist
+              .slice()
+              .reverse()
+              .map((h, i) => (
+                <li key={'h' + i}>
+                  <span className="d">Campagne {h[0]}</span>
+                  {h[1]}
+                </li>
+              ))}
+          </ul>
+        </div>
+      )}
+      {!groupes.length && !e.hist.length && <p className="mut">Rien pour l’instant.</p>}
     </section>
   );
 }
@@ -925,7 +1012,23 @@ function Foot({ e, onClose }: { e: Employee; onClose: () => void }) {
     p = own ? progress(myTeams(u)) : null,
     left = list.filter((x) => !examined(x));
   let cta;
-  if (next)
+  const pt = own ? progress([e.team]) : null;
+  if (own && open && pt && pt.exam === pt.n)
+    // toute l'équipe est examinée : l'étape suivante est de transmettre
+    cta = (
+      <>
+        {next && (
+          <button className="btn" onClick={() => openFiche(next)}>
+            Salarié suivant
+            <Icon n="next" s={18} />
+          </button>
+        )}
+        <button className="btn pri" onClick={() => validerSaisie(e.team, onClose)}>
+          Valider ma saisie
+        </button>
+      </>
+    );
+  else if (next)
     cta = (
       <button className="btn pri" onClick={() => openFiche(next)}>
         Salarié suivant
@@ -1030,7 +1133,12 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
         <div className="dh-acts">
           {list.length > 1 && i >= 0 && (
             <span className="pager">
-              {i + 1} sur {list.length}
+              <span aria-hidden="true">
+                {i + 1} / {list.length}
+              </span>
+              <span className="sr">
+                Salarié {i + 1} sur {list.length}
+              </span>
             </span>
           )}
           {close}

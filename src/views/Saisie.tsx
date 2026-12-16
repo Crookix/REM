@@ -10,7 +10,10 @@ import { Stepper } from '../components/Stepper';
 import { fD, fE, fL, fP, frDec, ini, num, plural as s } from '../domain/format';
 import type { Employee, Measure, MontantType, MType } from '../domain/types';
 import {
+  alerteATraiter,
   alertOpen,
+  disp,
+  liveMeasures,
   libVerif,
   saisirMontant,
   verifMontant,
@@ -146,12 +149,58 @@ function Who({ e, list, team }: { e: Employee; list: string[]; team: boolean }) 
   );
 }
 
+/** Écran étroit (téléphone) : vrai sous 600 px, suivi au redimensionnement. */
+function useEtroit(px = 599) {
+  const q = `(max-width: ${px}px)`;
+  const [v, setV] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches);
+  useEffect(() => {
+    const m = matchMedia(q),
+      f = () => setV(m.matches);
+    f();
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, [q]);
+  return v;
+}
+
+/** Résumé d'une proposition en une ligne : « +2 NR · Prime de performance 1 500 € (2,4 %) ». */
+function resume(n: string): string {
+  const ms = liveMeasures(n);
+  if (!ms.length) return 'Aucune mesure';
+  return ms
+    .map((m) => (['nr', 'rs', 'gf', 'jd'].includes(m.t) ? disp(m.t, m.val, n) : `${TYPES[m.t].lib} ${disp(m.t, m.val, n)}`))
+    .join(' · ');
+}
+
+/** Sur téléphone, un salarié en carte ; la saisie se fait dans la fiche. */
+function Carte({ e, list, team }: { e: Employee; list: string[]; team: boolean }) {
+  return (
+    <li className="carte">
+      <div className="carte-h">
+        <span className="av" aria-hidden="true">
+          {ini(e.nom)}
+        </span>
+        <div>
+          <b>{e.nom}</b>
+          <span className="sub">{team ? TEAM[e.team].nom : e.poste}</span>
+          <ExcBadge n={e.nni} />
+        </div>
+      </div>
+      <Status n={e.nni} />
+      <p className="carte-p">{resume(e.nni)}</p>
+      <button className="btn sm" onClick={() => openFiche(e.nni, list)} aria-label={`Ouvrir la fiche de ${e.nom}`}>
+        Ouvrir la fiche
+      </button>
+    </li>
+  );
+}
+
 function Status({ n }: { n: string }) {
   const st = stEmp(n),
     op = measuresOf(n).filter(alertOpen).length;
   return (
     <div className="stcell">
-      {canRev(n) && ['todo', 'none', 'draft'].includes(st.k) ? (
+      {canRev(n) && ['todo', 'none'].includes(st.k) ? (
         <RevSelect n={n} />
       ) : (
         <span className={'pill ' + st.c}>{st.l}</span>
@@ -486,6 +535,7 @@ function RowPr({ e, list, team }: { e: Employee; list: string[]; team: boolean }
 /* ---------- écran ---------- */
 
 export function Saisie() {
+  const etroit = useEtroit();
   const u = user(),
     F = ui.F,
     c = camp(),
@@ -511,7 +561,8 @@ export function Saisie() {
       (!F.gf || (F.gf === 'NS' ? e.ns : String(e.gf) === F.gf && !e.ns)) &&
       (!F.anc || (!e.ns && ancK(ancGF(e.nni)!) === F.anc)) &&
       (!F.st || stEmp(e.nni).k === F.st) &&
-      (!F.al || measuresOf(e.nni).some(alertOpen) || empAlerts(e.nni).length > 0),
+      (!F.al ||
+        (F.al === 'rh' ? measuresOf(e.nni).some(alerteATraiter) : empAlerts(e.nni).length > 0)),
   );
   const ids = fl.map((e) => e.nni);
   const p = progress(tids),
@@ -545,7 +596,7 @@ export function Saisie() {
     emit();
   };
   const clear = () => {
-    Object.assign(F, { q: '', gf: '', anc: '', st: '', al: false });
+    Object.assign(F, { q: '', gf: '', anc: '', st: '', al: '' });
     emit();
   };
   const firstTodo = fl.find((e) => stEmp(e.nni).k === 'todo') || fl[0];
@@ -652,9 +703,13 @@ export function Saisie() {
             ))}
           </select>
         </label>
-        <label className="chk" htmlFor="fa">
-          <input id="fa" type="checkbox" checked={F.al} onChange={(e) => setF('al', e.target.checked)} />
-          Avec une alerte
+        <label className="field" htmlFor="fa">
+          Alertes
+          <select id="fa" value={F.al} onChange={(e) => setF('al', e.target.value)}>
+            <option value="">Toutes les situations</option>
+            <option value="rh">Alerte RH à traiter</option>
+            <option value="anc">Ancienneté à surveiller</option>
+          </select>
         </label>
         {filtered && (
           <button className="btn quiet sm" onClick={clear}>
@@ -663,7 +718,29 @@ export function Saisie() {
         )}
       </div>
 
-      {!drill && (
+      {!drill && etroit ? (
+        <>
+          <div className="tbl-h">
+            <span className="count" aria-live="polite">
+              {fl.length === emps.length ? `${emps.length} salariés` : `${fl.length} sur ${emps.length} salariés`}
+            </span>
+          </div>
+          {fl.length ? (
+            <ul className="cartes" aria-label="Salariés">
+              {fl.map((e) => (
+                <Carte key={e.nni} e={e} list={ids} team={multi} />
+              ))}
+            </ul>
+          ) : (
+            <div className="empty">
+              <b>Aucun salarié ne correspond à ces filtres.</b>
+              <button className="btn sm" onClick={clear}>
+                Effacer les filtres
+              </button>
+            </div>
+          )}
+        </>
+      ) : !drill && (
         <>
       <div className="tbl-h">
         <div className="seg" role="group" aria-label="Mesures affichées">

@@ -1,7 +1,8 @@
 /* Écran Droits en démonstration : habilitations gardées dans le navigateur, mêmes règles qu'au serveur. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ajouter, charger, habLibelle, modifier, perimetreConnu, perimetres, reinitialiserDemo, retirer } from '../src/state/habilitations';
-import { allowedTeams, canAdm, canEdit, E, grps, load, resetDemo, setUser, TEAM, TEAMS } from '../src/state/model';
+import { ajouter, charger, habLibelle, modifier, perimetreConnu, perimetres, perimetresGroupes, reinitialiserDemo, retirer } from '../src/state/habilitations';
+import { allowedTeams, canAdm, canEdit, E, fixedPath, grps, hierarchy, load, resetDemo, selectedPath, setUser, TEAM, TEAMS } from '../src/state/model';
+import { perimetreFixe } from '../src/components/ScopePicker';
 
 const memoire = new Map<string, string>();
 globalThis.localStorage ??= {
@@ -57,6 +58,25 @@ describe('habilitations (démo)', () => {
     await expect(retirer(admins[0].id, e)).rejects.toThrow(/dernier administrateur/);
   });
 
+  it('dit « NNI obligatoire » et reprend le nom du fichier RH, sinon l’exige (F-18)', async () => {
+    let e = await charger();
+    await expect(ajouter({ nni: '  ', nom: 'X', profil: 'rh', equipe: '' }, e)).rejects.toThrow(/^NNI obligatoire\.$/);
+    await expect(ajouter({ nni: 'X1', nom: '', profil: 'rh', equipe: '' }, e)).rejects.toThrow('Nom obligatoire : ce NNI n’est pas dans le fichier RH.');
+    const sal = E[0];
+    await ajouter({ nni: sal.nni, nom: '', profil: 'rh', equipe: '' }, e);
+    e = await charger();
+    expect(e.habilitations.find((h) => h.nni === sal.nni)?.nom).toBe(sal.nom);
+  });
+
+  it('range les périmètres par niveau, sans doublon (F-18)', () => {
+    const g = perimetresGroupes('lecteur');
+    expect(g.map((x) => x.titre)).toEqual(['Directions', 'Sous-directions', 'Services', 'Équipes']);
+    const tous = g.flatMap((x) => x.options);
+    expect(new Set(tous).size).toBe(tous.length);
+    expect(g.find((x) => x.titre === 'Équipes')?.options).toContain('Conduite et exploitation');
+    expect(perimetresGroupes('direction')).toEqual([]);
+  });
+
   it('propose les périmètres de l’organisation et lit seulement pour un autre rôle', async () => {
     expect(perimetres('manager')).toContain(TEAMS[0].nom);
     expect(perimetres('codir')).toEqual(grps());
@@ -94,5 +114,25 @@ describe('saisie sur un périmètre', () => {
     expect(canEdit(e.nni, 'pe')).toBe(true);
     const ailleurs = E.find((x) => !ids.includes(x.team) && !x.ns)!;
     expect(canEdit(ailleurs.nni, 'pe')).toBe(false);
+  });
+});
+
+describe('périmètre fixe (F-21)', () => {
+  beforeEach(() => {
+    load();
+    resetDemo();
+  });
+  it('part de CPO pour le chef de service de CPO, et le nomme', () => {
+    setUser('hm');
+    const ids = allowedTeams();
+    expect(ids.length).toBeGreaterThan(1);
+    expect(fixedPath().map((k) => JSON.parse(k)[1])).toEqual(['COPM', 'CPO']);
+    expect(selectedPath()).toEqual(fixedPath());
+    expect(perimetreFixe(ids[0], fixedPath().length)).toBe('CPO, sous-direction de COPM');
+  });
+  it('ne fige rien pour la Direction, qui voit plusieurs directions', () => {
+    setUser('pa');
+    expect(fixedPath()).toEqual([]);
+    expect(new Set(allowedTeams().map((id) => hierarchy(id)[0].name)).size).toBeGreaterThan(1);
   });
 });

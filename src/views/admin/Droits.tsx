@@ -8,7 +8,7 @@ import {
   habLibelle,
   modifier,
   perimetreConnu,
-  perimetres,
+  perimetresGroupes,
   type Profil,
   PROFILS,
   profilOf,
@@ -37,6 +37,9 @@ const MATRICE: [string, ...Profil[]][] = [
 ];
 const COLONNES: Profil[] = ['admin', 'rh', 'direction', 'codir', 'mdm', 'manager', 'saisie', 'lecteur'];
 
+/** Nom d'une personne : celui d'une de ses habilitations, sinon celui du fichier RH. */
+const nomPersonne = (e: EtatHabilitations, nni: string) => e.habilitations.find((x) => x.nni === nni && x.nom)?.nom || EMP[nni]?.nom || '';
+
 const VIDE: Saisie = { nni: '', nom: '', profil: 'manager', equipe: '' };
 
 function Formulaire({
@@ -56,8 +59,8 @@ function Formulaire({
   const [sal, setSal] = useState('');
   const [enCours, setEnCours] = useState(false);
   const p = PROFILS.find((x) => x.v === s.profil)!;
-  const options = perimetres(s.profil);
-  if (s.equipe && !options.includes(s.equipe)) options.unshift(s.equipe);
+  const groupes = perimetresGroupes(s.profil);
+  const horsListe = !!s.equipe && !groupes.some((g) => g.options.includes(s.equipe));
   // Une personne déjà habilitée : on reprend son nom en tapant son NNI.
   const connu = h ? undefined : etat.habilitations.find((x) => x.nni === s.nni.trim().toUpperCase());
   const envoyer = async () => {
@@ -146,13 +149,18 @@ function Formulaire({
         {p.perimetre && (
           <label className="field" htmlFor="hb-eq">
             {p.perimetre}
-            {options.length ? (
+            {groupes.length ? (
               <select id="hb-eq" value={s.equipe} onChange={(e) => setS({ ...s, equipe: e.target.value })}>
                 <option value="">Choisir…</option>
-                {options.map((o) => (
-                  <option key={o} value={o}>
-                    {o}
-                  </option>
+                {horsListe && <option value={s.equipe}>{s.equipe}</option>}
+                {groupes.map((g) => (
+                  <optgroup key={g.titre} label={g.titre}>
+                    {g.options.map((o) => (
+                      <option key={o} value={o}>
+                        {o}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
             ) : (
@@ -198,14 +206,16 @@ export function Droits() {
     void recharger();
   }, []);
 
+  const nomDe = (nni: string) => (etat ? nomPersonne(etat, nni) : '');
   const lignes = useMemo(() => {
     if (!etat) return [];
     const n = q.trim().toLowerCase();
     const ordre = (r: Profil) => COLONNES.indexOf(r);
     return etat.habilitations
       .filter((h) => !filtre || profilOf(h) === filtre)
-      .filter((h) => !n || (h.nom || '').toLowerCase().includes(n) || h.nni.toLowerCase().includes(n) || (h.equipe || '').toLowerCase().includes(n))
-      .sort((a, b) => ordre(profilOf(a)) - ordre(profilOf(b)) || (a.nom || a.nni).localeCompare(b.nom || b.nni));
+      .filter((h) => !n || nomDe(h.nni).toLowerCase().includes(n) || h.nni.toLowerCase().includes(n) || (h.equipe || '').toLowerCase().includes(n))
+      // par personne (nom puis NNI), ses rôles à la suite dans l'ordre des colonnes
+      .sort((a, b) => (nomDe(a.nni) || a.nni).localeCompare(nomDe(b.nni) || b.nni, 'fr') || a.nni.localeCompare(b.nni) || ordre(profilOf(a)) - ordre(profilOf(b)));
   }, [etat, q, filtre]);
   const nbRoles = (nni: string) => etat?.habilitations.filter((h) => h.nni === nni).length || 0;
   const fini = (msg?: string) => {
@@ -284,7 +294,7 @@ export function Droits() {
                     lignes.map((h) => (
                       <tr key={h.id}>
                         <td>
-                          <b>{h.nom || '–'}</b>
+                          <b>{nomDe(h.nni) || '–'}</b>
                           {nbRoles(h.nni) > 1 && <span className="tag">{nbRoles(h.nni)} rôles</span>}
                         </td>
                         <td className="num">{h.nni}</td>
@@ -298,19 +308,35 @@ export function Droits() {
                           <td style={{ whiteSpace: 'nowrap' }}>
                             {aRetirer === h.id ? (
                               <>
-                                <button className="btn sm pri" onClick={() => void retrait(h.id)}>
+                                <button
+                                  className="btn sm pri"
+                                  aria-label={`Confirmer le retrait du rôle ${habLibelle(h)} de ${h.nom || h.nni}`}
+                                  onClick={() => void retrait(h.id)}
+                                >
                                   Confirmer le retrait
                                 </button>{' '}
-                                <button className="btn sm" onClick={() => setARetirer(null)}>
+                                <button
+                                  className="btn sm"
+                                  aria-label={`Annuler le retrait du rôle ${habLibelle(h)} de ${h.nom || h.nni}`}
+                                  onClick={() => setARetirer(null)}
+                                >
                                   Annuler
                                 </button>
                               </>
                             ) : (
                               <>
-                                <button className="btn sm" onClick={() => setEdite(h.id)}>
+                                <button
+                                  className="btn sm"
+                                  aria-label={`Modifier le rôle ${habLibelle(h)} de ${h.nom || h.nni}`}
+                                  onClick={() => setEdite(h.id)}
+                                >
                                   Modifier
                                 </button>{' '}
-                                <button className="btn sm" onClick={() => setARetirer(h.id)}>
+                                <button
+                                  className="btn sm"
+                                  aria-label={`Retirer le rôle ${habLibelle(h)} de ${h.nom || h.nni}`}
+                                  onClick={() => setARetirer(h.id)}
+                                >
                                   Retirer
                                 </button>
                               </>

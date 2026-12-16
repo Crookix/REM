@@ -130,6 +130,10 @@
     outline: 2px solid var(--act);
     outline-offset: 2px;
   }
+  /* zone de tableau défilante atteinte au clavier : contour à l'intérieur, jamais rogné */
+  .scroll:focus-visible {
+    outline-offset: -2px;
+  }
   /* titres qui reçoivent le focus par programme (tiroir, changement d'écran) : pas d'anneau */
   [tabindex='-1']:focus {
     outline: none;
@@ -883,9 +887,21 @@
     grid-template-columns: auto repeat(3, minmax(0, 1fr));
     gap: var(--s3) var(--s4);
   }
+  /* proposition : le type (« Reconnaissance », « Professionnalisation ») et la date se lisent en entier */
+  .prop-g.avs.avs-t {
+    grid-template-columns: minmax(0, 10rem) minmax(10.5rem, 1.3fr) repeat(2, minmax(8rem, 1fr));
+  }
   @media (max-width: 720px) {
-    .prop-g.avs {
+    .prop-g.avs,
+    .prop-g.avs.avs-t {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  /* sur téléphone : un champ par ligne, pour lire les listes (« Reconnaissance ») en entier */
+  @media (max-width: 520px) {
+    .prop-g.avs,
+    .prop-g.avs.avs-t {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   .prop-g.avs .cell.sel,
@@ -991,6 +1007,8 @@
     overflow-x: auto;
     border: 1px solid var(--line);
     border-radius: var(--r-blk);
+    /* contient les textes masqués (.sr) en position absolue : sinon ils élargissent la page sur téléphone */
+    position: relative;
   }
   table {
     border-collapse: separate;
@@ -2229,7 +2247,11 @@
   .dh h2 {
     margin: 0;
   }
+  .dh > div:not(.dh-acts) {
+    min-width: 0;
+  }
   .dh-acts {
+    flex-shrink: 0;
     margin-left: auto;
     display: flex;
     gap: var(--s2);
@@ -2242,6 +2264,7 @@
     font-size: 13px;
     color: var(--mut);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
   .db {
     overflow-y: auto;
@@ -2409,6 +2432,11 @@
     justify-content: flex-start;
     margin-top: var(--s3);
   }
+  .tl-h {
+    margin: var(--s3) 0 var(--s2);
+    font-size: var(--t-sm);
+    color: var(--mut);
+  }
   .tl {
     list-style: none;
     margin: 0;
@@ -2486,6 +2514,15 @@
     margin: 0 0 14px;
     color: var(--mut);
     font-size: var(--t-md);
+  }
+  .mbox .mlist {
+    margin: 0 0 14px;
+    padding-left: 1.2em;
+    color: var(--mut);
+    font-size: var(--t-md);
+  }
+  .mbox .mlist li + li {
+    margin-top: 4px;
   }
   .mbox label {
     display: block;
@@ -2637,10 +2674,15 @@
     transform: translate(-50%, 0);
     pointer-events: auto;
   }
-  /* tiroir ouvert : au centre du tiroir, au-dessus de sa barre d'actions */
+  /* tiroir ouvert : en haut du tiroir, sur le bandeau du nom, jamais sur les champs de saisie */
   .toast.up {
     left: calc(100% - min(720px, 100%) / 2);
-    bottom: 88px;
+    top: 14px;
+    bottom: auto;
+    transform: translate(-50%, -20px);
+  }
+  .toast.up.on {
+    transform: translate(-50%, 0);
   }
   .toast button {
     background: none;
@@ -3098,6 +3140,15 @@
     background: var(--sheet);
     border-radius: 12px;
   }
+  .acces-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+  }
+  .scope-fixe {
+    margin: 0;
+    font-size: var(--t-sm);
+  }
   .acces h1 {
     margin-top: 0;
   }
@@ -3413,10 +3464,167 @@
     grid-template-columns: 1fr;
   }
 }
-/* Écran moyen : le menu se replie en rail d'icônes et se déplie au survol ou au clavier, par-dessus la page. */
+/* téléphone : première colonne figée, bord droit estompé tant qu'il reste des colonnes, salariés en cartes */
+@media (max-width: 599px) {
+  .scroll.ombre-d {
+    mask-image: linear-gradient(to left, transparent 0, #000 32px);
+  }
+  .scroll table tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--sheet);
+  }
+  .scroll table tr > th:first-child {
+    background: var(--sunk);
+  }
+}
+.cartes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.carte {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: var(--r-blk);
+}
+.carte-h {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.carte-h b {
+  display: block;
+}
+.carte-p {
+  margin: 0;
+  font-size: var(--t-sm);
+}
+.carte .btn {
+  justify-self: start;
+}
+/* curseur des primes dans la fiche : repère en pointillé au montant de l'an dernier */
+.curseur {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  grid-column: span 2;
+  padding-top: 18px;
+}
+.curseur input[type='range'] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--act);
+  cursor: pointer;
+}
+.curseur input[type='range']:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.curseur.hors input[type='range'] {
+  accent-color: var(--org-ink);
+}
+/* repère de l'an dernier : trait en pointillé sur le curseur, libellé au-dessus */
+.curseur-a1 {
+  position: absolute;
+  top: 14px;
+  height: 24px;
+  border-left: 2px dashed var(--mut);
+  pointer-events: none;
+}
+.curseur-a1 > span {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--mut);
+}
+.curseur-b {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--mut);
+}
+/* bouton d'épinglage du menu : utile seulement sur écran moyen */
+.side-pin {
+  display: none;
+}
+/* rubriques des paramètres dans la page */
+.atabs {
+  margin: 0 0 var(--s4);
+}
+.atabs-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.atabs-list ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.atabs-list ul + ul {
+  border-left: 1px solid var(--line);
+  padding-left: 12px;
+}
+.atabs-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: var(--t-sm);
+}
+.atabs-list a:hover {
+  background: var(--sunk);
+}
+.atabs-list a[aria-current='page'] {
+  background: var(--act);
+  color: var(--sheet);
+  font-weight: 600;
+}
+.atabs-sel {
+  display: none;
+}
+@media (max-width: 699px) {
+  .atabs-list {
+    display: none;
+  }
+  .atabs-sel {
+    display: flex;
+  }
+}
+/* Écran moyen : le menu se replie en rail d'icônes et se déplie au survol ou au clavier, par-dessus la page,
+   sauf s'il est épinglé (« Afficher les libellés »). */
 @media (min-width: 1024px) and (max-width: 1499px) {
   .app {
     grid-template-columns: 72px minmax(0, 1fr);
+  }
+  /* menu épinglé : libellés visibles, la page se resserre à côté */
+  .app.pin {
+    grid-template-columns: var(--side-w) minmax(0, 1fr);
+  }
+  .app.pin .side {
+    width: var(--side-w);
+  }
+  .side-pin {
+    display: flex;
   }
   .side {
     z-index: 50;
@@ -3424,19 +3632,19 @@
     overflow-x: hidden;
     transition: width 0.16s ease, box-shadow 0.16s ease;
   }
-  .side:hover,
-  .side:focus-within {
+  .app:not(.pin) .side:hover,
+  .app:not(.pin) .side:focus-within {
     width: var(--side-w);
     box-shadow: var(--shadow-pop);
     transition-delay: 0.12s;
   }
-  .side:not(:hover, :focus-within) {
+  .app:not(.pin) .side:not(:hover, :focus-within) {
     padding-inline: var(--s3);
   }
-  .side:not(:hover, :focus-within) :is(.brand-name, .camp, .menu-h, .sub, .side-act kbd, .ident-short, .ident > summary > svg) {
+  .app:not(.pin) .side:not(:hover, :focus-within) :is(.brand-name, .camp, .menu-h, .sub, .side-act kbd, .ident-short, .ident > summary > svg) {
     display: none;
   }
-  .side:not(:hover, :focus-within) :is(.menu a > span:first-of-type, .side-act > span) {
+  .app:not(.pin) .side:not(:hover, :focus-within) :is(.menu a > span:first-of-type, .side-act > span) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -3444,29 +3652,29 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .side:not(:hover, :focus-within) .menu a,
-  .side:not(:hover, :focus-within) .side-act {
+  .app:not(.pin) .side:not(:hover, :focus-within) .menu a,
+  .app:not(.pin) .side:not(:hover, :focus-within) .side-act {
     position: relative;
     justify-content: center;
     padding: 0;
   }
-  .side:not(:hover, :focus-within) .menu a .badge {
+  .app:not(.pin) .side:not(:hover, :focus-within) .menu a .badge {
     position: absolute;
     top: 2px;
     right: 4px;
     padding: 0 5px;
     font-size: 11px;
   }
-  .side:not(:hover, :focus-within) .menu-sec + .menu-sec {
+  .app:not(.pin) .side:not(:hover, :focus-within) .menu-sec + .menu-sec {
     padding-top: var(--s3);
     border-top: 1px solid var(--line);
   }
-  .side:not(:hover, :focus-within) .side-top,
-  .side:not(:hover, :focus-within) .ident > summary {
+  .app:not(.pin) .side:not(:hover, :focus-within) .side-top,
+  .app:not(.pin) .side:not(:hover, :focus-within) .ident > summary {
     justify-content: center;
     padding-inline: 0;
   }
-  .side:not(:hover, :focus-within) .side-foot {
+  .app:not(.pin) .side:not(:hover, :focus-within) .side-foot {
     margin-inline: calc(-1 * var(--s3));
     padding-inline: var(--s3);
   }

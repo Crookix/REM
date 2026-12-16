@@ -30,8 +30,10 @@ import type {
   Exception,
   ExcKind,
   ImportData,
+  ImportedEmployee,
   LogEntry,
   Measure,
+  Measures,
   MType,
   MontantType,
   SeuilKey,
@@ -454,10 +456,26 @@ export const matchesPath=(id:string,path:string[])=>{
   const nodes=hierarchy(id);
   return path.every((k,i)=>nodes[i]?.key===k);
 };
+/**
+ * Niveaux communs à toutes les équipes visibles (ex. COPM › CPO pour le chef de service de CPO) :
+ * ils ne laissent aucun choix, le périmètre affiché part donc d'en dessous.
+ */
+export function fixedPath(): string[] {
+  const ids=allowedTeams();
+  if(ids.length<2) return [];
+  const hs=ids.map(hierarchy), out:string[]=[];
+  for(let i=0;;i++){
+    const k=hs[0][i]?.key;
+    // on garde toujours au moins un niveau à choisir sous le préfixe
+    if(!k || hs.some(h=>h[i]?.key!==k || h.length<=i+1)) return out;
+    out.push(k);
+  }
+}
 export function selectedPath() {
   const ids=allowedTeams();
   if(currentPath.length && !ids.some(id=>matchesPath(id,currentPath))) currentPath=[];
-  return currentPath;
+  const fixe=fixedPath();
+  return currentPath.length>fixe.length ? currentPath : fixe;
 }
 export function selectPath(path:string[]) {
   currentPath=path;
@@ -728,6 +746,8 @@ export function alerts(m: Measure) {
   return a;
 }
 export const alertOpen = (m: Measure) => alerts(m).length > 0 && !m.ovr;
+/** Alerte RH à traiter : mesure envoyée (ni brouillon ni validée) avec une alerte non levée. */
+export const alerteATraiter = (m: Measure) => m.st !== 'brouillon' && m.st !== 'validee' && alertOpen(m);
 export const measuresOf = (nni: string) =>
   MTYPES.map((t) => gm(nni, t)).filter((m): m is Measure => !!m && visible(m));
 export const scopeMeasures = () => {
@@ -1141,8 +1161,9 @@ export function stEmp(nni: string): Pill & { k: RowKey } {
   if (!ms.length && exclu(nni)) return { l: 'Exclu de la campagne', c: 'rev', k: 'none' };
   if (!ms.length) return isRev(nni) ? { l: 'Sans mesure', c: 'rev', k: 'none' } : { l: 'À examiner', c: '', k: 'todo' };
   if (ms.some((m) => m.st === 'renvoyee')) return { l: 'Renvoyé', c: 'rv', k: 'back' };
-  if (ms.some((m) => m.st === 'transmise')) return { l: 'En validation', c: 'tr', k: 'sent' };
+  // une mesure modifiée après envoi est aussi « transmise » : la tester d'abord, sinon l'état n'apparaît jamais
   if (ms.some(isMod)) return { l: 'Modifié après envoi', c: 'mo', k: 'mod' };
+  if (ms.some((m) => m.st === 'transmise')) return { l: 'En validation', c: 'tr', k: 'sent' };
   if (ms.some((m) => m.st === 'brouillon')) return { l: 'Brouillon', c: '', k: 'draft' };
   if (ms.every((m) => m.st === 'validee')) return { l: 'Validé', c: 'va', k: 'val' };
   const n = ms.filter((m) => m.st === 'validee').length;
@@ -1238,21 +1259,52 @@ function seed(): AppState {
   add('H47763', 'pe', 1000, P, 'validee', { s: s3, ok: 1 });
   add('H69018', 'gf', true, J, 'transmise', { s: s3 });
   add('H69018', 'pp', 1400, P, 'validee', { s: s3, ok: 1 });
-  add('H31586', 'nr', 1, J, 'renvoyee', {
-    s: s3,
-    ret: 'Merci de préciser le lien avec l’entretien annuel avant validation.',
-  });
+  add('H31586', 'nr', 1, J, 'transmise', { s: s3 });
   add('H64239', 'nr', 1, J, 'transmise', { s: s3, pri: 'P2' });
   add('H36254', 'rs', 1, J, 'validee', { s: s3 });
   add('H58812', 'rs', 1, J, 'validee', { s: s3, ok: 1 });
   add('H50974', 'nr', 1, '2027-04-01', 'validee', { s: s3, ok: 1 });
   add('H50974', 'pp', 1500, P, 'transmise', { s: s3 });
+  // Une mesure n'est transmise qu'avec le dossier de son équipe, et validée qu'à la fin du circuit.
+  // Maintenance mécanique est en cours de saisie ; Conduite et exploitation, renvoyée une fois par son N+1,
+  // attend le CODIR.
+  const retour = 'Merci de préciser le lien avec l’entretien annuel avant validation.';
+  Object.values(m).forEach((x) => {
+    if (x.t === 'rs' || x.st === 'brouillon') return;
+    x.log = x.log.filter((l) => l.a !== 'Validée');
+    if (EMP[x.nni].team === 'expl') {
+      x.st = 'transmise';
+      // ajustement fait par le N+1 quand il avait le dossier en main, avant de le valider
+      x.log.forEach((l) => l.a === 'Modifiée après transmission' && Object.assign(l, { d: '8 déc. 09:10', who: 'Nicolas Morel' }));
+      return;
+    }
+    x.st = 'brouillon';
+    delete x.sent;
+    x.log = x.log.filter((l) => l.a === 'Proposition créée' || l.a.startsWith('Anomalie'));
+  });
+  m['H31586:nr'].log.push(
+    L('4 déc. 11:20', 'Nicolas Morel', 'Renvoyée au manager', '', '', retour),
+    L('5 déc. 09:45', 'Bastien Leroux', 'Saisie validée par le manager', '', disp('nr', 1, 'H31586')),
+  );
+  const camp0 = structuredClone(CAMP0);
+  camp0.reviews = {
+    expl: {
+      route: ['nm', 'jl', 'pa'],
+      step: 1,
+      history: [
+        { by: 'Bastien Leroux', at: '3 déc. 10:02', action: 'Saisie validée' },
+        { by: 'Nicolas Morel', at: '4 déc. 11:20', action: 'Retour au manager · ' + retour },
+        { by: 'Bastien Leroux', at: '5 déc. 09:45', action: 'Saisie validée' },
+        { by: 'Nicolas Morel', at: '8 déc. 09:30', action: 'Dossier validé' },
+      ],
+    },
+  };
   return {
     v: 4,
     grid: null,
     user: 'kb',
     cur: 'c2027',
-    camps: [structuredClone(CAMP0)],
+    camps: [camp0],
     store: {},
     del: [{ team: 'expl', a: 'sf', t: 'saisie', du: '2026-12-07', au: '2027-01-22', m: 'Congés de Bastien Leroux' }],
     m,
@@ -1275,6 +1327,17 @@ function reindex() {
   TEAMS.forEach((t) => (TEAM[t.id] = t));
 }
 
+/** Équipe d'un salarié importé : clé unique, nom affiché, rattachement direct à la SDUM ou non. */
+function importTeamOf(emps: ImportedEmployee[]) {
+  const parent = (e: ImportedEmployee) => JSON.stringify([e.dumCode || e.dum, e.sdumCode || e.sdum]);
+  const nested = new Set(emps.filter((e) => e.fsdum || e.teamLabel).map(parent));
+  return (e: ImportedEmployee) => {
+    const direct = !!e.sdum && !e.teamLabel && !e.fsdum && nested.has(parent(e));
+    const name = direct ? 'Rattachement direct' : e.teamLabel || e.fsdum || e.sdum || e.dum || e.mgrRaw || 'Sans équipe';
+    return { direct, name, key: JSON.stringify([parent(e), e.fsdumCode || e.fsdum, name]) };
+  };
+}
+
 /** Construit équipes, salariés et profils à partir de l'import enregistré. */
 export function applyImport() {
   const d = S.imp;
@@ -1286,12 +1349,9 @@ export function applyImport() {
     inc = (o: Record<string, number>, k?: string) => {
       if (k) o[k] = (o[k] || 0) + 1;
     };
-  const parent=(e:typeof d.emps[number])=>JSON.stringify([e.dumCode||e.dum,e.sdumCode||e.sdum]);
-  const nested = new Set(d.emps.filter(e=>e.fsdum || e.teamLabel).map(parent));
+  const teamOf = importTeamOf(d.emps);
   d.emps.forEach((e) => {
-    const direct = !!e.sdum && !e.teamLabel && !e.fsdum && nested.has(parent(e));
-    const name = direct ? 'Rattachement direct' : e.teamLabel || e.fsdum || e.sdum || e.dum || e.mgrRaw || 'Sans équipe';
-    const key = JSON.stringify([parent(e), e.fsdumCode || e.fsdum, name]);
+    const { direct, name, key } = teamOf(e);
     if (!tk[key]) {
       tk[key] = { id: 't' + (teams.length + 1), key:name, parentCode:e.sdumCode, pathCode:e.fsdumCode, sdum:direct || e.fsdum || e.teamLabel ? e.sdum : undefined, service:e.teamLabel ? e.fsdum : undefined, leaf:direct ? "Direct" : e.teamLabel ? "Équipe" : e.fsdum ? "FSDUM" : e.sdum ? "SDUM" : "Équipe", mg: {}, gp: {} };
       teams.push(tk[key]);
@@ -1637,6 +1697,32 @@ export function dossierValide(id: string) {
   return !!d && !d.reason && d.step === d.route.length;
 }
 const teamMeasures = (id: string) => Object.values(S.m).filter(m => m.t !== 'rs' && EMP[m.nni]?.team === id);
+/** Mesures qu'enverra « Valider ma saisie » : toutes les propositions non encore validées. */
+export const aTransmettre = (id: string) => teamMeasures(id).filter((m) => m.val && m.st !== 'validee').length;
+/** Empreinte des mesures d'une équipe : change dès qu'une proposition est ajoutée, retirée ou modifiée. */
+const sigTeam = (id: string) =>
+  JSON.stringify(teamMeasures(id).filter((m) => m.val).map((m) => [m.nni, m.t, m.val, m.date, m.pri || '', m.plage || '']).sort());
+
+/**
+ * Ce que doit rappeler une fenêtre de validation de dossier : dépassements d'enveloppe,
+ * montants à vérifier, et motif du dernier renvoi avec ce qui a changé depuis.
+ */
+export function rappelsValidation(id: string): string[] {
+  const l: string[] = [];
+  const dep = (['nr', 'pp', 'pe', 'rc', 'gl'] as EnvKey[])
+    .map((k) => ({ k, d: env([id], k) }))
+    .filter(({ d }) => d.prop > d.dot)
+    .map(({ k, d }) => `${ENVS[k].lib} ${ENVS[k].u === 'nr' ? '+' + frDec(d.prop - d.dot) + ' NR' : '+' + fE(d.prop - d.dot)}`);
+  if (dep.length) l.push(`Dépassement d'enveloppe : ${dep.join(' ; ')}.`);
+  const chk = montantsAVerifier(id);
+  if (chk.length)
+    l.push(
+      `${chk.length > 1 ? chk.length + ' montants à vérifier' : '1 montant à vérifier'} : ${chk.map((c) => `${EMP[c.nni].nom} (${TYPES[c.t].lib.toLowerCase()}, ${fP(Math.round(c.pct))})`).join(' ; ')}.`,
+    );
+  const r = dossier(id)?.retour;
+  if (r) l.push(`Renvoyé au manager pour : « ${r.reason.replace(/[.\s]+$/, '')} ». ${sigTeam(id) === r.sig ? 'Rien n’a changé depuis le renvoi.' : 'Des propositions ont été modifiées depuis.'}`);
+  return l;
+}
 export function submitTeam(id: string, notify: Notify) {
   if (camp().statut !== 'ouverte' || !myTeams(user()).includes(id) || locked(id)) return;
   const route = reviewRoute(id);
@@ -1650,9 +1736,9 @@ export function submitTeam(id: string, notify: Notify) {
   if (sansDate.length) return notify('Date d’effet à saisir pour ' + [...new Set(sansDate.map(m => EMP[m.nni].nom))].join(', ') + '.');
   clearUndo();
   const c = camp();
-  const history = dossier(id)?.history || [];
+  const prev = dossier(id), history = prev?.history || [];
   history.push({by:user().nom, at:now(), action:'Saisie validée'});
-  (c.reviews ??= {})[id] = {route, step:0, history};
+  (c.reviews ??= {})[id] = {route, step:0, history, ...(prev?.retour ? { retour: prev.retour } : {})};
   for (const m of ms) {
     if (m.st === 'validee') continue;
     if (!m.val) { delete S.m[m.nni + ':' + m.t]; continue; }
@@ -1669,6 +1755,7 @@ function returnTeam(id:string, reason:string) {
   const d = dossier(id);
   if (!d) return;
   d.reason = reason;
+  d.retour = { reason, sig: sigTeam(id) };
   d.history.push({by:user().nom, at:now(), action:'Retour au manager · ' + reason});
   for (const m of teamMeasures(id)) {
     if (m.st === 'transmise') { m.st = 'renvoyee'; m.ret = reason; }
@@ -1943,6 +2030,22 @@ export function verifMontant(nni: string, t: MontantType, eur: number): VerifMon
   if (s[t] && pct > s[t]) return { niveau: 'verifier', pct, seuil: s[t] };
   return { niveau: 'ok', pct, seuil: 0 };
 }
+/** Pas du curseur des primes, en euros. */
+export const PAS_CURSEUR = 50;
+/**
+ * Bornes du curseur d'une prime dans la fiche : de 0 au seuil « à vérifier » des RH
+ * (à défaut le plafond, sinon 15 %), arrondi au pas ; repère = montant de l'an dernier.
+ * Null si l'assiette est inconnue : pas de curseur.
+ */
+export function curseurPrime(nni: string, t: 'pp' | 'pe'): { max: number; a1: number | null } | null {
+  const b = EMP[nni] ? primeBase(nni, t) : 0;
+  if (!(b > 0)) return null;
+  const s = seuilCfg(),
+    pct = s[t] || s.plafond || 15,
+    max = Math.max(PAS_CURSEUR, Math.floor((b * pct) / 100 / PAS_CURSEUR) * PAS_CURSEUR),
+    a = primeA1(nni, t);
+  return { max, a1: a && a.eur > 0 ? a.eur : null };
+}
 /** Texte d'un montant à vérifier : « 1 626 % du fixe : vérifiez le montant ». */
 export const libVerif = (nni: string, t: MontantType, v: VerifMontant) =>
   `${fP(Math.round(v.pct))} ${baseLib(nni, t)} : vérifiez le montant`;
@@ -1975,7 +2078,10 @@ export function saisirMontant(nni: string, t: MontantType, raw: string, notify: 
     notify(`Montant refusé : ${fP(Math.round(v.pct))} ${baseLib(nni, t)}, au-delà du plafond de ${frDec(v.seuil)} % fixé par les RH.`);
     return false;
   }
-  return setVal(nni, t, eur, notify);
+  // un montant saisi avec des centimes (ou un pourcentage qui en donne) est arrondi à l'euro : le dire
+  const brut = pct ? (primeBase(nni, t) * x) / 100 : x;
+  const arrondi = Math.abs(brut - eur) > 1e-9;
+  return setVal(nni, t, eur, arrondi ? (msg, u) => notify(`Montant arrondi à l’euro : ${fE(eur)}. ${msg}`, u) : notify);
 }
 
 /** Alertes d'un salarié statutaire : sans NR ou dans le même GF depuis au moins le seuil réglé. */
@@ -2043,11 +2149,8 @@ export function createCamp(x: NewCampInput, notify: Notify): string | null {
   const an = Math.round(x.an),
     nom = x.nom || 'Campagne ' + an;
   const d = { ouv: x.ouv, trans: x.trans, arb: x.arb, clo: x.clo };
-  if (!an || an < 2020 || an > 2100) return 'Indiquez une année valide, par exemple ' + (Y() + 1) + '.';
-  if (S.camps.some((c) => c.annee === an)) return `Une campagne existe déjà pour ${an}. Choisissez une autre année.`;
-  if (Object.values(d).some((v) => !v)) return 'Renseignez les quatre dates du calendrier.';
-  if (!(d.ouv < d.trans && d.trans < d.arb && d.arb <= d.clo))
-    return 'Les dates doivent se suivre : ouverture, transmission, validation finale puis clôture.';
+  const err = checkNewCamp(x);
+  if (err) return err;
   snap();
   const src = camp(),
     cp = x.copy;
@@ -2068,12 +2171,101 @@ export function createCamp(x: NewCampInput, notify: Notify): string | null {
   };
   if (!cp) c.cfg.nr = { mode: 'u', v: {} };
   S.camps.push(c);
-  switchCamp(c.id);
-  trace(`Campagne créée : ${nom}${cp ? `, paramétrage repris de ${src.nom}` : ''}`);
+  S.jp = S.jp || [];
+  S.jp.push({ c: c.id, at: now(), by: user().nom, txt: `Campagne créée : ${nom}${cp ? `, paramétrage repris de ${src.nom}` : ''}` });
   save();
-  notify(`${nom} créée. Vérifiez le paramétrage puis ouvrez la saisie aux managers.`, true);
+  notify(`${nom} créée, en préparation. Cliquez sur « Afficher » dans la liste pour la paramétrer.`, true);
   return null;
 }
+
+/** Erreur de saisie d'une nouvelle campagne, ou null si elle peut être créée. */
+export function checkNewCamp(x: NewCampInput): string | null {
+  const an = Math.round(x.an);
+  const d = { ouv: x.ouv, trans: x.trans, arb: x.arb, clo: x.clo };
+  if (!an || an < 2020 || an > 2100) return 'Indiquez une année valide, par exemple ' + (Y() + 1) + '.';
+  if (S.camps.some((c) => c.annee === an)) return `Une campagne existe déjà pour ${an}. Choisissez une autre année.`;
+  if (Object.values(d).some((v) => !v)) return 'Renseignez les quatre dates du calendrier.';
+  if (!(d.ouv < d.trans && d.trans < d.arb && d.arb <= d.clo))
+    return 'Les dates doivent se suivre : ouverture, transmission, validation finale puis clôture.';
+  return null;
+}
+
+/** Nombre de mesures d'une campagne. */
+export const campCount = (id: string) => Object.keys(id === S.cur ? S.m : S.store[id] || {}).length;
+
+/**
+ * Supprime une campagne en préparation. Si c'était la campagne affichée,
+ * affiche la plus récente des autres. Annulable.
+ */
+export function deleteCamp(id: string, notify: Notify): boolean {
+  const c = S.camps.find((x) => x.id === id);
+  if (!c || c.statut !== 'preparation' || S.camps.length < 2) return false;
+  snap();
+  const u = undo;
+  if (S.cur === id) {
+    const next = S.camps.filter((x) => x.id !== id).sort((a, b) => b.annee - a.annee)[0];
+    switchCamp(next.id);
+  }
+  S.camps = S.camps.filter((x) => x.id !== id);
+  delete S.store[id];
+  if (S.jp) S.jp = S.jp.filter((x) => x.c !== id);
+  if (S.rev) delete S.rev[id];
+  if (S.ann) delete S.ann[id];
+  if (S.exc) S.exc = S.exc.filter((x) => x.c !== id);
+  trace(`Campagne supprimée : ${c.nom}`);
+  undo = u;
+  save();
+  notify(`${c.nom} supprimée.`, true);
+  return true;
+}
+
+export type CampDate = 'ouv' | 'trans' | 'arb' | 'clo';
+const DATE_LIB: Record<CampDate, string> = {
+  ouv: 'l’ouverture de la saisie',
+  trans: 'la limite de transmission',
+  arb: 'la validation finale',
+  clo: 'la clôture',
+};
+
+/**
+ * Vérifie qu'une date du calendrier garde l'ordre ouverture < transmission <
+ * validation finale <= clôture. Renvoie le message d'erreur, ou null.
+ */
+export function checkCampDate(f: CampDate, v: string, c: Campaign = camp()): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return 'Date non enregistrée : saisissez une date complète.';
+  const d = { ouv: c.ouv, trans: c.trans, arb: c.arb, clo: c.clo, [f]: v };
+  if (d.ouv < d.trans && d.trans < d.arb && d.arb <= d.clo) return null;
+  const l = (k: CampDate) => `${DATE_LIB[k]} (${fD(c[k])})`;
+  const r =
+    f === 'ouv'
+      ? `doit tomber avant ${l('trans')}`
+      : f === 'trans'
+        ? `doit tomber après ${l('ouv')} et avant ${l('arb')}`
+        : f === 'arb'
+          ? `doit tomber après ${l('trans')}, au plus tard le jour de ${l('clo')}`
+          : `doit tomber le jour de ${l('arb')} ou après`;
+  return `Date non enregistrée : ${DATE_LIB[f]} ${r}.`;
+}
+
+/**
+ * Sur une campagne ouverte, étape dans laquelle la nouvelle date ferait passer
+ * la campagne tout de suite, si elle change. Sinon null.
+ */
+export function campDatePhase(f: CampDate, v: string, c: Campaign = camp()): Phase | null {
+  if (c.statut !== 'ouverte') return null;
+  const avant = phase(c),
+    apres = phase({ ...c, [f]: v });
+  return avant === apres ? null : apres;
+}
+
+/** Libellé court d'une étape, pour les confirmations. */
+export const PHASE_LIB: Record<Phase, string> = {
+  preparation: 'en préparation',
+  saisie: 'en saisie',
+  validation: 'en validation',
+  annonces: 'en annonces',
+  cloturee: 'clôturée',
+};
 export function setCampStatus(id: string, st: CampStatus) {
   snap();
   const c = S.camps.find((c) => c.id === id)!;
@@ -2231,7 +2423,144 @@ export function replaceGrid(g: AppState['grid']) {
 
 /* ---------- import ---------- */
 
-export function commitImport(file: string, sheet: string, res: { emps: ImportData['emps']; pb: string[]; found: number }) {
+type ImportRes = { emps: ImportData['emps']; pb: string[]; found: number };
+
+/** Toutes les mesures, campagne courante comprise : [campagne, mesures]. */
+const allMeasures = (): [string, Measures][] => [[S.cur, S.m], ...Object.entries(S.store)];
+
+/**
+ * Équipes d'avant et d'après l'import : une équipe est la même si elle garde son rattachement
+ * (DUM, SDUM, FSDUM) et son nom. Renvoie l'id de la nouvelle équipe pour chaque ancien id.
+ */
+function teamMap(res: ImportRes): Record<string, string> {
+  const oldEmps = S.imp?.emps || [],
+    oldOf = importTeamOf(oldEmps),
+    newOf = importTeamOf(res.emps),
+    newId: Record<string, string> = {},
+    map: Record<string, string> = {};
+  res.emps.forEach((e) => {
+    const k = newOf(e).key;
+    if (!newId[k]) newId[k] = 't' + (Object.keys(newId).length + 1);
+  });
+  oldEmps.forEach((e) => {
+    const k = oldOf(e).key;
+    if (e.team && newId[k]) map[e.team] = newId[k];
+  });
+  return map;
+}
+
+/** Équipes qui ont une enveloppe réglée à la main et qui ne sont plus dans le fichier. */
+function enveloppesPerdues(map: Record<string, string>) {
+  const ids = new Set<string>();
+  S.camps.forEach((c) =>
+    Object.values(c.cfg).forEach((x) => Object.keys(x.v).forEach((t) => t !== '*' && !map[t] && +x.v[t] && ids.add(t))),
+  );
+  return [...ids].map((t) => TEAM[t]?.nom || t);
+}
+
+/** Ce que l'import va changer, pour la fenêtre de confirmation des RH. */
+export interface ImportBilan {
+  /** Des données importées sont déjà en place : les mesures des salariés retrouvés sont gardées. */
+  reimport: boolean;
+  salaries: number;
+  equipes: number;
+  ecartees: number;
+  /** Mesures gardées (salariés présents dans le fichier), dont celles à retransmettre. */
+  gardees: number;
+  aRetransmettre: number;
+  /** Mesures perdues : salariés absents du fichier (ou toutes, au premier import). */
+  perdues: number;
+  /** Salariés absents du fichier qui avaient des mesures. */
+  sortants: string[];
+  dossiers: number;
+  /** Équipes dont l'enveloppe réglée à la main disparaît avec elles. */
+  enveloppesPerdues: string[];
+  saisieOuverte: boolean;
+}
+
+export function bilanImport(res: ImportRes): ImportBilan {
+  const reimport = !!S.imp,
+    keep = new Set(res.emps.map((e) => e.nni)),
+    teamOf = importTeamOf(res.emps),
+    sortants = new Set<string>();
+  let gardees = 0, aRetransmettre = 0, perdues = 0;
+  allMeasures().forEach(([, ms]) =>
+    Object.values(ms).forEach((m) => {
+      if (reimport && keep.has(m.nni)) {
+        gardees++;
+        if (m.st === 'transmise' || m.st === 'renvoyee') aRetransmettre++;
+      } else {
+        perdues++;
+        if (EMP[m.nni]) sortants.add(EMP[m.nni].nom);
+      }
+    }),
+  );
+  return {
+    reimport,
+    salaries: res.emps.length,
+    equipes: new Set(res.emps.map((e) => teamOf(e).key)).size,
+    ecartees: res.pb.length,
+    gardees,
+    aRetransmettre,
+    perdues,
+    sortants: reimport ? [...sortants].sort((x, y) => x.localeCompare(y)) : [],
+    dossiers: S.camps.reduce((n, c) => n + Object.keys(c.reviews || {}).length, 0),
+    enveloppesPerdues: reimport ? enveloppesPerdues(teamMap(res)) : [],
+    saisieOuverte: S.camps.some((c) => c.statut === 'ouverte'),
+  };
+}
+
+/** Le bilan en phrases, pour la fenêtre de confirmation. */
+export function libBilanImport(b: ImportBilan): string[] {
+  const n = (x: number, one: string, many: string) => `${x} ${x > 1 ? many : one}`;
+  const l = [`${n(b.salaries, 'salarié', 'salariés')} répartis en ${n(b.equipes, 'équipe', 'équipes')}.`];
+  if (b.ecartees) l.push(`${n(b.ecartees, 'ligne écartée', 'lignes écartées')} : le détail s'affichera dans cet écran après l'import.`);
+  if (!b.reimport) {
+    l.push('Les données de démonstration sont remplacées : mesures, commentaires et paramétrage des campagnes repartent de zéro.');
+    return l;
+  }
+  if (b.gardees)
+    l.push(
+      `${n(b.gardees, 'mesure gardée', 'mesures gardées')} pour les salariés retrouvés dans le fichier.` +
+        (b.aRetransmettre
+          ? b.aRetransmettre > 1
+            ? ` ${b.aRetransmettre} étaient transmises ou renvoyées : elles repassent en brouillon et devront être transmises de nouveau.`
+            : ' 1 était transmise ou renvoyée : elle repasse en brouillon et devra être transmise de nouveau.'
+          : ''),
+    );
+  if (b.perdues) {
+    const noms = b.sortants.slice(0, 5).join(', ') + (b.sortants.length > 5 ? ` et ${b.sortants.length - 5} autres` : '');
+    l.push(`${n(b.perdues, 'mesure supprimée', 'mesures supprimées')} : ${b.sortants.length > 1 ? 'salariés absents' : 'salarié absent'} du fichier${noms ? ` (${noms})` : ''}.`);
+  }
+  if (b.dossiers)
+    l.push(`${n(b.dossiers, 'dossier de validation repart', 'dossiers de validation repartent')} de zéro, car les équipes sont reconstruites à partir du fichier.`);
+  l.push(
+    'Les enveloppes restent attachées à leur équipe. Celles calculées sur la masse salariale ou sur les effectifs se recalculent avec les salariés ajoutés ou retirés ; les montants saisis équipe par équipe sont gardés.',
+  );
+  if (b.enveloppesPerdues.length)
+    l.push(`${b.enveloppesPerdues.length > 1 ? 'Ces équipes ne sont plus' : "Cette équipe n'est plus"} dans le fichier, leur enveloppe saisie est retirée : ${b.enveloppesPerdues.join(', ')}.`);
+  l.push("Le paramétrage des campagnes est conservé. Les délégations et les changements d'équipe sont à refaire.");
+  return l;
+}
+
+/** Garde, pour les salariés encore présents, ce qui est rattaché à leur NNI. */
+function keepByNni<T>(o: Record<string, T> | undefined, keep: Set<string>) {
+  if (!o) return o;
+  const r: Record<string, T> = {};
+  for (const k in o) if (keep.has(k)) r[k] = o[k];
+  return r;
+}
+
+/**
+ * Enregistre un fichier RH. Premier import (données de démonstration en place) : tout repart de zéro.
+ * Réimport : les mesures, commentaires, examens, annonces et exceptions des salariés retrouvés sont gardés,
+ * ainsi que le paramétrage des campagnes et les enveloppes de chaque équipe retrouvée. Les dossiers de validation
+ * et délégations repartent de zéro, et les mesures transmises redeviennent des brouillons.
+ */
+export function commitImport(file: string, sheet: string, res: ImportRes) {
+  const reimport = !!S.imp,
+    keep = new Set(res.emps.map((e) => e.nni)),
+    map = reimport ? teamMap(res) : {};
   snap();
   S.del = [];
   S.imp = {
@@ -2242,16 +2571,52 @@ export function commitImport(file: string, sheet: string, res: { emps: ImportDat
     pb: res.pb,
     found: res.found,
   };
-  S.m = {};
-  S.com = {};
-  S.store = {};
   selectPath([]);
   S.org = {};
-  S.rev = {};
-  S.ann = {};
+  if (reimport) {
+    const keepM = (ms: Measures) => {
+      const r: Measures = {};
+      Object.entries(ms).forEach(([k, m]) => {
+        if (!keep.has(m.nni)) return;
+        if (m.st === 'transmise' || m.st === 'renvoyee') {
+          m.st = 'brouillon';
+          delete m.sent;
+          logM(m, 'Repassée en brouillon', '', '', 'Réimport du fichier RH : à transmettre de nouveau');
+        }
+        r[k] = m;
+      });
+      return r;
+    };
+    S.m = keepM(S.m);
+    Object.keys(S.store).forEach((c) => (S.store[c] = keepM(S.store[c])));
+    S.com = keepByNni(S.com, keep)!;
+    for (const c in S.rev || {}) S.rev![c] = keepByNni(S.rev![c], keep)!;
+    for (const c in S.ann || {}) S.ann![c] = keepByNni(S.ann![c], keep)!;
+    if (S.fj) S.fj = keepByNni(S.fj, keep);
+    if (S.exc) S.exc = S.exc.filter((x) => keep.has(x.nni));
+  } else {
+    S.m = {};
+    S.com = {};
+    S.store = {};
+    S.rev = {};
+    S.ann = {};
+  }
   S.camps.forEach((c) => {
     delete c.reviews; delete c.supervisors; delete c.director;
-    delete c.nrGroups;
+    if (!reimport) delete c.nrGroups;
+    if (reimport) {
+      // les enveloppes suivent leur équipe, retrouvée par son rattachement et son nom
+      Object.values(c.cfg).forEach((x) => {
+        const v: Record<string, number> = {};
+        for (const t in x.v) if (t === '*') v[t] = x.v[t]; else if (map[t]) v[map[t]] = x.v[t];
+        x.v = v;
+      });
+      if (c.nrGroups)
+        c.nrGroups = c.nrGroups
+          .map((g) => ({ ...g, members: g.members.filter((t) => map[t]).map((t) => map[t]).sort() }))
+          .filter((g) => g.members.length);
+      return;
+    }
     c.lib = { nr: 'Enveloppe NR', pp: 'RVI', pe: 'PVPA', rc: RC_LIB, gl: GL_LIB, rs: RS_LIB };
     c.plafond = 15;
     c.cfg = {

@@ -20,7 +20,7 @@ export interface Moi {
 export type EtatSession =
   | { k: 'demo' }
   | { k: 'connecte'; moi: Moi }
-  | { k: 'refuse'; nni: string; nom: string | null }
+  | { k: 'refuse'; nni: string; nom: string | null; contactRh?: string | null }
   | { k: 'redirection' }
   | { k: 'panne' };
 
@@ -100,7 +100,7 @@ export async function ouvrirSession(f: typeof fetch = fetch): Promise<EtatSessio
     location.assign(corps.connexion);
     return (session = { k: 'redirection' });
   }
-  if (r.status === 403) return (session = { k: 'refuse', nni: corps.nni, nom: corps.nom ?? null });
+  if (r.status === 403) return (session = { k: 'refuse', nni: corps.nni, nom: corps.nom ?? null, contactRh: corps.contactRh ?? null });
   if (r.status === 404) return (session = { k: 'demo' });
   return (session = { k: 'panne' });
 }

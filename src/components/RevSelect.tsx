@@ -5,11 +5,14 @@ import { EMP, camp, liveMeasures, locked, myTeams, revMode, setRev, user, type R
 export const canRev = (n: string) =>
   !locked(EMP[n].team) && myTeams(user()).includes(EMP[n].team) && camp().statut === 'ouverte';
 
-/** Liste déroulante de l'examen par le manager : À examiner, Sans mesure (sans proposition), Validé. */
+/**
+ * Liste déroulante de l'examen par le manager, tant que le salarié n'a aucune mesure :
+ * À examiner ou Sans mesure. Dès qu'une mesure existe, le salarié est examiné et la liste disparaît.
+ */
 export function RevSelect({ n, label }: { n: string; label?: string }) {
   useApp();
-  const has = liveMeasures(n).length > 0,
-    v = has ? revMode(n) : revMode(n) ? 'none' : '';
+  if (liveMeasures(n).length > 0) return null;
+  const v = revMode(n) ? 'none' : '';
   return (
     <select
       className="revsel"
@@ -21,7 +24,7 @@ export function RevSelect({ n, label }: { n: string; label?: string }) {
       }}
     >
       <option value="">À examiner</option>
-      {has ? <option value="ok">Validé</option> : <option value="none">Sans mesure</option>}
+      <option value="none">Sans mesure</option>
     </select>
   );
 }

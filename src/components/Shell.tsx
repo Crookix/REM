@@ -37,7 +37,7 @@ import {
 } from "../state/model";
 import { choisirRole, connecte, seDeconnecter, session } from "../state/session";
 import { habLibelle } from "../state/habilitations";
-import { emit, navFor, notify, ui, type AdminTab, type View } from "../state/ui";
+import { emit, goAdmin, navFor, notify, setMenuEpingle, ui, type AdminTab, type View } from "../state/ui";
 import { ADMIN_GROUPS, ADMIN_LABEL } from "../views/Admin";
 import { Icon } from "./Icon";
 import { changeScope } from "./ScopePicker";
@@ -85,11 +85,12 @@ function badge(id: View): number {
     ).length;
   return 0;
 }
-const BADGE_TXT: Partial<Record<View, string>> = {
-  accueil: "dossiers à traiter",
-  saisie: "à corriger",
-  annonces: "à faire",
-};
+/** Texte lu après le nombre de la pastille, accordé au nombre. */
+const badgeTxt = (id: View, n: number) =>
+  id === "accueil" ? (n > 1 ? "dossiers à traiter" : "dossier à traiter")
+  : id === "saisie" ? "à corriger"
+  : id === "annonces" ? "à faire"
+  : "";
 
 /* ---------- campagne : choix et calendrier en étapes ---------- */
 
@@ -270,14 +271,8 @@ function SubNav({ id, secs, on }: { id: View; secs: Sec[]; on: string }) {
           type="button"
           aria-current={ui.AT === k ? "true" : undefined}
           onClick={() => {
-            ui.AT = k;
             ui.nav = false;
-            emit();
-            window.scrollTo(0, 0);
-            setTimeout(
-              () => document.getElementById("main")?.focus({ preventScroll: true }),
-              0,
-            );
+            goAdmin(k);
           }}
         >
           {ADMIN_LABEL[k]}
@@ -436,7 +431,7 @@ function Ident() {
                   team: "",
                   grp: "",
                   st: "",
-                  al: false,
+                  al: '',
                   gf: "",
                   anc: "",
                 };
@@ -590,7 +585,7 @@ export function Side() {
                         {b > 0 && (
                           <span className="badge">
                             {b}
-                            <span className="sr"> {BADGE_TXT[id]}</span>
+                            <span className="sr"> {badgeTxt(id, b)}</span>
                           </span>
                         )}
                       </a>
@@ -615,6 +610,14 @@ export function Side() {
           <button className="side-act" onClick={openHelp}>
             <Icon n="help" s={17} />
             <span>Aide</span>
+          </button>
+          <button
+            className="side-act side-pin"
+            title={ui.pin ? "Replier le menu" : "Afficher les libellés"}
+            onClick={() => setMenuEpingle(!ui.pin)}
+          >
+            <Icon n="panneau" s={17} />
+            <span>{ui.pin ? "Replier le menu" : "Afficher les libellés"}</span>
           </button>
           <Ident />
         </div>
@@ -668,7 +671,7 @@ export function MobileBar() {
         {b > 0 && (
           <span className="badge dot">
             {b}
-            <span className="sr"> éléments à traiter</span>
+            <span className="sr"> {b > 1 ? "éléments à traiter" : "élément à traiter"}</span>
           </span>
         )}
       </button>

@@ -43,6 +43,8 @@ export function lireConfig(env = process.env) {
     cookieSecurise: oui(env.COOKIE_SECURE, production),
     dureeSessionH: Number(env.SESSION_HOURS || 8),
     admins: liste(env.REM_ADMINS),
+    /** Contact affiché aux personnes sans habilitation (adresse générique RH, par exemple) ; vide : aucun. */
+    contactRh: (env.CONTACT_RH || '').trim().slice(0, 200),
     auth: {
       mode,
       oidc: {

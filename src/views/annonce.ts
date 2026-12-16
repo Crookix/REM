@@ -1,4 +1,4 @@
-import { fD, fE, frDec, pd, lc } from '../domain/format';
+import { fLong, fE, frDec, pd, lc } from '../domain/format';
 import { camp, deltaFull, EMP, jddEur, liveMeasures, TYPES } from '../state/model';
 import { copy } from '../state/clipboard';
 import { openModal } from '../state/ui';
@@ -13,11 +13,11 @@ export function annonceText(n: string) {
     cn = camp().nom.toLowerCase();
   const lines = ok.map((m) =>
     m.t === 'nr'
-      ? `- un avancement de ${m.val} NR, à compter du ${fD(m.date)}`
+      ? `- un avancement de ${m.val} NR, à compter du ${fLong(m.date)}`
       : m.t === 'gf'
-        ? `- un changement de groupe fonctionnel (GF ${e.gf} à ${e.gf + 1}, soit 2 NR), à compter du ${fD(m.date)}`
+        ? `- un changement de groupe fonctionnel (GF ${e.gf} à ${e.gf + 1}, soit 2 NR), à compter du ${fLong(m.date)}`
         : m.t === 'ai'
-          ? `- une augmentation individuelle de ${fE(+m.val)} brut par an, à compter du ${fD(m.date)}`
+          ? `- une augmentation individuelle de ${fE(+m.val)} brut par an, à compter du ${fLong(m.date)}`
           : m.t === 'jd'
             ? `- le versement de ${frDec(+m.val)} JDD, soit ${fE(jddEur(n, +m.val))} brut, en ${pd(m.date).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}`
             : `- une ${lc(TYPES[m.t].lib)} de ${fE(+m.val)}, versée en ${pd(m.date).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}`,

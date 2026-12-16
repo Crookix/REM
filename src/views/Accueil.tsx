@@ -1,5 +1,5 @@
 import { changeScope, HomePath } from '../components/ScopePicker';
-import { hierarchy, selectedPath, locked, isDum, pendingFor } from '../state/model';
+import { hierarchy, selectedPath, locked, isDum, pendingFor, dossierValide } from '../state/model';
 import type { ReactNode } from 'react';
 import { EnvStrip, Gauge, gaugeLabel, Meter } from '../components/Gauge';
 import { Dashboard, Kpi } from '../components/Dashboard';
@@ -8,6 +8,7 @@ import { Ruler } from '../components/Ruler';
 import { fE, fL, plural, lc } from '../domain/format';
 import type { EnvKey, Measure } from '../domain/types';
 import {
+  alerteATraiter,
   alertOpen,
   camp,
   E,
@@ -32,7 +33,8 @@ import {
   announced,
 } from '../state/model';
 import { copy } from '../state/clipboard';
-import { go, openFiche, ui } from '../state/ui';
+import { validerSaisie } from '../components/ReviewFlow';
+import { go, goAdmin, openFiche, ui, type AdminTab } from '../state/ui';
 
 const first = (nom: string) => nom.split(' ')[0];
 const s = plural;
@@ -51,8 +53,8 @@ function Todo({ ic, icls, children, action }: { ic: string; icls?: string; child
 
 /** Ouvre les propositions filtrées : « al » = alertes, « cours » = transmis en attente. */
 const goArb = (f: string) => {
-  ui.F.st = f === 'cours' ? 'sent' : '';
-  ui.F.al = f === 'al';
+  ui.F.st = f === 'cours' ? 'sent' : f === 'mod' ? 'mod' : '';
+  ui.F.al = f === 'al' ? 'rh' : '';
   go('saisie');
 };
 
@@ -70,6 +72,8 @@ function ManagerHome() {
     open = c.statut === 'ouverte';
   const back = scopeMeasures().filter((m) => m.st === 'renvoyee' && ts.includes(EMP[m.nni].team));
   const notExam = emps.filter((e) => !examined(e.nni) && !locked(e.team));
+  // équipes dont la saisie n'est pas encore partie dans le circuit (jamais transmise, ou renvoyée)
+  const unsent = ts.filter((t) => !locked(t) && !dossierValide(t));
   const longWait = emps.filter(
     (e) => !locked(e.team) && !e.ns && e.last && Y() - e.last >= 4 && !liveMeasures(e.nni).some((m) => m.t === 'nr' || m.t === 'gf'),
   );
@@ -83,6 +87,12 @@ function ManagerHome() {
     primary = (
       <button className="btn pri lg" onClick={() => openFiche(notExam[0].nni, ids)}>
         {p.exam ? 'Continuer la revue' : 'Commencer la revue'}
+      </button>
+    );
+  else if (open && unsent.length)
+    primary = (
+      <button className="btn pri lg" onClick={() => (unsent.length === 1 ? validerSaisie(unsent[0]) : go('saisie'))}>
+        {unsent.length === 1 ? 'Valider ma saisie' : `Valider mes saisies (${unsent.length} équipes)`}
       </button>
     );
   else if (toAnnounce.length && p.val)
@@ -229,7 +239,7 @@ function ManagerHome() {
                       <b>{e.nom}</b> n’a pas eu d’avancement depuis {e.last}
                     </Todo>
                   ))}
-                {open && nrE.prop > nrE.dot && (
+                {open && nrE.prop > nrE.dot && !(ts.length > 0 && ts.every(dossierValide)) && (
                   <Todo ic="alert" icls="o">
                     <b>
                       Enveloppe NR dépassée de {nrE.prop - nrE.dot} NR
@@ -290,7 +300,7 @@ function ManagerHome() {
 
 /* ======================================================= pilotage (N+2, direction, RH) */
 
-/** Une équipe a transmis : elle a des mesures envoyées et plus aucun brouillon. */
+/** Une équipe a transmis : son manager a validé sa saisie et le dossier est parti dans le circuit. */
 const teamSent = (t: string) => locked(t);
 
 function relance(t: string) {
@@ -424,7 +434,7 @@ function Attention({ ids }: { ids: string[] }) {
         );
     }),
   );
-  const al = ms.filter((m) => m.st !== 'brouillon' && m.st !== 'validee' && alertOpen(m));
+  const al = ms.filter(alerteATraiter);
   if (al.length)
     items.push(
       <Todo
@@ -452,7 +462,7 @@ function Attention({ ids }: { ids: string[] }) {
         key="mod"
         ic="info"
         action={
-          <button className="btn sm" onClick={() => goArb('cours')}>
+          <button className="btn sm" onClick={() => goArb('mod')}>
             Voir
           </button>
         }
@@ -469,7 +479,7 @@ function Attention({ ids }: { ids: string[] }) {
       items.push(
         <Todo key="none" ic="clock">
           <b>
-            {none.length === 1 ? `${none[0].name} n’a encore rien transmis` : `${none.length} structures n’ont encore rien transmis`}
+            {none.length === 1 ? `Aucune équipe de ${none[0].name} n’a encore transmis sa saisie` : `${none.length} structures n’ont encore aucune équipe qui a transmis sa saisie`}
           </b>
           <span className="sub">
             {none.length > 1 ? none.map(row => row.name).join(', ') + '. ' : ''}Date limite : {fL(camp().trans)}.
@@ -535,8 +545,7 @@ function Prep() {
             <button
               className="btn sm"
               onClick={() => {
-                ui.AT = x.tab as typeof ui.AT;
-                go('admin');
+                goAdmin(x.tab as AdminTab);
               }}
             >
               {x.done ? 'Revoir' : 'Compléter'}
@@ -576,7 +585,8 @@ function PilotageHome() {
     flagged = ms.filter((m) => m.rh && m.st !== 'validee'),
     levels = branches(ids),
     totals = levels.length ? levels.map(row=>row.ids) : [ids],
-    sent = totals.filter(group=>group.every(teamSent)).length;
+    sent = totals.filter(group=>group.every(teamSent)).length,
+    teamsSent = ids.filter(teamSent).length;
   const lede = (() => {
     if (ph === 'preparation') return `Ouverture le ${fL(c.ouv)}`;
     if (ph === 'cloturee') return 'Campagne clôturée';
@@ -608,8 +618,7 @@ function PilotageHome() {
           {cta}
           <button className={cta ? 'btn lg' : 'btn pri lg'} onClick={() => go('bilan')}>Reportings</button>
           {r !== 'mdm' && r !== 'manager' && r !== 'lecteur' && <button className="btn lg" onClick={() => {
-            ui.AT = 'env';
-            go('admin');
+            goAdmin('env');
           }}>{isDum(u) ? 'Répartir les NR' : r === 'dir' ? 'Voir les dotations' : r === 'rh' ? 'Attribuer les NR' : 'Paramètres'}</button>}
         </div>
       </div>
@@ -626,12 +635,14 @@ function PilotageHome() {
 
       <div className="tiles mt7">
         <div className="tile">
-          <span className="tile-l">{!selectedPath().length ? 'Directions ayant transmis' : 'Transmissions complètes'}</span>
+          <span className="tile-l">{!selectedPath().length ? 'Directions dont toutes les équipes ont transmis' : 'Structures dont toutes les équipes ont transmis'}</span>
           <span className="tile-v">
             {sent} <small>sur {totals.length}</small>
           </span>
           <span className="tile-s">
-            {p.exam} salarié{s(p.exam)} examiné{s(p.exam)} sur {p.n}
+            {!teamsSent
+              ? `Aucune équipe sur ${ids.length} n’a transmis sa saisie`
+              : `${teamsSent} équipe${s(teamsSent)} sur ${ids.length} ${teamsSent > 1 ? 'ont transmis leur saisie' : 'a transmis sa saisie'}`}
           </span>
         </div>
         {r === 'rh' ? (

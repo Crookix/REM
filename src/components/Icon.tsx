@@ -2,6 +2,12 @@ import type { ReactNode } from 'react';
 
 /** Pictogrammes au trait, 24 × 24, dessinés pour REM. */
 const ICON: Record<string, ReactNode> = {
+  panneau: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+      <path d="M9.5 4.5v15" />
+    </>
+  ),
   accueil: (
     <>
       <path d="M4 11.5 12 5l8 6.5" />

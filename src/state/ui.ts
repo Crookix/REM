@@ -46,6 +46,8 @@ export function navFor(r: Role): NavSection[] {
 export interface ModalOpts {
   title: string;
   text?: string;
+  /** Points listés sous le texte (bilan d'une opération). */
+  items?: string[];
   label?: string;
   value?: string;
   ok: string;
@@ -71,11 +73,13 @@ export type AdminTab =
   | 'codes'
   | 'historique';
 export type SaisieTab = 'av' | 'pr';
+/** Filtre « Alertes » du tableau : toutes les situations, alerte RH à traiter, ancienneté à surveiller. */
+export type AlerteFiltre = '' | 'rh' | 'anc';
 
 export const ui = {
   base: 'accueil' as View,
   /** Filtres du tableau de saisie, et niveau de descente (regroupement, équipe). */
-  F: { q: '', grp: '', team: '', gf: '', anc: '', st: '', al: false },
+  F: { q: '', grp: '', team: '', gf: '', anc: '', st: '', al: '' as AlerteFiltre },
   /** Volet du tableau : avancements ou primes. */
   ST: 'av' as SaisieTab,
   /** Filtre de la liste des validations ('' = filtre par défaut du profil). */
@@ -106,6 +110,12 @@ export const ui = {
   nav: false,
   toast: { msg: '', undo: false, on: false, id: 0 },
   impMsg: '',
+  /** Prime en cours de glissement sur le curseur de la fiche : affichée en direct, enregistrée au lâcher. */
+  curseur: null as { n: string; t: 'pp' | 'pe'; v: number } | null,
+  /** Menu épinglé sur écran moyen. */
+  pin: false,
+  /** Le message d'import est une erreur (fichier refusé) : annoncé tout de suite. */
+  impErr: false,
 };
 
 let version = 0;
@@ -143,4 +153,46 @@ export const openFiche = (n: string, list?: string[]) => {
 export const go = (v: View) => {
   location.hash = v;
 };
+
+/** Adresse de chaque rubrique des paramètres : #admin/droits, #admin/imports… */
+export const ADMIN_SLUG: Record<AdminTab, string> = {
+  campagne: 'campagne',
+  mesures: 'mesures',
+  env: 'enveloppes',
+  exceptions: 'exceptions',
+  alertes: 'alertes',
+  referentiels: 'referentiels',
+  donnees: 'imports',
+  delegations: 'delegations',
+  droits: 'droits',
+  codes: 'codes',
+  historique: 'historique',
+};
+export const adminHash = (k: AdminTab) => 'admin/' + ADMIN_SLUG[k];
+export const tabOfSlug = (s: string): AdminTab | undefined =>
+  (Object.keys(ADMIN_SLUG) as AdminTab[]).find((k) => ADMIN_SLUG[k] === s);
+/** Ouvre une rubrique des paramètres (nouvelle entrée d'historique : Retour revient à la précédente). */
+export const goAdmin = (k: AdminTab) => {
+  location.hash = adminHash(k);
+};
+
+/** Menu épinglé sur écran moyen (libellés visibles), mémorisé dans le navigateur. */
+const PIN_KEY = 'rem-menu-epingle';
+export const menuEpingle = () => {
+  try {
+    return localStorage.getItem(PIN_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+export function setMenuEpingle(v: boolean) {
+  try {
+    if (v) localStorage.setItem(PIN_KEY, '1');
+    else localStorage.removeItem(PIN_KEY);
+  } catch {
+    /* stockage indisponible : le choix vaut pour la session */
+  }
+  ui.pin = v;
+  emit();
+}
 export type { ReactNode };
