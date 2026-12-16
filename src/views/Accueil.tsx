@@ -33,7 +33,7 @@ import {
   announced,
 } from '../state/model';
 import { copy } from '../state/clipboard';
-import { go, openFiche, ui } from '../state/ui';
+import { go, goAdmin, openFiche, ui, type AdminTab } from '../state/ui';
 
 const first = (nom: string) => nom.split(' ')[0];
 const s = plural;
@@ -536,8 +536,7 @@ function Prep() {
             <button
               className="btn sm"
               onClick={() => {
-                ui.AT = x.tab as typeof ui.AT;
-                go('admin');
+                goAdmin(x.tab as AdminTab);
               }}
             >
               {x.done ? 'Revoir' : 'Compléter'}
@@ -610,8 +609,7 @@ function PilotageHome() {
           {cta}
           <button className={cta ? 'btn lg' : 'btn pri lg'} onClick={() => go('bilan')}>Reportings</button>
           {r !== 'mdm' && r !== 'manager' && r !== 'lecteur' && <button className="btn lg" onClick={() => {
-            ui.AT = 'env';
-            go('admin');
+            goAdmin('env');
           }}>{isDum(u) ? 'Répartir les NR' : r === 'dir' ? 'Voir les dotations' : r === 'rh' ? 'Attribuer les NR' : 'Paramètres'}</button>}
         </div>
       </div>
