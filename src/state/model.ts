@@ -59,7 +59,7 @@ export const TYPES: Record<MType, { lib: string; env: EnvKey | null; code: strin
   pe: { lib: 'Prime exceptionnelle', env: 'pe', code: 'PEXC' },
   ai: { lib: 'Augmentation individuelle', env: 'rc', code: 'AIREC' },
   rs: { lib: 'NR stratégique', env: 'rs', code: 'AVNR' },
-  jd: { lib: 'JDD', env: null, code: 'JDD' },
+  jd: { lib: 'JDD', env: 'pe', code: 'JDD' },
 };
 export const ENVS: Record<EnvKey, { lib: string; u: 'nr' | 'eur' }> = {
   nr: { lib: 'Enveloppe NR', u: 'nr' },
@@ -114,7 +114,7 @@ export const REGLES0: Record<string, Regle> = {
   'AI Professionnalisation': { date: 'libre', saisie: false, env: true, code: 'AI PROF' },
   pp: { date: 'libre', saisie: false, env: true, code: '' },
   pe: { date: 'libre', saisie: false, env: true, code: '34F' },
-  jd: { date: 'libre', saisie: false, env: false, code: 'JDD', jdd: 'hf' },
+  jd: { date: 'libre', saisie: false, env: true, code: 'JDD', jdd: 'hf' },
   rs: { date: 'libre', saisie: false, env: true, code: 'AVC' },
 };
 /** Les règles dans l'ordre de l'écran : clé, type de mesure, libellé. */
@@ -510,7 +510,8 @@ export const vv = (nni: string, t: MType) => {
 };
 export const units = (m: { t: MType; val: number | boolean | undefined }) =>
   m.t === 'nr' || m.t === 'rs' ? +(m.val || 0) || 0 : m.t === 'gf' ? (m.val ? 2 : 0) : 0;
-export const amount = (m: Measure) => (TYPES[m.t].env === 'nr' ? units(m) : +m.val || 0);
+export const amount = (m: Measure) =>
+  TYPES[m.t].env === 'nr' ? units(m) : m.t === 'jd' ? jddEur(m.nni, +m.val) : +m.val || 0;
 /**
  * Assiette du taux d'une prime : la RVI se calcule sur la « Masse salariale RVI » et la PVPA sur la « Masse
  * salariale PVPA » de l'extraction, projetées sur l'année. Sans ces colonnes (démo, NS), on prend le fixe.

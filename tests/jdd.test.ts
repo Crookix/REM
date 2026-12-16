@@ -48,7 +48,7 @@ describe('JDD des salariés hors forfait jours', () => {
     expect(M.jddEur(e.nni, 2)).toBe(Math.round(((e.fixe / 13) * 2) / 30));
     delete M.camp().jddDiv;
   });
-  it('compte les JDD dans le tableau de bord et dans les primes du bilan, hors enveloppes', () => {
+  it('compte les JDD dans le tableau de bord et dans les primes du bilan', () => {
     const ids = M.TEAMS.map((t) => t.id);
     const d = M.dash(ids);
     const jd = Object.values(M.S.m).filter((m) => m.t === 'jd' && m.val);
@@ -61,6 +61,21 @@ describe('JDD des salariés hors forfait jours', () => {
         .filter((m) => m.t === 'pp' && M.inCamp(m))
         .reduce((a, m) => a + +m.val, 0),
     );
+  });
+  it('compte les JDD en euros dans l’enveloppe PVPA', () => {
+    const ids = M.TEAMS.map((t) => t.id);
+    const ms = Object.values(M.S.m).filter((m) => M.inCamp(m) && M.compte(m));
+    const pv = ms.filter((m) => m.t === 'pe').reduce((a, m) => a + +m.val, 0);
+    const jd = ms.filter((m) => m.t === 'jd' && m.val).reduce((a, m) => a + M.jddEur(m.nni, +m.val), 0);
+    expect(jd).toBeGreaterThan(0);
+    expect(M.env(ids, 'pe').prop).toBe(pv + jd);
+    expect(M.dash(ids).pv.cons).toBe(pv + jd);
+    const u = M.S.user;
+    M.setUser('ig');
+    M.setRegle('jd', { env: false }, noop);
+    expect(M.env(ids, 'pe').prop).toBe(pv);
+    M.resetRegles(noop);
+    M.setUser(u);
   });
   it('refuse une saisie de JDD pour un salarié au forfait jours', () => {
     const e = M.E.find((x) => !x.ns && !M.gm(x.nni, 'jd'))!;

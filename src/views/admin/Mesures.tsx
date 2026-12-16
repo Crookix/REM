@@ -42,7 +42,7 @@ const FAMILLES: { titre: string; qui: string; keys: string[] }[] = [
     keys: ['AI Reconnaissance', 'AI Professionnalisation'],
   },
   { titre: 'Primes', qui: 'Saisies en % ou en €, pour tous les salariés.', keys: ['pp', 'pe'] },
-  { titre: 'JDD', qui: 'Jours à verser, hors enveloppe.', keys: ['jd'] },
+  { titre: 'JDD', qui: 'Jours à verser, pris en euros sur l’enveloppe PVPA.', keys: ['jd'] },
   { titre: 'Réserve de la direction', qui: 'Attribuée par les RH et la Direction seulement.', keys: ['rs'] },
 ];
 const fixe = (m: DateMode) => m === 'defaut' || m === 'defautMois' || m === 'imposee';
