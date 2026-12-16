@@ -437,7 +437,7 @@ function Ident() {
                   team: "",
                   grp: "",
                   st: "",
-                  al: false,
+                  al: '',
                   gf: "",
                   anc: "",
                 };

@@ -73,11 +73,13 @@ export type AdminTab =
   | 'codes'
   | 'historique';
 export type SaisieTab = 'av' | 'pr';
+/** Filtre « Alertes » du tableau : toutes les situations, alerte RH à traiter, ancienneté à surveiller. */
+export type AlerteFiltre = '' | 'rh' | 'anc';
 
 export const ui = {
   base: 'accueil' as View,
   /** Filtres du tableau de saisie, et niveau de descente (regroupement, équipe). */
-  F: { q: '', grp: '', team: '', gf: '', anc: '', st: '', al: false },
+  F: { q: '', grp: '', team: '', gf: '', anc: '', st: '', al: '' as AlerteFiltre },
   /** Volet du tableau : avancements ou primes. */
   ST: 'av' as SaisieTab,
   /** Filtre de la liste des validations ('' = filtre par défaut du profil). */

@@ -10,6 +10,7 @@ import { Stepper } from '../components/Stepper';
 import { fD, fE, fL, fP, frDec, ini, num, plural as s } from '../domain/format';
 import type { Employee, Measure, MontantType, MType } from '../domain/types';
 import {
+  alerteATraiter,
   alertOpen,
   libVerif,
   saisirMontant,
@@ -151,7 +152,7 @@ function Status({ n }: { n: string }) {
     op = measuresOf(n).filter(alertOpen).length;
   return (
     <div className="stcell">
-      {canRev(n) && ['todo', 'none', 'draft'].includes(st.k) ? (
+      {canRev(n) && ['todo', 'none'].includes(st.k) ? (
         <RevSelect n={n} />
       ) : (
         <span className={'pill ' + st.c}>{st.l}</span>
@@ -511,7 +512,8 @@ export function Saisie() {
       (!F.gf || (F.gf === 'NS' ? e.ns : String(e.gf) === F.gf && !e.ns)) &&
       (!F.anc || (!e.ns && ancK(ancGF(e.nni)!) === F.anc)) &&
       (!F.st || stEmp(e.nni).k === F.st) &&
-      (!F.al || measuresOf(e.nni).some(alertOpen) || empAlerts(e.nni).length > 0),
+      (!F.al ||
+        (F.al === 'rh' ? measuresOf(e.nni).some(alerteATraiter) : empAlerts(e.nni).length > 0)),
   );
   const ids = fl.map((e) => e.nni);
   const p = progress(tids),
@@ -545,7 +547,7 @@ export function Saisie() {
     emit();
   };
   const clear = () => {
-    Object.assign(F, { q: '', gf: '', anc: '', st: '', al: false });
+    Object.assign(F, { q: '', gf: '', anc: '', st: '', al: '' });
     emit();
   };
   const firstTodo = fl.find((e) => stEmp(e.nni).k === 'todo') || fl[0];
@@ -652,9 +654,13 @@ export function Saisie() {
             ))}
           </select>
         </label>
-        <label className="chk" htmlFor="fa">
-          <input id="fa" type="checkbox" checked={F.al} onChange={(e) => setF('al', e.target.checked)} />
-          Avec une alerte
+        <label className="field" htmlFor="fa">
+          Alertes
+          <select id="fa" value={F.al} onChange={(e) => setF('al', e.target.value)}>
+            <option value="">Toutes les situations</option>
+            <option value="rh">Alerte RH à traiter</option>
+            <option value="anc">Ancienneté à surveiller</option>
+          </select>
         </label>
         {filtered && (
           <button className="btn quiet sm" onClick={clear}>

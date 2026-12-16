@@ -8,6 +8,7 @@ import { Ruler } from '../components/Ruler';
 import { fE, fL, plural, lc } from '../domain/format';
 import type { EnvKey, Measure } from '../domain/types';
 import {
+  alerteATraiter,
   alertOpen,
   camp,
   E,
@@ -51,8 +52,8 @@ function Todo({ ic, icls, children, action }: { ic: string; icls?: string; child
 
 /** Ouvre les propositions filtrées : « al » = alertes, « cours » = transmis en attente. */
 const goArb = (f: string) => {
-  ui.F.st = f === 'cours' ? 'sent' : '';
-  ui.F.al = f === 'al';
+  ui.F.st = f === 'cours' ? 'sent' : f === 'mod' ? 'mod' : '';
+  ui.F.al = f === 'al' ? 'rh' : '';
   go('saisie');
 };
 
@@ -424,7 +425,7 @@ function Attention({ ids }: { ids: string[] }) {
         );
     }),
   );
-  const al = ms.filter((m) => m.st !== 'brouillon' && m.st !== 'validee' && alertOpen(m));
+  const al = ms.filter(alerteATraiter);
   if (al.length)
     items.push(
       <Todo
@@ -452,7 +453,7 @@ function Attention({ ids }: { ids: string[] }) {
         key="mod"
         ic="info"
         action={
-          <button className="btn sm" onClick={() => goArb('cours')}>
+          <button className="btn sm" onClick={() => goArb('mod')}>
             Voir
           </button>
         }

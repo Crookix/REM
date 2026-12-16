@@ -2646,10 +2646,15 @@
     transform: translate(-50%, 0);
     pointer-events: auto;
   }
-  /* tiroir ouvert : au centre du tiroir, au-dessus de sa barre d'actions */
+  /* tiroir ouvert : en haut du tiroir, sur le bandeau du nom, jamais sur les champs de saisie */
   .toast.up {
     left: calc(100% - min(720px, 100%) / 2);
-    bottom: 88px;
+    top: 14px;
+    bottom: auto;
+    transform: translate(-50%, -20px);
+  }
+  .toast.up.on {
+    transform: translate(-50%, 0);
   }
   .toast button {
     background: none;
