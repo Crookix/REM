@@ -3,7 +3,7 @@ import { selectPath, selectedPath } from './state/model';
 import { ReviewFlow } from './components/ReviewFlow';
 import { scopeTeams } from './state/model';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { closeDrawer, MobileBar, Side } from './components/Shell';
+import { closeDrawer, DemoBar, MobileBar, Side } from './components/Shell';
 import { openSearch, Search } from './components/Search';
 import { useFocusTrap } from './components/useFocusTrap';
 import { isDum } from './state/model';
@@ -294,6 +294,7 @@ export function App() {
         <MobileBar />
         <Side />
         <main>
+          <DemoBar />
           <div className="sheet">
             <div className="view" id="main" tabIndex={-1}>
               <ScopePicker />

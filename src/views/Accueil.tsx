@@ -11,6 +11,7 @@ import {
   alerteATraiter,
   alertOpen,
   camp,
+  canAdm,
   E,
   EMP,
   env,
@@ -20,6 +21,7 @@ import {
   isMod,
   liveMeasures,
   myTeams,
+  orgDiagnostic,
   phase,
   progress,
   S,
@@ -406,6 +408,16 @@ function Attention({ ids }: { ids: string[] }) {
   const ms = scopeMeasures(),
     ph = phase();
   const items: ReactNode[] = [];
+  if (canAdm()) {
+    const issues = orgDiagnostic();
+    if (issues.length)
+      items.push(
+        <Todo key="org" ic="orga" icls="w" action={<button className="btn sm" onClick={() => go('orga')}>Organigramme</button>}>
+          <b>{issues.length} point{s(issues.length)} à compléter dans l’organigramme</b>
+          <span className="sub">{issues.map(i => i.label).join(' ; ')}.</span>
+        </Todo>,
+      );
+  }
   const levels=branches(ids);
   const rows=levels.length ? levels : ids.map(id=>({name:TEAM[id].nom,ids:[id]}));
   rows.forEach(row =>

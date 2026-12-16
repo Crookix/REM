@@ -264,6 +264,8 @@ export interface OrgOverrides {
   mg?: Record<string, string>;
   /** direction (DUM) -> id du membre du CODIR responsable */
   dum?: Record<string, string>;
+  /** direction -> nom du responsable (texte libre) */
+  dumNom?: Record<string, string>;
 }
 
 export type Measures = Record<string, Measure>;

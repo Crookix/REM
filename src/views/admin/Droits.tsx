@@ -11,6 +11,7 @@ import {
   perimetresGroupes,
   type Profil,
   PROFILS,
+  PROFILS_FORM,
   profilOf,
   retirer,
   type Saisie,
@@ -29,13 +30,13 @@ const MATRICE: [string, ...Profil[]][] = [
   ['Poser une exception sur un salarié', 'admin', 'rh'],
   ['Attribuer les NR aux directions', 'admin', 'rh'],
   ['Fixer les autres enveloppes', 'admin', 'rh', 'direction'],
-  ['Répartir les NR de sa direction', 'codir'],
-  ['Saisir et transmettre les propositions de son équipe ou de son périmètre', 'manager', 'saisie'],
-  ['Valider ou renvoyer un dossier, en ajustant une proposition si besoin', 'direction', 'codir', 'mdm'],
+  ['Répartir les NR de sa direction', 'manager'],
+  ['Saisir et transmettre les propositions de son périmètre', 'manager', 'saisie'],
+  ['Valider ou renvoyer un dossier, en ajustant une proposition si besoin', 'direction', 'manager'],
   ['Signaler une anomalie', 'admin', 'rh'],
-  ['Voir les propositions, fiches, enveloppes et reportings de son périmètre', 'admin', 'rh', 'direction', 'codir', 'mdm', 'manager', 'saisie', 'lecteur'],
+  ['Voir les propositions, fiches, enveloppes et reportings de son périmètre', 'admin', 'rh', 'direction', 'manager', 'saisie', 'lecteur'],
 ];
-const COLONNES: Profil[] = ['admin', 'rh', 'direction', 'codir', 'mdm', 'manager', 'saisie', 'lecteur'];
+const COLONNES: Profil[] = ['admin', 'rh', 'direction', 'manager', 'saisie', 'lecteur'];
 
 /** Nom d'une personne : celui d'une de ses habilitations, sinon celui du fichier RH. */
 const nomPersonne = (e: EtatHabilitations, nni: string) => e.habilitations.find((x) => x.nni === nni && x.nom)?.nom || EMP[nni]?.nom || '';
@@ -139,7 +140,7 @@ function Formulaire({
             value={s.profil}
             onChange={(e) => setS({ ...s, profil: e.target.value as Profil, equipe: '' })}
           >
-            {PROFILS.map((x) => (
+            {PROFILS_FORM.map((x) => (
               <option key={x.v} value={x.v}>
                 {x.l}
               </option>
@@ -212,7 +213,7 @@ export function Droits() {
     const n = q.trim().toLowerCase();
     const ordre = (r: Profil) => COLONNES.indexOf(r);
     return etat.habilitations
-      .filter((h) => !filtre || profilOf(h) === filtre)
+      .filter((h) => !filtre || profilOf(h) === filtre || (filtre === 'manager' && (profilOf(h) === 'codir' || profilOf(h) === 'mdm')))
       .filter((h) => !n || nomDe(h.nni).toLowerCase().includes(n) || h.nni.toLowerCase().includes(n) || (h.equipe || '').toLowerCase().includes(n))
       // par personne (nom puis NNI), ses rôles à la suite dans l'ordre des colonnes
       .sort((a, b) => (nomDe(a.nni) || a.nni).localeCompare(nomDe(b.nni) || b.nni, 'fr') || a.nni.localeCompare(b.nni) || ordre(profilOf(a)) - ordre(profilOf(b)));
@@ -269,11 +270,11 @@ export function Droits() {
                 Rôle
                 <select id="hb-f" value={filtre} onChange={(e) => setFiltre(e.target.value as Profil | '')}>
                   <option value="">Tous les rôles</option>
-                  {PROFILS.map((x) => (
-                    <option key={x.v} value={x.v}>
-                      {x.l}
-                    </option>
-                  ))}
+                  {PROFILS_FORM.map((x) => (
+              <option key={x.v} value={x.v}>
+                {x.l}
+              </option>
+            ))}
                 </select>
               </label>
             </div>

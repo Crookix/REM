@@ -68,6 +68,7 @@ export type AdminTab =
   | 'alertes'
   | 'referentiels'
   | 'donnees'
+  | 'codir'
   | 'delegations'
   | 'droits'
   | 'codes'
@@ -112,7 +113,7 @@ export const ui = {
   impMsg: '',
   /** Prime en cours de glissement sur le curseur de la fiche : affichée en direct, enregistrée au lâcher. */
   curseur: null as { n: string; t: 'pp' | 'pe'; v: number } | null,
-  /** Menu épinglé sur écran moyen. */
+  /** Menu épinglé (libellés visibles). */
   pin: false,
   /** Le message d'import est une erreur (fichier refusé) : annoncé tout de suite. */
   impErr: false,
@@ -163,6 +164,7 @@ export const ADMIN_SLUG: Record<AdminTab, string> = {
   alertes: 'alertes',
   referentiels: 'referentiels',
   donnees: 'imports',
+  codir: 'codir',
   delegations: 'delegations',
   droits: 'droits',
   codes: 'codes',
@@ -176,19 +178,18 @@ export const goAdmin = (k: AdminTab) => {
   location.hash = adminHash(k);
 };
 
-/** Menu épinglé sur écran moyen (libellés visibles), mémorisé dans le navigateur. */
+/** Menu épinglé (libellés visibles), mémorisé dans le navigateur. Par défaut épinglé. */
 const PIN_KEY = 'rem-menu-epingle';
 export const menuEpingle = () => {
   try {
-    return localStorage.getItem(PIN_KEY) === '1';
+    return localStorage.getItem(PIN_KEY) !== '0';
   } catch {
-    return false;
+    return true;
   }
 };
 export function setMenuEpingle(v: boolean) {
   try {
-    if (v) localStorage.setItem(PIN_KEY, '1');
-    else localStorage.removeItem(PIN_KEY);
+    localStorage.setItem(PIN_KEY, v ? '1' : '0');
   } catch {
     /* stockage indisponible : le choix vaut pour la session */
   }

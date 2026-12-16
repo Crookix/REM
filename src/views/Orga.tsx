@@ -1,14 +1,14 @@
 import { useState, type ReactNode } from 'react';
-import { GrpSelect, MgrSelect, TeamSelect } from '../components/OrgSelects';
+import { MgrSelect, TeamSelect } from '../components/OrgSelects';
 import { fAn } from '../domain/format';
 import type { Team } from '../domain/types';
 import {
-  ancGF, camp, canAdm, directorId, dumOwner, E, ENTITE, hierarchy, isDum, orgMdms, scopeEmps, scopeTeams,
+  ancGF, camp, canAdm, directorId, dumCandidates, dumOwnerName, E, ENTITE, hierarchy, orgDiagnostic, orgMdms, scopeEmps, scopeTeams,
   setDirector, setDumOwner, setSupervisor, supervisorId, TEAM, USERS,
 } from '../state/model';
+import { Icon } from '../components/Icon';
 import { emit, notify, openFiche } from '../state/ui';
 
-const KIND: Record<string, string> = { DUM: 'DUM', SDUM: 'SDUM', Service: 'Service', FSDUM: 'Service' };
 
 type Node = { key: string; kind: string; name: string; depth: number; teams: Team[]; children: Node[]; leaf?: Team };
 
@@ -59,7 +59,7 @@ export function Orga() {
   const leaf = rows[rows.length - 1].sel?.leaf;
 
   const supSelect = (ids: string[], value: string | undefined, name: string) => (
-    <select className="osel" value={value && nom(value) ? value : ''} aria-label={`Chef de service de ${name}`}
+    <select className="osel" value={value && nom(value) ? value : ''} aria-label={`Manager de ${name}`}
       onChange={(e) => (setSupervisor(ids, e.target.value, notify), emit())}>
       <option value="" disabled>{value ? 'À affecter' : 'Plusieurs'}</option>
       {orgMdms().map((u) => <option key={u.id} value={u.id}>{u.nom}</option>)}
@@ -72,30 +72,37 @@ export function Orga() {
     </div>
   );
 
-  /** Responsables d'une boîte : CODIR sur la direction, chef de service s'il change, manager sur l'équipe. */
   function who(n: Node, parentSup?: string): ReactNode {
     if (n.kind === 'DUM') {
-      const o = dumOwner(n.name);
-      return person('CODIR', o,
-        <select className="osel" value={USERS.some((u) => u.id === o && isDum(u)) ? o : ''} aria-label={`Membre du CODIR de ${n.name}`}
-          onChange={(e) => (setDumOwner(n.name, e.target.value, notify), emit())}>
-          <option value="" disabled>À affecter</option>
-          {USERS.filter(isDum).map((u) => <option key={u.id} value={u.id}>{u.nom}</option>)}
-        </select>);
+      const name = dumOwnerName(n.name);
+      const mgrs = dumCandidates(n.name);
+      const matchId = name ? (mgrs.find(m => m.nom === name)?.id || '') : '';
+      return (
+        <div className="ob-mgr">
+          {on ? (
+            <select className="osel" value={matchId} aria-label={`Responsable de ${n.name}`}
+              onChange={(e) => (setDumOwner(n.name, e.target.value, notify), emit())}>
+              <option value="" disabled>{'À affecter'}</option>
+              {mgrs.map((u) => <option key={u.id} value={u.id}>{u.nom}</option>)}
+            </select>
+          ) : name ? <b>{name}</b> : <i>{'À affecter'}</i>}
+        </div>
+      );
+    }
+    if (n.leaf) {
+      return (
+        <div className="ob-mgr">
+          {on ? <MgrSelect t={n.leaf} cls="osel" /> : <b>{n.leaf.mgr}</b>}
+        </div>
+      );
     }
     const s = sup(n.teams);
-    const chef = on ? (!n.leaf || n.depth === 1 || s !== parentSup) : n.depth === 1 || s !== parentSup ? !!s && nom(s) !== n.name : false;
-    return chefBox(n, s, chef);
-  }
-  function chefBox(n: Node, s: string | undefined, show: boolean): ReactNode {
-    const chef = show ? person('Chef de service', s, supSelect(n.teams.map((t) => t.id), s, n.name)) : null;
-    if (!n.leaf) return chef;
+    const show = on || ((n.depth === 1 || s !== parentSup) && !!s && nom(s) !== n.name);
+    if (!show) return null;
     return (
-      <>
-        {chef}
-        <div className="ob-who"><span>Manager</span>{on ? <MgrSelect t={n.leaf} cls="osel" /> : <b>{n.leaf.mgr}</b>}</div>
-        {on && <div className="ob-who"><span>DUM</span><GrpSelect t={n.leaf} /></div>}
-      </>
+      <div className="ob-mgr">
+        {on ? supSelect(n.teams.map((t) => t.id), s, n.name) : nom(s) ? <b>{nom(s)}</b> : <i>À affecter</i>}
+      </div>
     );
   }
 
@@ -107,6 +114,16 @@ export function Orga() {
           <p className="lede">{ENTITE} · {scopeEmps().length} salariés</p>
         </div>
       </div>
+      {adm && (() => { const issues = orgDiagnostic(); return issues.length ? (
+        <div className="org-alert" role="status">
+          <Icon n="alert" s={16} />
+          <div>
+            <b>Organisation à compléter</b>
+            <ul>{issues.map((i, k) => <li key={k}>{i.label}</li>)}</ul>
+          </div>
+          {!on && <button className="btn pri sm" onClick={() => setEdit(true)}>Corriger</button>}
+        </div>
+      ) : null; })()}
       {adm && (
         <div className="bar">
           <button className={'btn' + (on ? ' pri' : '')} aria-pressed={on} onClick={() => setEdit(!on)}>
@@ -126,11 +143,10 @@ export function Orga() {
           </div>
         </div>
         {rows.map((r, d) => (
-          <div className="ob-row" key={d} role="group" aria-label={KIND[r.nodes[0].kind] || r.nodes[0].kind}>
+          <div className="ob-row" key={d} role="group" aria-label={r.nodes[0].kind}>
             {r.nodes.map((n) => (
               <div key={n.key} className={'ob' + (r.sel === n ? ' sel' : '') + (r.sel && r.sel !== n ? ' dim' : '')}>
                 <button className="ob-h" aria-expanded={r.sel === n} onClick={() => choose(d, n)}>
-                  <span className="ob-kind">{KIND[n.kind] || n.kind}</span>
                   <span className="ob-name">{n.name}</span>
                 </button>
                 {who(n, r.parentSup)}

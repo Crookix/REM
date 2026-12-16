@@ -13,6 +13,7 @@ import {
   dossier,
   dumOwner,
   EMP,
+  gOf,
   grps,
   inScope,
   isDum,
@@ -312,37 +313,104 @@ function SubNav({ id, secs, on }: { id: View; secs: Sec[]; on: string }) {
 
 /* ---------- profil ---------- */
 
+const switchUser = (id: string) => {
+  setUser(id);
+  ui.F = { q: "", team: "", grp: "", st: "", al: '', gf: "", anc: "" };
+  ui.HP = ui.AT2 = ui.OF.t = "";
+  ui.AT = isDum(user()) ? "env" : "campagne";
+  ui.sel.clear();
+  if (ui.drawer === "fiche" && ui.ficheN && !inScope(ui.ficheN)) closeDrawer();
+  notify(`Vous consultez maintenant en tant que ${user().nom}.`);
+  if (!navFor(user().role).some((s) => s.items.some((i) => i.id === ui.base)))
+    location.hash = "accueil";
+};
+
+function userDir(x: { role: string; id: string; team?: string; perim?: string }): string {
+  if (x.role === 'dir') {
+    if (isDum(x as any)) {
+      return grps().find((g) => dumOwner(g) === x.id) || '';
+    }
+    return '';
+  }
+  if (x.role === 'mdm') {
+    const t = TEAMS.find((t) => supervisorId(t.id) === x.id);
+    return t ? gOf(t.id) : '';
+  }
+  if (x.team && TEAM[x.team]) return gOf(x.team);
+  if (x.perim) {
+    const t = TEAMS.find((t) => t.grp === x.perim || t.sdum === x.perim || t.service === x.perim || t.id === x.perim);
+    return t ? gOf(t.id) : '';
+  }
+  return '';
+}
+
+export function DemoBar() {
+  if (connecte()) return null;
+  const u = user();
+  const dirs = grps();
+  const byDir = new Map<string, typeof USERS>();
+  for (const d of dirs) byDir.set(d, []);
+  byDir.set('', []);
+  for (const x of USERS) {
+    const d = userDir(x);
+    if (!byDir.has(d)) byDir.set(d, []);
+    byDir.get(d)!.push(x);
+  }
+  return (
+    <div className="demo-bar">
+      <span className="av av-sm" aria-hidden="true">{ini(u.nom)}</span>
+      <select value={S.user} aria-label="Profil" onChange={(e) => switchUser(e.target.value)}>
+        {dirs.map((d) => {
+          const members = byDir.get(d)!;
+          return members.length > 0 && (
+            <optgroup key={d} label={d}>
+              {members.map((x) => (
+                <option key={x.id} value={x.id}>{x.nom} · {roleLabel(x)}</option>
+              ))}
+            </optgroup>
+          );
+        })}
+        {(byDir.get('')?.length || 0) > 0 && (
+          <optgroup label="Toute l’unité">
+            {byDir.get('')!.map((x) => (
+              <option key={x.id} value={x.id}>{x.nom} · {roleLabel(x)}</option>
+            ))}
+          </optgroup>
+        )}
+      </select>
+      <button className="demo-raz" title="Réinitialiser la démo" onClick={() => { resetDemo(); ui.sel.clear(); if (ui.drawer) closeDrawer(); notify("Démonstration remise à zéro."); }}>
+        ↺
+      </button>
+    </div>
+  );
+}
+
 function Ident() {
   const u = user();
   const roleTxt = roleLabel(u);
+
+  if (!connecte()) {
+    return (
+      <div className="ident ident-static">
+        <span className="av" aria-hidden="true">{ini(u.nom)}</span>
+        <span className="ident-short">
+          <b>{u.nom}</b>
+          <span>{roleTxt}</span>
+        </span>
+      </div>
+    );
+  }
+
   const groups = grps();
   const box = useRef<HTMLDetailsElement>(null);
-  const profiles = [
-    "Direction",
-    "CODIR",
-    "Chef de service",
-    "Manager",
-    "Saisie sur un périmètre",
-    "Vue sur un périmètre",
-    "RH",
-    "Administrateur",
-  ];
-  const area = (x: typeof u) =>
-    S.imp && isDum(x)
-      ? ""
-      : isDum(x)
-        ? groups.filter((g) => dumOwner(g) === x.id).join(", ")
-        : x.role === "mdm"
-          ? [
-              ...new Set(
-                TEAMS.filter((t) => supervisorId(t.id) === x.id).map(
-                  (t) => t.service || t.grp,
-                ),
-              ),
-            ].join(", ")
-          : x.team && TEAM[x.team]
-            ? teamPath(x.team)
-            : "";
+  const area =
+    isDum(u)
+      ? (S.imp ? "" : groups.filter((g) => dumOwner(g) === u.id).join(", "))
+      : u.role === "mdm"
+        ? [...new Set(TEAMS.filter((t) => supervisorId(t.id) === u.id).map((t) => t.service || t.grp))].join(", ")
+        : u.team && TEAM[u.team]
+          ? teamPath(u.team)
+          : "";
   useEffect(() => {
     const out = (ev: MouseEvent) => {
       const d = box.current;
@@ -365,9 +433,7 @@ function Ident() {
   return (
     <details className="ident" ref={box}>
       <summary aria-label={`${u.nom}, ${roleTxt}. Profil et session`}>
-        <span className="av" aria-hidden="true">
-          {ini(u.nom)}
-        </span>
+        <span className="av" aria-hidden="true">{ini(u.nom)}</span>
         <span className="ident-short">
           <b>{u.nom}</b>
           <span>{roleTxt}</span>
@@ -376,119 +442,27 @@ function Ident() {
       </summary>
       <div className="ident-pop">
         <div className="ident-who">
-          <span className="av" aria-hidden="true">
-            {ini(u.nom)}
-          </span>
+          <span className="av" aria-hidden="true">{ini(u.nom)}</span>
           <div>
             <b>{u.nom}</b>
-            <span>
-              {roleTxt}
-              {area(u) && <small className="active-area">{area(u)}</small>}
-            </span>
+            <span>{roleTxt}{area && <small className="active-area">{area}</small>}</span>
           </div>
         </div>
-        {connecte() && session.k === "connecte" && (session.moi.roles?.length || 0) > 1 && (
+        {session.k === "connecte" && (session.moi.roles?.length || 0) > 1 && (
           <>
-            <label className="profile-label" htmlFor="role-actif">
-              Rôle actif
-            </label>
-            <select
-              id="role-actif"
-              value={session.moi.actif}
-              onChange={(e) => void choisirRole(Number(e.target.value))}
-            >
+            <label className="profile-label" htmlFor="role-actif">Rôle actif</label>
+            <select id="role-actif" value={session.moi.actif} onChange={(e) => void choisirRole(Number(e.target.value))}>
               {session.moi.roles!.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {habLibelle(r)}
-                  {r.equipe ? " · " + r.equipe : ""}
-                </option>
+                <option key={r.id} value={r.id}>{habLibelle(r)}{r.equipe ? " · " + r.equipe : ""}</option>
               ))}
             </select>
           </>
         )}
-        {connecte() ? (
-          <p>
-            Connecté par le SSO de l’entreprise.{" "}
-            {S.imp
-              ? `Données importées le ${S.imp.date}, gardées dans ce navigateur.`
-              : "Données de démonstration."}{" "}
-            <button className="linkbtn" onClick={() => void seDeconnecter()}>
-              Se déconnecter
-            </button>
-          </p>
-        ) : (
-          <>
-            <label className="profile-label" htmlFor="user">
-              Profil de démonstration
-            </label>
-            <select
-              id="user"
-              value={S.user}
-              onChange={(e) => {
-                setUser(e.target.value);
-                ui.F = {
-                  q: "",
-                  team: "",
-                  grp: "",
-                  st: "",
-                  al: '',
-                  gf: "",
-                  anc: "",
-                };
-                ui.HP = ui.AT2 = ui.OF.t = "";
-                ui.AT = isDum(user()) ? "env" : "campagne";
-                ui.sel.clear();
-                if (ui.drawer === "fiche" && ui.ficheN && !inScope(ui.ficheN))
-                  closeDrawer();
-                notify(`Vous consultez maintenant en tant que ${user().nom}.`);
-                if (
-                  !navFor(user().role).some((s) =>
-                    s.items.some((i) => i.id === ui.base),
-                  )
-                )
-                  location.hash = "accueil";
-              }}
-            >
-              {profiles.map((role) => {
-                const members = USERS.filter((x) => roleLabel(x) === role);
-                return (
-                  members.length > 0 && (
-                    <optgroup
-                      key={role}
-                      label={role}
-                    >
-                      {members.map((x) => (
-                        <option key={x.id} value={x.id}>
-                          {x.nom}
-                          {area(x) ? " · " + area(x) : ""}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )
-                );
-              })}
-            </select>
-            <p>
-              {S.imp
-                ? `Données importées le ${S.imp.date}, gardées dans ce navigateur.`
-                : "Démonstration avec des données fictives, gardées dans ce navigateur."}{" "}
-              {__RECETTE__
-                ? `Version de recette du ${__RECETTE__.date.split("-").reverse().join("/")} (${__RECETTE__.commit}). `
-                : ""}
-              <button
-                className="linkbtn"
-                onClick={() => {
-                  resetDemo();
-                  ui.sel.clear();
-                  if (ui.drawer) closeDrawer();
-                  notify("Démonstration remise à zéro.");
-                }}
-              >
-                Réinitialiser
-              </button>
-            </p>
-          </>
-        )}
+        <p>
+          Connecté par le SSO de l’entreprise.{" "}
+          {S.imp ? `Données importées le ${S.imp.date}, gardées dans ce navigateur.` : "Données de démonstration."}{" "}
+          <button className="linkbtn" onClick={() => void seDeconnecter()}>Se déconnecter</button>
+        </p>
       </div>
     </details>
   );

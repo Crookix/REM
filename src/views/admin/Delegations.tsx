@@ -6,9 +6,7 @@ import { addDelegation, camp, canAdm, delAct, removeDelegation, S, TEAM, TEAMS, 
 import { emit, notify } from '../../state/ui';
 
 const PROFILS = [
-  ['Manager', 'Son équipe, plus les équipes qu’on lui délègue', 'Saisit et transmet pour son équipe', 'Non', 'Ses salariés', 'Points anonymes'],
-  ['Chef de service', 'Équipes rattachées', 'Valide ou renvoie le dossier', 'Non', 'Ses salariés', 'Points anonymes'],
-  ['CODIR', 'Sa direction', 'Répartit les NR et valide les dossiers', 'Non', 'Ses salariés', 'Points nommés'],
+  ['Manager', 'Son périmètre (équipe, service ou direction)', 'Saisit, valide ou répartit selon le niveau', 'Non', 'Ses salariés', 'Points anonymes ou nommés'],
   ['Direction', 'Toute l’unité', 'Peut corriger une proposition', 'Oui', 'Tous', 'Points nommés'],
   ['RH', 'Toute l’unité', 'Non', 'Non, signale les anomalies', 'Tous', 'Points nommés'],
 ];

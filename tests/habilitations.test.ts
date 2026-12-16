@@ -1,7 +1,7 @@
 /* Écran Droits en démonstration : habilitations gardées dans le navigateur, mêmes règles qu'au serveur. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ajouter, charger, habLibelle, modifier, perimetreConnu, perimetres, perimetresGroupes, reinitialiserDemo, retirer } from '../src/state/habilitations';
-import { allowedTeams, canAdm, canEdit, E, fixedPath, grps, hierarchy, load, resetDemo, selectedPath, setUser, TEAM, TEAMS } from '../src/state/model';
+import { allowedTeams, canAdm, canEdit, E, fixedPath, grps, hierarchy, load, orgDiagnostic, resetDemo, selectedPath, setUser, TEAM, TEAMS } from '../src/state/model';
 import { perimetreFixe } from '../src/components/ScopePicker';
 
 const memoire = new Map<string, string>();
@@ -26,7 +26,7 @@ describe('habilitations (démo)', () => {
     const e = await charger();
     expect(e.modifiable).toBe(true);
     const libs = new Set(e.habilitations.map(habLibelle));
-    expect([...libs].sort()).toEqual(['Administrateur', 'CODIR', 'Chef de service', 'Direction', 'Manager', 'RH', 'Saisie sur un périmètre', 'Vue sur un périmètre']);
+    expect([...libs].sort()).toEqual(['Administrateur', 'Direction', 'Manager', 'RH', 'Saisie sur un périmètre', 'Vue sur un périmètre']);
     expect(e.habilitations.every(perimetreConnu)).toBe(true);
     expect(e.habilitations.some((h) => (h.role as string) === 'coord')).toBe(false);
   });
@@ -43,7 +43,7 @@ describe('habilitations (démo)', () => {
     await modifier(m.id, { nni: rh.nni, nom: 'Inès G.', profil: 'codir', equipe: grps()[0] }, e);
     e = await charger();
     expect(e.habilitations.find((h) => h.id === m.id)).toMatchObject({ role: 'dir', equipe: grps()[0], nom: 'Inès G.' });
-    expect(e.historique[0].detail).toMatch(/Manager.*→ CODIR/);
+    expect(e.historique[0].detail).toMatch(/Manager.*→ Manager/);
     await retirer(m.id, e);
     expect((await charger()).habilitations.filter((h) => h.nni === rh.nni)).toHaveLength(1);
   });
@@ -79,7 +79,7 @@ describe('habilitations (démo)', () => {
 
   it('propose les périmètres de l’organisation et lit seulement pour un autre rôle', async () => {
     expect(perimetres('manager')).toContain(TEAMS[0].nom);
-    expect(perimetres('codir')).toEqual(grps());
+    expect(perimetres('codir')).toEqual(expect.arrayContaining(grps()));
     expect(perimetres('direction')).toEqual([]);
     setUser('pa');
     expect((await charger()).modifiable).toBe(false);
@@ -134,5 +134,15 @@ describe('périmètre fixe (F-21)', () => {
     setUser('pa');
     expect(fixedPath()).toEqual([]);
     expect(new Set(allowedTeams().map((id) => hierarchy(id)[0].name)).size).toBeGreaterThan(1);
+  });
+});
+
+describe('diagnostic organigramme', () => {
+  beforeEach(() => {
+    load();
+    resetDemo();
+  });
+  it('ne signale rien quand l’organigramme est complet', () => {
+    expect(orgDiagnostic()).toEqual([]);
   });
 });

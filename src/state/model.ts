@@ -1413,6 +1413,10 @@ export function applyOrg() {
       TEAM[t].mgr = o.mg![t];
       USERS.filter((u) => u.role === 'manager' && u.team === t).forEach((u) => (u.nom = o.mg![t]));
     }
+  for (const g in o.dumNom || {}) {
+    const dum = USERS.find(u => u.id === 'dum:' + g);
+    if (dum) dum.nom = o.dumNom![g];
+  }
 }
 export function restoreDemo() {
   E.length = 0;
@@ -1663,8 +1667,8 @@ export const dumOwner = (group:string) => camp().nrGroups?.find(a=>a.group===gro
 export const supervisorId = (id:string) => S.org?.tm?.[id] ??
   (S.imp ? sectionId(TEAM[id]) : id === 'expl' ? 'nm' : id === 'vas' ? 'vp' : 'hm');
 export function roleLabel(u:User) {
-  if (u.role === 'dir') return isDum(u) ? 'CODIR' : 'Direction';
-  if (u.role === 'mdm') return 'Chef de service';
+  if (u.role === 'dir') return isDum(u) ? 'Manager' : 'Direction';
+  if (u.role === 'mdm') return 'Manager';
   if (u.admin) return 'Administrateur';
   if (u.role === 'manager' && u.perim) return 'Saisie sur un périmètre';
   return {manager:'Manager',rh:'RH',lecteur:'Vue sur un périmètre'}[u.role];
@@ -1681,7 +1685,7 @@ export function reviewRoute(id: string) {
 export function setDirector(value: string, notify: Notify) {
   if (!canAdm() || camp().statut === 'cloturee' || value === directorId()) return false;
   if (!USERS.some(u => u.id === value && u.role === 'dir')) return false;
-  if (grps().some(g => dumOwner(g) === value)) { notify(`${reviewerName(value)} est déjà membre du CODIR d’une direction.`); return false; }
+  if (grps().some(g => dumOwner(g) === value)) { notify(`${reviewerName(value)} est déjà manager d’une direction.`); return false; }
   if (TEAMS.some(t => locked(t.id))) { notify('Changement impossible : des dossiers sont en cours de validation.'); return false; }
   snap();
   camp().director = value;
@@ -1689,17 +1693,22 @@ export function setDirector(value: string, notify: Notify) {
   notify(`${reviewerName(value)} prend la Direction.`, true);
   return true;
 }
-/** Membre du CODIR responsable d'une direction (DUM) : il suit aussi sa dotation NR. */
-export function setDumOwner(group: string, owner: string, notify: Notify) {
+/** Responsable d'une direction : on choisit un utilisateur existant. */
+export function setDumOwner(group: string, userId: string, notify: Notify) {
   const c = camp(), teams = TEAMS.filter(t => gOf(t.id) === group).map(t => t.id);
-  if (!canAdm() || c.statut === 'cloturee' || !USERS.some(u => u.id === owner && isDum(u))) return false;
+  const mgr = USERS.find(u => u.id === userId);
+  if (!canAdm() || c.statut === 'cloturee' || !mgr) return false;
   if (teams.some(locked)) { notify('Changement impossible pendant la validation de cette direction.'); return false; }
   snap();
+  const dumId = 'dum:' + group;
+  const dum = USERS.find(u => u.id === dumId);
+  if (dum) dum.nom = mgr.nom;
   const o = (S.org ??= {});
-  o.dum = { ...o.dum, [group]: owner };
-  c.nrGroups?.filter(g => g.group === group).forEach(g => (g.owner = owner));
+  o.dum = { ...o.dum, [group]: dumId };
+  o.dumNom = { ...o.dumNom, [group]: mgr.nom };
+  c.nrGroups?.filter(g => g.group === group).forEach(g => (g.owner = dumId));
   save();
-  notify(`${reviewerName(owner)} devient responsable de ${group}.`, true);
+  notify(`${mgr.nom} devient responsable de ${group}.`, true);
   return true;
 }
 /** Chef de service (N+1) des équipes d'une sous-direction, d'un service ou d'une équipe. */
@@ -2666,8 +2675,70 @@ export function commitImport(file: string, sheet: string, res: ImportRes) {
 /* ---------- organisation et délégations ---------- */
 
 export const orgMdms = () => USERS.filter((x) => x.role === 'mdm');
+export const dumOwnerName = (group: string) => {
+  const oid = dumOwner(group);
+  const u = oid ? USERS.find(x => x.id === oid) : undefined;
+  return u && u.nom !== group ? u.nom : '';
+};
+export const dumCandidates = (group: string) => {
+  const seen = new Set<string>();
+  return USERS.filter(u => {
+    if (u.role !== 'manager' || !u.team || gOf(u.team) !== group || seen.has(u.nom)) return false;
+    seen.add(u.nom);
+    return true;
+  });
+};
+export const dirGroups = () => grps().filter(g => g !== 'DIRECTION' && g !== ENTITE);
 export const grps = () => [...new Set(TEAMS.map((t) => t.grp || ENTITE))].sort((a, b) => a.localeCompare(b));
 export const gOf = (t: string) => TEAM[t].grp || ENTITE;
+
+export type OrgIssue = { kind: 'director' | 'dum' | 'sup' | 'mgr'; label: string; target?: string };
+export function orgDiagnostic(): OrgIssue[] {
+  const out: OrgIssue[] = [];
+  if (!directorId() || !USERS.some(u => u.id === directorId() && u.role === 'dir'))
+    out.push({ kind: 'director', label: 'Aucune direction d’unité désignée' });
+  for (const g of dirGroups()) {
+    const oid = dumOwner(g);
+    const u = oid ? USERS.find(x => x.id === oid) : undefined;
+    if (!oid || !u || !isDum(u) || u.nom === g)
+      out.push({ kind: 'dum', label: `${g} : pas de responsable de direction`, target: g });
+  }
+  const sections = new Map<string, string[]>();
+  for (const t of TEAMS) {
+    const key = t.sdum || t.service || '';
+    if (key) {
+      if (!sections.has(key)) sections.set(key, []);
+      sections.get(key)!.push(t.id);
+    }
+  }
+  for (const [name, ids] of sections) {
+    const s = new Set(ids.map(id => supervisorId(id)));
+    const sup = s.size === 1 ? [...s][0] : undefined;
+    if (!sup || !USERS.some(u => u.id === sup))
+      out.push({ kind: 'sup', label: `${name} : aucun N+1 affecté`, target: ids[0] });
+  }
+  for (const t of TEAMS) {
+    if (!t.mgr)
+      out.push({ kind: 'mgr', label: `${t.nom} : pas de manager`, target: t.id });
+  }
+  return out;
+}
+
+/** Synchronise le responsable de direction depuis les habilitations (codir ajouté/retiré dans Droits). */
+export function syncDumOwner(group: string, nom: string | null) {
+  const id = 'dum:' + group;
+  const u = USERS.find(u => u.id === id);
+  if (u) u.nom = nom || group;
+  const o = (S.org ??= {});
+  if (nom) {
+    o.dum = { ...o.dum, [group]: id };
+    o.dumNom = { ...o.dumNom, [group]: nom };
+  } else {
+    if (o.dum?.[group] === id) delete o.dum[group];
+    if (o.dumNom?.[group]) delete o.dumNom[group];
+  }
+  save();
+}
 
 /** Change l'équipe d'un salarié, le regroupement ou le manager d'une équipe. */
 export function orgSet(kind: 'mv' | 'tg' | 'tm' | 'mg', k: string, v: string, notify: Notify) {

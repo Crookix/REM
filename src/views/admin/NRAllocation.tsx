@@ -50,7 +50,7 @@ function GroupCard({g}: {g:Group}) {
       <span>{grant ? grant.limit + ' NR · ' + USERS.find(u => u.id === grant.owner)?.nom : g.changed ? 'Rattachements modifiés · à confirmer' : 'En attente de la DRH'}</span>
     </header>
     {hr && <div className="nr-fields">
-      <label>Membre du CODIR<select disabled={teams.some(t => locked(t.id))} value={owner} onChange={e => setOwner(e.target.value)}>
+      <label>Responsable<select disabled={teams.some(t => locked(t.id))} value={owner} onChange={e => setOwner(e.target.value)}>
         <option value="">Choisir un responsable</option>
         {USERS.filter(isDum).map(u => <option value={u.id} key={u.id}>{u.nom}</option>)}
       </select></label>

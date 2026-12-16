@@ -26,11 +26,12 @@ describe('organigramme : un responsable par niveau', () => {
     cpo.forEach((t) => expect(M.reviewRoute(t)[0]).toBe('vp'));
     expect(M.setSupervisor(cpo, 'cl', noop)).toBe(false);
   });
-  it('change le membre du CODIR d’une DUM, dotation NR comprise', () => {
+  it(`change le responsable d’une direction, refusé si validation en cours`, () => {
     expect(M.setDumOwner('COPM', 'jl', noop)).toBe(true);
-    expect(M.dumOwner('COPM')).toBe('jl');
-    expect(M.reviewRoute('meca')).toContain('jl');
-    expect(M.setDumOwner('COPM', 'hm', noop)).toBe(false);
+    expect(M.dumOwner('COPM')).toBe('dum:COPM');
+    expect(M.reviewRoute('meca')).toContain('dum:COPM');
+    expect(M.setDumOwner('COPM', 'hm', noop)).toBe(true);
+    expect(M.dumOwner('COPM')).toBe('dum:COPM');
     // Conduite et exploitation est en cours de validation
     expect(M.locked('expl')).toBe(true);
     expect(M.setDumOwner('Exploitation', 'cl', noop)).toBe(false);

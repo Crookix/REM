@@ -6,6 +6,7 @@ import { adminHash, emit, goAdmin, notify, ui, type AdminTab } from '../state/ui
 import { Alertes } from './admin/Alertes';
 import { Campagne } from './admin/Campagne';
 import { Codes } from './admin/Codes';
+import { Codir } from './admin/Codir';
 import { Delegations } from './admin/Delegations';
 import { Donnees } from './admin/Donnees';
 import { Droits } from './admin/Droits';
@@ -32,6 +33,7 @@ const TABS: Record<AdminTab, { l: string; d: string; P: () => React.ReactNode }>
     P: Referentiels,
   },
   donnees: { l: 'Imports et organisation', d: 'Extraction RH, équipes, managers et N+1.', P: Donnees },
+  codir: { l: 'CODIR', d: 'Responsable de chaque direction : valide et répartit les NR.', P: Codir },
   delegations: { l: 'Délégations', d: 'Qui voit quoi, et les délégations de saisie.', P: Delegations },
   droits: { l: 'Droits', d: 'Qui peut faire quoi dans l’application.', P: Droits },
   codes: { l: 'Codes d’export', d: 'Codes transmis aux SI de paie pour chaque mesure.', P: Codes },
@@ -40,7 +42,7 @@ const TABS: Record<AdminTab, { l: string; d: string; P: () => React.ReactNode }>
 export const ADMIN_GROUPS: { title: string; keys: AdminTab[] }[] = [
   { title: 'Campagne', keys: ['campagne', 'mesures', 'env', 'exceptions', 'alertes'] },
   { title: 'Référentiels', keys: ['referentiels'] },
-  { title: 'Administration', keys: ['donnees', 'delegations', 'droits', 'codes', 'historique'] },
+  { title: 'Administration', keys: ['donnees', 'codir', 'delegations', 'droits', 'codes', 'historique'] },
 ];
 
 export const ADMIN_LABEL = Object.fromEntries(Object.entries(TABS).map(([k, v]) => [k, v.l])) as Record<AdminTab, string>;
