@@ -438,7 +438,7 @@ function Proposition({ e }: { e: Employee }) {
         </p>
       )}
 
-      <div className="prop-g avs">
+      <div className="prop-g avs avs-t">
         {e.ns ? (
           <>
             <div className="pf">
@@ -865,46 +865,60 @@ function Parcours({ e }: { e: Employee }) {
 }
 
 function Journal({ e }: { e: Employee }) {
-  const logs = measuresOf(e.nni)
-    .flatMap((m) => m.log.map((l) => ({ ...l, t: m.t })))
-    .reverse();
+  // un groupe titré par mesure, la plus récente d'abord, et dans chaque groupe du plus récent au plus ancien
+  const groupes = measuresOf(e.nni)
+    .filter((m) => m.log.length)
+    .reverse()
+    .map((m) => ({ t: m.t, logs: [...m.log].reverse() }));
   return (
     <section aria-labelledby="h-log">
       <h3 id="h-log">Journal</h3>
-      <ul className="tl">
-        {logs.map((l, i) => (
-          <li className="cur" key={'l' + i}>
-            <span className="d">
-              {l.d}, {l.who}
-            </span>
-            {l.a} : {lc(TYPES[l.t].lib)}
-            {l.b ? (
-              <span className="mut">
-                {' '}
-                ({l.b}, puis {l.af})
-              </span>
-            ) : l.af ? (
-              <span className="mut"> ({l.af})</span>
-            ) : null}
-            {l.j && (
-              <>
-                <br />
-                <span className="mut">« {l.j} »</span>
-              </>
-            )}
-          </li>
-        ))}
-        {e.hist
-          .slice()
-          .reverse()
-          .map((h, i) => (
-            <li key={'h' + i}>
-              <span className="d">Campagne {h[0]}</span>
-              {h[1]}
-            </li>
-          ))}
-        {!logs.length && !e.hist.length && <li className="mut">Rien pour l’instant.</li>}
-      </ul>
+      {groupes.map((g) => (
+        <div key={g.t}>
+          <h4 className="tl-h">{TYPES[g.t].lib}</h4>
+          <ul className="tl">
+            {g.logs.map((l, i) => (
+              <li className="cur" key={i}>
+                <span className="d">
+                  {l.d}, {l.who}
+                </span>
+                {l.a}
+                {l.b ? (
+                  <span className="mut">
+                    {' '}
+                    ({l.b}, puis {l.af})
+                  </span>
+                ) : l.af ? (
+                  <span className="mut"> ({l.af})</span>
+                ) : null}
+                {l.j && (
+                  <>
+                    <br />
+                    <span className="mut">« {l.j} »</span>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {e.hist.length > 0 && (
+        <div>
+          <h4 className="tl-h">Campagnes précédentes</h4>
+          <ul className="tl">
+            {e.hist
+              .slice()
+              .reverse()
+              .map((h, i) => (
+                <li key={'h' + i}>
+                  <span className="d">Campagne {h[0]}</span>
+                  {h[1]}
+                </li>
+              ))}
+          </ul>
+        </div>
+      )}
+      {!groupes.length && !e.hist.length && <p className="mut">Rien pour l’instant.</p>}
     </section>
   );
 }
@@ -1030,7 +1044,12 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
         <div className="dh-acts">
           {list.length > 1 && i >= 0 && (
             <span className="pager">
-              {i + 1} sur {list.length}
+              <span aria-hidden="true">
+                {i + 1} / {list.length}
+              </span>
+              <span className="sr">
+                Salarié {i + 1} sur {list.length}
+              </span>
             </span>
           )}
           {close}

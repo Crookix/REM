@@ -57,6 +57,6 @@ describe('session avec le serveur d’entreprise', () => {
   });
 
   it('signale une personne sans habilitation', async () => {
-    expect(await ouvrirSession(rep(403, { erreur: 'non_habilite', nni: 'Z9', nom: null }))).toEqual({ k: 'refuse', nni: 'Z9', nom: null });
+    expect(await ouvrirSession(rep(403, { erreur: 'non_habilite', nni: 'Z9', nom: null }))).toEqual({ k: 'refuse', nni: 'Z9', nom: null, contactRh: null });
   });
 });

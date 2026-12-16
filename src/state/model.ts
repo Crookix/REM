@@ -456,10 +456,26 @@ export const matchesPath=(id:string,path:string[])=>{
   const nodes=hierarchy(id);
   return path.every((k,i)=>nodes[i]?.key===k);
 };
+/**
+ * Niveaux communs à toutes les équipes visibles (ex. COPM › CPO pour le chef de service de CPO) :
+ * ils ne laissent aucun choix, le périmètre affiché part donc d'en dessous.
+ */
+export function fixedPath(): string[] {
+  const ids=allowedTeams();
+  if(ids.length<2) return [];
+  const hs=ids.map(hierarchy), out:string[]=[];
+  for(let i=0;;i++){
+    const k=hs[0][i]?.key;
+    // on garde toujours au moins un niveau à choisir sous le préfixe
+    if(!k || hs.some(h=>h[i]?.key!==k || h.length<=i+1)) return out;
+    out.push(k);
+  }
+}
 export function selectedPath() {
   const ids=allowedTeams();
   if(currentPath.length && !ids.some(id=>matchesPath(id,currentPath))) currentPath=[];
-  return currentPath;
+  const fixe=fixedPath();
+  return currentPath.length>fixe.length ? currentPath : fixe;
 }
 export function selectPath(path:string[]) {
   currentPath=path;

@@ -172,7 +172,7 @@ export function creerApp({ cfg, db, oidc = null, journal = console }) {
     const id = identite(req);
     if (!id) return json(res, 401, { erreur: 'non_connecte', connexion: mode === 'oidc' ? 'auth/connexion' : null });
     const d = droits(id, req);
-    if (!d) return json(res, 403, { erreur: 'non_habilite', nni: id.nni, nom: id.nom });
+    if (!d) return json(res, 403, { erreur: 'non_habilite', nni: id.nni, nom: id.nom, contactRh: cfg.contactRh || null });
     json(res, 200, pourSite(d));
   }
 

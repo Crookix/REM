@@ -5,7 +5,7 @@
  * elle montre l'écran mais ne donne aucun accès.
  */
 import type { Role } from '../domain/types';
-import { dumOwner, grps, isDum, supervisorId, TEAM, TEAMS, USERS, user } from './model';
+import { dumOwner, EMP, grps, isDum, supervisorId, TEAM, TEAMS, USERS, user } from './model';
 import { connecte, session } from './session';
 
 /** Rôle d'une habilitation : ceux de l'application, plus admin (un profil RH qui gère aussi les droits). */
@@ -58,6 +58,28 @@ export function perimetres(p: Profil): string[] {
   if (p === 'codir') return grps();
   if (p === 'lecteur' || p === 'saisie') return uniq([...grps(), ...TEAMS.flatMap((t) => [t.sdum, t.service, t.nom])]);
   return [];
+}
+/** Périmètres proposés, rangés par niveau (directions, sous-directions, services, équipes), sans doublon. */
+export function perimetresGroupes(p: Profil): { titre: string; options: string[] }[] {
+  const niveaux: [string, string[]][] =
+    p === 'manager'
+      ? [['Équipes', uniq(TEAMS.map((t) => t.nom))]]
+      : p === 'mdm'
+        ? [['Sous-directions', uniq(TEAMS.map((t) => t.sdum))], ['Services', uniq(TEAMS.map((t) => t.service))]]
+        : p === 'codir'
+          ? [['Directions', grps()]]
+          : p === 'lecteur' || p === 'saisie'
+            ? [
+                ['Directions', uniq(grps())],
+                ['Sous-directions', uniq(TEAMS.map((t) => t.sdum))],
+                ['Services', uniq(TEAMS.map((t) => t.service))],
+                ['Équipes', uniq(TEAMS.map((t) => t.nom))],
+              ]
+            : [];
+  const vus = new Set<string>();
+  return niveaux
+    .map(([titre, l]) => ({ titre, options: l.filter((o) => !vus.has(o) && !!vus.add(o)) }))
+    .filter((g) => g.options.length);
 }
 /** Le périmètre existe-t-il dans l'organisation ? Sinon la personne se connecterait sans équipe. */
 export const perimetreConnu = (h: { role: RoleHab; equipe: string | null }) => {
@@ -129,6 +151,7 @@ export interface Saisie {
 /** Mêmes contrôles qu'au serveur, pour la démo et pour répondre tout de suite. */
 function controler(s: Saisie, e: EtatHabilitations, id?: number) {
   const nni = s.nni.trim().toUpperCase();
+  if (!nni) throw new ErreurHab('NNI obligatoire.');
   if (!/^[A-Z0-9._-]{1,64}$/.test(nni)) throw new ErreurHab('Le NNI ne doit contenir que des lettres, des chiffres, « . », « _ » ou « - ».');
   const role = roleDe(s.profil);
   const equipe = sansPerimetre(s.profil) ? null : s.equipe.trim() || null;
@@ -141,7 +164,10 @@ function controler(s: Saisie, e: EtatHabilitations, id?: number) {
     throw new ErreurHab('Impossible de retirer le dernier administrateur.');
   const moi = session.k === 'connecte' ? session.moi.nni.toUpperCase() : null;
   if (moi && nni === moi) throw new ErreurHab('Vous ne pouvez pas modifier vos propres droits : demandez-le à un autre administrateur.');
-  return { nni, nom: s.nom.trim() || null, role, equipe };
+  // sans nom saisi : celui du fichier RH, sinon celui d'une autre habilitation de la même personne
+  const nom = s.nom.trim() || EMP[nni]?.nom || e.habilitations.find((h) => h.nni === nni && h.nom)?.nom || '';
+  if (!nom) throw new ErreurHab('Nom obligatoire : ce NNI n’est pas dans le fichier RH.');
+  return { nni, nom, role, equipe };
 }
 
 const ligne = (action: string, detail: string): LigneJournal => ({
