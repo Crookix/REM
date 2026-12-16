@@ -425,7 +425,7 @@ function Calendrier() {
 export function Campagne() {
   return (
     <div className="adm one">
-      <Calendrier />
+      <Calendrier key={camp().id} />
       <Liste />
     </div>
   );

@@ -2075,7 +2075,8 @@ export function createCamp(x: NewCampInput, notify: Notify): string | null {
   };
   if (!cp) c.cfg.nr = { mode: 'u', v: {} };
   S.camps.push(c);
-  trace(`Campagne créée : ${nom}${cp ? `, paramétrage repris de ${src.nom}` : ''}`);
+  S.jp = S.jp || [];
+  S.jp.push({ c: c.id, at: now(), by: user().nom, txt: `Campagne créée : ${nom}${cp ? `, paramétrage repris de ${src.nom}` : ''}` });
   save();
   notify(`${nom} créée, en préparation. Cliquez sur « Afficher » dans la liste pour la paramétrer.`, true);
   return null;
@@ -2112,6 +2113,9 @@ export function deleteCamp(id: string, notify: Notify): boolean {
   S.camps = S.camps.filter((x) => x.id !== id);
   delete S.store[id];
   if (S.jp) S.jp = S.jp.filter((x) => x.c !== id);
+  if (S.rev) delete S.rev[id];
+  if (S.ann) delete S.ann[id];
+  if (S.exc) S.exc = S.exc.filter((x) => x.c !== id);
   trace(`Campagne supprimée : ${c.nom}`);
   undo = u;
   save();

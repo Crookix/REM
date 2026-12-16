@@ -76,3 +76,16 @@ describe('création et suppression de campagne (F-11)', () => {
     expect(M.deleteCamp(c.id, noop)).toBe(false);
   });
 });
+
+describe('journal de la campagne créée', () => {
+  it('trace la création dans l’historique de la nouvelle campagne, pas de celle affichée', () => {
+    const an = Math.max(...M.S.camps.map((c) => c.annee)) + 1;
+    const n = M.journal().length;
+    M.createCamp({ nom: '', an, ouv: `${an - 1}-12-01`, trans: `${an}-01-21`, arb: `${an}-02-11`, clo: `${an}-03-31`, copy: false }, noop);
+    expect(M.journal().length).toBe(n);
+    const c = M.S.camps.find((y) => y.annee === an)!;
+    expect((M.S.jp || []).some((x) => x.c === c.id && x.txt.startsWith('Campagne créée'))).toBe(true);
+    M.deleteCamp(c.id, noop);
+    expect((M.S.jp || []).some((x) => x.c === c.id)).toBe(false);
+  });
+});
