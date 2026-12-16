@@ -2053,11 +2053,8 @@ export function createCamp(x: NewCampInput, notify: Notify): string | null {
   const an = Math.round(x.an),
     nom = x.nom || 'Campagne ' + an;
   const d = { ouv: x.ouv, trans: x.trans, arb: x.arb, clo: x.clo };
-  if (!an || an < 2020 || an > 2100) return 'Indiquez une année valide, par exemple ' + (Y() + 1) + '.';
-  if (S.camps.some((c) => c.annee === an)) return `Une campagne existe déjà pour ${an}. Choisissez une autre année.`;
-  if (Object.values(d).some((v) => !v)) return 'Renseignez les quatre dates du calendrier.';
-  if (!(d.ouv < d.trans && d.trans < d.arb && d.arb <= d.clo))
-    return 'Les dates doivent se suivre : ouverture, transmission, validation finale puis clôture.';
+  const err = checkNewCamp(x);
+  if (err) return err;
   snap();
   const src = camp(),
     cp = x.copy;
@@ -2078,12 +2075,97 @@ export function createCamp(x: NewCampInput, notify: Notify): string | null {
   };
   if (!cp) c.cfg.nr = { mode: 'u', v: {} };
   S.camps.push(c);
-  switchCamp(c.id);
   trace(`Campagne créée : ${nom}${cp ? `, paramétrage repris de ${src.nom}` : ''}`);
   save();
-  notify(`${nom} créée. Vérifiez le paramétrage puis ouvrez la saisie aux managers.`, true);
+  notify(`${nom} créée, en préparation. Cliquez sur « Afficher » dans la liste pour la paramétrer.`, true);
   return null;
 }
+
+/** Erreur de saisie d'une nouvelle campagne, ou null si elle peut être créée. */
+export function checkNewCamp(x: NewCampInput): string | null {
+  const an = Math.round(x.an);
+  const d = { ouv: x.ouv, trans: x.trans, arb: x.arb, clo: x.clo };
+  if (!an || an < 2020 || an > 2100) return 'Indiquez une année valide, par exemple ' + (Y() + 1) + '.';
+  if (S.camps.some((c) => c.annee === an)) return `Une campagne existe déjà pour ${an}. Choisissez une autre année.`;
+  if (Object.values(d).some((v) => !v)) return 'Renseignez les quatre dates du calendrier.';
+  if (!(d.ouv < d.trans && d.trans < d.arb && d.arb <= d.clo))
+    return 'Les dates doivent se suivre : ouverture, transmission, validation finale puis clôture.';
+  return null;
+}
+
+/** Nombre de mesures d'une campagne. */
+export const campCount = (id: string) => Object.keys(id === S.cur ? S.m : S.store[id] || {}).length;
+
+/**
+ * Supprime une campagne en préparation. Si c'était la campagne affichée,
+ * affiche la plus récente des autres. Annulable.
+ */
+export function deleteCamp(id: string, notify: Notify): boolean {
+  const c = S.camps.find((x) => x.id === id);
+  if (!c || c.statut !== 'preparation' || S.camps.length < 2) return false;
+  snap();
+  const u = undo;
+  if (S.cur === id) {
+    const next = S.camps.filter((x) => x.id !== id).sort((a, b) => b.annee - a.annee)[0];
+    switchCamp(next.id);
+  }
+  S.camps = S.camps.filter((x) => x.id !== id);
+  delete S.store[id];
+  if (S.jp) S.jp = S.jp.filter((x) => x.c !== id);
+  trace(`Campagne supprimée : ${c.nom}`);
+  undo = u;
+  save();
+  notify(`${c.nom} supprimée.`, true);
+  return true;
+}
+
+export type CampDate = 'ouv' | 'trans' | 'arb' | 'clo';
+const DATE_LIB: Record<CampDate, string> = {
+  ouv: 'l’ouverture de la saisie',
+  trans: 'la limite de transmission',
+  arb: 'la validation finale',
+  clo: 'la clôture',
+};
+
+/**
+ * Vérifie qu'une date du calendrier garde l'ordre ouverture < transmission <
+ * validation finale <= clôture. Renvoie le message d'erreur, ou null.
+ */
+export function checkCampDate(f: CampDate, v: string, c: Campaign = camp()): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return 'Date non enregistrée : saisissez une date complète.';
+  const d = { ouv: c.ouv, trans: c.trans, arb: c.arb, clo: c.clo, [f]: v };
+  if (d.ouv < d.trans && d.trans < d.arb && d.arb <= d.clo) return null;
+  const l = (k: CampDate) => `${DATE_LIB[k]} (${fD(c[k])})`;
+  const r =
+    f === 'ouv'
+      ? `doit tomber avant ${l('trans')}`
+      : f === 'trans'
+        ? `doit tomber après ${l('ouv')} et avant ${l('arb')}`
+        : f === 'arb'
+          ? `doit tomber après ${l('trans')}, au plus tard le jour de ${l('clo')}`
+          : `doit tomber le jour de ${l('arb')} ou après`;
+  return `Date non enregistrée : ${DATE_LIB[f]} ${r}.`;
+}
+
+/**
+ * Sur une campagne ouverte, étape dans laquelle la nouvelle date ferait passer
+ * la campagne tout de suite, si elle change. Sinon null.
+ */
+export function campDatePhase(f: CampDate, v: string, c: Campaign = camp()): Phase | null {
+  if (c.statut !== 'ouverte') return null;
+  const avant = phase(c),
+    apres = phase({ ...c, [f]: v });
+  return avant === apres ? null : apres;
+}
+
+/** Libellé court d'une étape, pour les confirmations. */
+export const PHASE_LIB: Record<Phase, string> = {
+  preparation: 'en préparation',
+  saisie: 'en saisie',
+  validation: 'en validation',
+  annonces: 'en annonces',
+  cloturee: 'clôturée',
+};
 export function setCampStatus(id: string, st: CampStatus) {
   snap();
   const c = S.camps.find((c) => c.id === id)!;
