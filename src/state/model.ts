@@ -30,8 +30,10 @@ import type {
   Exception,
   ExcKind,
   ImportData,
+  ImportedEmployee,
   LogEntry,
   Measure,
+  Measures,
   MType,
   MontantType,
   SeuilKey,
@@ -1275,6 +1277,17 @@ function reindex() {
   TEAMS.forEach((t) => (TEAM[t.id] = t));
 }
 
+/** Équipe d'un salarié importé : clé unique, nom affiché, rattachement direct à la SDUM ou non. */
+function importTeamOf(emps: ImportedEmployee[]) {
+  const parent = (e: ImportedEmployee) => JSON.stringify([e.dumCode || e.dum, e.sdumCode || e.sdum]);
+  const nested = new Set(emps.filter((e) => e.fsdum || e.teamLabel).map(parent));
+  return (e: ImportedEmployee) => {
+    const direct = !!e.sdum && !e.teamLabel && !e.fsdum && nested.has(parent(e));
+    const name = direct ? 'Rattachement direct' : e.teamLabel || e.fsdum || e.sdum || e.dum || e.mgrRaw || 'Sans équipe';
+    return { direct, name, key: JSON.stringify([parent(e), e.fsdumCode || e.fsdum, name]) };
+  };
+}
+
 /** Construit équipes, salariés et profils à partir de l'import enregistré. */
 export function applyImport() {
   const d = S.imp;
@@ -1286,12 +1299,9 @@ export function applyImport() {
     inc = (o: Record<string, number>, k?: string) => {
       if (k) o[k] = (o[k] || 0) + 1;
     };
-  const parent=(e:typeof d.emps[number])=>JSON.stringify([e.dumCode||e.dum,e.sdumCode||e.sdum]);
-  const nested = new Set(d.emps.filter(e=>e.fsdum || e.teamLabel).map(parent));
+  const teamOf = importTeamOf(d.emps);
   d.emps.forEach((e) => {
-    const direct = !!e.sdum && !e.teamLabel && !e.fsdum && nested.has(parent(e));
-    const name = direct ? 'Rattachement direct' : e.teamLabel || e.fsdum || e.sdum || e.dum || e.mgrRaw || 'Sans équipe';
-    const key = JSON.stringify([parent(e), e.fsdumCode || e.fsdum, name]);
+    const { direct, name, key } = teamOf(e);
     if (!tk[key]) {
       tk[key] = { id: 't' + (teams.length + 1), key:name, parentCode:e.sdumCode, pathCode:e.fsdumCode, sdum:direct || e.fsdum || e.teamLabel ? e.sdum : undefined, service:e.teamLabel ? e.fsdum : undefined, leaf:direct ? "Direct" : e.teamLabel ? "Équipe" : e.fsdum ? "FSDUM" : e.sdum ? "SDUM" : "Équipe", mg: {}, gp: {} };
       teams.push(tk[key]);
@@ -2231,7 +2241,144 @@ export function replaceGrid(g: AppState['grid']) {
 
 /* ---------- import ---------- */
 
-export function commitImport(file: string, sheet: string, res: { emps: ImportData['emps']; pb: string[]; found: number }) {
+type ImportRes = { emps: ImportData['emps']; pb: string[]; found: number };
+
+/** Toutes les mesures, campagne courante comprise : [campagne, mesures]. */
+const allMeasures = (): [string, Measures][] => [[S.cur, S.m], ...Object.entries(S.store)];
+
+/**
+ * Équipes d'avant et d'après l'import : une équipe est la même si elle garde son rattachement
+ * (DUM, SDUM, FSDUM) et son nom. Renvoie l'id de la nouvelle équipe pour chaque ancien id.
+ */
+function teamMap(res: ImportRes): Record<string, string> {
+  const oldEmps = S.imp?.emps || [],
+    oldOf = importTeamOf(oldEmps),
+    newOf = importTeamOf(res.emps),
+    newId: Record<string, string> = {},
+    map: Record<string, string> = {};
+  res.emps.forEach((e) => {
+    const k = newOf(e).key;
+    if (!newId[k]) newId[k] = 't' + (Object.keys(newId).length + 1);
+  });
+  oldEmps.forEach((e) => {
+    const k = oldOf(e).key;
+    if (e.team && newId[k]) map[e.team] = newId[k];
+  });
+  return map;
+}
+
+/** Équipes qui ont une enveloppe réglée à la main et qui ne sont plus dans le fichier. */
+function enveloppesPerdues(map: Record<string, string>) {
+  const ids = new Set<string>();
+  S.camps.forEach((c) =>
+    Object.values(c.cfg).forEach((x) => Object.keys(x.v).forEach((t) => t !== '*' && !map[t] && +x.v[t] && ids.add(t))),
+  );
+  return [...ids].map((t) => TEAM[t]?.nom || t);
+}
+
+/** Ce que l'import va changer, pour la fenêtre de confirmation des RH. */
+export interface ImportBilan {
+  /** Des données importées sont déjà en place : les mesures des salariés retrouvés sont gardées. */
+  reimport: boolean;
+  salaries: number;
+  equipes: number;
+  ecartees: number;
+  /** Mesures gardées (salariés présents dans le fichier), dont celles à retransmettre. */
+  gardees: number;
+  aRetransmettre: number;
+  /** Mesures perdues : salariés absents du fichier (ou toutes, au premier import). */
+  perdues: number;
+  /** Salariés absents du fichier qui avaient des mesures. */
+  sortants: string[];
+  dossiers: number;
+  /** Équipes dont l'enveloppe réglée à la main disparaît avec elles. */
+  enveloppesPerdues: string[];
+  saisieOuverte: boolean;
+}
+
+export function bilanImport(res: ImportRes): ImportBilan {
+  const reimport = !!S.imp,
+    keep = new Set(res.emps.map((e) => e.nni)),
+    teamOf = importTeamOf(res.emps),
+    sortants = new Set<string>();
+  let gardees = 0, aRetransmettre = 0, perdues = 0;
+  allMeasures().forEach(([, ms]) =>
+    Object.values(ms).forEach((m) => {
+      if (reimport && keep.has(m.nni)) {
+        gardees++;
+        if (m.st === 'transmise' || m.st === 'renvoyee') aRetransmettre++;
+      } else {
+        perdues++;
+        if (EMP[m.nni]) sortants.add(EMP[m.nni].nom);
+      }
+    }),
+  );
+  return {
+    reimport,
+    salaries: res.emps.length,
+    equipes: new Set(res.emps.map((e) => teamOf(e).key)).size,
+    ecartees: res.pb.length,
+    gardees,
+    aRetransmettre,
+    perdues,
+    sortants: reimport ? [...sortants].sort((x, y) => x.localeCompare(y)) : [],
+    dossiers: S.camps.reduce((n, c) => n + Object.keys(c.reviews || {}).length, 0),
+    enveloppesPerdues: reimport ? enveloppesPerdues(teamMap(res)) : [],
+    saisieOuverte: S.camps.some((c) => c.statut === 'ouverte'),
+  };
+}
+
+/** Le bilan en phrases, pour la fenêtre de confirmation. */
+export function libBilanImport(b: ImportBilan): string[] {
+  const n = (x: number, one: string, many: string) => `${x} ${x > 1 ? many : one}`;
+  const l = [`${n(b.salaries, 'salarié', 'salariés')} répartis en ${n(b.equipes, 'équipe', 'équipes')}.`];
+  if (b.ecartees) l.push(`${n(b.ecartees, 'ligne écartée', 'lignes écartées')} : le détail s'affichera dans cet écran après l'import.`);
+  if (!b.reimport) {
+    l.push('Les données de démonstration sont remplacées : mesures, commentaires et paramétrage des campagnes repartent de zéro.');
+    return l;
+  }
+  if (b.gardees)
+    l.push(
+      `${n(b.gardees, 'mesure gardée', 'mesures gardées')} pour les salariés retrouvés dans le fichier.` +
+        (b.aRetransmettre
+          ? b.aRetransmettre > 1
+            ? ` ${b.aRetransmettre} étaient transmises ou renvoyées : elles repassent en brouillon et devront être transmises de nouveau.`
+            : ' 1 était transmise ou renvoyée : elle repasse en brouillon et devra être transmise de nouveau.'
+          : ''),
+    );
+  if (b.perdues) {
+    const noms = b.sortants.slice(0, 5).join(', ') + (b.sortants.length > 5 ? ` et ${b.sortants.length - 5} autres` : '');
+    l.push(`${n(b.perdues, 'mesure supprimée', 'mesures supprimées')} : ${b.sortants.length > 1 ? 'salariés absents' : 'salarié absent'} du fichier${noms ? ` (${noms})` : ''}.`);
+  }
+  if (b.dossiers)
+    l.push(`${n(b.dossiers, 'dossier de validation repart', 'dossiers de validation repartent')} de zéro, car les équipes sont reconstruites à partir du fichier.`);
+  l.push(
+    'Les enveloppes restent attachées à leur équipe. Celles calculées sur la masse salariale ou sur les effectifs se recalculent avec les salariés ajoutés ou retirés ; les montants saisis équipe par équipe sont gardés.',
+  );
+  if (b.enveloppesPerdues.length)
+    l.push(`${b.enveloppesPerdues.length > 1 ? 'Ces équipes ne sont plus' : "Cette équipe n'est plus"} dans le fichier, leur enveloppe saisie est retirée : ${b.enveloppesPerdues.join(', ')}.`);
+  l.push("Le paramétrage des campagnes est conservé. Les délégations et les changements d'équipe sont à refaire.");
+  return l;
+}
+
+/** Garde, pour les salariés encore présents, ce qui est rattaché à leur NNI. */
+function keepByNni<T>(o: Record<string, T> | undefined, keep: Set<string>) {
+  if (!o) return o;
+  const r: Record<string, T> = {};
+  for (const k in o) if (keep.has(k)) r[k] = o[k];
+  return r;
+}
+
+/**
+ * Enregistre un fichier RH. Premier import (données de démonstration en place) : tout repart de zéro.
+ * Réimport : les mesures, commentaires, examens, annonces et exceptions des salariés retrouvés sont gardés,
+ * ainsi que le paramétrage des campagnes et les enveloppes de chaque équipe retrouvée. Les dossiers de validation
+ * et délégations repartent de zéro, et les mesures transmises redeviennent des brouillons.
+ */
+export function commitImport(file: string, sheet: string, res: ImportRes) {
+  const reimport = !!S.imp,
+    keep = new Set(res.emps.map((e) => e.nni)),
+    map = reimport ? teamMap(res) : {};
   snap();
   S.del = [];
   S.imp = {
@@ -2242,16 +2389,52 @@ export function commitImport(file: string, sheet: string, res: { emps: ImportDat
     pb: res.pb,
     found: res.found,
   };
-  S.m = {};
-  S.com = {};
-  S.store = {};
   selectPath([]);
   S.org = {};
-  S.rev = {};
-  S.ann = {};
+  if (reimport) {
+    const keepM = (ms: Measures) => {
+      const r: Measures = {};
+      Object.entries(ms).forEach(([k, m]) => {
+        if (!keep.has(m.nni)) return;
+        if (m.st === 'transmise' || m.st === 'renvoyee') {
+          m.st = 'brouillon';
+          delete m.sent;
+          logM(m, 'Repassée en brouillon', '', '', 'Réimport du fichier RH : à transmettre de nouveau');
+        }
+        r[k] = m;
+      });
+      return r;
+    };
+    S.m = keepM(S.m);
+    Object.keys(S.store).forEach((c) => (S.store[c] = keepM(S.store[c])));
+    S.com = keepByNni(S.com, keep)!;
+    for (const c in S.rev || {}) S.rev![c] = keepByNni(S.rev![c], keep)!;
+    for (const c in S.ann || {}) S.ann![c] = keepByNni(S.ann![c], keep)!;
+    if (S.fj) S.fj = keepByNni(S.fj, keep);
+    if (S.exc) S.exc = S.exc.filter((x) => keep.has(x.nni));
+  } else {
+    S.m = {};
+    S.com = {};
+    S.store = {};
+    S.rev = {};
+    S.ann = {};
+  }
   S.camps.forEach((c) => {
     delete c.reviews; delete c.supervisors; delete c.director;
-    delete c.nrGroups;
+    if (!reimport) delete c.nrGroups;
+    if (reimport) {
+      // les enveloppes suivent leur équipe, retrouvée par son rattachement et son nom
+      Object.values(c.cfg).forEach((x) => {
+        const v: Record<string, number> = {};
+        for (const t in x.v) if (t === '*') v[t] = x.v[t]; else if (map[t]) v[map[t]] = x.v[t];
+        x.v = v;
+      });
+      if (c.nrGroups)
+        c.nrGroups = c.nrGroups
+          .map((g) => ({ ...g, members: g.members.filter((t) => map[t]).map((t) => map[t]).sort() }))
+          .filter((g) => g.members.length);
+      return;
+    }
     c.lib = { nr: 'Enveloppe NR', pp: 'RVI', pe: 'PVPA', rc: RC_LIB, gl: GL_LIB, rs: RS_LIB };
     c.plafond = 15;
     c.cfg = {

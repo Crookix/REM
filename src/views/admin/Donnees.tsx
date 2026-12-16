@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { GrpSelect, MgrSelect, TeamSelect } from '../../components/OrgSelects';
 import { grid } from '../../domain/grille';
 import { analyseFile } from '../../domain/importRH';
-import { teamPath, canAdm, commitImport, E, ENTITE, grps, heads, resetDemo, S, TEAM, TEAMS } from '../../state/model';
-import { emit, notify, openFiche, ui } from '../../state/ui';
+import { teamPath, bilanImport, canAdm, commitImport, libBilanImport, E, ENTITE, grps, heads, resetDemo, S, TEAM, TEAMS } from '../../state/model';
+import { emit, notify, openFiche, openModal, ui } from '../../state/ui';
 
 export async function importFile(f: File) {
   ui.impMsg = `Lecture de ${f.name}…`;
@@ -14,11 +14,22 @@ export async function importFile(f: File) {
     emit();
     return;
   }
-  commitImport(f.name, out.sheet, out.result);
   ui.impMsg = '';
-  ui.F.team = '';
-  ui.F.grp = '';
-  notify(`${out.result.emps.length} salariés importés depuis « ${out.sheet} ».`, true);
+  emit();
+  const res = out.result;
+  openModal({
+    title: 'Remplacer les données par ce fichier ?',
+    text: `${f.name} · feuille « ${out.sheet} »`,
+    items: libBilanImport(bilanImport(res)),
+    noInput: true,
+    ok: 'Remplacer les données',
+    onOk: () => {
+      commitImport(f.name, out.sheet, res);
+      ui.F.team = '';
+      ui.F.grp = '';
+      notify(`${res.emps.length} salariés importés depuis « ${out.sheet} ».`, true);
+    },
+  });
 }
 
 function Moves() {

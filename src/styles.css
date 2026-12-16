@@ -2487,6 +2487,15 @@
     color: var(--mut);
     font-size: var(--t-md);
   }
+  .mbox .mlist {
+    margin: 0 0 14px;
+    padding-left: 1.2em;
+    color: var(--mut);
+    font-size: var(--t-md);
+  }
+  .mbox .mlist li + li {
+    margin-top: 4px;
+  }
   .mbox label {
     display: block;
     font-size: var(--t-sm);
