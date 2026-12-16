@@ -2308,12 +2308,14 @@ export function libBilanImport(b: ImportBilan): string[] {
     l.push(
       `${n(b.gardees, 'mesure gardée', 'mesures gardées')} pour les salariés retrouvés dans le fichier.` +
         (b.aRetransmettre
-          ? ` ${b.aRetransmettre > 1 ? b.aRetransmettre + ' étaient transmises ou renvoyées : elles repassent' : '1 était transmise ou renvoyée : elle repasse'} en brouillon et devront être transmises de nouveau.`
+          ? b.aRetransmettre > 1
+            ? ` ${b.aRetransmettre} étaient transmises ou renvoyées : elles repassent en brouillon et devront être transmises de nouveau.`
+            : ' 1 était transmise ou renvoyée : elle repasse en brouillon et devra être transmise de nouveau.'
           : ''),
     );
   if (b.perdues) {
     const noms = b.sortants.slice(0, 5).join(', ') + (b.sortants.length > 5 ? ` et ${b.sortants.length - 5} autres` : '');
-    l.push(`${n(b.perdues, 'mesure supprimée', 'mesures supprimées')} : salariés absents du fichier${noms ? ` (${noms})` : ''}.`);
+    l.push(`${n(b.perdues, 'mesure supprimée', 'mesures supprimées')} : ${b.sortants.length > 1 ? 'salariés absents' : 'salarié absent'} du fichier${noms ? ` (${noms})` : ''}.`);
   }
   if (b.dossiers)
     l.push(`${n(b.dossiers, 'dossier de validation repart', 'dossiers de validation repartent')} de zéro, car les équipes sont reconstruites à partir du fichier.`);
