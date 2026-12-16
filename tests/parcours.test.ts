@@ -149,3 +149,12 @@ describe('libellés en minuscule', () => {
     expect(lc('Enveloppe NR')).toBe('enveloppe NR');
   });
 });
+
+describe('données de démonstration', () => {
+  it('ne transmet une mesure qu’avec le dossier de son équipe, et ne la valide qu’au bout du circuit', () => {
+    const ms = Object.values(M.S.m).filter((m) => m.t !== 'rs');
+    ms.filter((m) => m.st === 'transmise').forEach((m) => expect(M.pendingFor(M.EMP[m.nni].team)).toBeTruthy());
+    ms.filter((m) => m.st === 'validee').forEach((m) => expect(M.dossierValide(M.EMP[m.nni].team)).toBe(true));
+    ms.filter((m) => m.st === 'brouillon').forEach((m) => expect(M.locked(M.EMP[m.nni].team)).toBe(false));
+  });
+});

@@ -70,6 +70,14 @@ describe('JDD des salariés hors forfait jours', () => {
     delete M.S.fj[e.nni];
   });
   it('exporte les JDD validés dans le fichier EVIC, en euros', () => {
+    // un JDD n'est validé qu'au bout du circuit : on fait valider le dossier de son équipe
+    const team = M.EMP[Object.values(M.S.m).find((x) => x.t === 'jd' && x.st === 'brouillon')!.nni].team;
+    M.setUser('kb');
+    M.submitTeam(team, noop);
+    for (const u of M.dossier(team)!.route) {
+      M.setUser(u);
+      M.reviewTeam(team, null, noop);
+    }
     const m = Object.values(M.S.m).find((x) => x.t === 'jd' && x.st === 'validee')!;
     const txt = M.exportTxt('si');
     expect(txt).toContain(`${m.nni};`);
