@@ -81,6 +81,7 @@ Dépendance unique côté serveur : `openid-client`. Pas de framework HTTP, pas 
 | `COOKIE_SECURE` | oui en production | Cookies `Secure` |
 | `SESSION_HOURS` | 8 | Durée de session |
 | `REM_ADMINS` | – | NNI qui reçoivent le rôle `admin` sans habilitation (premier démarrage) |
+| `CONTACT_RH` | – | Contact affiché aux personnes connectées sans habilitation (ex. adresse générique RH) ; vide : aucun |
 | `DEV_NNI`, `DEV_NOM` | `DEV00001`, « Utilisateur de développement » | Identité fixe en mode `dev` |
 | `NODE_EXTRA_CA_CERTS` | – | Autorité de certification interne |
 

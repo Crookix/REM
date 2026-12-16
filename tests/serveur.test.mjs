@@ -155,7 +155,11 @@ describe('habilitations', () => {
     const { get } = await demarrer({ DEV_NNI: 'B77777', DEV_NOM: 'Bruno' });
     const r = await get('/api/moi');
     expect(r.status).toBe(403);
-    expect(await r.json()).toEqual({ erreur: 'non_habilite', nni: 'B77777', nom: 'Bruno' });
+    expect(await r.json()).toEqual({ erreur: 'non_habilite', nni: 'B77777', nom: 'Bruno', contactRh: null });
+  });
+  it('donne le contact RH réglé par CONTACT_RH à une personne sans habilitation', async () => {
+    const { get } = await demarrer({ DEV_NNI: 'B77777', DEV_NOM: 'Bruno', CONTACT_RH: 'rh-rem@exemple.fr' });
+    expect((await (await get('/api/moi')).json()).contactRh).toBe('rh-rem@exemple.fr');
   });
   it('donne le rôle administrateur aux NNI de REM_ADMINS', async () => {
     const { get } = await demarrer({ DEV_NNI: 'b77777', REM_ADMINS: 'A1, B77777' });
