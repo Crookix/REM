@@ -1,4 +1,4 @@
-import { allowedTeams, fixedPath, hierarchy, matchesPath, scopeTeams, selectedPath, selectPath, E, type Level } from '../state/model';
+import { TEAM, allowedTeams, fixedPath, hierarchy, matchesPath, scopeTeams, selectedPath, selectPath, E, type Level } from '../state/model';
 import { emit, ui } from '../state/ui';
 import { lc } from '../domain/format';
 
@@ -10,6 +10,35 @@ export function changeScope(next:string[]) {
   ui.keepY=window.scrollY;
   ui.sel.clear();
   emit();
+}
+/** Niveau suivant du périmètre affiché : un groupe par direction, sous-direction ou service, trié par nom.
+ *  Vide quand on est déjà au niveau des équipes. */
+export function branches(ids:string[]) {
+  const path=selectedPath();
+  const grouped=new Map<string,{name:string; ids:string[]; path:string[]}>();
+  for (const id of ids) {
+    const next=hierarchy(id)[path.length];
+    if (!next) continue;
+    const group=grouped.get(next.key) || {name:next.name,ids:[],path:[...path,next.key]};
+    group.ids.push(id);
+    grouped.set(next.key,group);
+  }
+  return [...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+}
+/** Lignes d'un tableau dépliable : le niveau suivant, ou les équipes quand il n'y en a plus. */
+export function levelRows(ids:string[]) {
+  const groups=ids.length>1 ? branches(ids) : [];
+  return groups.length
+    ? groups.map(g=>({...g,leaf:false}))
+    : ids.map(id=>({name:TEAM[id].nom,ids:[id],path:selectedPath(),leaf:true}));
+}
+/** Intitulé de la première colonne selon le niveau affiché. */
+export function levelHead(ids:string[]) {
+  return ids.length<2 || !branches(ids).length ? 'Équipe' : selectedPath().length ? 'Périmètre' : 'Direction';
+}
+/** Nom cliquable d'une ligne : descend d'un niveau, sauf au niveau des équipes. */
+export function LevelName({row}:{row:{name:string; path:string[]; leaf:boolean}}) {
+  return row.leaf ? <>{row.name}</> : <button className="nm" onClick={()=>changeScope(row.path)}>{row.name}<span aria-hidden="true"> ›</span></button>;
 }
 export function ScopePicker(){
   const ids=allowedTeams(), path=selectedPath();
