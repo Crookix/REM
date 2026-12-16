@@ -9,6 +9,7 @@ import { useFocusTrap } from './components/useFocusTrap';
 import { isDum } from './state/model';
 import { canSee, EMP, restoreUndo, S, user } from './state/model';
 import { closeModal, emit, notify, ui, useApp, VIEWS, type View } from './state/ui';
+import { suivreZonesDefilantes } from './components/scrollRegions';
 import { Accueil } from './views/Accueil';
 import { Admin } from './views/Admin';
 import { Aide } from './views/Aide';
@@ -234,6 +235,7 @@ function Tip() {
 
 export function App() {
   useApp();
+  useEffect(() => suivreZonesDefilantes(), []);
   // un changement de périmètre recrée la vue : on reste à la même hauteur de page
   useLayoutEffect(() => {
     if (ui.keepY == null) return;

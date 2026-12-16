@@ -110,6 +110,8 @@ export const ui = {
   nav: false,
   toast: { msg: '', undo: false, on: false, id: 0 },
   impMsg: '',
+  /** Le message d'import est une erreur (fichier refusé) : annoncé tout de suite. */
+  impErr: false,
 };
 
 let version = 0;

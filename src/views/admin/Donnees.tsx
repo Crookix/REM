@@ -7,10 +7,12 @@ import { emit, notify, openFiche, openModal, ui } from '../../state/ui';
 
 export async function importFile(f: File) {
   ui.impMsg = `Lecture de ${f.name}…`;
+  ui.impErr = false;
   emit();
   const out = await analyseFile(await f.arrayBuffer(), (nr) => !!grid()[nr]);
   if (!out.ok) {
     ui.impMsg = out.message;
+    ui.impErr = true;
     emit();
     return;
   }
@@ -186,7 +188,10 @@ export function Donnees() {
                   }}
                 />
                 <span className="mut" style={{ fontSize: 14 }} aria-live="polite">
-                  {ui.impMsg}
+                  {ui.impErr ? '' : ui.impMsg}
+                </span>
+                <span className="err" role="alert" style={{ marginTop: 0 }}>
+                  {ui.impErr ? ui.impMsg : ''}
                 </span>
               </>
             )}

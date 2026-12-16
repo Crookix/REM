@@ -308,19 +308,35 @@ export function Droits() {
                           <td style={{ whiteSpace: 'nowrap' }}>
                             {aRetirer === h.id ? (
                               <>
-                                <button className="btn sm pri" onClick={() => void retrait(h.id)}>
+                                <button
+                                  className="btn sm pri"
+                                  aria-label={`Confirmer le retrait du rôle ${habLibelle(h)} de ${h.nom || h.nni}`}
+                                  onClick={() => void retrait(h.id)}
+                                >
                                   Confirmer le retrait
                                 </button>{' '}
-                                <button className="btn sm" onClick={() => setARetirer(null)}>
+                                <button
+                                  className="btn sm"
+                                  aria-label={`Annuler le retrait du rôle ${habLibelle(h)} de ${h.nom || h.nni}`}
+                                  onClick={() => setARetirer(null)}
+                                >
                                   Annuler
                                 </button>
                               </>
                             ) : (
                               <>
-                                <button className="btn sm" onClick={() => setEdite(h.id)}>
+                                <button
+                                  className="btn sm"
+                                  aria-label={`Modifier le rôle ${habLibelle(h)} de ${h.nom || h.nni}`}
+                                  onClick={() => setEdite(h.id)}
+                                >
                                   Modifier
                                 </button>{' '}
-                                <button className="btn sm" onClick={() => setARetirer(h.id)}>
+                                <button
+                                  className="btn sm"
+                                  aria-label={`Retirer le rôle ${habLibelle(h)} de ${h.nom || h.nni}`}
+                                  onClick={() => setARetirer(h.id)}
+                                >
                                   Retirer
                                 </button>
                               </>
