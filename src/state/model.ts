@@ -2246,6 +2246,36 @@ type ImportRes = { emps: ImportData['emps']; pb: string[]; found: number };
 /** Toutes les mesures, campagne courante comprise : [campagne, mesures]. */
 const allMeasures = (): [string, Measures][] => [[S.cur, S.m], ...Object.entries(S.store)];
 
+/**
+ * Équipes d'avant et d'après l'import : une équipe est la même si elle garde son rattachement
+ * (DUM, SDUM, FSDUM) et son nom. Renvoie l'id de la nouvelle équipe pour chaque ancien id.
+ */
+function teamMap(res: ImportRes): Record<string, string> {
+  const oldEmps = S.imp?.emps || [],
+    oldOf = importTeamOf(oldEmps),
+    newOf = importTeamOf(res.emps),
+    newId: Record<string, string> = {},
+    map: Record<string, string> = {};
+  res.emps.forEach((e) => {
+    const k = newOf(e).key;
+    if (!newId[k]) newId[k] = 't' + (Object.keys(newId).length + 1);
+  });
+  oldEmps.forEach((e) => {
+    const k = oldOf(e).key;
+    if (e.team && newId[k]) map[e.team] = newId[k];
+  });
+  return map;
+}
+
+/** Équipes qui ont une enveloppe réglée à la main et qui ne sont plus dans le fichier. */
+function enveloppesPerdues(map: Record<string, string>) {
+  const ids = new Set<string>();
+  S.camps.forEach((c) =>
+    Object.values(c.cfg).forEach((x) => Object.keys(x.v).forEach((t) => t !== '*' && !map[t] && +x.v[t] && ids.add(t))),
+  );
+  return [...ids].map((t) => TEAM[t]?.nom || t);
+}
+
 /** Ce que l'import va changer, pour la fenêtre de confirmation des RH. */
 export interface ImportBilan {
   /** Des données importées sont déjà en place : les mesures des salariés retrouvés sont gardées. */
@@ -2261,6 +2291,8 @@ export interface ImportBilan {
   /** Salariés absents du fichier qui avaient des mesures. */
   sortants: string[];
   dossiers: number;
+  /** Équipes dont l'enveloppe réglée à la main disparaît avec elles. */
+  enveloppesPerdues: string[];
   saisieOuverte: boolean;
 }
 
@@ -2291,6 +2323,7 @@ export function bilanImport(res: ImportRes): ImportBilan {
     perdues,
     sortants: reimport ? [...sortants].sort((x, y) => x.localeCompare(y)) : [],
     dossiers: S.camps.reduce((n, c) => n + Object.keys(c.reviews || {}).length, 0),
+    enveloppesPerdues: reimport ? enveloppesPerdues(teamMap(res)) : [],
     saisieOuverte: S.camps.some((c) => c.statut === 'ouverte'),
   };
 }
@@ -2319,7 +2352,12 @@ export function libBilanImport(b: ImportBilan): string[] {
   }
   if (b.dossiers)
     l.push(`${n(b.dossiers, 'dossier de validation repart', 'dossiers de validation repartent')} de zéro, car les équipes sont reconstruites à partir du fichier.`);
-  l.push("Le paramétrage des campagnes est conservé. Les délégations, les changements d'équipe et les enveloppes réglées équipe par équipe sont à refaire.");
+  l.push(
+    'Les enveloppes restent attachées à leur équipe. Celles calculées sur la masse salariale ou sur les effectifs se recalculent avec les salariés ajoutés ou retirés ; les montants saisis équipe par équipe sont gardés.',
+  );
+  if (b.enveloppesPerdues.length)
+    l.push(`${b.enveloppesPerdues.length > 1 ? 'Ces équipes ne sont plus' : "Cette équipe n'est plus"} dans le fichier, leur enveloppe saisie est retirée : ${b.enveloppesPerdues.join(', ')}.`);
+  l.push("Le paramétrage des campagnes est conservé. Les délégations et les changements d'équipe sont à refaire.");
   return l;
 }
 
@@ -2334,12 +2372,13 @@ function keepByNni<T>(o: Record<string, T> | undefined, keep: Set<string>) {
 /**
  * Enregistre un fichier RH. Premier import (données de démonstration en place) : tout repart de zéro.
  * Réimport : les mesures, commentaires, examens, annonces et exceptions des salariés retrouvés sont gardés,
- * ainsi que le paramétrage des campagnes. Les équipes étant reconstruites, les dossiers de validation,
- * délégations et réglages par équipe repartent de zéro, et les mesures transmises redeviennent des brouillons.
+ * ainsi que le paramétrage des campagnes et les enveloppes de chaque équipe retrouvée. Les dossiers de validation
+ * et délégations repartent de zéro, et les mesures transmises redeviennent des brouillons.
  */
 export function commitImport(file: string, sheet: string, res: ImportRes) {
   const reimport = !!S.imp,
-    keep = new Set(res.emps.map((e) => e.nni));
+    keep = new Set(res.emps.map((e) => e.nni)),
+    map = reimport ? teamMap(res) : {};
   snap();
   S.del = [];
   S.imp = {
@@ -2382,10 +2421,18 @@ export function commitImport(file: string, sheet: string, res: ImportRes) {
   }
   S.camps.forEach((c) => {
     delete c.reviews; delete c.supervisors; delete c.director;
-    delete c.nrGroups;
+    if (!reimport) delete c.nrGroups;
     if (reimport) {
-      // réglages par équipe : les identifiants d'équipe changent, seul le réglage global est gardé
-      Object.values(c.cfg).forEach((x) => (x.v = '*' in x.v ? { '*': x.v['*'] } : {}));
+      // les enveloppes suivent leur équipe, retrouvée par son rattachement et son nom
+      Object.values(c.cfg).forEach((x) => {
+        const v: Record<string, number> = {};
+        for (const t in x.v) if (t === '*') v[t] = x.v[t]; else if (map[t]) v[map[t]] = x.v[t];
+        x.v = v;
+      });
+      if (c.nrGroups)
+        c.nrGroups = c.nrGroups
+          .map((g) => ({ ...g, members: g.members.filter((t) => map[t]).map((t) => map[t]).sort() }))
+          .filter((g) => g.members.length);
       return;
     }
     c.lib = { nr: 'Enveloppe NR', pp: 'RVI', pe: 'PVPA', rc: RC_LIB, gl: GL_LIB, rs: RS_LIB };
