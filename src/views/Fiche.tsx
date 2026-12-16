@@ -1,4 +1,4 @@
-import { locked, disp, forfaitSrc, jddEur, jddJour, jddOk, libVerif, saisirMontant, verifMontant } from '../state/model';
+import { curseurPrime, locked, disp, forfaitSrc, jddEur, jddJour, jddOk, libVerif, saisirMontant, verifMontant } from '../state/model';
 import { useEffect, useRef, useState } from 'react';
 import { addExc, dateBloquee, dateNote, EXC_LIB, EXC_POSABLES, excOf, excs, excVal, exclu, removeExc } from '../state/model';
 import { Actions, hasActions } from '../components/Actions';
@@ -54,6 +54,7 @@ import {
   user,
   vv,
   Y,
+  PAS_CURSEUR,
 } from '../state/model';
 import { emit, notify, openFiche, ui } from '../state/ui';
 import { RevSelect } from '../components/RevSelect';
@@ -228,10 +229,79 @@ function A1({ n, t, pct }: { n: string; t: 'pp' | 'pe'; pct?: boolean }) {
   );
 }
 
+/** Montant d'une prime, ou la valeur en cours de glissement sur son curseur. */
+const vLive = (n: string, t: MontantType) =>
+  ui.curseur && ui.curseur.n === n && ui.curseur.t === t ? ui.curseur.v : +vv(n, t) || 0;
+
+/**
+ * Curseur d'une prime : fait varier le montant par pas de 50 €, de 0 au seuil « à vérifier » des RH.
+ * Trait en pointillé au montant de l'an dernier. Affiché en direct, enregistré au lâcher (ou à chaque flèche).
+ */
+function PrimeCurseur({ e, t }: { e: Employee; t: 'pp' | 'pe' }) {
+  const n = e.nni,
+    b = curseurPrime(n, t),
+    ref = useRef<HTMLInputElement>(null),
+    v = vLive(n, t),
+    off = !canEdit(n, t);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // « change » natif : au lâcher de la souris ou à chaque flèche du clavier
+    const fin = () => {
+      const c = ui.curseur;
+      ui.curseur = null;
+      if (c && c.n === n && c.t === t && c.v !== (+vv(n, t) || 0)) saisirMontant(n, t, String(c.v), notify);
+      emit();
+    };
+    el.addEventListener('change', fin);
+    return () => {
+      el.removeEventListener('change', fin);
+      // fiche fermée en plein glissement : rien n'est enregistré, la valeur affichée revient
+      if (ui.curseur && ui.curseur.n === n && ui.curseur.t === t) ui.curseur = null;
+    };
+  }, [n, t]);
+  if (!b) return null;
+  const hors = v > b.max,
+    pos = (x: number) => `${Math.min(100, (x / b.max) * 100)}%`,
+    y = Y() - 1;
+  return (
+    <div className={'curseur' + (hors ? ' hors' : '')}>
+      <input
+        ref={ref}
+        type="range"
+        min={0}
+        max={b.max}
+        step={PAS_CURSEUR}
+        value={Math.min(v, b.max)}
+        disabled={off}
+        aria-label={`${TYPES[t].lib} pour ${e.nom}, curseur en euros`}
+        aria-valuetext={`${fE(v)}, ${fP(rate(n, v, t))} ${baseLib(n, t)}${b.a1 ? `, ${y} : ${fE(b.a1)}` : ''}`}
+        onChange={(ev) => {
+          ui.curseur = { n, t, v: +ev.target.value };
+          emit();
+        }}
+      />
+      {b.a1 != null && (
+        <span className="curseur-a1" style={{ left: pos(b.a1) }} aria-hidden="true">
+          <span>
+            {y} : {fE(b.a1)}
+          </span>
+        </span>
+      )}
+      <span className="curseur-b" aria-hidden="true">
+        <span>0 €</span>
+        <span>{fE(b.max)}</span>
+      </span>
+      {hors && <span className="sub">Au-delà du curseur : montant saisi dans le champ.</span>}
+      {gm(n, t)?.def && <span className="sub">Pré-remplie par les RH, à ajuster.</span>}
+    </div>
+  );
+}
+
 /** Taux d'une prime (sur la masse RVI ou PVPA, sinon le fixe), lié au montant : modifier l'un recalcule l'autre. */
 function PctField({ e, t, id }: { e: Employee; t: MontantType; id: string }) {
   const n = e.nni,
-    v = +vv(n, t) || 0;
+    v = vLive(n, t);
   return (
     <span className="row">
       <CommitInput
@@ -253,7 +323,7 @@ function PctField({ e, t, id }: { e: Employee; t: MontantType; id: string }) {
 
 function EuroField({ e, t, id, label }: { e: Employee; t: MontantType; id: string; label: string }) {
   const n = e.nni,
-    v = +vv(n, t) || 0,
+    v = vLive(n, t),
     chk = verifMontant(n, t, v);
   return (
     <>
@@ -548,7 +618,7 @@ function Proposition({ e }: { e: Employee }) {
         <div className="pf">
           <label htmlFor="p-pp">{TYPES.pp.lib}</label>
           <EuroField e={e} t="pp" id="p-pp" label={TYPES.pp.lib} />
-          <A1 n={n} t="pp" />
+          {!curseurPrime(n, 'pp') && <A1 n={n} t="pp" />}
         </div>
         <div className="pf">
           <label htmlFor="p-ppt">Taux</label>
@@ -558,13 +628,15 @@ function Proposition({ e }: { e: Employee }) {
         <div className="pf">
           <label htmlFor="p-pe">{TYPES.pe.lib}</label>
           <EuroField e={e} t="pe" id="p-pe" label={TYPES.pe.lib} />
-          <A1 n={n} t="pe" />
+          {!curseurPrime(n, 'pe') && <A1 n={n} t="pe" />}
         </div>
         <div className="pf">
           <label htmlFor="p-pet">Taux</label>
           <PctField e={e} t="pe" id="p-pet" />
           <A1 n={n} t="pe" pct />
         </div>
+        <PrimeCurseur e={e} t="pp" />
+        <PrimeCurseur e={e} t="pe" />
         <JddField e={e} />
         <div className="pf">
           <label htmlFor="p-d2">Versement</label>
