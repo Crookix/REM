@@ -853,6 +853,11 @@
   .cell.w {
     width: 6.8em;
   }
+  /* montant au-delà d'un seuil des RH : à vérifier */
+  .cell.chk {
+    border-color: var(--warn);
+    border-width: 2px;
+  }
   .cell.d {
     width: 9.8em;
     text-align: left;

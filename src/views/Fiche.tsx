@@ -1,4 +1,4 @@
-import { locked, disp, forfaitSrc, jddEur, jddJour, jddOk } from '../state/model';
+import { locked, disp, forfaitSrc, jddEur, jddJour, jddOk, libVerif, saisirMontant, verifMontant } from '../state/model';
 import { useEffect, useRef, useState } from 'react';
 import { addExc, dateBloquee, dateNote, EXC_LIB, EXC_POSABLES, excOf, excs, excVal, exclu, removeExc } from '../state/model';
 import { Actions, hasActions } from '../components/Actions';
@@ -9,7 +9,7 @@ import { DateField, MotSelect, PlageField, PriSelect } from '../components/Mesur
 import { Stepper } from '../components/Stepper';
 import { fAn, fD, fE, fP, frDec, ini, num, plural as s, lc } from '../domain/format';
 import { ECHL, MOIS, mens } from '../domain/grille';
-import type { Employee, ExcKind, Measure, MType } from '../domain/types';
+import type { Employee, ExcKind, Measure, MontantType, MType } from '../domain/types';
 import {
   age,
   alerts,
@@ -43,7 +43,6 @@ import {
   newSit,
   progress,
   rate,
-  primeBase,
   baseLib,
   S,
   scopeEmps,
@@ -229,7 +228,7 @@ function A1({ n, t, pct }: { n: string; t: 'pp' | 'pe'; pct?: boolean }) {
 }
 
 /** Taux d'une prime (sur la masse RVI ou PVPA, sinon le fixe), lié au montant : modifier l'un recalcule l'autre. */
-function PctField({ e, t, id }: { e: Employee; t: MType; id: string }) {
+function PctField({ e, t, id }: { e: Employee; t: MontantType; id: string }) {
   const n = e.nni,
     v = +vv(n, t) || 0;
   return (
@@ -241,29 +240,44 @@ function PctField({ e, t, id }: { e: Employee; t: MType; id: string }) {
         disabled={!canEdit(n, t)}
         inputMode="decimal"
         aria-label={`Taux de ${lc(TYPES[t].lib)} pour ${e.nom}, en pourcentage ${baseLib(n, t)}`}
-        onCommit={(x) => commit(n, t, Math.max(0, Math.round((primeBase(n, t) * num(x)) / 100)))}
+        onCommit={(x) => {
+          saisirMontant(n, t as MontantType, x, notify, true);
+          emit();
+        }}
       />
       <span className="unit">% {baseLib(n, t)}</span>
     </span>
   );
 }
 
-function EuroField({ e, t, id, label }: { e: Employee; t: MType; id: string; label: string }) {
+function EuroField({ e, t, id, label }: { e: Employee; t: MontantType; id: string; label: string }) {
   const n = e.nni,
-    v = +vv(n, t) || 0;
+    v = +vv(n, t) || 0,
+    chk = verifMontant(n, t, v);
   return (
-    <span className="row">
-      <CommitInput
-        className={'cell w' + (v ? ' on' : '')}
-        id={id}
-        value={v || ''}
-        disabled={!canEdit(n, t)}
-        inputMode="decimal"
-        aria-label={`${label} pour ${e.nom}, en euros`}
-        onCommit={(x) => commit(n, t, Math.max(0, Math.round(num(x))))}
-      />
-      <span className="unit">€</span>
-    </span>
+    <>
+      <span className="row">
+        <CommitInput
+          className={'cell w' + (v ? ' on' : '') + (chk.niveau !== 'ok' ? ' chk' : '')}
+          id={id}
+          value={v || ''}
+          disabled={!canEdit(n, t)}
+          inputMode="decimal"
+          aria-label={`${label} pour ${e.nom}, en euros`}
+          aria-describedby={chk.niveau !== 'ok' ? id + '-chk' : undefined}
+          onCommit={(x) => {
+            saisirMontant(n, t, x, notify);
+            emit();
+          }}
+        />
+        <span className="unit">€</span>
+      </span>
+      {chk.niveau !== 'ok' && (
+        <span className="hint w" id={id + '-chk'}>
+          {libVerif(n, t, chk)}
+        </span>
+      )}
+    </>
   );
 }
 

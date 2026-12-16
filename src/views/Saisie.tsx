@@ -8,9 +8,12 @@ import { Icon } from '../components/Icon';
 import { DateField, ExcBadge, MotSelect, PlageField, PriSelect } from '../components/MesureSelects';
 import { Stepper } from '../components/Stepper';
 import { fD, fE, fL, fP, frDec, ini, num, plural as s } from '../domain/format';
-import type { Employee, Measure, MType } from '../domain/types';
+import type { Employee, Measure, MontantType, MType } from '../domain/types';
 import {
   alertOpen,
+  libVerif,
+  saisirMontant,
+  verifMontant,
   ANC,
   ancGF,
   ancK,
@@ -38,7 +41,6 @@ import {
   phase,
   progress,
   rate,
-  primeBase,
   baseLib,
   type RowKey,
   scopeEmps,
@@ -182,20 +184,40 @@ function Hints({ n }: { n: string }) {
 }
 
 /** Montant en euros saisi dans le tableau. */
-function Euro({ e, t, label }: { e: Employee; t: MType; label: string }) {
+function Euro({ e, t, label }: { e: Employee; t: MontantType; label: string }) {
   const n = e.nni,
-    v = +vv(n, t) || 0;
-  if (!typer(n)) return <span className="num">{v ? fE(v) : '–'}</span>;
+    v = +vv(n, t) || 0,
+    chk = verifMontant(n, t, v),
+    id = `c-${n}-${t}`;
+  const hint = chk.niveau !== 'ok' && (
+    <span className="hint w" id={id + '-chk'}>
+      {libVerif(n, t, chk)}
+    </span>
+  );
+  if (!typer(n))
+    return (
+      <>
+        <span className="num">{v ? fE(v) : '–'}</span>
+        {hint}
+      </>
+    );
   return (
-    <CommitInput
-      className={'cell w' + (v ? ' on' : '')}
-      id={`c-${n}-${t}`}
-      value={v || ''}
-      disabled={!canEdit(n, t)}
-      inputMode="decimal"
-      aria-label={`${e.nom}, ${label}, en euros`}
-      onCommit={(x) => commit(n, t, Math.max(0, Math.round(num(x))))}
-    />
+    <>
+      <CommitInput
+        className={'cell w' + (v ? ' on' : '') + (chk.niveau !== 'ok' ? ' chk' : '')}
+        id={id}
+        value={v || ''}
+        disabled={!canEdit(n, t)}
+        inputMode="decimal"
+        aria-label={`${e.nom}, ${label}, en euros`}
+        aria-describedby={hint ? id + '-chk' : undefined}
+        onCommit={(x) => {
+          saisirMontant(n, t, x, notify);
+          emit();
+        }}
+      />
+      {hint}
+    </>
   );
 }
 
@@ -407,7 +429,7 @@ function A1({ n, t, pct }: { n: string; t: 'pp' | 'pe'; pct?: boolean }) {
 }
 
 /** Taux d'une prime (sur la masse RVI ou PVPA, sinon le fixe), lié au montant en euros : modifier l'un recalcule l'autre. */
-function Pct({ e, t, label }: { e: Employee; t: MType; label: string }) {
+function Pct({ e, t, label }: { e: Employee; t: MontantType; label: string }) {
   const n = e.nni,
     v = +vv(n, t) || 0;
   if (!typer(n)) return <span className="num">{v ? fP(rate(n, v, t)) : '–'}</span>;
@@ -419,7 +441,10 @@ function Pct({ e, t, label }: { e: Employee; t: MType; label: string }) {
       disabled={!canEdit(n, t)}
       inputMode="decimal"
       aria-label={`${e.nom}, ${label}, en pourcentage ${baseLib(n, t)}`}
-      onCommit={(x) => commit(n, t, Math.max(0, Math.round((primeBase(n, t) * num(x)) / 100)))}
+      onCommit={(x) => {
+        saisirMontant(n, t, x, notify, true);
+        emit();
+      }}
     />
   );
 }

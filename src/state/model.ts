@@ -33,6 +33,8 @@ import type {
   LogEntry,
   Measure,
   MType,
+  MontantType,
+  SeuilKey,
   Plage,
   Regle,
   Team,
@@ -1903,6 +1905,79 @@ export function setAlerte(k: 'sansNR' | 'tempsGF', v: number) {
   trace(`Alertes · ${ALERTE_LIB[k]} : ${x ? `à partir de ${frDec(x)} ans` : 'désactivée'}`);
   save();
 }
+/* ---------- seuils sur les montants (réglés par les RH, comme les alertes) ---------- */
+
+/** Seuils par défaut, en % : à vérifier au-delà ; plafond : refusé au-delà. */
+export const SEUILS0: Record<SeuilKey, number> = { ai: 10, pp: 15, pe: 15, plafond: 50 };
+export const MONTANTS: MontantType[] = ['ai', 'pp', 'pe'];
+export const SEUIL_LIB: Record<SeuilKey, string> = {
+  ai: TYPES.ai.lib,
+  pp: TYPES.pp.lib,
+  pe: TYPES.pe.lib,
+  plafond: 'Plafond : montant refusé au-delà',
+};
+export const seuilCfg = (): Record<SeuilKey, number> => ({ ...SEUILS0, ...(camp().seuils || {}) });
+/** Règle un seuil en %, 0 pour le désactiver. */
+export function setSeuil(k: SeuilKey, v: number) {
+  if (!canAdm()) return;
+  snap();
+  const c = camp(),
+    x = Math.max(0, Math.min(1000, Math.round(v * 10) / 10 || 0));
+  c.seuils = { ...(c.seuils || {}), [k]: x };
+  trace(`Seuils · ${SEUIL_LIB[k]} : ${x ? `${frDec(x)} %` : 'désactivé'}`);
+  save();
+}
+export interface VerifMontant {
+  niveau: 'ok' | 'verifier' | 'refuse';
+  /** Part du montant, en % du fixe ou de l'assiette de la prime. */
+  pct: number;
+  /** Seuil franchi, en %. */
+  seuil: number;
+}
+/** Contrôle un montant en euros par rapport aux seuils des RH. */
+export function verifMontant(nni: string, t: MontantType, eur: number): VerifMontant {
+  const s = seuilCfg(),
+    // sans fixe ni assiette connus (import incomplet), le montant ne peut pas être rapporté : pas de contrôle
+    pct = eur > 0 && EMP[nni] && primeBase(nni, t) > 0 ? rate(nni, eur, t) : 0;
+  if (s.plafond && pct > s.plafond) return { niveau: 'refuse', pct, seuil: s.plafond };
+  if (s[t] && pct > s[t]) return { niveau: 'verifier', pct, seuil: s[t] };
+  return { niveau: 'ok', pct, seuil: 0 };
+}
+/** Texte d'un montant à vérifier : « 1 626 % du fixe : vérifiez le montant ». */
+export const libVerif = (nni: string, t: MontantType, v: VerifMontant) =>
+  `${fP(Math.round(v.pct))} ${baseLib(nni, t)} : vérifiez le montant`;
+/** Montants au-delà des seuils dans une équipe, pour les rappeler avant la transmission. */
+export function montantsAVerifier(team: string): { nni: string; t: MontantType; pct: number }[] {
+  const out: { nni: string; t: MontantType; pct: number }[] = [];
+  E.filter((e) => e.team === team).forEach((e) =>
+    MONTANTS.forEach((t) => {
+      const v = verifMontant(e.nni, t, +vv(e.nni, t) || 0);
+      if (v.niveau !== 'ok') out.push({ nni: e.nni, t, pct: v.pct });
+    }),
+  );
+  return out;
+}
+/**
+ * Enregistre un montant saisi en euros (ou en % si pct) : refuse un texte, un montant négatif
+ * ou un montant au-delà du plafond, avec un message ; un champ vidé retire la mesure.
+ */
+export function saisirMontant(nni: string, t: MontantType, raw: string, notify: Notify, pct = false): boolean {
+  const s = String(raw).replace(/[\s€%]/g, '').replace(',', '.');
+  if (!s) return setVal(nni, t, 0, notify);
+  const x = Number(s);
+  if (!isFinite(x) || x < 0) {
+    notify(pct ? 'Taux positif, en pourcentage.' : 'Montant positif, en euros.');
+    return false;
+  }
+  const eur = Math.round(pct ? (primeBase(nni, t) * x) / 100 : x),
+    v = verifMontant(nni, t, eur);
+  if (v.niveau === 'refuse') {
+    notify(`Montant refusé : ${fP(Math.round(v.pct))} ${baseLib(nni, t)}, au-delà du plafond de ${frDec(v.seuil)} % fixé par les RH.`);
+    return false;
+  }
+  return setVal(nni, t, eur, notify);
+}
+
 /** Alertes d'un salarié statutaire : sans NR ou dans le même GF depuis au moins le seuil réglé. */
 export function empAlerts(n: string): string[] {
   const e = EMP[n];
