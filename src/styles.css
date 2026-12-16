@@ -1007,6 +1007,8 @@
     overflow-x: auto;
     border: 1px solid var(--line);
     border-radius: var(--r-blk);
+    /* contient les textes masqués (.sr) en position absolue : sinon ils élargissent la page sur téléphone */
+    position: relative;
   }
   table {
     border-collapse: separate;
@@ -3461,6 +3463,51 @@
   .ann {
     grid-template-columns: 1fr;
   }
+}
+/* téléphone : première colonne figée, bord droit estompé tant qu'il reste des colonnes, salariés en cartes */
+@media (max-width: 599px) {
+  .scroll.ombre-d {
+    mask-image: linear-gradient(to left, transparent 0, #000 32px);
+  }
+  .scroll table tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--sheet);
+  }
+  .scroll table tr > th:first-child {
+    background: var(--sunk);
+  }
+}
+.cartes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.carte {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: var(--r-blk);
+}
+.carte-h {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.carte-h b {
+  display: block;
+}
+.carte-p {
+  margin: 0;
+  font-size: var(--t-sm);
+}
+.carte .btn {
+  justify-self: start;
 }
 /* bouton d'épinglage du menu : utile seulement sur écran moyen */
 .side-pin {
