@@ -110,6 +110,8 @@ export const ui = {
   nav: false,
   toast: { msg: '', undo: false, on: false, id: 0 },
   impMsg: '',
+  /** Prime en cours de glissement sur le curseur de la fiche : affichée en direct, enregistrée au lâcher. */
+  curseur: null as { n: string; t: 'pp' | 'pe'; v: number } | null,
   /** Menu épinglé sur écran moyen. */
   pin: false,
   /** Le message d'import est une erreur (fichier refusé) : annoncé tout de suite. */

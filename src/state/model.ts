@@ -2030,6 +2030,22 @@ export function verifMontant(nni: string, t: MontantType, eur: number): VerifMon
   if (s[t] && pct > s[t]) return { niveau: 'verifier', pct, seuil: s[t] };
   return { niveau: 'ok', pct, seuil: 0 };
 }
+/** Pas du curseur des primes, en euros. */
+export const PAS_CURSEUR = 50;
+/**
+ * Bornes du curseur d'une prime dans la fiche : de 0 au seuil « à vérifier » des RH
+ * (à défaut le plafond, sinon 15 %), arrondi au pas ; repère = montant de l'an dernier.
+ * Null si l'assiette est inconnue : pas de curseur.
+ */
+export function curseurPrime(nni: string, t: 'pp' | 'pe'): { max: number; a1: number | null } | null {
+  const b = EMP[nni] ? primeBase(nni, t) : 0;
+  if (!(b > 0)) return null;
+  const s = seuilCfg(),
+    pct = s[t] || s.plafond || 15,
+    max = Math.max(PAS_CURSEUR, Math.floor((b * pct) / 100 / PAS_CURSEUR) * PAS_CURSEUR),
+    a = primeA1(nni, t);
+  return { max, a1: a && a.eur > 0 ? a.eur : null };
+}
 /** Texte d'un montant à vérifier : « 1 626 % du fixe : vérifiez le montant ». */
 export const libVerif = (nni: string, t: MontantType, v: VerifMontant) =>
   `${fP(Math.round(v.pct))} ${baseLib(nni, t)} : vérifiez le montant`;
