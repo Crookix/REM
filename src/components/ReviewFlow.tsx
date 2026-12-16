@@ -1,4 +1,6 @@
-import { selectedPath, hierarchy, scopeTeams, selectTeam, teamPath, camp, dossier, gOf, locked, myTeams, pendingFor, progress, reviewerName, reviewRoute, reviewTeam, submitTeam, TEAM, TEAMS, user } from '../state/model';
+import { montantsAVerifier, selectedPath, hierarchy, scopeTeams, selectTeam, teamPath, camp, dossier, gOf, locked, myTeams, pendingFor, progress, reviewerName, reviewRoute, reviewTeam, submitTeam, TEAM, TEAMS, user } from '../state/model';
+import { EMP, TYPES } from '../state/model';
+import { fP, lc } from '../domain/format';
 import { emit, go, notify, openModal, ui } from '../state/ui';
 
 function inspect(id:string) {
@@ -11,9 +13,13 @@ function inspect(id:string) {
 function submit(id:string) {
   const p = progress([id]);
   const remaining = p.n-p.exam;
+  const chk = montantsAVerifier(id);
+  const aVerifier = chk.length
+    ? `${chk.length > 1 ? chk.length + ' montants à vérifier' : '1 montant à vérifier'} : ${chk.map(c => `${EMP[c.nni].nom} (${lc(TYPES[c.t].lib)}, ${fP(Math.round(c.pct))})`).join(' ; ')}. `
+    : '';
   openModal({
     title:'Valider ma saisie',
-    text:`${TEAM[id].nom} · ${p.exam} sur ${p.n} salariés examinés. ${remaining > 1 ? remaining + ' salariés non examinés resteront sans proposition. ' : remaining ? '1 salarié non examiné restera sans proposition. ' : ''}La saisie sera verrouillée et transmise à ${reviewerName(reviewRoute(id)[0])}.`,
+    text:`${TEAM[id].nom} · ${p.exam} sur ${p.n} salariés examinés. ${aVerifier}${remaining > 1 ? remaining + ' salariés non examinés resteront sans proposition. ' : remaining ? '1 salarié non examiné restera sans proposition. ' : ''}La saisie sera verrouillée et transmise à ${reviewerName(reviewRoute(id)[0])}.`,
     noInput:true,ok:'Valider et verrouiller',
     onOk:() => {submitTeam(id,notify);emit();}
   });

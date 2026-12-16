@@ -184,6 +184,8 @@ export interface Campaign {
   jalons?: Jalon[];
   /** Alertes sur les salariés : seuils en années (0 : alerte désactivée). */
   alertes?: { sansNR?: number; tempsGF?: number };
+  /** Seuils sur les montants, en % (du fixe, ou de l'assiette de la prime) : au-delà, montant à vérifier ; au-delà du plafond, montant refusé. 0 : désactivé. */
+  seuils?: Partial<Record<SeuilKey, number>>;
   /** Taux pré-remplis par les RH pour les primes, en % de l'assiette ; ppDisp : RVI au taux du dispositif du salarié. */
   tauxDef?: { pp?: number; pe?: number; ppDisp?: boolean };
   lib: Record<EnvKey, string>;
@@ -291,3 +293,7 @@ export interface EnvTotals {
   prop: number;
   val: number;
 }
+
+/** Montants contrôlés par les seuils des RH, et le plafond au-delà duquel un montant est refusé. */
+export type MontantType = 'ai' | 'pp' | 'pe';
+export type SeuilKey = MontantType | 'plafond';
