@@ -730,6 +730,8 @@ export function alerts(m: Measure) {
   return a;
 }
 export const alertOpen = (m: Measure) => alerts(m).length > 0 && !m.ovr;
+/** Alerte RH à traiter : mesure envoyée (ni brouillon ni validée) avec une alerte non levée. */
+export const alerteATraiter = (m: Measure) => m.st !== 'brouillon' && m.st !== 'validee' && alertOpen(m);
 export const measuresOf = (nni: string) =>
   MTYPES.map((t) => gm(nni, t)).filter((m): m is Measure => !!m && visible(m));
 export const scopeMeasures = () => {
@@ -1143,8 +1145,9 @@ export function stEmp(nni: string): Pill & { k: RowKey } {
   if (!ms.length && exclu(nni)) return { l: 'Exclu de la campagne', c: 'rev', k: 'none' };
   if (!ms.length) return isRev(nni) ? { l: 'Sans mesure', c: 'rev', k: 'none' } : { l: 'À examiner', c: '', k: 'todo' };
   if (ms.some((m) => m.st === 'renvoyee')) return { l: 'Renvoyé', c: 'rv', k: 'back' };
-  if (ms.some((m) => m.st === 'transmise')) return { l: 'En validation', c: 'tr', k: 'sent' };
+  // une mesure modifiée après envoi est aussi « transmise » : la tester d'abord, sinon l'état n'apparaît jamais
   if (ms.some(isMod)) return { l: 'Modifié après envoi', c: 'mo', k: 'mod' };
+  if (ms.some((m) => m.st === 'transmise')) return { l: 'En validation', c: 'tr', k: 'sent' };
   if (ms.some((m) => m.st === 'brouillon')) return { l: 'Brouillon', c: '', k: 'draft' };
   if (ms.every((m) => m.st === 'validee')) return { l: 'Validé', c: 'va', k: 'val' };
   const n = ms.filter((m) => m.st === 'validee').length;

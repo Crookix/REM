@@ -580,7 +580,7 @@ function Proposition({ e }: { e: Employee }) {
 
       {res}
 
-      {own && open && (
+      {own && open && !liveMeasures(n).length && (
         <label className="chk rev" htmlFor="p-rev">
           <span>État de {first(e.nom)}</span>
           <RevSelect n={n} label={`État de ${e.nom}`} />

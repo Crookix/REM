@@ -5,7 +5,7 @@ import { emit, go, notify, openModal, ui } from '../state/ui';
 
 function inspect(id:string) {
   selectTeam(id);
-  ui.F = {q:'',team:id,grp:gOf(id),st:'',al:false,gf:'',anc:''};
+  ui.F = {q:'',team:id,grp:gOf(id),st:'',al:'',gf:'',anc:''};
   ui.ST = 'av';
   go('saisie');
   emit();

@@ -3,7 +3,7 @@ import { emit, ui } from '../state/ui';
 
 export function changeScope(next:string[]) {
   selectPath(next);
-  ui.F={team:'',grp:'',gf:'',q:'',anc:'',al:false,st:''};
+  ui.F={team:'',grp:'',gf:'',q:'',anc:'',al:'',st:''};
   ui.AT2=ui.HP=ui.OF.t='';
   ui.SA=false;
   ui.keepY=window.scrollY;
