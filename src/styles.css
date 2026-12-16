@@ -130,6 +130,10 @@
     outline: 2px solid var(--act);
     outline-offset: 2px;
   }
+  /* zone de tableau défilante atteinte au clavier : contour à l'intérieur, jamais rogné */
+  .scroll:focus-visible {
+    outline-offset: -2px;
+  }
   /* titres qui reçoivent le focus par programme (tiroir, changement d'écran) : pas d'anneau */
   [tabindex='-1']:focus {
     outline: none;
