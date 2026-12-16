@@ -37,7 +37,7 @@ import {
 } from "../state/model";
 import { choisirRole, connecte, seDeconnecter, session } from "../state/session";
 import { habLibelle } from "../state/habilitations";
-import { emit, navFor, notify, ui, type AdminTab, type View } from "../state/ui";
+import { emit, goAdmin, navFor, notify, setMenuEpingle, ui, type AdminTab, type View } from "../state/ui";
 import { ADMIN_GROUPS, ADMIN_LABEL } from "../views/Admin";
 import { Icon } from "./Icon";
 import { changeScope } from "./ScopePicker";
@@ -271,14 +271,8 @@ function SubNav({ id, secs, on }: { id: View; secs: Sec[]; on: string }) {
           type="button"
           aria-current={ui.AT === k ? "true" : undefined}
           onClick={() => {
-            ui.AT = k;
             ui.nav = false;
-            emit();
-            window.scrollTo(0, 0);
-            setTimeout(
-              () => document.getElementById("main")?.focus({ preventScroll: true }),
-              0,
-            );
+            goAdmin(k);
           }}
         >
           {ADMIN_LABEL[k]}
@@ -616,6 +610,14 @@ export function Side() {
           <button className="side-act" onClick={openHelp}>
             <Icon n="help" s={17} />
             <span>Aide</span>
+          </button>
+          <button
+            className="side-act side-pin"
+            title={ui.pin ? "Replier le menu" : "Afficher les libellés"}
+            onClick={() => setMenuEpingle(!ui.pin)}
+          >
+            <Icon n="panneau" s={17} />
+            <span>{ui.pin ? "Replier le menu" : "Afficher les libellés"}</span>
           </button>
           <Ident />
         </div>

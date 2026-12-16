@@ -3462,10 +3462,78 @@
     grid-template-columns: 1fr;
   }
 }
-/* Écran moyen : le menu se replie en rail d'icônes et se déplie au survol ou au clavier, par-dessus la page. */
+/* bouton d'épinglage du menu : utile seulement sur écran moyen */
+.side-pin {
+  display: none;
+}
+/* rubriques des paramètres dans la page */
+.atabs {
+  margin: 0 0 var(--s4);
+}
+.atabs-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.atabs-list ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.atabs-list ul + ul {
+  border-left: 1px solid var(--line);
+  padding-left: 12px;
+}
+.atabs-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: var(--t-sm);
+}
+.atabs-list a:hover {
+  background: var(--sunk);
+}
+.atabs-list a[aria-current='page'] {
+  background: var(--act);
+  color: var(--sheet);
+  font-weight: 600;
+}
+.atabs-sel {
+  display: none;
+}
+@media (max-width: 699px) {
+  .atabs-list {
+    display: none;
+  }
+  .atabs-sel {
+    display: flex;
+  }
+}
+/* Écran moyen : le menu se replie en rail d'icônes et se déplie au survol ou au clavier, par-dessus la page,
+   sauf s'il est épinglé (« Afficher les libellés »). */
 @media (min-width: 1024px) and (max-width: 1499px) {
   .app {
     grid-template-columns: 72px minmax(0, 1fr);
+  }
+  /* menu épinglé : libellés visibles, la page se resserre à côté */
+  .app.pin {
+    grid-template-columns: var(--side-w) minmax(0, 1fr);
+  }
+  .app.pin .side {
+    width: var(--side-w);
+  }
+  .side-pin {
+    display: flex;
   }
   .side {
     z-index: 50;
@@ -3473,19 +3541,19 @@
     overflow-x: hidden;
     transition: width 0.16s ease, box-shadow 0.16s ease;
   }
-  .side:hover,
-  .side:focus-within {
+  .app:not(.pin) .side:hover,
+  .app:not(.pin) .side:focus-within {
     width: var(--side-w);
     box-shadow: var(--shadow-pop);
     transition-delay: 0.12s;
   }
-  .side:not(:hover, :focus-within) {
+  .app:not(.pin) .side:not(:hover, :focus-within) {
     padding-inline: var(--s3);
   }
-  .side:not(:hover, :focus-within) :is(.brand-name, .camp, .menu-h, .sub, .side-act kbd, .ident-short, .ident > summary > svg) {
+  .app:not(.pin) .side:not(:hover, :focus-within) :is(.brand-name, .camp, .menu-h, .sub, .side-act kbd, .ident-short, .ident > summary > svg) {
     display: none;
   }
-  .side:not(:hover, :focus-within) :is(.menu a > span:first-of-type, .side-act > span) {
+  .app:not(.pin) .side:not(:hover, :focus-within) :is(.menu a > span:first-of-type, .side-act > span) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -3493,29 +3561,29 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .side:not(:hover, :focus-within) .menu a,
-  .side:not(:hover, :focus-within) .side-act {
+  .app:not(.pin) .side:not(:hover, :focus-within) .menu a,
+  .app:not(.pin) .side:not(:hover, :focus-within) .side-act {
     position: relative;
     justify-content: center;
     padding: 0;
   }
-  .side:not(:hover, :focus-within) .menu a .badge {
+  .app:not(.pin) .side:not(:hover, :focus-within) .menu a .badge {
     position: absolute;
     top: 2px;
     right: 4px;
     padding: 0 5px;
     font-size: 11px;
   }
-  .side:not(:hover, :focus-within) .menu-sec + .menu-sec {
+  .app:not(.pin) .side:not(:hover, :focus-within) .menu-sec + .menu-sec {
     padding-top: var(--s3);
     border-top: 1px solid var(--line);
   }
-  .side:not(:hover, :focus-within) .side-top,
-  .side:not(:hover, :focus-within) .ident > summary {
+  .app:not(.pin) .side:not(:hover, :focus-within) .side-top,
+  .app:not(.pin) .side:not(:hover, :focus-within) .ident > summary {
     justify-content: center;
     padding-inline: 0;
   }
-  .side:not(:hover, :focus-within) .side-foot {
+  .app:not(.pin) .side:not(:hover, :focus-within) .side-foot {
     margin-inline: calc(-1 * var(--s3));
     padding-inline: var(--s3);
   }

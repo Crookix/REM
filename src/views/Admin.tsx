@@ -1,7 +1,8 @@
+import { useEffect } from 'react';
 import { Icon } from '../components/Icon';
 import { isDum, camp, canAdm, setCampStatus, setUser, user } from '../state/model';
 import { connecte } from '../state/session';
-import { emit, notify, ui, type AdminTab } from '../state/ui';
+import { adminHash, emit, goAdmin, notify, ui, type AdminTab } from '../state/ui';
 import { Alertes } from './admin/Alertes';
 import { Campagne } from './admin/Campagne';
 import { Codes } from './admin/Codes';
@@ -49,9 +50,51 @@ export function openCamp(id: string) {
   notify('Saisie ouverte : les managers peuvent préparer leurs propositions.', true);
 }
 
+/** Rubriques dans la page : onglets groupés ; sur téléphone, une liste « Rubrique ». */
+function AdminNav({ tab }: { tab: AdminTab }) {
+  return (
+    <nav className="atabs" aria-label="Rubriques des paramètres">
+      <label className="field atabs-sel" htmlFor="a-rub">
+        Rubrique
+        <select id="a-rub" value={tab} onChange={(e) => goAdmin(e.target.value as AdminTab)}>
+          {ADMIN_GROUPS.map((g) => (
+            <optgroup key={g.title} label={g.title}>
+              {g.keys.map((k) => (
+                <option key={k} value={k}>
+                  {TABS[k].l}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <div className="atabs-list">
+        {ADMIN_GROUPS.map((g) => (
+          <ul key={g.title} aria-label={g.title}>
+            {g.keys.map((k) => (
+              <li key={k}>
+                <a href={'#' + adminHash(k)} aria-current={k === tab ? 'page' : undefined}>
+                  {TABS[k].l}
+                </a>
+              </li>
+            ))}
+          </ul>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
 export function Admin() {
   const u = user(),
     c = camp();
+  const permis = ['rh', 'dir'].includes(u.role) && !isDum(u),
+    tab: AdminTab = TABS[ui.AT] ? ui.AT : 'campagne';
+  // l'adresse suit la rubrique affichée, même ouverte autrement (changement de profil…)
+  useEffect(() => {
+    const want = '#' + adminHash(tab);
+    if (permis && ui.base === 'admin' && location.hash !== want) history.replaceState(null, '', want);
+  });
   if (!['rh', 'dir'].includes(u.role))
     return (
       <div className="empty">
@@ -79,8 +122,7 @@ export function Admin() {
         <EnvAdmin />
       </>
     );
-  const tab = TABS[ui.AT] ? ui.AT : 'campagne',
-    T = TABS[tab];
+  const T = TABS[tab];
   return (
     <>
       <div className="head">
@@ -89,6 +131,7 @@ export function Admin() {
           <h1>{T.l}</h1>
         </div>
       </div>
+      <AdminNav tab={tab} />
       {c.statut === 'preparation' && canAdm() && (
         <div className="callout b">
           <Icon n="info" s={18} />
@@ -114,10 +157,7 @@ export function Admin() {
           </div>
           <button
             className="btn sm"
-            onClick={() => {
-              ui.AT = 'historique';
-              emit();
-            }}
+            onClick={() => goAdmin('historique')}
           >
             Voir l’historique
           </button>
