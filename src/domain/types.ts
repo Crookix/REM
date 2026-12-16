@@ -151,6 +151,8 @@ export interface Campaign {
     route: string[];
     step: number;
     reason?: string;
+    /** Dernier renvoi au manager : motif, et état des mesures à ce moment-là (pour voir si elles ont changé). */
+    retour?: { reason: string; sig: string };
     history: {by:string;at:string;action:string}[];
   }>;
   nrGroups?: { group: string; owner: string; limit: number; members: string[] }[];

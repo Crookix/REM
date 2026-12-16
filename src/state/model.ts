@@ -1697,6 +1697,32 @@ export function dossierValide(id: string) {
   return !!d && !d.reason && d.step === d.route.length;
 }
 const teamMeasures = (id: string) => Object.values(S.m).filter(m => m.t !== 'rs' && EMP[m.nni]?.team === id);
+/** Mesures qu'enverra « Valider ma saisie » : toutes les propositions non encore validées. */
+export const aTransmettre = (id: string) => teamMeasures(id).filter((m) => m.val && m.st !== 'validee').length;
+/** Empreinte des mesures d'une équipe : change dès qu'une proposition est ajoutée, retirée ou modifiée. */
+const sigTeam = (id: string) =>
+  JSON.stringify(teamMeasures(id).filter((m) => m.val).map((m) => [m.nni, m.t, m.val, m.date, m.pri || '', m.plage || '']).sort());
+
+/**
+ * Ce que doit rappeler une fenêtre de validation de dossier : dépassements d'enveloppe,
+ * montants à vérifier, et motif du dernier renvoi avec ce qui a changé depuis.
+ */
+export function rappelsValidation(id: string): string[] {
+  const l: string[] = [];
+  const dep = (['nr', 'pp', 'pe', 'rc', 'gl'] as EnvKey[])
+    .map((k) => ({ k, d: env([id], k) }))
+    .filter(({ d }) => d.prop > d.dot)
+    .map(({ k, d }) => `${ENVS[k].lib} ${ENVS[k].u === 'nr' ? '+' + frDec(d.prop - d.dot) + ' NR' : '+' + fE(d.prop - d.dot)}`);
+  if (dep.length) l.push(`Dépassement d'enveloppe : ${dep.join(' ; ')}.`);
+  const chk = montantsAVerifier(id);
+  if (chk.length)
+    l.push(
+      `${chk.length > 1 ? chk.length + ' montants à vérifier' : '1 montant à vérifier'} : ${chk.map((c) => `${EMP[c.nni].nom} (${TYPES[c.t].lib.toLowerCase()}, ${fP(Math.round(c.pct))})`).join(' ; ')}.`,
+    );
+  const r = dossier(id)?.retour;
+  if (r) l.push(`Renvoyé au manager pour : « ${r.reason.replace(/[.\s]+$/, '')} ». ${sigTeam(id) === r.sig ? 'Rien n’a changé depuis le renvoi.' : 'Des propositions ont été modifiées depuis.'}`);
+  return l;
+}
 export function submitTeam(id: string, notify: Notify) {
   if (camp().statut !== 'ouverte' || !myTeams(user()).includes(id) || locked(id)) return;
   const route = reviewRoute(id);
@@ -1710,9 +1736,9 @@ export function submitTeam(id: string, notify: Notify) {
   if (sansDate.length) return notify('Date d’effet à saisir pour ' + [...new Set(sansDate.map(m => EMP[m.nni].nom))].join(', ') + '.');
   clearUndo();
   const c = camp();
-  const history = dossier(id)?.history || [];
+  const prev = dossier(id), history = prev?.history || [];
   history.push({by:user().nom, at:now(), action:'Saisie validée'});
-  (c.reviews ??= {})[id] = {route, step:0, history};
+  (c.reviews ??= {})[id] = {route, step:0, history, ...(prev?.retour ? { retour: prev.retour } : {})};
   for (const m of ms) {
     if (m.st === 'validee') continue;
     if (!m.val) { delete S.m[m.nni + ':' + m.t]; continue; }
@@ -1729,6 +1755,7 @@ function returnTeam(id:string, reason:string) {
   const d = dossier(id);
   if (!d) return;
   d.reason = reason;
+  d.retour = { reason, sig: sigTeam(id) };
   d.history.push({by:user().nom, at:now(), action:'Retour au manager · ' + reason});
   for (const m of teamMeasures(id)) {
     if (m.st === 'transmise') { m.st = 'renvoyee'; m.ret = reason; }

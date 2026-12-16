@@ -108,12 +108,12 @@ function ModalBox() {
   };
   return (
     <div className="modal" onMouseDown={(e) => e.target === e.currentTarget && closeModal()}>
-      <div className="mbox" ref={box} role="dialog" aria-modal="true" aria-labelledby="mtitle" aria-describedby={o.text || o.items ? 'mtext' : undefined}>
+      <div className="mbox" ref={box} role="dialog" aria-modal="true" aria-labelledby="mtitle" aria-describedby={o.text || o.items?.length ? 'mtext' : undefined}>
         <h2 id="mtitle">{o.title}</h2>
-        {(o.text || o.items) && (
+        {(o.text || !!o.items?.length) && (
           <div id="mtext">
             {o.text && <p>{o.text}</p>}
-            {o.items && (
+            {!!o.items?.length && (
               <ul className="mlist">
                 {o.items.map((x) => (
                   <li key={x}>{x}</li>
