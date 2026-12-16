@@ -290,7 +290,7 @@ function ManagerHome() {
 
 /* ======================================================= pilotage (N+2, direction, RH) */
 
-/** Une équipe a transmis : elle a des mesures envoyées et plus aucun brouillon. */
+/** Une équipe a transmis : son manager a validé sa saisie et le dossier est parti dans le circuit. */
 const teamSent = (t: string) => locked(t);
 
 function relance(t: string) {
@@ -469,7 +469,7 @@ function Attention({ ids }: { ids: string[] }) {
       items.push(
         <Todo key="none" ic="clock">
           <b>
-            {none.length === 1 ? `${none[0].name} n’a encore rien transmis` : `${none.length} structures n’ont encore rien transmis`}
+            {none.length === 1 ? `Aucune équipe de ${none[0].name} n’a encore transmis sa saisie` : `${none.length} structures n’ont encore aucune équipe qui a transmis sa saisie`}
           </b>
           <span className="sub">
             {none.length > 1 ? none.map(row => row.name).join(', ') + '. ' : ''}Date limite : {fL(camp().trans)}.
@@ -576,7 +576,8 @@ function PilotageHome() {
     flagged = ms.filter((m) => m.rh && m.st !== 'validee'),
     levels = branches(ids),
     totals = levels.length ? levels.map(row=>row.ids) : [ids],
-    sent = totals.filter(group=>group.every(teamSent)).length;
+    sent = totals.filter(group=>group.every(teamSent)).length,
+    teamsSent = ids.filter(teamSent).length;
   const lede = (() => {
     if (ph === 'preparation') return `Ouverture le ${fL(c.ouv)}`;
     if (ph === 'cloturee') return 'Campagne clôturée';
@@ -626,12 +627,14 @@ function PilotageHome() {
 
       <div className="tiles mt7">
         <div className="tile">
-          <span className="tile-l">{!selectedPath().length ? 'Directions ayant transmis' : 'Transmissions complètes'}</span>
+          <span className="tile-l">{!selectedPath().length ? 'Directions dont toutes les équipes ont transmis' : 'Structures dont toutes les équipes ont transmis'}</span>
           <span className="tile-v">
             {sent} <small>sur {totals.length}</small>
           </span>
           <span className="tile-s">
-            {p.exam} salarié{s(p.exam)} examiné{s(p.exam)} sur {p.n}
+            {!teamsSent
+              ? `Aucune équipe sur ${ids.length} n’a transmis sa saisie`
+              : `${teamsSent} équipe${s(teamsSent)} sur ${ids.length} ${teamsSent > 1 ? 'ont transmis leur saisie' : 'a transmis sa saisie'}`}
           </span>
         </div>
         {r === 'rh' ? (

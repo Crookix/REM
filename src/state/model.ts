@@ -1240,21 +1240,52 @@ function seed(): AppState {
   add('H47763', 'pe', 1000, P, 'validee', { s: s3, ok: 1 });
   add('H69018', 'gf', true, J, 'transmise', { s: s3 });
   add('H69018', 'pp', 1400, P, 'validee', { s: s3, ok: 1 });
-  add('H31586', 'nr', 1, J, 'renvoyee', {
-    s: s3,
-    ret: 'Merci de préciser le lien avec l’entretien annuel avant validation.',
-  });
+  add('H31586', 'nr', 1, J, 'transmise', { s: s3 });
   add('H64239', 'nr', 1, J, 'transmise', { s: s3, pri: 'P2' });
   add('H36254', 'rs', 1, J, 'validee', { s: s3 });
   add('H58812', 'rs', 1, J, 'validee', { s: s3, ok: 1 });
   add('H50974', 'nr', 1, '2027-04-01', 'validee', { s: s3, ok: 1 });
   add('H50974', 'pp', 1500, P, 'transmise', { s: s3 });
+  // Une mesure n'est transmise qu'avec le dossier de son équipe, et validée qu'à la fin du circuit.
+  // Maintenance mécanique est en cours de saisie ; Conduite et exploitation, renvoyée une fois par son N+1,
+  // attend le CODIR.
+  const retour = 'Merci de préciser le lien avec l’entretien annuel avant validation.';
+  Object.values(m).forEach((x) => {
+    if (x.t === 'rs' || x.st === 'brouillon') return;
+    x.log = x.log.filter((l) => l.a !== 'Validée');
+    if (EMP[x.nni].team === 'expl') {
+      x.st = 'transmise';
+      // ajustement fait par le N+1 quand il avait le dossier en main, avant de le valider
+      x.log.forEach((l) => l.a === 'Modifiée après transmission' && Object.assign(l, { d: '8 déc. 09:10', who: 'Nicolas Morel' }));
+      return;
+    }
+    x.st = 'brouillon';
+    delete x.sent;
+    x.log = x.log.filter((l) => l.a === 'Proposition créée' || l.a.startsWith('Anomalie'));
+  });
+  m['H31586:nr'].log.push(
+    L('4 déc. 11:20', 'Nicolas Morel', 'Renvoyée au manager', '', '', retour),
+    L('5 déc. 09:45', 'Bastien Leroux', 'Saisie validée par le manager', '', disp('nr', 1, 'H31586')),
+  );
+  const camp0 = structuredClone(CAMP0);
+  camp0.reviews = {
+    expl: {
+      route: ['nm', 'jl', 'pa'],
+      step: 1,
+      history: [
+        { by: 'Bastien Leroux', at: '3 déc. 10:02', action: 'Saisie validée' },
+        { by: 'Nicolas Morel', at: '4 déc. 11:20', action: 'Retour au manager · ' + retour },
+        { by: 'Bastien Leroux', at: '5 déc. 09:45', action: 'Saisie validée' },
+        { by: 'Nicolas Morel', at: '8 déc. 09:30', action: 'Dossier validé' },
+      ],
+    },
+  };
   return {
     v: 4,
     grid: null,
     user: 'kb',
     cur: 'c2027',
-    camps: [structuredClone(CAMP0)],
+    camps: [camp0],
     store: {},
     del: [{ team: 'expl', a: 'sf', t: 'saisie', du: '2026-12-07', au: '2027-01-22', m: 'Congés de Bastien Leroux' }],
     m,
