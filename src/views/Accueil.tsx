@@ -9,7 +9,6 @@ import { fE, fL, plural, lc } from '../domain/format';
 import type { EnvKey, Measure } from '../domain/types';
 import {
   alerteATraiter,
-  alertOpen,
   camp,
   canAdm,
   E,
@@ -135,6 +134,7 @@ function ManagerHome() {
       </button>
     );
 
+  const overBudget = open && nrE.prop > nrE.dot && !ts.every(dossierValide);
   const allDone = !open || !unsent.length;
   if (!ts.length)
     return (
@@ -153,165 +153,137 @@ function ManagerHome() {
         </div>
         {primary && <div className="hello-acts">{primary}</div>}
       </div>
-      <section className="sec" aria-labelledby="h-tdb">
-        <div className="sec-h">
-          <h2 id="h-tdb">{ts.length === 1 ? 'Tableau de bord' : 'Tableau de bord de vos équipes'}</h2>
-        </div>
-      <div className="kpis">
-        <Kpi
-          main
-          id="k-ex"
-          ic="check"
-          label="Salariés examinés"
-          value={p.exam}
-          unit={`sur ${p.n}`}
-          sub={p.n - p.exam ? `${p.n - p.exam} à examiner` : 'Tous examinés'}
-          ring={[p.exam, p.n]}
-        />
-        <Kpi
-          id="k-tr"
-          ic="validation"
-          label="Mesures transmises"
-          value={p.sent}
-          sub={`${p.draft} brouillon${s(p.draft)}, ${p.back} renvoyée${s(p.back)}`}
-          ring={[p.sent, p.val + p.sent + p.back + p.draft]}
-        />
-        <Kpi
-          id="k-va"
-          ic="check"
-          label="Mesures validées"
-          value={p.val}
-          sub={`sur ${p.val + p.sent + p.back + p.draft} mesures`}
-          ring={[p.val, p.val + p.sent + p.back + p.draft]}
-        />
-        <Kpi
-          id="k-nr2"
-          ic="saisie"
-          label="NR de l’équipe"
-          value={nrE.prop}
-          unit={`sur ${nrE.dot} NR`}
-          sub={nrE.prop > nrE.dot ? `Dépassement de ${nrE.prop - nrE.dot} NR` : `${nrE.dot - nrE.prop} NR restants`}
-          over={nrE.prop > nrE.dot}
-          ring={[nrE.prop, nrE.dot]}
-        />
-      </div>
-      </section>
-
-      <div className="cols mt7">
-        <div className="stack">
-          <section aria-labelledby="h-todo">
-            <h2 id="h-todo">À faire</h2>
-            {allDone && !longWait.length && !toAnnounce.length ? (
-              <div className="done-msg">
-                <Icon n="check" s={20} />
-                <div>
-                  <b>Tout est à jour, merci {first(u.nom)}.</b>
-                  <p>
-                    {ph === 'saisie' || ph === 'validation'
-                      ? `Validation finale jusqu’au ${fL(c.arb)}. Vous serez prévenu ici de l’avancement de votre dossier.`
-                      : 'Rien ne vous attend pour l’instant.'}
-                  </p>
-                </div>
+      <div className="home-priorities sec">
+        <section aria-labelledby="s-todo">
+          <h2 id="s-todo">À faire</h2>
+          {allDone && !toAnnounce.length ? (
+            <div className="done-msg">
+              <Icon n="check" s={20} />
+              <div>
+                <b>Aucune action en attente.</b>
+                {(ph === 'saisie' || ph === 'validation') && (
+                  <p>Validation finale jusqu’au {fL(c.arb)}.</p>
+                )}
               </div>
-            ) : (
-              <ul className="todo">
-                {open && back.map((id) => (
-                  <Todo key={id} ic="back" icls="w"
-                    action={back.length > 1 && id !== back[0] && <button className="btn sm" onClick={() => inspect(id)}>Corriger</button>}>
-                    <b>{TEAM[id].nom}</b> · Correction demandée
-                    <span className="sub">« {dossier(id)?.reason} »</span>
-                  </Todo>
-                ))}
-                {open && !back.length && !notExam.length && unsent.length > 0 && (
-                  <Todo ic="info">Revue terminée. Vos propositions sont prêtes à être transmises.</Todo>
-                )}
-                {open && notExam.length > 0 && (
-                  <Todo
-                    ic="user"
-                    icls="b"
-                    action={back.length > 0 && (
-                      <button className="btn sm" onClick={() => openFiche(notExam[0].nni, ids)}>
-                        Examiner
-                      </button>
-                    )}
-                  >
-                    <b>
-                      {notExam.length} salarié{s(notExam.length)} à examiner
-                    </b>
-                    <span className="sub">
-                      {notExam
-                        .slice(0, 4)
-                        .map((e) => e.nom)
-                        .join(', ')}
-                      {notExam.length > 4 ? ` et ${notExam.length - 4} autre${s(notExam.length - 4)}` : ''}
-                    </span>
-                  </Todo>
-                )}
-                {open &&
-                  longWait.map((e) => (
-                    <Todo
-                      key={e.nni}
-                      ic="clock"
-                      action={
-                        <button className="btn sm" onClick={() => openFiche(e.nni, ids)}>
-                          Ouvrir la fiche
-                        </button>
-                      }
-                    >
-                      <b>{e.nom}</b> n’a pas eu d’avancement depuis {e.last}
-                    </Todo>
-                  ))}
-                {open && nrE.prop > nrE.dot && !(ts.length > 0 && ts.every(dossierValide)) && (
-                  <Todo ic="alert" icls="o">
-                    <b>
-                      Enveloppe NR dépassée de {nrE.prop - nrE.dot} NR
-                    </b>
-                    <span className="sub">
-                      Dépassement signalé à la direction.
-                    </span>
-                  </Todo>
-                )}
-                {toAnnounce.length > 0 && (
-                  <Todo
-                    ic="annonces"
-                    icls="ok"
-                    action={(pending.length > 0 || (open && unsent.length > 0)) && (
-                      <button className="btn sm" onClick={() => go('annonces')}>
-                        Annonces
-                      </button>
-                    )}
-                  >
-                    <b>
-                      {toAnnounce.length} annonce{s(toAnnounce.length)} à préparer
-                    </b>
-                  </Todo>
-                )}
-              </ul>
-            )}
+            </div>
+          ) : (
+            <ul className="todo">
+              {open && back.map((id) => (
+                <Todo key={id} ic="back" icls="w"
+                  action={back.length > 1 && id !== back[0] && <button className="btn sm" onClick={() => inspect(id)}>Corriger</button>}>
+                  <b>{TEAM[id].nom}</b> · Correction demandée
+                  <span className="sub">« {dossier(id)?.reason} »</span>
+                </Todo>
+              ))}
+              {open && !back.length && !notExam.length && unsent.length > 0 && (
+                <Todo ic="info">Revue terminée. Vos propositions sont prêtes à être transmises.</Todo>
+              )}
+              {open && notExam.length > 0 && (
+                <Todo
+                  ic="user"
+                  icls="b"
+                  action={back.length > 0 && (
+                    <button className="btn sm" onClick={() => openFiche(notExam[0].nni, ids)}>
+                      Examiner
+                    </button>
+                  )}
+                >
+                  <b>
+                    {notExam.length} salarié{s(notExam.length)} à examiner
+                  </b>
+                  <span className="sub">
+                    {notExam
+                      .slice(0, 4)
+                      .map((e) => e.nom)
+                      .join(', ')}
+                    {notExam.length > 4 ? ` et ${notExam.length - 4} autre${s(notExam.length - 4)}` : ''}
+                  </span>
+                </Todo>
+              )}
+              {toAnnounce.length > 0 && (
+                <Todo
+                  ic="annonces"
+                  icls="ok"
+                  action={(pending.length > 0 || (open && unsent.length > 0)) && (
+                    <button className="btn sm" onClick={() => go('annonces')}>
+                      Annonces
+                    </button>
+                  )}
+                >
+                  <b>
+                    {toAnnounce.length} annonce{s(toAnnounce.length)} à préparer
+                  </b>
+                </Todo>
+              )}
+            </ul>
+          )}
+        </section>
+        {(overBudget || longWait.length > 0) && (
+          <section aria-labelledby="s-att">
+            <h2 id="s-att">Points d’attention</h2>
+            <ul className="todo">
+              {overBudget && (
+                <Todo ic="alert" icls="o">
+                  <b>
+                    Enveloppe NR dépassée de {nrE.prop - nrE.dot} NR
+                  </b>
+                  <span className="sub">
+                    Dépassement signalé à la direction.
+                  </span>
+                </Todo>
+              )}
+              {longWait.map((e) => (
+                <Todo
+                  key={e.nni}
+                  ic="clock"
+                  action={
+                    <button className="btn sm" onClick={() => openFiche(e.nni, ids)}>
+                      Ouvrir la fiche
+                    </button>
+                  }
+                >
+                  <b>{e.nom}</b> n’a pas eu d’avancement depuis {e.last}
+                </Todo>
+              ))}
+            </ul>
           </section>
-        </div>
-
-        <div className="stack">
-          <section aria-labelledby="h-env">
-            <h2 id="h-env" className="h-s">
-              {ts.length === 1 ? 'Vos enveloppes' : 'Enveloppes de vos équipes'}
-            </h2>
-            <EnvStrip ids={ts} col />
-          </section>
-          <section className="panel" aria-labelledby="h-dec">
-            <h2 id="h-dec">Validation de vos mesures</h2>
-            <p className="m0">
-              <b>{p.val}</b> mesure{s(p.val)} validée{s(p.val)}, <b>{p.sent}</b> en validation
-              {p.back ? (
-                <>
-                  , <b>{p.back}</b> renvoyée{s(p.back)}
-                </>
-              ) : null}
-              .
-            </p>
-          </section>
-        </div>
+        )}
       </div>
+      <section className="sec" aria-labelledby="s-tdb">
+        <h2 id="s-tdb">Avancement de la revue</h2>
+        <div className="kpis review-progress">
+          <Kpi
+            main
+            id="k-ex"
+            ic="check"
+            label="Salariés examinés"
+            value={p.exam}
+            unit={`sur ${p.n}`}
+            sub={p.n - p.exam ? `${p.n - p.exam} à examiner` : 'Tous examinés'}
+            ring={[p.exam, p.n]}
+          />
+          <Kpi
+            id="k-tr"
+            ic="validation"
+            label="Mesures en validation"
+            value={p.sent}
+            sub={`${p.draft} brouillon${s(p.draft)}, ${p.back} renvoyée${s(p.back)}`}
+            ring={[p.sent, p.val + p.sent + p.back + p.draft]}
+          />
+          <Kpi
+            id="k-va"
+            ic="check"
+            label="Mesures validées"
+            value={p.val}
+            sub={`sur ${p.val + p.sent + p.back + p.draft} mesures`}
+            ring={[p.val, p.val + p.sent + p.back + p.draft]}
+          />
+        </div>
+      </section>
+      <section className="sec" aria-labelledby="s-env">
+        <h2 id="s-env">{ts.length === 1 ? 'Vos enveloppes' : 'Enveloppes de vos équipes'}</h2>
+        <EnvStrip ids={ts} />
+      </section>
       <Ruler c={c} />
     </>
   );
@@ -347,7 +319,7 @@ function TeamsTable({ ids }: { ids: string[] }) {
             <th>{leaf ? 'Structure' : selectedPath().length ? 'Périmètre' : 'Direction'}</th>
             <th className="w-m">Salariés examinés</th>
             <th className="r">Brouillons</th>
-            <th className="r">Transmises</th>
+            <th className="r">En validation</th>
             <th className="r">Renvoyées</th>
             <th className="r">Validées</th>
             <th className="w-m">{ENVS.nr.lib}</th>
@@ -423,6 +395,45 @@ function Attention({ ids, splitInHeader }: { ids: string[]; splitInHeader: boole
   const ms = scopeMeasures(),
     ph = phase();
   const items: ReactNode[] = [];
+  const al = ms.filter(alerteATraiter);
+  if (al.length)
+    items.push(
+      <Todo
+        key="al"
+        ic="alert"
+        icls="w"
+        action={
+          <button className="btn sm" onClick={() => goArb('al')}>
+            Voir les alertes
+          </button>
+        }
+      >
+        <b>
+          {al.length} mesure{s(al.length)} avec une alerte RH
+        </b>
+        <span className="sub">
+          {[...new Set(al.map((m) => EMP[m.nni].nom))].slice(0, 4).join(', ')}
+        </span>
+      </Todo>,
+    );
+  const md = ms.filter(isMod);
+  if (md.length)
+    items.push(
+      <Todo
+        key="mod"
+        ic="info"
+        action={
+          <button className="btn sm" onClick={() => goArb('mod')}>
+            Voir les modifications
+          </button>
+        }
+      >
+        <b>
+          {md.length} proposition{s(md.length)} modifiée{s(md.length)} depuis l’envoi
+        </b>
+        <span className="sub">{md.map((m: Measure) => `${EMP[m.nni].nom}, ${lc(TYPES[m.t].lib)}`).join(' ; ')}</span>
+      </Todo>,
+    );
   if (canAdm()) {
     const issues = orgDiagnostic();
     if (issues.length)
@@ -475,45 +486,6 @@ function Attention({ ids, splitInHeader }: { ids: string[]; splitInHeader: boole
         );
     }),
   );
-  const al = ms.filter(alerteATraiter);
-  if (al.length)
-    items.push(
-      <Todo
-        key="al"
-        ic="alert"
-        icls="w"
-        action={
-          <button className="btn sm" onClick={() => goArb('al')}>
-            Voir les alertes
-          </button>
-        }
-      >
-        <b>
-          {al.length} mesure{s(al.length)} avec une alerte RH
-        </b>
-        <span className="sub">
-          {[...new Set(al.map((m) => EMP[m.nni].nom))].slice(0, 4).join(', ')}
-        </span>
-      </Todo>,
-    );
-  const md = ms.filter(isMod);
-  if (md.length)
-    items.push(
-      <Todo
-        key="mod"
-        ic="info"
-        action={
-          <button className="btn sm" onClick={() => goArb('mod')}>
-            Voir les modifications
-          </button>
-        }
-      >
-        <b>
-          {md.length} proposition{s(md.length)} modifiée{s(md.length)} depuis l’envoi
-        </b>
-        <span className="sub">{md.map((m: Measure) => `${EMP[m.nni].nom}, ${lc(TYPES[m.t].lib)}`).join(' ; ')}</span>
-      </Todo>,
-    );
   if (ph === 'saisie' || ph === 'validation') {
     const none = rows.filter(row => !row.ids.some(teamSent));
     if (none.length)
@@ -528,19 +500,16 @@ function Attention({ ids, splitInHeader }: { ids: string[]; splitInHeader: boole
         </Todo>,
       );
   }
+  if (!items.length) return null;
   return (
-    <section aria-labelledby="h-att">
-      <h2 id="h-att">Points d’attention</h2>
-      {items.length ? (
-        <ul className="todo">{items}</ul>
-      ) : (
-        <div className="done-msg">
-          <Icon n="check" s={20} />
-          <div>
-            <b>Rien à signaler.</b>
-            <p>Pas de dépassement, pas d’alerte RH ouverte, pas de modification après envoi.</p>
-          </div>
-        </div>
+    <section className="sec" aria-labelledby="s-att">
+      <h2 id="s-att">Points d’attention</h2>
+      <ul className="todo">{items.slice(0, 3)}</ul>
+      {items.length > 3 && (
+        <details className="more-alerts">
+          <summary>{items.length - 3} autre{s(items.length - 3)} point{s(items.length - 3)} d’attention</summary>
+          <ul className="todo">{items.slice(3)}</ul>
+        </details>
       )}
     </section>
   );
@@ -574,8 +543,8 @@ function Prep() {
     { done: (S.del || []).length > 0, t: 'Délégations', sub: `${(S.del || []).length} délégation${s((S.del || []).length)} prévue${s((S.del || []).length)}.`, tab: 'delegations' },
   ];
   return (
-    <section className="panel mt7" aria-labelledby="h-prep">
-      <h2 id="h-prep">Préparer {c.nom}</h2>
+    <section className="panel mt7" aria-labelledby="s-prep">
+      <h2 id="s-prep">Préparer {c.nom}</h2>
       <ol className="steps">
         {steps.map((x) => (
           <li key={x.t} className={x.done ? 'done' : ''}>
@@ -598,22 +567,6 @@ function Prep() {
   );
 }
 
-/** Consommation des enveloppes, avec le choix du périmètre : tout, un regroupement ou une équipe. */
-function EnvConso({ all }: { all: string[] }) {
-  const ids = all;
-  return (
-    <section className="sec" aria-labelledby="h-conso">
-      <div className="sec-h"><h2 id="h-conso">Tableau de bord</h2></div>
-      <Dashboard ids={ids} />
-      {user().role !== 'manager' && (
-        <button className="btn sm mt3" onClick={() => go('enveloppes')}>
-          Consulter le détail des enveloppes
-        </button>
-      )}
-    </section>
-  );
-}
-
 function PilotageHome() {
   const [queueOpen, setQueueOpen] = useState(false);
   const u = user(),
@@ -625,11 +578,8 @@ function PilotageHome() {
     p = progress(ids);
   const enCours = ms.filter((m) => m.st === 'transmise'),
     mine = ids.filter((id) => pendingFor(id) === u.id),
-    al = enCours.filter(alertOpen),
-    flagged = ms.filter((m) => m.rh && m.st !== 'validee'),
     levels = branches(ids),
-    totals = levels.length ? levels.map(row=>row.ids) : [ids],
-    sent = totals.filter(group=>group.every(teamSent)).length,
+    sent = levels.filter(row => row.ids.every(teamSent)).length,
     teamsSent = ids.filter(teamSent).length;
   const dum = isDum(u), nr = dumNR();
   const lede = (() => {
@@ -684,57 +634,47 @@ function PilotageHome() {
       </div>
       {queueOpen && mine.length > 1 && c.statut === 'ouverte' && <ReviewFlow showQueue />}
       {r === 'rh' && c.statut === 'preparation' && <Prep />}
-      <EnvConso all={ids} />
-      <section className="sec" aria-labelledby="h-teams">
+      <Attention ids={ids} splitInHeader={splitInHeader} />
+      <section className="sec" aria-labelledby="s-teams">
         <div className="sec-h">
-          <h2 id="h-teams">{!selectedPath().length ? 'Avancement par direction' : 'Avancement'}</h2>
+          <h2 id="s-teams">{!selectedPath().length && levels.length ? 'Avancement par direction' : 'Avancement'}</h2>
           {!levels.length && <button className="btn" onClick={() => goArb('all')}>Voir les salariés</button>}
         </div>
         <HomePath />
-        <TeamsTable ids={ids} />
-      </section>
-
-      <div className="tiles mt7">
-        <div className="tile">
-          <span className="tile-l">{!selectedPath().length ? 'Directions dont toutes les équipes ont transmis' : 'Structures dont toutes les équipes ont transmis'}</span>
-          <span className="tile-v">
-            {sent} <small>sur {totals.length}</small>
-          </span>
-          <span className="tile-s">
-            {!teamsSent
-              ? `Aucune équipe sur ${ids.length} n’a transmis sa saisie`
-              : `${teamsSent} équipe${s(teamsSent)} sur ${ids.length} ${teamsSent > 1 ? 'ont transmis leur saisie' : 'a transmis sa saisie'}`}
-          </span>
-        </div>
-        {r === 'rh' ? (
+        <div className="tiles pilot-progress">
+          <div className="tile">
+            <span className="tile-l">Équipes ayant transmis</span>
+            <span className="tile-v">{teamsSent} <small>sur {ids.length}</small></span>
+            {levels.length > 0 && (
+              <span className="tile-s">{selectedPath().length ? 'Structures' : 'Directions'} au complet · {sent} sur {levels.length}</span>
+            )}
+          </div>
           <div className="tile">
             <span className="tile-l">Mesures en validation</span>
-            <span className="tile-v">{enCours.length}</span>
-            <span className={'tile-s' + (al.length || flagged.length ? ' w' : '')}>
-              {al.length ? `dont ${al.length} avec une alerte RH` : 'Aucune alerte RH ouverte'}
-            </span>
+            <span className="tile-v">{p.sent}</span>
+            {mine.length > 0 && <span className="tile-s">{mine.length} dossier{s(mine.length)} à valider</span>}
           </div>
-        ) : (
           <div className="tile">
-            <span className="tile-l">Dossiers à valider</span>
-            <span className="tile-v">{mine.length}</span>
-            <span className={'tile-s' + (al.length ? ' w' : '')}>
-              {enCours.length} mesure{s(enCours.length)} en validation{al.length ? `, dont ${al.length} avec une alerte RH` : ''}
-            </span>
+            <span className="tile-l">Mesures validées</span>
+            <span className="tile-v">{p.val} <small>sur {p.val + p.sent + p.back + p.draft}</small></span>
+            <span className="tile-s">{p.draft} brouillon{s(p.draft)}, {p.back} renvoyée{s(p.back)}</span>
           </div>
-        )}
-        <div className="tile">
-          <span className="tile-l">Mesures validées</span>
-          <span className="tile-v">
-            {p.val} <small>sur {p.val + p.sent + p.back + p.draft}</small>
-          </span>
-          <span className="tile-s">{p.back ? `${p.back} renvoyée${s(p.back)} aux managers` : 'Aucune renvoyée'}</span>
         </div>
-      </div>
-
-      <div className="sec">
-        <Attention ids={ids} splitInHeader={splitInHeader} />
-      </div>
+        <TeamsTable ids={ids} />
+      </section>
+      <section className="sec" aria-labelledby="s-conso">
+        <div className="sec-h">
+          <h2 id="s-conso">Consommation des enveloppes</h2>
+          {r !== 'manager' && (
+            <button className="btn sm" onClick={() => go('enveloppes')}>Voir le détail par équipe</button>
+          )}
+        </div>
+        <EnvStrip ids={ids} />
+      </section>
+      <details className="sec home-analysis">
+        <summary>Analyses détaillées</summary>
+        <Dashboard ids={ids} />
+      </details>
       <Ruler c={c} />
     </>
   );

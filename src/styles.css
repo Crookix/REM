@@ -4586,3 +4586,48 @@
 b.rep-fix{box-shadow:none;color:var(--blue-ink)}
 .rep-unpin{display:inline-block;width:28px;height:28px;margin-left:6px;vertical-align:middle;background:none;border:0;border-radius:6px;color:var(--mut);cursor:pointer;font-size:16px}
 button.rep-unpin:hover{background:var(--sunk);color:var(--ink)}
+
+@layer views {
+  @media (max-width: 600px) {
+    .sheet:has(.hello) .todo li {
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr);
+      overflow-wrap: anywhere;
+    }
+    .sheet:has(.hello) .todo .btn {
+      grid-column: 2;
+      justify-self: start;
+    }
+  }
+  .home-priorities {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+    gap: var(--s5);
+  }
+  .home-priorities > section {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .review-progress.kpis {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+  }
+  .sheet .tiles.pilot-progress {
+    margin: 0 0 var(--s4);
+  }
+  .more-alerts summary,
+  .home-analysis summary {
+    cursor: pointer;
+    color: var(--blue-ink);
+    font-weight: 600;
+    padding-block: var(--s3);
+  }
+  .home-analysis {
+    border-top: 1px solid var(--line);
+  }
+  .home-analysis summary {
+    font-size: var(--t-lg);
+  }
+  .home-analysis[open] summary {
+    margin-bottom: var(--s3);
+  }
+}
