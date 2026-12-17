@@ -57,10 +57,10 @@ flowchart TD
 
 En préparation, l'accueil RH présente une liste de contrôle (calendrier, enveloppes, barème, données, délégations) qui mène aux rubriques. Pendant la campagne, les RH suivent les mesures en validation, valident les changements de plage (RG-72), signalent des anomalies (RG-73) et attribuent les NR stratégiques avec la Direction (RG-40, RG-41).
 
-### 3.2 Membre du CODIR : répartir les NR de sa direction
+### 3.2 Membre du CODIR : ajuster la répartition de sa direction
 
-1. Les RH lui ont confié un total de NR pour sa DUM (RG-83).
-2. Dans « Répartition NR », il répartit ce total entre les équipes, en partant au besoin de la proposition au prorata des effectifs (RG-84).
+1. La DRH fixe le total ou le taux cible de l'unité ; la part de sa direction et de chaque équipe se calcule seule (RG-82).
+2. Dans Paramètres > Enveloppes, il ajuste au besoin une équipe ou un service : la valeur reste figée et le reste de sa direction se répartit entre les autres (RG-84).
 3. Pendant la validation, il valide ou renvoie les dossiers à la 2e étape (RG-94).
 
 ### 3.3 Manager : examiner, proposer, valider sa saisie

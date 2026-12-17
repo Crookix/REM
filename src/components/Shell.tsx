@@ -321,7 +321,7 @@ const switchUser = (id: string) => {
   ui.sel.clear();
   if (ui.drawer === "fiche" && ui.ficheN && !inScope(ui.ficheN)) closeDrawer();
   notify(`Vous consultez maintenant en tant que ${user().nom}.`);
-  if (!navFor(user().role).some((s) => s.items.some((i) => i.id === ui.base)))
+  if (!navFor(user().role, isDum(user())).some((s) => s.items.some((i) => i.id === ui.base)))
     location.hash = "accueil";
 };
 
@@ -528,7 +528,7 @@ export function Side() {
           <CampSteps c={c} />
         </section>
         <nav className="menu" aria-label="Navigation principale">
-          {navFor(u.role).map((s) => (
+          {navFor(u.role, isDum(u)).map((s) => (
             <div
               className="menu-sec"
               key={s.l}
@@ -554,7 +554,7 @@ export function Side() {
                       >
                         <Icon n={id} s={18} />
                         <span>
-                          {isDum(u) && id === "admin" ? "Répartition NR" : l}
+                          {l}
                         </span>
                         {b > 0 && (
                           <span className="badge">
@@ -611,10 +611,10 @@ export function Side() {
 
 /** Écran étroit : barre haute avec le bouton du menu, la marque et la recherche. */
 export function MobileBar() {
-  const cur = navFor(user().role)
+  const cur = navFor(user().role, isDum(user()))
     .flatMap((s) => s.items)
     .find((i) => i.id === ui.base);
-  const b = navFor(user().role)
+  const b = navFor(user().role, isDum(user()))
     .flatMap((s) => s.items)
     .reduce((n, i) => n + badge(i.id), 0);
   return (

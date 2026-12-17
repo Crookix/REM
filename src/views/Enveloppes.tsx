@@ -1,9 +1,8 @@
 import { Gauge, Legend } from '../components/Gauge';
 import { fE } from '../domain/format';
 import type { EnvKey, EnvTotals } from '../domain/types';
-import { adminHash } from '../state/ui';
 import { HomePath, LevelName, levelHead, levelRows } from '../components/ScopePicker';
-import { canEnv, env, envKeys, ENVS, selectedPath, scopeTeams, TEAM } from '../state/model';
+import { env, envKeys, ENVS, selectedPath, scopeTeams, TEAM } from '../state/model';
 
 /** Suivi des enveloppes : un tableau par dispositif, une ligne par direction (puis sous-direction, service, équipe en dépliant) et le total du périmètre. */
 export function Enveloppes() {
@@ -16,7 +15,6 @@ export function Enveloppes() {
         <div>
           <h1>Suivi des enveloppes</h1>
         </div>
-        {canEnv() && <a className="btn" href={'#' + adminHash('env')}>Répartir les enveloppes</a>}
       </div>
       {(tids.length > 1 || selectedPath().length > 0) && <HomePath />}
       <Legend />

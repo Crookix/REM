@@ -132,6 +132,16 @@ export interface EnvCfg {
   v: Record<string, number>;
 }
 
+/** Répartition automatique d'une enveloppe depuis l'unité : un total (ou un taux cible) et les valeurs figées à la main. */
+export interface RepCfg {
+  /** Total de l'unité (NR ou €), quand il est saisi directement. */
+  total?: number;
+  /** Taux cible (NR pour 100 statutaires, ou % de la masse salariale) : le total en découle. */
+  taux?: number;
+  /** Valeurs saisies à la main, par nœud (direction, sous-direction, service, équipe). */
+  fix: Record<string, number>;
+}
+
 export interface Jalon {
   id: string;
   lib: string;
@@ -156,6 +166,11 @@ export interface Campaign {
     history: {by:string;at:string;action:string}[];
   }>;
   nrGroups?: { group: string; owner: string; limit: number; members: string[] }[];
+  /** Répartition d'une enveloppe de primes entre les équipes d'une direction, par son membre du CODIR :
+   *  montants par équipe, sur une base (total de la direction selon le paramétrage RH) au moment de l'enregistrement. */
+  primeSplit?: Partial<Record<EnvKey, Record<string, { base: number; v: Record<string, number> }>>>;
+  /** Répartition automatique par enveloppe : quand elle existe, elle donne la dotation de chaque équipe. */
+  rep?: Partial<Record<EnvKey, RepCfg>>;
   id: string;
   nom: string;
   annee: number;
