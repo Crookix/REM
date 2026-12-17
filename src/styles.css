@@ -2759,33 +2759,6 @@
   }
 
   /* ---------- administration */
-  .atabs {
-    display: flex;
-    gap: 2px;
-    border-bottom: 1px solid var(--line);
-    margin: 0 0 var(--s6);
-    overflow-x: auto;
-  }
-  .atabs button {
-    flex: none;
-    border: 0;
-    background: none;
-    padding: 0 14px;
-    min-height: 44px;
-    font-size: var(--t-md);
-    font-weight: 500;
-    color: var(--mut);
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-    white-space: nowrap;
-  }
-  .atabs button:hover {
-    color: var(--ink);
-  }
-  .atabs button[aria-selected='true'] {
-    color: var(--ink);
-    border-bottom-color: var(--ink);
-  }
   .adm {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3706,57 +3679,16 @@
 .side-pin {
   display: none;
 }
-/* rubriques des paramètres dans la page */
+/* Quand la navigation latérale est masquée, conserver un accès direct aux rubriques. */
 .atabs {
-  margin: 0 0 var(--s4);
-}
-.atabs-list {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--line);
-}
-.atabs-list ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.atabs-list ul + ul {
-  border-left: 1px solid var(--line);
-  padding-left: 12px;
-}
-.atabs-list a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 999px;
-  color: var(--ink);
-  text-decoration: none;
-  font-size: var(--t-sm);
-}
-.atabs-list a:hover {
-  background: var(--sunk);
-}
-.atabs-list a[aria-current='page'] {
-  background: var(--act);
-  color: var(--sheet);
-  font-weight: 600;
+  margin-bottom: var(--s4);
 }
 .atabs-sel {
-  display: none;
+  max-width: 100%;
 }
-@media (max-width: 699px) {
-  .atabs-list {
+@media (min-width: 1024px) {
+  .app.pin .atabs {
     display: none;
-  }
-  .atabs-sel {
-    display: flex;
   }
 }
 /* Desktop : le menu peut être épinglé (libellés visibles, la page se resserre) ou replié en rail d'icônes

@@ -262,12 +262,6 @@ function goSection(id: string) {
 function SubNav({ id, secs, on }: { id: View; secs: Sec[]; on: string }) {
   const u = user();
   if (id === "admin" && ["rh", "dir"].includes(u.role) && !isDum(u)) {
-    // un titre de catégorie n'apparaît que s'il apporte quelque chose : pas pour un item seul,
-    // ni quand il répète son premier item. Les items sans titre passent en tête.
-    const titled = (g: (typeof ADMIN_GROUPS)[number]) =>
-      g.keys.length > 1 && g.title !== ADMIN_LABEL[g.keys[0]];
-    const lead = ADMIN_GROUPS.filter((g) => !titled(g)).flatMap((g) => g.keys);
-    const groups = ADMIN_GROUPS.filter(titled);
     const item = (k: AdminTab) => (
       <li key={k}>
         <button
@@ -284,8 +278,7 @@ function SubNav({ id, secs, on }: { id: View; secs: Sec[]; on: string }) {
     );
     return (
       <div className="sub">
-        <ul>{lead.map(item)}</ul>
-        {groups.map((g) => (
+        {ADMIN_GROUPS.map((g) => (
           <div key={g.title} role="group" aria-label={g.title}>
             <span className="sub-h">{g.title}</span>
             <ul>{g.keys.map(item)}</ul>

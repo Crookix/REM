@@ -18,13 +18,13 @@ import { Referentiels } from './admin/Referentiels';
 
 /** Les rubriques, dans l'ordre où les RH s'en servent, avec ce qu'on y trouve. */
 const TABS: Record<AdminTab, { l: string; d: string; P: () => React.ReactNode }> = {
-  campagne: { l: 'Campagne', d: 'Nom, calendrier et statut de la campagne.', P: Campagne },
+  campagne: { l: 'Calendrier et statut', d: 'Nom, calendrier et statut de la campagne.', P: Campagne },
   mesures: {
     l: 'Mesures salariales',
     d: 'Pour chaque mesure : date d’effet, enveloppe, éligibilité et taux par défaut.',
     P: Mesures,
   },
-  env: { l: 'Enveloppes', d: 'Ce que chaque direction et chaque équipe peut attribuer.', P: EnvAdmin },
+  env: { l: 'Dotations des équipes', d: 'Ce que chaque direction et chaque équipe peut attribuer.', P: EnvAdmin },
   exceptions: { l: 'Exceptions salariés', d: 'Les salariés qui sortent des règles, avec leur motif.', P: Exceptions },
   alertes: { l: 'Alertes', d: 'Les salariés à regarder en priorité : sans NR ou dans le même GF depuis longtemps.', P: Alertes },
   referentiels: {
@@ -39,10 +39,27 @@ const TABS: Record<AdminTab, { l: string; d: string; P: () => React.ReactNode }>
   codes: { l: 'Codes d’export', d: 'Codes transmis aux SI de paie pour chaque mesure.', P: Codes },
   historique: { l: 'Historique', d: 'Tous les changements de paramétrage de la campagne.', P: Historique },
 };
-export const ADMIN_GROUPS: { title: string; keys: AdminTab[] }[] = [
-  { title: 'Campagne', keys: ['campagne', 'mesures', 'env', 'exceptions', 'alertes'] },
-  { title: 'Référentiels', keys: ['referentiels'] },
-  { title: 'Administration', keys: ['donnees', 'codir', 'delegations', 'droits', 'codes', 'historique'] },
+export const ADMIN_GROUPS: { title: string; description: string; keys: AdminTab[] }[] = [
+  {
+    title: 'Campagne',
+    description: 'Fixez les échéances, les règles des mesures salariales et les seuils d’alerte.',
+    keys: ['campagne', 'mesures', 'alertes'],
+  },
+  {
+    title: 'Budget',
+    description: 'Répartissez les enveloppes entre les équipes et gérez les exceptions individuelles.',
+    keys: ['env', 'exceptions'],
+  },
+  {
+    title: 'Organisation',
+    description: 'Importez les données RH et définissez les rattachements, les délégations et les droits.',
+    keys: ['donnees', 'codir', 'delegations', 'droits'],
+  },
+  {
+    title: 'Référentiels et traçabilité',
+    description: 'Consultez les règles de calcul, les codes d’export et l’historique des paramètres.',
+    keys: ['referentiels', 'codes', 'historique'],
+  },
 ];
 
 export const ADMIN_LABEL = Object.fromEntries(Object.entries(TABS).map(([k, v]) => [k, v.l])) as Record<AdminTab, string>;
@@ -52,7 +69,6 @@ export function openCamp(id: string) {
   notify('Saisie ouverte : les managers peuvent préparer leurs propositions.', true);
 }
 
-/** Rubriques dans la page : onglets groupés ; sur téléphone, une liste « Rubrique ». */
 function AdminNav({ tab }: { tab: AdminTab }) {
   return (
     <nav className="atabs" aria-label="Rubriques des paramètres">
@@ -70,19 +86,6 @@ function AdminNav({ tab }: { tab: AdminTab }) {
           ))}
         </select>
       </label>
-      <div className="atabs-list">
-        {ADMIN_GROUPS.map((g) => (
-          <ul key={g.title} aria-label={g.title}>
-            {g.keys.map((k) => (
-              <li key={k}>
-                <a href={'#' + adminHash(k)} aria-current={k === tab ? 'page' : undefined}>
-                  {TABS[k].l}
-                </a>
-              </li>
-            ))}
-          </ul>
-        ))}
-      </div>
     </nav>
   );
 }
@@ -125,13 +128,18 @@ export function Admin() {
       </>
     );
   const T = TABS[tab];
+  const group = ADMIN_GROUPS.find((g) => g.keys.includes(tab))!;
   return (
     <>
       <div className="head">
         <div>
-          <p className="crumb">Paramètres</p>
+          <p className="crumb">Paramètres › {group.title}</p>
           <h1>{T.l}</h1>
+          <p className="lede">{group.description}</p>
         </div>
+        {group.title === 'Organisation' && (
+          <a className="btn" href="#orga">Voir l’organigramme</a>
+        )}
       </div>
       <AdminNav tab={tab} />
       {c.statut === 'preparation' && canAdm() && (
