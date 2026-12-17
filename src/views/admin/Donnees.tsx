@@ -3,6 +3,7 @@ import { TeamSelect } from '../../components/OrgSelects';
 import { grid } from '../../domain/grille';
 import { analyseFile } from '../../domain/importRH';
 import { bilanImport, canAdm, commitImport, libBilanImport, E, resetDemo, S, TEAM, TEAMS } from '../../state/model';
+import { DEMO_PUBLIQUE } from '../../state/session';
 import { emit, notify, openFiche, openModal, ui } from '../../state/ui';
 
 export async function importFile(f: File) {
@@ -152,12 +153,13 @@ export function Donnees() {
               <>
                 <b>Données de démonstration</b>
                 <span className="mut" style={{ fontSize: 14 }}>
-                  {E.length} salariés fictifs. Importez l’extraction « Outil Reconnaissance » pour travailler sur vos
-                  données.
+                  {DEMO_PUBLIQUE
+                    ? `${E.length} salariés fictifs. L’import de fichiers est désactivé dans cette démonstration publique.`
+                    : `${E.length} salariés fictifs. Importez l’extraction « Outil Reconnaissance » pour travailler sur vos données.`}
                 </span>
               </>
             )}
-            {adm && (
+            {adm && !DEMO_PUBLIQUE && (
               <>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
                   <label className="btn sm pri" htmlFor="imp">

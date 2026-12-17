@@ -7,7 +7,7 @@ Une ligne par fonctionnalité : ce qu'elle fait, d'où elle vient (PR ou commit)
 - Une fonctionnalité qui a son propre dossier dans `specs/` y a son suivi détaillé.
 - Qui peut faire chaque fonctionnalité, et à quels endroits de l'application : [QUI-FAIT-QUOI.md](QUI-FAIT-QUOI.md).
 
-Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise à jour : 17 décembre 2026 (PR 44 et 45).
+Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise à jour : 17 décembre 2026 (PR 44, 45 et 47).
 
 ## Historique de `main` à connaître
 
@@ -22,6 +22,7 @@ Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise �
 | Serveur d'entreprise Node (Windows ou conteneur), SSO Gardian (OIDC) ou en-tête de proxy, base SQLite (habilitations, sessions, journal) | PR 2 | Adri : pas de Cloudflare, un serveur d'entreprise | RG-121 à RG-126 |
 | Mode démo sans serveur, données fictives dans le navigateur | PR 1, PR 2 | — | — |
 | Version de recette en un seul fichier HTML (`npm run build:recette`) | PR 3 | Adri (15 déc.) : ne plus lui envoyer de recette ni de captures, sauf s'il en demande | — |
+| Démo publique sur Vercel : site statique derrière un mot de passe commun (`middleware.ts`, variable `DEMO_MOT_DE_PASSE`), bandeau « données fictives », import de fichiers désactivé, redéploiement à chaque fusion dans `main` | PR 47 | Adri (17 déc.) : lien Vercel protégé par mot de passe ; saisies gardées dans chaque navigateur (pas partagées entre testeurs) ; redéploiement à chaque fusion dans `main`. *Choix par défaut* : mot de passe propre au site (la protection native de Vercel est payante), accès valable 7 jours, import désactivé | — |
 | Documentation technique (architecture, règles, parcours, API, données, plan Python, points à valider) | PR 16, 17, 20 | — | tout le dossier `docs/technique/` |
 | Carte « qui fait quoi et où » : rôles, droits et endroits de chaque fonctionnalité, avec les doublons et incohérences repérés | PR 41 | Adri (17 déc.) : pour repérer les doublons | [QUI-FAIT-QUOI.md](QUI-FAIT-QUOI.md) |
 | Spec Kit (`/speckit-*`) et skills gstack dans les sessions Claude Code | PR 14, 21 | Spec Kit pour la spec, gstack pour la relecture, les tests et la PR (`CLAUDE.md`) | — |

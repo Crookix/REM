@@ -24,6 +24,9 @@ export type EtatSession =
   | { k: 'redirection' }
   | { k: 'panne' };
 
+/** Démo publique (build Vercel) : bandeau « données fictives » et import de fichiers RH désactivé. */
+export const DEMO_PUBLIQUE = import.meta.env.VITE_DEMO_PUBLIQUE === '1';
+
 export let session: EtatSession = { k: 'demo' };
 export const connecte = () => session.k === 'connecte';
 

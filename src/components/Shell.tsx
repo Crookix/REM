@@ -38,7 +38,7 @@ import {
   etapeLib,
   type CampDate,
 } from "../state/model";
-import { choisirRole, connecte, seDeconnecter, session } from "../state/session";
+import { choisirRole, connecte, DEMO_PUBLIQUE, seDeconnecter, session } from "../state/session";
 import { habLibelle } from "../state/habilitations";
 import { emit, goAdmin, navFor, notify, setMenuEpingle, ui, type AdminTab, type View } from "../state/ui";
 import { ADMIN_GROUPS, ADMIN_LABEL } from "../views/Admin";
@@ -360,6 +360,11 @@ export function DemoBar() {
   }
   return (
     <div className="demo-bar">
+      {DEMO_PUBLIQUE && (
+        <span className="demo-note">
+          <b>Démonstration</b> · données fictives · vos saisies restent dans ce navigateur
+        </span>
+      )}
       <span className="av av-sm" aria-hidden="true">{ini(u.nom)}</span>
       <select value={S.user} aria-label="Profil" onChange={(e) => switchUser(e.target.value)}>
         {dirs.map((d) => {
