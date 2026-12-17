@@ -4,9 +4,10 @@
  * le site reste fermé. Une fois le mot de passe saisi, un cookie signé (HMAC-SHA-256, clé dérivée du mot
  * de passe) ouvre l'accès pour DUREE_JOURS : changer le mot de passe déconnecte tout le monde.
  * Ce fichier n'est utilisé que par Vercel (Routing Middleware) ; le serveur d'entreprise (server/) l'ignore.
+ * Les imports portent l'extension .js : Vercel compile chaque fichier sans l'empaqueter.
  */
 import { next } from '@vercel/functions';
-import { pageMotDePasse } from './demo/page';
+import { pageMotDePasse } from './demo/page.js';
 
 declare const process: { env: Record<string, string | undefined> };
 
