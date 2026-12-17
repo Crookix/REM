@@ -4,6 +4,8 @@ Pour chaque fonctionnalité de [FEATURES.md](FEATURES.md) : qui peut la faire (r
 
 Établi le 17 décembre 2026 à partir du code de la PR 40 (répartition automatique), c'est-à-dire `main` plus les PR 38, 39 et 40. Les sources lues sont la navigation (`src/state/ui.ts`, `src/components/Shell.tsx`), les écrans (`src/views/`), les contrôles du modèle (`src/state/model.ts`) et ceux du serveur (`server/app.mjs`).
 
+Les accès et les libellés ci-dessous intègrent les [modifications du 17 décembre](FEATURES.md) sur la branche de la priorité 1. La section 8 conserve les constats antérieurs aux corrections.
+
 ## Légende
 
 | Signe | Sens |
@@ -85,7 +87,7 @@ Le menu de gauche est construit par `navFor` (`src/state/ui.ts`). Il a trois rub
 | Campagne › Propositions (« Mes propositions » pour un manager) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Campagne › Répartir les NR | — | — | — | ✅ | — | — | — | — |
 | Campagne › Annonces | — | — | — | — | — | ✅ | ✅ | — |
-| Suivi › Enveloppes | ✅ | ✅ | ✅ | ✅ | ✅ | — | — | ✅ |
+| Suivi › Suivi des enveloppes | ✅ | ✅ | ✅ | ✅ | ✅ | — | — | ✅ |
 | Suivi › Reportings | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Référentiel › Organigramme | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Référentiel › Paramètres (12 rubriques) | ✅ | ✅ | 👁️ | — | — | — | — | — |
@@ -106,7 +108,7 @@ flowchart TB
     C1 --> C3[Enveloppes]
     C1 --> C4[Reportings]
     C1 --> C5[Organigramme]
-    C1 -. CODIR seulement .-> C6["Répartir les NR<br/>(Paramètres › Enveloppes réduit)"]
+    C1 -. CODIR seulement .-> C6["Répartir les NR<br/>(Paramètres › Budget › Répartition des enveloppes réduit)"]
     C1 -. Direction seulement .-> C7["Paramètres, en lecture<br/>sauf Enveloppes"]
   end
   subgraph RH["RH, Administrateur"]
@@ -121,22 +123,22 @@ flowchart TB
 
 ### Les rubriques de Paramètres
 
-On les ouvre de trois façons, qui mènent au même écran : le sous-menu sous « Paramètres » dans le menu de gauche, les onglets en haut de la page, et la liste « Rubrique » sur téléphone. L'adresse de la page change avec la rubrique (`#parametres/...`).
+Le menu latéral et la liste « Rubrique » donnent accès aux mêmes écrans. La liste prend le relais sur téléphone ou lorsque le menu est replié. Chaque rubrique conserve son adresse `#admin/...`.
 
 | Groupe | Rubrique | Admin | RH | Dir. | Les autres |
 |---|---|---|---|---|---|
-| Campagne | Campagne | ✅ | ✅ | 👁️ | — |
+| Campagne | Calendrier et statut | ✅ | ✅ | 👁️ | — |
 | Campagne | Mesures salariales | ✅ | ✅ | 👁️ | — |
-| Campagne | Enveloppes | ✅ | ✅ | ✅ | CODIR : 🟡 sa direction, par « Répartir les NR » |
-| Campagne | Exceptions salariés | ✅ | ✅ | 👁️ | — |
+| Budget | Répartition des enveloppes | ✅ | ✅ | ✅ | CODIR : 🟡 sa direction, par « Répartir les NR » |
+| Budget | Exceptions salariés | ✅ | ✅ | 👁️ | — |
 | Campagne | Alertes | ✅ | ✅ | 👁️ | — |
-| Référentiels | Référentiels | ✅ | ✅ | 👁️ | — |
-| Administration | Imports et organisation | ✅ | ✅ | 👁️ | — |
-| Administration | CODIR | ✅ | ✅ | 👁️ | — |
-| Administration | Délégations | ✅ | ✅ | 👁️ | — |
-| Administration | Droits | ✅ | 👁️ | 👁️ | — |
-| Administration | Codes d'export | ✅ | ✅ | 👁️ | — |
-| Administration | Historique | 👁️ | 👁️ | 👁️ | — |
+| Référentiels et traçabilité | Référentiels | ✅ | ✅ | 👁️ | — |
+| Organisation | Imports et organisation | ✅ | ✅ | 👁️ | — |
+| Organisation | CODIR | ✅ | ✅ | 👁️ | — |
+| Organisation | Délégations | ✅ | ✅ | 👁️ | — |
+| Organisation | Droits | ✅ | 👁️ | 👁️ | — |
+| Référentiels et traçabilité | Codes d'export | ✅ | ✅ | 👁️ | — |
+| Référentiels et traçabilité | Historique | 👁️ | 👁️ | 👁️ | — |
 
 ## 3. Tableau croisé : fonctionnalités × rôles × endroits
 
@@ -202,20 +204,20 @@ On les ouvre de trois façons, qui mènent au même écran : le sous-menu sous �
 
 | Fonctionnalité | Admin | RH | Dir. | CODIR | N+1 | Mgr | Saisie | Vue | Où et quand |
 |---|---|---|---|---|---|---|---|---|---|
-| Fixer le total ou le taux cible de l'unité (NR, RVI, PVPA, reconnaissance, globale) | ✅ | ✅ | ✅ | — | — | — | — | — | Paramètres › Enveloppes ; accès aussi par le bouton d'accueil « Attribuer les NR » (RH) ou « Voir les dotations » (Direction) |
-| Ajuster la part d'une direction | ✅ | ✅ | ✅ | — | — | — | — | — | Paramètres › Enveloppes, arbre direction › service › équipe |
+| Fixer le total ou le taux cible de l'unité (NR, RVI, PVPA, reconnaissance, globale) | ✅ | ✅ | ✅ | — | — | — | — | — | Paramètres › Budget › Répartition des enveloppes ou « Répartir les enveloppes » sur l’accueil lorsque cette action est proposée |
+| Ajuster la part d'une direction | ✅ | ✅ | ✅ | — | — | — | — | — | Paramètres › Budget › Répartition des enveloppes, arbre direction › service › équipe |
 | Ajuster la part d'un service ou d'une équipe | ✅ | ✅ | ✅ | 🟡 | — | — | — | — | même arbre. CODIR : seulement sous sa direction, par le menu « Répartir les NR », le bouton d'accueil « Répartir les NR », ou les points d'attention « Répartir » et « Ajuster » |
 | Remettre au prorata | ✅ | ✅ | ✅ | 🟡 | — | — | — | — | même arbre, bouton à côté d'une valeur saisie à la main |
-| Doter la réserve CODIR | ✅ | ✅ | ✅ | — | — | — | — | — | Paramètres › Enveloppes, section « Réserve » |
-| Suivre la consommation des enveloppes | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | 🟡 | ✅ | Suivi › Enveloppes ; carte « Enveloppes » de l'accueil de pilotage ; jauges du tableau d'avancement et de Propositions. Manager et Saisie : jauges de leur accueil et de Propositions seulement |
+| Doter la réserve CODIR | ✅ | ✅ | ✅ | — | — | — | — | — | Paramètres › Budget › Répartition des enveloppes, section « Réserve » |
+| Suivre la consommation des enveloppes | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | 🟡 | ✅ | Suivi › Suivi des enveloppes ; carte « Enveloppes » de l'accueil de pilotage ; jauges du tableau d'avancement et de Propositions. Manager et Saisie : jauges de leur accueil et de Propositions seulement |
 
 ### 3.6 Circuit de validation
 
 | Fonctionnalité | Admin | RH | Dir. | CODIR | N+1 | Mgr | Saisie | Vue | Où et quand |
 |---|---|---|---|---|---|---|---|---|---|
-| « Valider ma saisie » d'une équipe (verrouille et transmet) | — | — | — | — | — | ✅ | ✅ | — | **trois endroits** : bouton principal de l'accueil du manager ; bloc « Suivi des validations » (accueil et Propositions) ; pied de la fiche du dernier salarié examiné |
+| « Transmettre mes propositions » d'une équipe (verrouille et transmet) | — | — | — | — | — | ✅ | ✅ | — | **trois endroits** : bouton principal de l'accueil du manager ; bloc de validation dans Propositions ; pied de la fiche du dernier salarié examiné |
 | Relancer un manager (copier une relance) | ✅ | ✅ | — | — | ✅ | — | — | — | Accueil, tableau « Avancement », ligne d'équipe ; pendant la saisie |
-| Examiner un dossier d'équipe | — | — | 🟡 | 🟡 | 🟡 | — | — | — | Accueil : « Valider N dossiers » ou « Examiner le dossier » ; ouvre Propositions filtrée sur l'équipe ; quand le dossier est chez la personne |
+| Examiner un dossier d'équipe | — | — | 🟡 | 🟡 | 🟡 | — | — | — | Accueil : « Examiner le dossier à valider » ou liste des dossiers à examiner ; ouvre Propositions filtrée sur l'équipe ; quand le dossier est chez la personne |
 | Valider un dossier (transmet au niveau suivant, ou valide tout à la fin) | — | — | 🟡 | 🟡 | 🟡 | — | — | — | Propositions filtrée sur l'équipe, « Valider le dossier » |
 | Valider plusieurs dossiers d'un coup | — | — | 🟡 | 🟡 | 🟡 | — | — | — | Accueil, bloc des dossiers à valider, « Valider les N dossiers » |
 | Renvoyer le dossier au manager, avec un motif | — | — | 🟡 | 🟡 | 🟡 | — | — | — | Propositions filtrée sur l'équipe, « Renvoyer au manager » |
@@ -230,7 +232,7 @@ sequenceDiagram
   actor D as Direction
   actor R as RH
   M->>M: Saisit dans Propositions ou la fiche
-  M->>N: « Valider ma saisie » (accueil, bloc de suivi, pied de fiche)
+  M->>N: « Transmettre mes propositions » (accueil, bloc de suivi, pied de fiche)
   Note over N: Accueil › « Examiner le dossier »<br/>puis Propositions filtrée
   alt correction
     N-->>M: « Renvoyer au manager » (motif)
@@ -274,8 +276,8 @@ Les flèches pleines mènent à l'endroit où l'on agit ; les flèches en pointi
 flowchart LR
   F1([Proposer une mesure]) --> P[Propositions]
   F1 --> FI[Fiche salarié]
-  F2([Valider ma saisie]) --> AM[Accueil manager]
-  F2 --> SV[Bloc « Suivi des validations »]
+  F2([Transmettre mes propositions]) --> AM[Accueil manager]
+  F2 --> SV[Bloc de validation dans Propositions]
   F2 --> FI
   F3([Poser une exception]) --> PE[Paramètres › Exceptions]
   F3 --> FI
@@ -286,9 +288,9 @@ flowchart LR
   F5 --> PD[Paramètres › Droits]
   F6([Ouvrir la saisie]) --> PCa[Paramètres › Campagne]
   F6 --> BA[Bandeau de toutes les rubriques]
-  F7([Répartir les enveloppes]) --> PEnv[Paramètres › Enveloppes]
+  F7([Répartir les enveloppes]) --> PEnv[Paramètres › Budget › Répartition des enveloppes]
   MR[Menu « Répartir les NR »] -.-> PEnv
-  AC[Boutons d'accueil « Attribuer les NR », « Voir les dotations », « Répartir les NR »] -.-> PEnv
+  AC[Accueil selon les tâches en attente] -.-> PEnv
   TD[Points d'attention « Répartir », « Ajuster »] -.-> PEnv
   F8([Préparer une annonce]) --> AN[Annonces]
   F8 --> FI
@@ -302,11 +304,11 @@ flowchart LR
 
 | Accueil | Rôles | Bouton principal | Autres boutons |
 |---|---|---|---|
-| Accueil d'équipe | Manager, Saisie (si toutes les équipes affichées sont les siennes) | selon l'avancement : examiner le salarié suivant, « Valider ma saisie », ou « Annonces » | Reportings, Propositions |
-| « Pilotage RH » | Admin, RH | « Suivre les validations » si des mesures sont en validation | Reportings, « Attribuer les NR » ; bloc « Préparer … » en préparation |
-| « Pilotage de la campagne » | Direction | « Valider N dossiers » si des dossiers l'attendent | Reportings, « Voir les dotations » |
-| « Ma direction » | CODIR | « Valider N dossiers », sinon « Répartir les NR », sinon « Voir les propositions » | Reportings, « Répartir les NR » |
-| « Suivi de la campagne » | Chef de service, Vue | N+1 : « Valider N dossiers » ou « Voir les propositions » | Reportings |
+| Accueil d'équipe | Manager, Saisie | [Six étapes de la revue](../docs/PARCOURS.md#manager) | Raccourcis vers les fiches et tâches concernées |
+| Pilotage RH | Admin, RH | Suivre les validations, préparer la campagne ou répartir les enveloppes | Liste de préparation et alertes |
+| Pilotage de la campagne | Direction | Examiner les dossiers en attente ou répartir les enveloppes | Suivi des enveloppes |
+| Ma direction | CODIR | Examiner les dossiers, répartir les NR ou voir les propositions | Points d’attention |
+| Suivi de la campagne | Chef de service, Vue | Le N+1 examine les dossiers ou consulte les propositions. Le profil Vue consulte sans action de validation. | Suivi des enveloppes |
 
 ## 6. Cas où le rôle seul ne suffit pas
 
@@ -329,6 +331,8 @@ flowchart LR
 - Matrice affichée dans l'application : `MATRICE` dans `src/views/admin/Droits.tsx` ; tableau « Qui voit quoi » dans `src/views/admin/Delegations.tsx`.
 
 ## 8. Doublons et incohérences repérés
+
+> État initial avant les corrections du 17 décembre. Voir le [suivi de l’audit](../docs/AUDIT.md) pour les chantiers réalisés et restants.
 
 Classés du plus gênant au moins gênant. Rien n'est corrigé dans cette PR : chaque point attend une décision d'Adri.
 

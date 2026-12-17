@@ -109,10 +109,24 @@ Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise �
 |---|---|---|---|
 | Couleurs EDF (marine, bleu, orange), police Archivo | PR 10 | Adri (14 déc.) : piste A | — |
 | Menu à gauche façon Panorama, avec la campagne et les jalons, et un rail d'icônes entre 1024 et 1499 px | PR 15 | Adri (15 déc.) : la barre haute est rejetée | — |
-| Paramètres : 11 rubriques, une adresse par rubrique, menu épinglable | PR 9, PR 31 | Adri (14 déc.) : menu Campagne · Mesures · Enveloppes · Exceptions · Alertes · Référentiels · Administration | — |
+| Paramètres avant la refonte du 17 décembre : 11 rubriques, une adresse par rubrique, menu épinglable | PR 9, PR 31 | Adri (14 déc.) : menu Campagne · Mesures · Enveloppes · Exceptions · Alertes · Référentiels · Administration | — |
 | Téléphone : page à la largeur de l'écran, barre et frise corrigées | PR 11, PR 32 | — | — |
 | Accessibilité : tableaux défilants au clavier, boutons nommés, erreurs annoncées (0 défaut axe) | PR 30 | — | — |
 | Audit UX, lots P2 et P3 (textes, compteurs, accueils, écrans secondaires) | PR 24 à 34 | validé pendant l'audit UX | — |
+
+### Audit UX du 17 décembre 2026
+
+Les changements ci-dessous sont cumulés sur `ux/priorite-1-parcours-metier`. Les numéros des lots désignent les étapes de réalisation. Les priorités et les contrôles sont suivis dans [l’audit](../docs/AUDIT.md).
+
+| Fonctionnalité | Origine | Décision ou comportement | Règles |
+|---|---|---|---|
+| P4 · Paramètres | [ecde5178](https://github.com/Crookix/REM/commit/ecde51782da824e6bac94cbc287fd7ad7cc69240) | 12 rubriques en quatre catégories. Navigation latérale ou sélecteur selon la largeur et l’épinglage du menu. | Interface |
+| P1 · Lot 1 · Accueil | [45b15cf2](https://github.com/Crookix/REM/commit/45b15cf2f05137f8a4a294103b80ca625fc20018) | Une action principale selon le profil et l’avancement. Les accès permanents aux propositions et aux reportings restent dans le menu. Confirmation avant transmission. | Interface |
+| P1 · Lot 2 · Fiche salarié | [e83bf3c5](https://github.com/Crookix/REM/commit/e83bf3c53cb8383c81a606e6642b8e6118d8c030) | Regrouper les repères, la proposition et son impact. « Sans mesure » permet de marquer le salarié comme examiné. | Interface |
+| P1 · Lot 2 · Lisibilité | [3fce584d](https://github.com/Crookix/REM/commit/3fce584d217d97d67c8c6c1d1e75de3abf46d074) | Adri a demandé de retirer les onglets supérieurs et d’aligner les deux primes, montants, taux et curseurs compris. | Interface |
+| P1 · Textes secondaires | [76862ca9](https://github.com/Crookix/REM/commit/76862ca95ce4c73f7f6b08d5c964f939d42a85db) | Réserver la bordure et le retrait des sous-menus à la navigation pour supprimer les traits parasites dans REM. | Interface |
+| P1 · Parcours par rôle | [a06ad9b5](https://github.com/Crookix/REM/commit/a06ad9b59b0b3940d70ef928f31098ea1514f6d7) | Distinguer consultation et répartition des enveloppes, limiter les boutons concurrents, retirer les doublons et écarter les salariés exclus de la liste à examiner. | Interface |
+| P4 · Titres des catégories | [a299b9d7](https://github.com/Crookix/REM/commit/a299b9d75a93fd77148890df59dfa394cdbc69c6) | Adri a demandé de mieux distinguer les catégories. Titres bleus en gras dans le menu, catégorie active en blanc gras sur le bandeau marine. | Interface |
 
 ## 9. Droits
 

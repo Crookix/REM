@@ -2,7 +2,27 @@
 
 Audit de la version React portée depuis la maquette (PR 1), puis refonte. Données de démonstration uniquement.
 
-## En bref
+## Suivi du 17 décembre 2026
+
+Le [registre des fonctionnalités](../specs/FEATURES.md) relie les sept changements à leurs commits. Ce bilan concerne la branche `ux/priorite-1-parcours-metier` jusqu’au commit [a299b9d7](https://github.com/Crookix/REM/commit/a299b9d75a93fd77148890df59dfa394cdbc69c6). Les constats de l’audit initial sont conservés plus bas.
+
+| Priorité | État sur cette branche | Périmètre |
+|---|---|---|
+| 1 · Simplifier les parcours métier | Réalisée, lots 1 et 2 | Actions par profil, fiche salarié, suppression des doublons et distinction entre suivi et configuration. |
+| 2 · Sécuriser la validation | À compléter, lot 3 | Comparaison avant/après, retransmission sans changement, identification des corrections, alertes et prochain destinataire. |
+| 3 · Alléger les tableaux de bord | À faire, lot 4 | Présenter les tâches et anomalies avant l’avancement, les enveloppes et les analyses. |
+| 4 · Réorganiser l’administration | Réalisée, périmètre du lot 5 | Quatre catégories, douze rubriques, accès adapté à la taille de l’écran et titres distincts. |
+| 5 · Harmoniser le vocabulaire | Partielle, lot 6 | Les libellés de transmission sont harmonisés. Revoir notamment « Reportings », « Renvoyer au manager » et « Annonce faite ». |
+
+### Vérifications réalisées
+
+- Les [tests d’accueil](../tests/actions-accueil.test.ts) couvrent les six états du manager et les actions des profils de pilotage. La suite compte 141 tests réussis après la retouche des catégories.
+- Lors de la finalisation de P1, Chromium a contrôlé 103 vues par largeur sur 12 profils de démonstration à 1 366 et 390 px. Aucune vue contrôlée ne présentait plusieurs boutons principaux. Les six états du manager ont également été vérifiés aux deux largeurs.
+- Après la retouche des paramètres, les titres ont été contrôlés en thème clair et sombre sur ordinateur et mobile.
+
+Le lot 7 reste à faire. La recette complète doit couvrir le cycle de campagne, les corrections, les imports, les délégations, les habilitations et les écrans mobiles. Les vérifications ciblées ci-dessus utilisent des données de démonstration.
+
+## En bref — audit initial
 
 L’outil faisait tout, mais il le montrait à tout le monde de la même façon : huit écrans identiques pour cinq profils, un tableau de saisie très dense, un « assistant » en forme de chat, et peu de repères sur ce qu’il restait à faire. La refonte garde toutes les fonctions et réorganise le travail autour de ce que chaque profil doit faire maintenant.
 
