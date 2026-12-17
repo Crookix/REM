@@ -1,5 +1,5 @@
 import { branches, changeScope, HomePath } from '../components/ScopePicker';
-import { selectedPath, locked, isDum, pendingFor, dossierValide, dumOwner, grps, nrGroup, user as currentUser } from '../state/model';
+import { selectedPath, locked, isDum, pendingFor, dossierValide, dumOwner, grps, repState, teamKey, TEAMS, user as currentUser } from '../state/model';
 import type { ReactNode } from 'react';
 import { EnvStrip, Gauge, gaugeLabel, Meter } from '../components/Gauge';
 import { Dashboard, Kpi } from '../components/Dashboard';
@@ -57,10 +57,16 @@ function Todo({ ic, icls, children, action }: { ic: string; icls?: string; child
 function dumNR() {
   const u = currentUser();
   if (!isDum(u)) return { waiting: [] as string[], toSplit: 0 };
-  const mine = grps().map(nrGroup).filter(g => g.members.length && dumOwner(g.group) === u.id);
+  const mine = grps().filter(g => dumOwner(g) === u.id && TEAMS.some(t => gOf(t.id) === g));
+  if (!camp().rep?.nr) return { waiting: mine, toSplit: 0 };
+  const st = repState('nr');
   return {
-    waiting: mine.filter(g => !g.grant).map(g => g.group),
-    toSplit: mine.reduce((n, g) => n + (g.grant ? Math.max(0, g.grant.limit - g.assigned) : 0), 0),
+    waiting: [] as string[],
+    toSplit: mine.reduce((n, g) => {
+      const dir = st.c.v[JSON.stringify(['DUM', g])] ?? 0;
+      const teams = TEAMS.filter(t => gOf(t.id) === g).reduce((a, t) => a + (st.c.v[teamKey(t.id)] ?? 0), 0);
+      return n + Math.max(0, dir - teams);
+    }, 0),
   };
 }
 

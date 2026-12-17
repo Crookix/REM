@@ -19,6 +19,7 @@ import { ANNEE_DONNEES as AD, today } from '../domain/calendar';
 import { fD, fE, fP, frDec, now, pd } from '../domain/format';
 import { echFromAge, echNextDemo, ECH_SEUILS, lvl, MOIS, sal, setGrid } from '../domain/grille';
 import { pretty } from '../domain/importRH';
+import { buildTree, cascade, findNode, type Cascade, type RNode } from '../domain/repartition';
 import type {
   AppState,
   Campaign,
@@ -34,6 +35,7 @@ import type {
   LogEntry,
   Measure,
   Measures,
+  RepCfg,
   MType,
   MontantType,
   SeuilKey,
@@ -408,7 +410,8 @@ function primeSplitOf(k: EnvKey, group: string) {
   if (!s || JSON.stringify(Object.keys(s.v).sort()) !== JSON.stringify(groupTeams(group))) return undefined;
   return s;
 }
-export function dotOf(t: string, k: EnvKey) {
+export function dotOf(t: string, k: EnvKey): number {
+  if (camp().rep?.[k] && TEAM[t]) return repState(k).c.v[teamKey(t)] ?? 0;
   if (PRIME_KEYS.includes(k) && TEAM[t]) {
     const g = gOf(t), s = primeSplitOf(k, g);
     if (s) {
@@ -419,6 +422,118 @@ export function dotOf(t: string, k: EnvKey) {
   }
   return baseDot(t, k);
 }
+/* ---------- répartition automatique depuis l'unité ---------- */
+
+/** Enveloppes réparties automatiquement depuis l'unité. */
+export const REP_KEYS: EnvKey[] = ['nr', 'pp', 'pe', 'rc', 'gl'];
+/** Pas d'arrondi : 1 NR, 100 €. */
+export const repStep = (k: EnvKey) => (k === 'nr' ? 1 : 100);
+/** Base du prorata d'une équipe : effectif statutaire pour les NR, masse salariale pour les primes. */
+export const repWeight = (k: EnvKey, t: string) =>
+  k === 'nr' ? headsSt(t) : k === 'rc' ? masseNS(t) : masse(t);
+export const teamKey = (t: string) => JSON.stringify(['team', t]);
+/** Chemin d'une équipe dans l'arbre de répartition : direction, sous-direction, service, puis l'équipe. */
+const repPath = (t: string) => {
+  const h = hierarchy(t);
+  return [...h.slice(0, -1).map(({ key, name }) => ({ key, name })), { key: teamKey(t), name: TEAM[t].nom }];
+};
+let repRev = 0;
+const repCache = new Map<string, { tree: RNode; total: number; base: number; c: Cascade }>();
+/** Total de l'unité : le taux cible s'il est fixé (appliqué à la base de l'unité), sinon le total saisi. */
+function repTotalOf(k: EnvKey, r: RepCfg, base: number) {
+  if (r.taux === undefined) return Math.max(0, Math.round(r.total || 0));
+  const step = repStep(k);
+  return Math.round((base * r.taux) / 100 / step) * step;
+}
+/** Arbre, total et valeurs de la répartition d'une enveloppe (calculés une fois par état). */
+export function repState(k: EnvKey): { tree: RNode; total: number; base: number; c: Cascade } {
+  const r = camp().rep?.[k] ?? { fix: {} };
+  const c0 = camp();
+  const key = [repRev, S.cur, k, JSON.stringify(c0.rep?.[k] ? r : [c0.cfg[k], c0.primeSplit?.[k]]), TEAMS.length, E.length].join('|');
+  let st = repCache.get(key);
+  if (!st) {
+    const tree = buildTree(TEAMS.map((t) => ({ id: t.id, path: repPath(t.id) })), (t) => repWeight(k, t));
+    const base = tree.w;
+    const total: number = camp().rep?.[k] ? repTotalOf(k, r, base) : TEAMS.reduce((a: number, t) => a + dotOf(t.id, k), 0);
+    st = { tree, total, base, c: cascade(tree, total, camp().rep?.[k] ? r.fix : {}, repStep(k)) };
+    if (repCache.size > 50) repCache.clear();
+    repCache.set(key, st);
+  }
+  return st;
+}
+/** La personne peut-elle changer le total de l'unité (DRH) ou la valeur d'un nœud (DRH partout, CODIR sous sa direction) ? */
+export function canRep(k: EnvKey, node = '*') {
+  const u = user();
+  if (camp().statut === 'cloturee' || !REP_KEYS.includes(k)) return false;
+  if (canEnv() && !isDum(u)) return true;
+  if (!isDum(u) || node === '*') return false;
+  const f = findNode(repState(k).tree, node);
+  // le membre du CODIR ajuste sous sa direction, pas la part de la direction elle-même
+  return !!f && f.up.length >= 2 && grps().some((g) => dumOwner(g) === u.id && f.up[1] === JSON.stringify(['DUM', g]));
+}
+const repCfg = (k: EnvKey): RepCfg => {
+  const c = camp();
+  // première modification : on part du total actuel, et tout se répartit au prorata
+  return ((c.rep ??= {})[k] ??= { total: repState(k).total, fix: {} });
+};
+const repLib = (k: EnvKey, v: number) => (k === 'nr' ? `${v} NR` : fE(v));
+/** Total de l'unité saisi par la DRH. */
+export function setRepTotal(k: EnvKey, v: number) {
+  if (!canRep(k) || !Number.isFinite(v) || v < 0) return false;
+  snap();
+  const r = repCfg(k);
+  r.total = k === 'nr' ? Math.round(v) : Math.round(v);
+  delete r.taux;
+  trace(`Enveloppes · ${ENVS[k].lib}, unité : ${repLib(k, r.total)}`);
+  save();
+  return true;
+}
+/** Taux cible de l'unité : NR pour 100 statutaires, ou % de la masse salariale. */
+export function setRepTaux(k: EnvKey, v: number) {
+  if (!canRep(k) || !Number.isFinite(v) || v < 0) return false;
+  snap();
+  const r = repCfg(k);
+  r.taux = v;
+  delete r.total;
+  trace(`Enveloppes · ${ENVS[k].lib}, taux cible : ${frDec(v)} %`);
+  save();
+  return true;
+}
+/** Valeur saisie à la main pour un nœud : elle reste figée, le reste du parent se répartit entre les autres.
+ *  null rend le nœud au calcul automatique. Refusé si les valeurs figées dépassent la part du parent. */
+export function setRepNode(k: EnvKey, node: string, v: number | null) {
+  if (node === '*' || !canRep(k, node)) return false;
+  const st = repState(k), f = findNode(st.tree, node);
+  if (!f) return false;
+  if (v !== null) {
+    if (!Number.isSafeInteger(v) || v < 0) return false;
+    // refusé si la valeur fait dépasser un niveau au-dessus (valeurs figées supérieures à sa part)
+    const fix = { ...(camp().rep?.[k]?.fix || {}), [node]: v };
+    const after = cascade(st.tree, st.total, fix, repStep(k)).over;
+    if ([...after].some((x) => !st.c.over.has(x))) return false;
+  }
+  snap();
+  const r = repCfg(k);
+  if (v === null) delete r.fix[node];
+  else r.fix[node] = v;
+  trace(`Enveloppes · ${ENVS[k].lib}, ${f.n.name} : ${v === null ? 'au prorata' : repLib(k, v)}`);
+  save();
+  return true;
+}
+/** Remet au prorata tout ce qui est sous un nœud (toute l'unité par défaut). */
+export function resetRep(k: EnvKey, node = '*') {
+  if (!canRep(k, node === '*' ? '*' : node)) return false;
+  const f = findNode(repState(k).tree, node);
+  if (!f) return false;
+  snap();
+  const r = repCfg(k);
+  const drop = (n: RNode) => n.kids.forEach((x) => { delete r.fix[x.key]; drop(x); });
+  drop(f.n);
+  trace(`Enveloppes · ${ENVS[k].lib}${node === '*' ? '' : ', ' + f.n.name} : tout au prorata`);
+  save();
+  return true;
+}
+
 export function applyCamp() {
   const c = camp();
   (['nr', 'pp', 'pe', 'rc', 'gl', 'rs'] as EnvKey[]).forEach((k) => (ENVS[k].lib = c.lib[k] || ENVS[k].lib));
@@ -1462,6 +1577,7 @@ export const surIdentite = (f: () => void) => {
   fixeIdentite = f;
 };
 export const save = () => {
+  repRev++;
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
   } catch {
@@ -2227,6 +2343,7 @@ export function createCamp(x: NewCampInput, notify: Notify): string | null {
     delai: cp ? src.delai : 2,
     lib: cp ? { ...src.lib } : { ...CAMP0.lib },
     cfg: structuredClone(cp ? src.cfg : CAMP0.cfg),
+    ...(cp && src.rep ? { rep: structuredClone(src.rep) } : {}),
   };
   if (!cp) c.cfg.nr = { mode: 'u', v: {} };
   S.camps.push(c);
@@ -2421,69 +2538,6 @@ export function setEnvParam(k: EnvKey, f: 'pct' | 'ratio', v: number) {
   trace(`Enveloppes · ${ENVS[k].lib} : ${frDec(Math.max(0, v))}${f === 'pct' ? ' % de la masse salariale' : ''}`);
   save();
 }
-export function nrGroup(group: string) {
-  const teams = TEAMS.filter(t => gOf(t.id) === group);
-  const members = teams.map(t => t.id).sort();
-  const existing = camp().nrGroups?.find(x => x.group === group);
-  const grant = existing && JSON.stringify(existing.members) === JSON.stringify(members) ? existing : undefined;
-  const assigned = teams.reduce((sum,t) => sum + dotOf(t.id,'nr'), 0);
-  return {group, teams, members, assigned, grant, changed: !!existing && !grant};
-}
-
-const validNR = (n: number) => Number.isSafeInteger(n) && n >= 0;
-/** Enregistre la dotation NR d'une direction et sa répartition entre équipes.
- *  Les RH fixent la dotation, le responsable et peuvent répartir ; le membre du CODIR répartit sa direction. */
-export function saveNR(group: string, values: Record<string,number>, owner?: string, limit?: number) {
-  const c = camp(), g = nrGroup(group), hr = user().role === 'rh';
-  if (c.statut === 'cloturee' || !g.members.length) return false;
-  if (hr) {
-    if (!owner || !USERS.some(u => u.id === owner && isDum(u)) || limit === undefined || !validNR(limit)) return false;
-    if (g.members.some(locked) && dumOwner(group) !== owner) return false;
-  } else if (!g.grant || !isDum(user()) || g.grant.owner !== user().id) return false;
-  const cap = hr ? limit! : g.grant!.limit;
-  if (g.members.some(id => !validNR(values[id])) || g.members.reduce((sum,id) => sum + values[id],0) > cap) return false;
-  snap();
-  // Freeze legacy ratio-based amounts before switching to explicit team allocations.
-  if (c.cfg.nr.mode !== 'u') {
-    c.cfg.nr.v = Object.fromEntries(TEAMS.map(t => [t.id, dotOf(t.id,'nr')]));
-    c.cfg.nr.mode = 'u';
-  }
-  g.members.forEach(id => { c.cfg.nr.v[id] = values[id]; });
-  if (hr && (owner !== g.grant?.owner || cap !== g.grant?.limit)) {
-    c.nrGroups = [...(c.nrGroups || []).filter(x => x.group !== group), {group, owner: owner!, limit: cap, members: g.members}];
-    trace(`Enveloppes · dotation NR de ${group} : ${cap} NR, confiée à ${reviewerName(owner!)}`);
-  }
-  trace(`Enveloppes · répartition des NR de ${group} : ${g.members.map(id => `${TEAM[id]?.nom || id} ${values[id]}`).join(', ')}`);
-  save();
-  return true;
-}
-
-/** Le membre du CODIR (ou les RH) répartit une enveloppe de primes entre les équipes de sa direction,
- *  sans dépasser le total de la direction fixé par le paramétrage RH. */
-export const canSplitPrimes = (group: string) =>
-  camp().statut !== 'cloturee' && (user().role === 'rh' || (isDum(user()) && dumOwner(group) === user().id));
-export function savePrimes(k: EnvKey, group: string, values: Record<string, number>) {
-  const c = camp(), ids = groupTeams(group), base = dirPrimeTotal(k, group);
-  if (!PRIME_KEYS.includes(k) || !ids.length || !canSplitPrimes(group)) return false;
-  if (ids.some(id => !Number.isSafeInteger(values[id]) || values[id] < 0)) return false;
-  if (ids.reduce((a, id) => a + values[id], 0) > base) return false;
-  snap();
-  ((c.primeSplit ??= {})[k] ??= {})[group] = { base, v: Object.fromEntries(ids.map(id => [id, values[id]])) };
-  trace(`Enveloppes · répartition ${ENVS[k].lib} de ${group} : ${ids.map(id => `${TEAM[id]?.nom || id} ${fE(values[id])}`).join(', ')}`);
-  save();
-  return true;
-}
-
-/** Répartition indicative d'un total de NR au prorata des statutaires (plus forts restes). */
-export function prorataNR(members: string[], total: number) {
-  const headcount = members.reduce((a,id) => a + headsSt(id),0);
-  const rows = members.map(id => ({id, exact: headcount ? total * headsSt(id) / headcount : 0}));
-  const values: Record<string,number> = Object.fromEntries(rows.map(r => [r.id, Math.floor(r.exact)]));
-  const rest = total - Object.values(values).reduce((a,b) => a+b,0);
-  if (headcount) rows.sort((a,b) => b.exact % 1 - a.exact % 1).slice(0,rest).forEach(r => values[r.id]++);
-  return values;
-}
-
 /* ---------- barème ---------- */
 
 export function replaceGrid(g: AppState['grid']) {
@@ -2676,13 +2730,23 @@ export function commitImport(file: string, sheet: string, res: ImportRes) {
   }
   S.camps.forEach((c) => {
     delete c.reviews; delete c.supervisors; delete c.director;
-    if (!reimport) delete c.nrGroups;
+    if (!reimport) { delete c.nrGroups; delete c.primeSplit; delete c.rep; }
     if (reimport) {
       // les enveloppes suivent leur équipe, retrouvée par son rattachement et son nom
       Object.values(c.cfg).forEach((x) => {
         const v: Record<string, number> = {};
         for (const t in x.v) if (t === '*') v[t] = x.v[t]; else if (map[t]) v[map[t]] = x.v[t];
         x.v = v;
+      });
+      // valeurs figées d'une équipe : elles suivent l'équipe ; celles d'une équipe disparue sont abandonnées
+      Object.values(c.rep || {}).forEach((r) => {
+        const fix: Record<string, number> = {};
+        for (const key in r.fix) {
+          const p = JSON.parse(key) as string[];
+          if (p[0] !== 'team') fix[key] = r.fix[key];
+          else if (map[p[1]]) fix[teamKey(map[p[1]])] = r.fix[key];
+        }
+        r.fix = fix;
       });
       if (c.nrGroups)
         c.nrGroups = c.nrGroups
