@@ -57,7 +57,8 @@ import {
   PAS_CURSEUR,
 } from '../state/model';
 import { emit, notify, openFiche, ui } from '../state/ui';
-import { RevSelect } from '../components/RevSelect';
+import { saisieBloquee, setRev } from '../state/model';
+import './Fiche.css';
 import { validerSaisie } from '../components/ReviewFlow';
 import { prepareAnnonce } from './annonce';
 
@@ -395,33 +396,12 @@ function JddField({ e }: { e: Employee }) {
   );
 }
 
-function Proposition({ e }: { e: Employee }) {
-  const n = e.nni,
-    u = user(),
-    c = camp(),
-    open = c.statut === 'ouverte',
-    own = u.role === 'manager' && !locked(e.team) && myTeams(u).includes(e.team),
-    ed = editorOf(e),
-    ns = newSit(n),
-    st = stEmp(n),
-    live = liveMeasures(n);
-  const back = live.filter((m) => m.st === 'renvoyee' && m.ret);
-  const nr = +vv(n, 'nr') || 0,
-    gfv = !!vv(n, 'gf'),
-    pp = +vv(n, 'pp') || 0,
-    pe = +vv(n, 'pe') || 0,
-    jd = jddEur(n, +vv(n, 'jd') || 0),
-    ai = +vv(n, 'ai') || 0;
-  const nrM = gm(n, 'nr'),
-    gfM = gm(n, 'gf'),
-    aiM = gm(n, 'ai'),
-    prM = gm(n, 'pp') || gm(n, 'pe') || gm(n, 'jd');
-  const gain = ns.fixe - e.fixe;
-  const val = live.filter((m) => m.st === 'validee').length;
-
-  const res = (
-    <div className="res" aria-live="polite">
-      <span className="mut">Après campagne</span>
+function ApresCampagne({ e }: { e: Employee }) {
+  const n = e.nni, ns = newSit(n), gain = ns.fixe - e.fixe;
+  const pp = +vv(n, 'pp') || 0, pe = +vv(n, 'pe') || 0, jd = jddEur(n, +vv(n, 'jd') || 0);
+  return (
+    <div className="res fiche-result" aria-live="polite">
+      <h3>Après campagne</h3>
       {gain ? (
         <>
           {!e.ns && (
@@ -435,7 +415,7 @@ function Proposition({ e }: { e: Employee }) {
             </span>
           )}
           <span>
-            Fixe <b>{fE(ns.fixe)}</b> <span className="mut">(+{fE(gain)}, +{fP((gain / e.fixe) * 100)})</span>
+            Fixe <b>{fE(ns.fixe)}</b> <span className="mut">(+{fE(gain)}{e.fixe > 0 && `, +${fP((gain / e.fixe) * 100)}`})</span>
           </span>
         </>
       ) : (
@@ -449,6 +429,26 @@ function Proposition({ e }: { e: Employee }) {
       )}
     </div>
   );
+}
+
+function Proposition({ e }: { e: Employee }) {
+  const n = e.nni,
+    u = user(),
+    c = camp(),
+    open = c.statut === 'ouverte',
+    own = u.role === 'manager' && !locked(e.team) && myTeams(u).includes(e.team),
+    ed = editorOf(e),
+    st = stEmp(n),
+    live = liveMeasures(n);
+  const back = live.filter((m) => m.st === 'renvoyee' && m.ret);
+  const nr = +vv(n, 'nr') || 0,
+    gfv = !!vv(n, 'gf'),
+    ai = +vv(n, 'ai') || 0;
+  const nrM = gm(n, 'nr'),
+    gfM = gm(n, 'gf'),
+    aiM = gm(n, 'ai'),
+    prM = gm(n, 'pp') || gm(n, 'pe') || gm(n, 'jd');
+  const val = live.filter((m) => m.st === 'validee').length;
 
   if (!ed)
     return (
@@ -477,7 +477,6 @@ function Proposition({ e }: { e: Employee }) {
             {isRev(n) ? 'Examiné par le manager : pas de mesure cette année.' : 'Le manager n’a pas encore examiné ce salarié.'}
           </p>
         )}
-        {res}
       </section>
     );
 
@@ -487,6 +486,19 @@ function Proposition({ e }: { e: Employee }) {
         <h3 id="h-prop">{own ? 'Votre proposition' : 'Proposition'}</h3>
         <span className={'pill ' + st.c}>{st.l}</span>
       </div>
+      {own && open && !saisieBloquee(e.team) && !live.length && (
+        <div className="fiche-none">
+          <button type="button" className="btn" aria-pressed={isRev(n)}
+            onClick={() => {
+              setRev(n, !isRev(n), notify);
+              emit();
+            }}>
+            {isRev(n) && <Icon n="check" s={16} />}
+            Sans mesure
+          </button>
+          <span>{isRev(n) ? 'Cliquez à nouveau pour revenir à « À examiner ».' : 'Marquer la fiche comme examinée sans attribuer de mesure.'}</span>
+        </div>
+      )}
       {back.map((m) => (
         <div className="callout w" key={m.t}>
           <Icon n="back" s={18} />
@@ -651,14 +663,6 @@ function Proposition({ e }: { e: Employee }) {
         </div>
       </div>
 
-      {res}
-
-      {own && open && !liveMeasures(n).length && (
-        <label className="chk rev" htmlFor="p-rev">
-          <span>État de {first(e.nom)}</span>
-          <RevSelect n={n} label={`État de ${e.nom}`} />
-        </label>
-      )}
     </section>
   );
 }
@@ -802,9 +806,9 @@ function Decisions({ e }: { e: Employee }) {
   const own = u.role === 'manager' && !locked(e.team) && myTeams(u).includes(e.team);
   const val = ms.some((m) => m.st === 'validee');
   return (
-    <section aria-labelledby="h-dec">
+    <section aria-labelledby="h-fiche-dec">
       <div className="sec-h">
-        <h3 id="h-dec">Suivi des mesures</h3>
+        <h3 id="h-fiche-dec">Suivi des mesures</h3>
         {own && val && (
           <button className="btn sm" onClick={() => prepareAnnonce(n)}>
             Préparer l’annonce
@@ -1079,18 +1083,31 @@ function Foot({ e, onClose }: { e: Employee; onClose: () => void }) {
 
 export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
   const body = useRef<HTMLDivElement>(null);
-  const seen = useRef<string | null>(null);
-  // en passant d'un salarié à l'autre : retour en haut, focus sur la saisie (ou sur le nom)
+  const [active, setActive] = useState(0);
+  const seen = useRef(n);
   useEffect(() => {
-    if (seen.current && seen.current !== n) {
+    if (seen.current !== n) {
       body.current?.scrollTo(0, 0);
-      const f =
-        document.querySelector<HTMLElement>('#p-nr:not(:disabled), #p-ai:not(:disabled)') ||
-        document.getElementById('dtitle');
-      f?.focus();
+      setActive(0);
+      document.getElementById('dtitle')?.focus({ preventScroll: true });
+      seen.current = n;
     }
-    seen.current = n;
   }, [n]);
+  function jump(index: number) {
+    const target = document.getElementById('fiche-step-' + index);
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start' });
+    setActive(index);
+  }
+  function trackPosition() {
+    const box = body.current;
+    if (!box) return;
+    const top = box.getBoundingClientRect().top + 36;
+    const atEnd = box.scrollTop > 0 && box.scrollTop + box.clientHeight >= box.scrollHeight - 2;
+    const reached = (i: number) => document.getElementById('fiche-step-' + i)!.getBoundingClientRect().top <= top;
+    setActive(atEnd || reached(2) ? 2 : reached(1) ? 1 : 0);
+  }
   const close = (
     <button className="x" onClick={onClose} aria-label="Fermer la fiche">
       <Icon n="x" s={18} />
@@ -1144,7 +1161,16 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
           {close}
         </div>
       </div>
-      <div className="db" ref={body}>
+      <nav className="fiche-nav" aria-label="Sections de la fiche">
+        {['Comprendre', editorOf(e) && camp().statut === 'ouverte' && !saisieBloquee(e.team) ? 'Décider' : 'Proposition', 'Vérifier'].map((label, index) => (
+          <button key={index} type="button" aria-controls={'fiche-step-' + index}
+            aria-current={active === index ? 'location' : undefined} onClick={() => jump(index)}>
+            <span aria-hidden="true">{index + 1}</span>{label}
+          </button>
+        ))}
+      </nav>
+      <div className="db fiche-body" ref={body} onScroll={trackPosition}>
+        <h3 className="fiche-step" id="fiche-step-0" tabIndex={-1}>Situation actuelle</h3>
         <Situation e={e} />
         {h.length > 0 && (
           <ul className="hints-l" aria-label="Repères">
@@ -1162,13 +1188,21 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
             <div>Exclu de {camp().nom} par les RH : aucune mesure ne peut lui être proposée.</div>
           </div>
         )}
+        <FicheRH e={e} />
+        {!e.ns && (
+          <details className="fiche-history" key={n}>
+            <summary>Parcours sur 5 ans et positionnement</summary>
+            <Parcours e={e} />
+          </details>
+        )}
+        <h3 className="fiche-step" id="fiche-step-1" tabIndex={-1}>Mesures de la campagne</h3>
         <Proposition e={e} />
         <Reserve e={e} />
         <Exceptions e={e} />
+        <h3 className="fiche-step" id="fiche-step-2" tabIndex={-1}>Impact et suivi</h3>
+        <ApresCampagne e={e} />
         <Projection e={e} />
         <Decisions e={e} />
-        <FicheRH e={e} />
-        <Parcours e={e} />
         <Journal e={e} />
       </div>
       <Foot e={e} onClose={onClose} />
