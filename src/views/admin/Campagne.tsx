@@ -14,6 +14,8 @@ import {
   checkNewCamp,
   createCamp,
   deleteCamp,
+  ETAPES,
+  etapeLib,
   grps,
   JALON_ACTIONS,
   nbDirFermees,
@@ -30,6 +32,7 @@ import {
   S,
   setCampField,
   setCampStatus,
+  setEtape,
   setJalon,
   STATUTS,
   switchCamp,
@@ -248,6 +251,26 @@ function Liste() {
   );
 }
 
+function ActionSelect(p: { label: string; value: JalonAction | ''; disabled: boolean; onChange: (a: JalonAction | '') => void }) {
+  return (
+    <select
+      className="cell"
+      aria-label={p.label}
+      style={{ minWidth: 180, textAlign: 'left' }}
+      value={p.value}
+      disabled={p.disabled}
+      onChange={(e) => p.onChange(e.target.value as JalonAction | '')}
+    >
+      <option value="">Aucune</option>
+      {(Object.keys(JALON_ACTIONS) as JalonAction[]).map((k) => (
+        <option key={k} value={k}>
+          {JALON_ACTIONS[k]}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 /** Ce qui change tout de suite pour les utilisateurs quand la campagne ouverte change d'étape. */
 function effet(ph: Phase): string {
   const avant = phase();
@@ -305,7 +328,7 @@ function Calendrier() {
     setDErr(err || '');
     if (err) return;
     const ph = campDatePhase(f, v);
-    if (!ph) return field(f, v);
+    if (!ph) return guard({ ...c, [f]: v }, () => field(f, v));
     openModal({
       title: `Passer la campagne ${PHASE_LIB[ph]} ?`,
       text: `${v < today() ? `Le ${fD(v)} est déjà passé` : `Avec le ${fD(v)}`} : ${effet(ph)}`,
@@ -314,25 +337,51 @@ function Calendrier() {
       onOk: () => field(f, v),
     });
   };
-  const df = (f: CampDate, l: string) => (
-    <tr>
-      <td>
-        <b>{l}</b>
-      </td>
-      <td>
-        <CommitInput
-          className="cell d"
-          type="date"
-          aria-label={l}
-          value={c[f]}
-          disabled={!ok}
-          onCommit={(v) => commitDate(f, v)}
-        />
-      </td>
-      <td />
-      <td />
-    </tr>
-  );
+  const df = (f: CampDate) => {
+    const l = etapeLib(f, c),
+      act = c.etapes?.[f]?.action || '';
+    return (
+      <tr key={f}>
+        <td>
+          <CommitInput
+            className="cell"
+            aria-label={`Nom de ${l}`}
+            style={{ width: '100%', minWidth: 180, textAlign: 'left', fontWeight: 700 }}
+            value={l}
+            disabled={!ok}
+            onCommit={(v) => {
+              setEtape(f, { lib: v });
+              emit();
+            }}
+          />
+        </td>
+        <td>
+          <CommitInput
+            className="cell d"
+            type="date"
+            aria-label={l}
+            value={c[f]}
+            disabled={!ok}
+            onCommit={(v) => commitDate(f, v)}
+          />
+        </td>
+        <td>
+          <ActionSelect
+            label={`Action de ${l}`}
+            value={act}
+            disabled={!ok}
+            onChange={(a) =>
+              guard({ ...c, etapes: { ...(c.etapes || {}), [f]: { ...(c.etapes?.[f] || {}), action: a || undefined } } }, () => {
+                setEtape(f, { action: a });
+                emit();
+              })
+            }
+          />
+        </td>
+        <td />
+      </tr>
+    );
+  };
   return (
     <section>
       <h2>{c.nom}</h2>
@@ -368,10 +417,7 @@ function Calendrier() {
             </tr>
           </thead>
           <tbody>
-            {df('ouv', 'Ouverture de la saisie')}
-            {df('trans', 'Limite de transmission')}
-            {df('arb', 'Validation finale')}
-            {df('clo', 'Clôture')}
+            {ETAPES.map(df)}
             {jalons().map((j) => (
               <tr key={j.id}>
                 <td>
@@ -401,21 +447,12 @@ function Calendrier() {
                   />
                 </td>
                 <td>
-                  <select
-                    className="cell"
-                    aria-label={`Action de ${j.lib}`}
-                    style={{ minWidth: 180, textAlign: 'left' }}
+                  <ActionSelect
+                    label={`Action de ${j.lib}`}
                     value={j.action || ''}
                     disabled={!ok}
-                    onChange={(e) => editJalon(j.id, { action: e.target.value as JalonAction | '' })}
-                  >
-                    <option value="">Aucune</option>
-                    {(Object.keys(JALON_ACTIONS) as JalonAction[]).map((k) => (
-                      <option key={k} value={k}>
-                        {JALON_ACTIONS[k]}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(a) => editJalon(j.id, { action: a })}
+                  />
                 </td>
                 <td>
                   {ok && (

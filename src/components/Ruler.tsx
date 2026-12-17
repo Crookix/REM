@@ -1,9 +1,9 @@
 import { daysBetween, today } from '../domain/calendar';
 import { fL, pd } from '../domain/format';
 import type { Campaign } from '../domain/types';
-import { phase } from '../state/model';
+import { etapeLib, phase, type CampDate } from '../state/model';
 
-const MS: [keyof Campaign, string][] = [
+const MS: [CampDate, string][] = [
   ['ouv', 'Ouverture'],
   ['trans', 'Transmission'],
   ['arb', 'Validation finale'],
@@ -48,7 +48,7 @@ export function Ruler({ c }: { c: Campaign }) {
     weeks: number[] = [];
   for (let d = a + 7 * 864e5; d < b; d += 7 * 864e5) weeks.push(((d - a) / (b - a)) * 100);
   const label = `Calendrier de ${c.nom} : ${[
-    ...MS.map(([k, l]) => `${l} le ${fL(c[k] as string)}`),
+    ...MS.map(([k, l]) => `${etapeLib(k, c, l)} le ${fL(c[k] as string)}`),
     ...(c.jalons || []).map((j) => `${j.lib} le ${fL(j.date)}`),
   ].join(', ')}. Aujourd’hui : ${fL(t)}.`;
   return (
@@ -70,7 +70,7 @@ export function Ruler({ c }: { c: Campaign }) {
             className={'ruler-ms' + (i === MS.length - 1 ? ' end' : '')}
             style={{ left: (i === MS.length - 1 ? 100 : pc(c[k] as string)) + '%' }}
           >
-            <b>{l}</b>
+            <b>{etapeLib(k, c, l)}</b>
             {short(c[k] as string)}
           </span>
         ))}

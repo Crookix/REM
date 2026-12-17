@@ -2361,6 +2361,7 @@ export function createCamp(x: NewCampInput, notify: Notify): string | null {
     lib: cp ? { ...src.lib } : { ...CAMP0.lib },
     cfg: structuredClone(cp ? src.cfg : CAMP0.cfg),
     ...(cp && src.rep ? { rep: structuredClone(src.rep) } : {}),
+    ...(cp && src.etapes ? { etapes: structuredClone(src.etapes) } : {}),
   };
   if (!cp) c.cfg.nr = { mode: 'u', v: {} };
   S.camps.push(c);
@@ -2539,10 +2540,48 @@ export const JALON_ACTIONS: Record<JalonAction, string> = {
 };
 export type SaisieForce = '' | 'ouverte' | 'fermee';
 
-/** Dernier jalon à action déjà atteint (jour du jalon compris), ou null. À date égale, le dernier ajouté l'emporte. */
+export const ETAPES: CampDate[] = ['ouv', 'trans', 'arb', 'clo'];
+const ETAPE_LIB: Record<CampDate, string> = {
+  ouv: 'Ouverture de la saisie',
+  trans: 'Limite de transmission',
+  arb: 'Validation finale',
+  clo: 'Clôture',
+};
+/** Nom d'une des quatre dates du calendrier : celui donné par les RH, sinon le nom par défaut (ou celui passé). */
+export const etapeLib = (k: CampDate, c: Campaign = camp(), def: string = ETAPE_LIB[k]) => c.etapes?.[k]?.lib || def;
+/** Les quatre dates du calendrier vues comme des jalons (id = clé de la date). */
+export const etapesJalons = (c: Campaign = camp()): Jalon[] =>
+  ETAPES.map((k) => ({ id: k, lib: etapeLib(k, c), date: c[k], ...(c.etapes?.[k]?.action ? { action: c.etapes[k]!.action } : {}) }));
+/** Les RH renomment une des quatre dates ou changent son action (« » : aucune). */
+export function setEtape(k: CampDate, patch: { lib?: string; action?: JalonAction | '' }) {
+  const c = camp();
+  if (!canAdm() || c.statut === 'cloturee' || !ETAPES.includes(k)) return false;
+  snap();
+  const e = { ...(c.etapes?.[k] || {}) };
+  if (patch.lib !== undefined) {
+    const l = patch.lib.trim();
+    if (l && l !== ETAPE_LIB[k]) e.lib = l;
+    else delete e.lib;
+  }
+  if (patch.action !== undefined) {
+    if (patch.action) e.action = patch.action;
+    else delete e.action;
+  }
+  c.etapes = { ...(c.etapes || {}), [k]: e };
+  if (!e.lib && !e.action) delete c.etapes[k];
+  if (!Object.keys(c.etapes).length) delete c.etapes;
+  trace(`Campagne · ${etapeLib(k, c)} : ${fD(c[k])}${e.action ? ' · ' + JALON_ACTIONS[e.action].toLowerCase() : ''}`);
+  save();
+  return true;
+}
+
+/**
+ * Dernier jalon à action déjà atteint (jour du jalon compris), parmi les quatre dates du calendrier et les jalons ajoutés, ou null.
+ * À date égale, un jalon ajouté passe après les quatre dates, et le dernier ajouté l'emporte.
+ */
 export function jalonActif(c: Campaign = camp(), t: string = today()) {
   let last: Jalon | null = null;
-  for (const j of c.jalons || []) if (j.action && j.date <= t && (!last || j.date >= last.date)) last = j;
+  for (const j of [...etapesJalons(c), ...(c.jalons || [])]) if (j.action && j.date <= t && (!last || j.date >= last.date)) last = j;
   return last;
 }
 /** État de la saisie d'une direction : ouverte ou fermée, et d'où il vient (réglage RH, jalon, ou rien). */
