@@ -42,7 +42,7 @@ Dans Claude Code, à la racine du dépôt :
 5. `/speckit-tasks` : découpage en tâches, puis `/speckit-analyze` (facultatif).
 6. `/speckit-implement` : réalisation.
 
-Chaque fonctionnalité a son dossier dans `specs/`. Pour mettre Spec Kit à jour : `uvx --from git+https://github.com/github/spec-kit.git@vX.Y.Z specify init --here --force --integration claude --script sh`.
+Chaque fonctionnalité a son dossier dans `specs/`. Le registre de toutes les fonctionnalités, avec leurs PR et les décisions prises, est [specs/FEATURES.md](specs/FEATURES.md). Pour mettre Spec Kit à jour : `uvx --from git+https://github.com/github/spec-kit.git@vX.Y.Z specify init --here --force --integration claude --script sh`.
 
 ## Serveur d’entreprise
 

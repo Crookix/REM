@@ -1,0 +1,120 @@
+# Registre des fonctionnalités de REM
+
+Une ligne par fonctionnalité : ce qu'elle fait, d'où elle vient (PR ou commit), ce qu'Adri a décidé et les règles de gestion qui la décrivent (`RG-xx` dans [docs/technique/02-regles-metier.md](../docs/technique/02-regles-metier.md)).
+
+- « **Adri** » : décision d'Adri.
+- « *choix par défaut* » : choix de Claude, pas encore confirmé.
+- Une fonctionnalité qui a son propre dossier dans `specs/` y a son suivi détaillé.
+
+Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise à jour : 17 décembre 2026 (PR 40).
+
+## Historique de `main` à connaître
+
+- **14 déc. 2026** : 10 commits poussés directement sur `main` avec Codex, sans PR (`820a030` à `373ef6d`). Ils apportent la validation par équipe, le CODIR et les dotations NR par direction (voir § 5 et 6).
+- **17 déc. 2026, 09:29 UTC** : `main` a été repoussée en force de `cbe7eaa` vers `9d823fc` (« comit local », un commit local du 16 déc.), ce qui a effacé les PR 38 et 39. Elles sont réintégrées par la PR 40.
+
+## 1. Socle et déploiement
+
+| Fonctionnalité | Origine | Décisions | Règles |
+|---|---|---|---|
+| Application Vite + React + TypeScript, portée de la maquette HTML écran par écran | PR 1 | Adri : tout en français, simple, « ne doit pas faire IA » | — |
+| Serveur d'entreprise Node (Windows ou conteneur), SSO Gardian (OIDC) ou en-tête de proxy, base SQLite (habilitations, sessions, journal) | PR 2 | Adri : pas de Cloudflare, un serveur d'entreprise | RG-121 à RG-126 |
+| Mode démo sans serveur, données fictives dans le navigateur | PR 1, PR 2 | — | — |
+| Version de recette en un seul fichier HTML (`npm run build:recette`) | PR 3 | Adri (15 déc.) : ne plus lui envoyer de recette ni de captures, sauf s'il en demande | — |
+| Documentation technique (architecture, règles, parcours, API, données, plan Python, points à valider) | PR 16, 17, 20 | — | tout le dossier `docs/technique/` |
+| Spec Kit (`/speckit-*`) et skills gstack dans les sessions Claude Code | PR 14, 21 | Spec Kit pour la spec, gstack pour la relecture, les tests et la PR (`CLAUDE.md`) | — |
+
+## 2. Campagne
+
+| Fonctionnalité | Origine | Décisions | Règles |
+|---|---|---|---|
+| Campagnes en préparation, ouverte, clôturée ; créées et gérées par les RH | PR 1, PR 9 | Adri : les RH gèrent tout dans la campagne ; pas d'assistant de création | RG-01 à RG-08 |
+| Calendrier (ouverture, transmission, validation finale, clôture) et dates libres ajoutées | PR 9, PR 24 | Adri : nom, calendrier et statut seulement. Un calendrier incohérent est refusé, et la création comme la suppression d'une campagne en préparation sont confirmées | RG-01 à RG-08 |
+| Tout reste modifiable après l'ouverture, avec un avertissement et un historique | PR 9 | Adri | RG-120 |
+| Annuler la dernière action | PR 1 | — | RG-120 |
+
+## 3. Salariés, organisation, import
+
+| Fonctionnalité | Origine | Décisions | Règles |
+|---|---|---|---|
+| Import de l'extraction « Outil Reconnaissance » dans le navigateur | PR 1 | Adri : les colonnes obligatoires sont NNI, GF et NR. Rien n'est envoyé, et aucune donnée réelle ne va dans les fichiers partagés | RG-100 à RG-103 |
+| Hiérarchie DUM › SDUM › service (FSDUM) › équipe, lue par codes à l'import | commits Codex (14 déc.) | Adri : une équipe = une FSDUM (à défaut une SDUM) | RG-10 à RG-19 |
+| Réimport : confirmation avec bilan, mesures gardées pour les mêmes NNI, enveloppes qui suivent leur équipe | PR 23 | Adri : garder les mesures au réimport | RG-100 à RG-103 |
+| Non statutaires (sans GF ni NR), repérés à l'import | PR 1 | Adri : enveloppe de reconnaissance séparée | RG-10 à RG-19 |
+| Ancienneté dans le GF et le NR, avec filtre et comparaison à la médiane | PR 1 | Adri | — |
+| Organigramme en boîtes, niveau par niveau, un responsable par niveau, modifiable sur place | PR 35 | Adri (16 déc.). *Choix par défaut* : changements refusés pendant une validation | RG-10 à RG-19 |
+| Libellés « Manager » pour le CODIR et le chef de service, page CODIR, diagnostic de l'organisation | « comit local » (16 déc.) | Adri, commit local | — |
+| Périmètre commun à tous les écrans ; toute liste se déplie direction › service › équipe | commits Codex, PR 18, PR 36 | Adri (16 déc.) : jamais de liste à plat. La page garde sa position quand le périmètre change | RG-10 à RG-19 |
+| Délégations d'un manager à un autre (saisie ou lecture, avec des dates) | PR 1 | Adri | RG-10 à RG-19 |
+
+## 4. Mesures
+
+| Fonctionnalité | Origine | Décisions | Règles |
+|---|---|---|---|
+| Types de mesure issus de « Mesure à attribuer » (NR avt choix, NR mobilité, GF ADP, GF mobilité, AI Reconnaissance, AI Professionnalisation) | PR 4 | Adri | RG-20 à RG-24 |
+| Priorité obligatoire : P1 compte dans la campagne, P2 et P3 sont indicatives | PR 4 | Adri | RG-25 à RG-28 |
+| Date d'effet : saisie obligatoire, toujours un 1er du mois pour NR mobilité et GF ; imposée au 01/01 pour AI Reconnaissance | PR 4, PR 6 | Adri (14 déc.) | RG-25 à RG-28 |
+| SNB : un taux et une date d'effet par campagne, qui revalorise la grille des statutaires dans les projections | PR 4 | Adri. Question ouverte : la grille 2027 intègre-t-elle déjà le SNB ? | RG-60 à RG-68 |
+| Échelons : lus dans « Date du prochain échelon » | PR 4 | Adri | RG-60 à RG-68 |
+| Plages M3E : un changement de plage passe par la validation RH | PR 4 | Adri | RG-70 à RG-74 |
+| Primes RVI et PVPA en % ou en €, liés, avec l'A-1 dessous ; masses projetées sur 12 mois | PR 4 | Adri | RG-70 à RG-78 |
+| Pré-remplissage des primes par les RH, ajustées ensuite par le manager | PR 9 | Adri | RG-75 à RG-78 |
+| Curseur des primes dans la fiche, avec le montant de l'an dernier en pointillé | PR 33 | validé pendant l'audit UX | RG-75 à RG-78 |
+| JDD des salariés hors forfait jours, comptés en € dans l'enveloppe PVPA | PR 7, PR 37 | Adri (16 déc.) : dans la PVPA. *Choix par défaut* : 1 JDD = fixe ÷ 13 ÷ 21,67, et le forfait jours est déduit du collège | RG-50 à RG-57 |
+| Règles paramétrables par type de mesure (date, saisie, enveloppe, code d'export) | PR 8 | Adri : pas de cas codés en dur | RG-20 à RG-24 |
+| Exceptions RH sur un salarié (forfait jours, date, montant, hors enveloppe, exclusion), avec un motif | PR 8, PR 9 | Adri | RG-50 à RG-57 |
+| Réserve CODIR (NR stratégiques), vue et attribuée par la Direction et les RH seulement | PR 4, PR 5 | Adri (14 déc.) | RG-40 à RG-42 |
+| Montants aberrants : à vérifier au-delà d'un seuil, refusés au-delà d'un plafond | PR 22 | seuils réglés par les RH | RG-75 à RG-78 |
+| Modifier les mesures depuis la fiche ; le chef de service ajuste à la maille de son périmètre | PR 13 | Adri (15 déc.) | RG-30 à RG-38 |
+
+## 5. Enveloppes
+
+| Fonctionnalité | Origine | Décisions | Règles |
+|---|---|---|---|
+| Enveloppes NR, RVI, PVPA, reconnaissance (non statutaires) et globale (3 % de la masse) | PR 1 | Adri : des enveloppes NR et reconnaissance séparées, plus une enveloppe globale | RG-80 à RG-87 |
+| Dotations NR par direction, confiées à un membre du CODIR qui les répartit | commits Codex, PR 38 | **Remplacé par la PR 40** | — |
+| Répartition des primes d'une direction par son membre du CODIR | PR 39 | **Remplacé par la PR 40** | — |
+| **Répartition automatique depuis l'unité** : la DRH fixe un total ou un taux cible, et la répartition descend seule jusqu'aux équipes | PR 40 | Adri : taux cible NR = NR pour 100 statutaires. Le reste suit les *choix par défaut* détaillés dans [001-repartition-automatique/feature.md](001-repartition-automatique/feature.md) | RG-82 à RG-84 |
+| Dépassement d'enveloppe en orange, seule couleur d'alerte | PR 2, PR 39 | Adri | — |
+
+## 6. Circuit de validation
+
+| Fonctionnalité | Origine | Décisions | Règles |
+|---|---|---|---|
+| « Valider ma saisie » par équipe, qui verrouille, puis N+1 › membre du CODIR › Direction | commits Codex, PR 29 | Adri : un circuit hiérarchique | RG-90 à RG-98 |
+| La validation finale du dossier valide toutes ses mesures ; pas d'arbitrage mesure par mesure ; renvoi du dossier entier | PR 12 | Adri (15 déc.) | RG-90 à RG-98 |
+| Confirmations qui rappellent les dépassements, les montants à vérifier et le motif du renvoi | PR 29 | validé pendant l'audit UX | RG-90 à RG-98 |
+| Parcours CODIR : tâche du moment, points d'attention NR, « En attente de la DRH », « Valider 1 dossier » | PR 39 | Adri (17 déc.) : points A, B, C, D, F, G retenus ; H et I en attente | RG-90 à RG-98 |
+| Validation en lot | PR 2 | — | RG-97 |
+
+## 7. Accueil, écrans, reportings
+
+| Fonctionnalité | Origine | Décisions | Règles |
+|---|---|---|---|
+| Accueil par profil, avec un tableau de bord par périmètre (mesures, RVI, PVPA, égalité pro) | PR 2, PR 4, PR 15 | Adri : 4 grandes cartes, et une barre « XXX € / YYY € (%) » à la place de enveloppe / consommé / restant | — |
+| Revue salarié par salarié (« à examiner », « sans mesure ») | PR 2, PR 15, PR 27 | Adri | RG-45 à RG-46 |
+| Propositions (les validations y sont fusionnées), en cartes sur téléphone | PR 15, PR 32 | Adri | — |
+| Fiche salarié : historique sur 5 ans, nuage GF/NR selon l'âge (anonyme pour les managers) | PR 1 | Adri | — |
+| Annonces : texte préparé et entretien noté | PR 2, PR 25 | — | RG-110 à RG-115 |
+| Reportings, bilan et exports SI RH (Ariel ACR, EVIC, FG Non Stat) | PR 1, PR 8 | Adri : les fichiers d'export seront traités plus tard ; codes motif à confirmer | RG-110 à RG-115 |
+| Recherche (Ctrl K) et tiroir Aide, à la place de l'assistant | PR 2 | Adri : l'assistant faisait « trop IA » | — |
+| Pas de textes explicatifs dans l'application | règle transversale | Adri (14 déc.) | — |
+
+## 8. Design et navigation
+
+| Fonctionnalité | Origine | Décisions | Règles |
+|---|---|---|---|
+| Couleurs EDF (marine, bleu, orange), police Archivo | PR 10 | Adri (14 déc.) : piste A | — |
+| Menu à gauche façon Panorama, avec la campagne et les jalons, et un rail d'icônes entre 1024 et 1499 px | PR 15 | Adri (15 déc.) : la barre haute est rejetée | — |
+| Paramètres : 11 rubriques, une adresse par rubrique, menu épinglable | PR 9, PR 31 | Adri (14 déc.) : menu Campagne · Mesures · Enveloppes · Exceptions · Alertes · Référentiels · Administration | — |
+| Téléphone : page à la largeur de l'écran, barre et frise corrigées | PR 11, PR 32 | — | — |
+| Accessibilité : tableaux défilants au clavier, boutons nommés, erreurs annoncées (0 défaut axe) | PR 30 | — | — |
+| Audit UX, lots P2 et P3 (textes, compteurs, accueils, écrans secondaires) | PR 24 à 34 | validé pendant l'audit UX | — |
+
+## 9. Droits
+
+| Fonctionnalité | Origine | Décisions | Règles |
+|---|---|---|---|
+| Rôles Direction, CODIR, chef de service, manager, RH, administrateur ; cumul de rôles avec un rôle actif | PR 19 | Adri (15 déc.) : plus de « coordination ». Seul l'administrateur donne des droits | RG-121 à RG-126 |
+| Droits sur un périmètre : Vue (lecture) ou Saisie | PR 19 | Adri | RG-121 à RG-126 |
+| Écran Droits : un seul champ Salarié, pas de retrait de ses propres droits, matrice en lecture | PR 19, PR 38 | Adri (17 déc.) | RG-121 à RG-126 |
