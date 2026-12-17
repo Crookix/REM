@@ -151,6 +151,10 @@ Les changements ci-dessous sont cumulés sur `ux/priorite-1-parcours-metier`. Le
 | Circuit de validation | [a910f460](https://github.com/Crookix/REM/commit/a910f460a3db53599f3c4a752b13ab50886ce77c) | Le manager transmet ses propositions. Le valideur valide le dossier ou choisit « Demander une correction ». Les filtres indiquent « En validation » et « À corriger ». | Interface |
 | Annonces et alertes | [a910f460](https://github.com/Crookix/REM/commit/a910f460a3db53599f3c4a752b13ab50886ce77c) | « Marquer comme annoncée », « Annuler le marquage » et « Voir les alertes concernées » précisent les actions. | Interface |
 
+### Lot 7 · Recette des priorités 1 à 5
+
+Le [compte rendu de recette](../docs/RECETTE.md) porte sur [ad86a8f3](https://github.com/Crookix/REM/commit/ad86a8f3799b14e5bd7b04483a7b5fc991bb99a2). Il répertorie les scénarios, les écarts et les critères de reprise. L’envoi depuis la fiche, les exceptions après clôture et l’effacement des imports sont à corriger en priorité. Aucune règle métier n’a été modifiée pendant la recette.
+
 ## 9. Droits
 
 | Fonctionnalité | Origine | Décisions | Règles |

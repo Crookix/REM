@@ -26,7 +26,7 @@ Le [registre des fonctionnalités](../specs/FEATURES.md) relie les changements �
 - Lors de la finalisation de P1, Chromium a contrôlé 103 vues par largeur sur 12 profils de démonstration à 1 366 et 390 px. Aucune vue contrôlée ne présentait plusieurs boutons principaux. Les six états du manager ont également été vérifiés aux deux largeurs.
 - Après la retouche des paramètres, les titres ont été contrôlés en thème clair et sombre sur ordinateur et mobile.
 
-Le lot 7 reste à faire. La recette complète doit couvrir le cycle de campagne, les corrections, les imports, les délégations, les habilitations et les écrans mobiles. Les vérifications ciblées ci-dessus utilisent des données de démonstration.
+**Lot 7 · [Recette complète](RECETTE.md) exécutée sur ad86a8f3. Fusion déconseillée en l’état.** Les 177 tests existants et les 375 contrôles de vue passent. Les deux cycles de campagne se terminent après actualisation. L’envoi depuis la fiche bloque l’écran. Les exceptions peuvent encore modifier l’effectif après clôture et l’effacement d’un import ne demande aucune confirmation. Trois écarts de lisibilité et d’accès sont également documentés. Les correctifs restent à réaliser et à vérifier.
 
 ## En bref — audit initial
 
