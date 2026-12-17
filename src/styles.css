@@ -470,10 +470,23 @@
   }
   :where(.menu) .sub-h {
     display: block;
-    padding: 4px 0 2px 14px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--mut);
+    padding: 6px 6px 4px 14px;
+    font-size: var(--t-sm);
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  :where(.menu) .sub-h,
+  .atabs-sel optgroup {
+    font-weight: 700;
+    color: var(--blue-ink);
+  }
+  .crumb .admin-category {
+    color: var(--marine-ink);
+    font-weight: 700;
+  }
+  .atabs-sel option {
+    font-weight: 400;
+    color: var(--ink);
   }
   :where(.menu) .sub button {
     display: block;

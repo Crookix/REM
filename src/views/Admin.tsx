@@ -133,7 +133,7 @@ export function Admin() {
     <>
       <div className="head">
         <div>
-          <p className="crumb">Paramètres › {group.title}</p>
+          <p className="crumb">Paramètres › <strong className="admin-category">{group.title}</strong></p>
           <h1>{T.l}</h1>
           <p className="lede">{tab === 'env' ? (c.statut === 'cloturee' ? 'Campagne clôturée. Les dotations sont en lecture seule.' : T.d) : group.description}</p>
         </div>
