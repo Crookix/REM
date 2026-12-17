@@ -2,6 +2,12 @@
 
 Chaque profil arrive sur un accueil qui lui dit où en est la campagne et quelle est sa prochaine action. La frise de campagne (ouverture, transmission, validation finale, clôture) reste visible en haut de chaque écran.
 
+## Lire le tableau de bord
+
+Les tâches et les points d’attention précèdent l’avancement et les enveloppes. Le compteur « Mesures en validation » recense les mesures transmises encore en attente. Les mesures validées apparaissent dans leur propre compteur.
+
+Sur les accueils de pilotage, les alertes RH et les changements après envoi apparaissent en premier. Au-delà de trois points d’attention, ouvrez la ligne indiquant le nombre de points supplémentaires. « Analyses détaillées » donne accès aux indicateurs de rémunération, de primes, de JDD et d’égalité professionnelle.
+
 ## Manager
 
 L’accueil affiche au plus une action principale. Pour un manager qui suit plusieurs équipes, les situations sont classées par ordre de priorité dans ce tableau.

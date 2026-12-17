@@ -136,6 +136,13 @@ Les changements ci-dessous sont cumulés sur `ux/priorite-1-parcours-metier`. Le
 | Retransmission à l’identique | [78082e25](https://github.com/Crookix/REM/commit/78082e25e3b351bae62ec95ae404a968cdc2be0b) | Choix d’implémentation à confirmer en recette. Accord explicite du manager et inscription dans l’historique. | Transmission |
 | Contrôles et destinataire | [78082e25](https://github.com/Crookix/REM/commit/78082e25e3b351bae62ec95ae404a968cdc2be0b) | Les blocages sont vérifiés avant confirmation et à l’envoi. Les avertissements restent informatifs. La dernière étape est identifiée dans le circuit. | Validation |
 
+### Priorité 3 · Tableaux de bord
+
+| Fonctionnalité | Origine | Décision | Règles |
+|---|---|---|---|
+| Accueil manager | [1b5e8ce2](https://github.com/Crookix/REM/commit/1b5e8ce246b20b2ef9b54665df415e0afe2b3fee) | Tâches et alertes avant la revue. Les jauges regroupent les enveloppes, y compris les NR. Un seul récapitulatif de validation. | Interface |
+| Pilotage | [1b5e8ce2](https://github.com/Crookix/REM/commit/1b5e8ce246b20b2ef9b54665df415e0afe2b3fee) | Trois points d’attention visibles puis liste dépliable. Avancement, consommation des enveloppes et analyses détaillées à la demande. | Interface |
+
 ## 9. Droits
 
 | Fonctionnalité | Origine | Décisions | Règles |

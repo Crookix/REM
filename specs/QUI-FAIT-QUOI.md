@@ -304,6 +304,8 @@ flowchart LR
 
 ## 5. Ce que chaque rôle voit à l'accueil
 
+Sur l’accueil d’équipe, les salariés à examiner et les corrections précèdent les compteurs. Les points d’attention signalent les dépassements NR et les délais depuis le dernier avancement. Sur les accueils de pilotage, les utilisateurs consultent les points d’attention de leur périmètre, l’avancement, les enveloppes puis les analyses dépliables. Sur téléphone, les boutons des alertes se trouvent sous chaque message.
+
 | Accueil | Rôles | Bouton principal | Autres boutons |
 |---|---|---|---|
 | Accueil d'équipe | Manager, Saisie | [Six étapes de la revue](../docs/PARCOURS.md#manager) | Raccourcis vers les fiches et tâches concernées |
