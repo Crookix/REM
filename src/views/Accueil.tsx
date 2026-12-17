@@ -17,6 +17,7 @@ import {
   env,
   ENVS,
   examined,
+  exclu,
   gOf,
   isMod,
   liveMeasures,
@@ -72,7 +73,8 @@ function dumNR() {
 }
 
 /** Ouvre les propositions filtrées : « al » = alertes, « cours » = transmis en attente. */
-const goArb = (f: string) => {
+const goArb = (f: 'cours' | 'mod' | 'al' | 'all') => {
+  ui.F = { q: '', grp: '', team: '', gf: '', anc: '', st: '', al: '' };
   ui.F.st = f === 'cours' ? 'sent' : f === 'mod' ? 'mod' : '';
   ui.F.al = f === 'al' ? 'rh' : '';
   go('saisie');
@@ -85,7 +87,7 @@ function ManagerHome() {
     c = camp(),
     ph = phase(),
     ts = myTeams(u).filter(t=>scopeTeams().includes(t)),
-    emps = E.filter((e) => ts.includes(e.team)).sort((a, b) => a.nom.localeCompare(b.nom)),
+    emps = E.filter((e) => ts.includes(e.team) && !exclu(e.nni)).sort((a, b) => a.nom.localeCompare(b.nom)),
     ids = emps.map((e) => e.nni),
     p = progress(ts),
     open = c.statut === 'ouverte';
@@ -94,7 +96,7 @@ function ManagerHome() {
   const notExam = emps.filter((e) => !examined(e.nni) && !saisieBloquee(e.team));
   const unsent = ts.filter((t) => !saisieBloquee(t));
   const longWait = emps.filter(
-    (e) => !locked(e.team) && !e.ns && e.last && Y() - e.last >= 4 && !liveMeasures(e.nni).some((m) => m.t === 'nr' || m.t === 'gf'),
+    (e) => open && !saisieBloquee(e.team) && !e.ns && e.last && Y() - e.last >= 4 && !liveMeasures(e.nni).some((m) => m.t === 'nr' || m.t === 'gf'),
   );
   const toAnnounce = emps.filter((e) => dossierValide(e.team) && examined(e.nni) && !announced(e.nni));
   const nrE = env(ts, 'nr');
@@ -105,7 +107,7 @@ function ManagerHome() {
   if (open && back.length)
     primary = (
       <button className="btn pri lg" onClick={() => inspect(back[0])}>
-        Corriger mon dossier
+        Corriger mon dossier{back.length > 1 && ` · ${TEAM[back[0]].nom}`}
       </button>
     );
   else if (open && notExam.length)
@@ -116,7 +118,7 @@ function ManagerHome() {
     );
   else if (open && unsent.length)
     primary = (
-      <button className="btn pri lg" onClick={() => (unsent.length === 1 ? validerSaisie(unsent[0]) : go('saisie'))}>
+      <button className="btn pri lg" onClick={() => (unsent.length === 1 ? validerSaisie(unsent[0]) : goArb('all'))}>
         {unsent.length === 1 ? 'Transmettre mes propositions' : `Transmettre mes propositions (${unsent.length} équipes)`}
       </button>
     );
@@ -129,7 +131,7 @@ function ManagerHome() {
   else if (toAnnounce.length)
     primary = (
       <button className="btn pri lg" onClick={() => go('annonces')}>
-        Préparer les annonces
+        Préparer mes annonces
       </button>
     );
 
@@ -215,7 +217,7 @@ function ManagerHome() {
               <ul className="todo">
                 {open && back.map((id) => (
                   <Todo key={id} ic="back" icls="w"
-                    action={back.length > 1 && <button className="btn sm" onClick={() => inspect(id)}>Corriger</button>}>
+                    action={back.length > 1 && id !== back[0] && <button className="btn sm" onClick={() => inspect(id)}>Corriger</button>}>
                     <b>{TEAM[id].nom}</b> · Correction demandée
                     <span className="sub">« {dossier(id)?.reason} »</span>
                   </Todo>
@@ -367,9 +369,7 @@ function TeamsTable({ ids }: { ids: string[] }) {
                         changeScope(row.path);
                         return;
                       }
-                      ui.F.team = t;
-                      ui.F.grp = gOf(t);
-                      go('saisie');
+                      inspect(t);
                     }}
                   >
                     {row.name}{!leaf && <span aria-hidden="true"> ›</span>}
@@ -419,7 +419,7 @@ function TeamsTable({ ids }: { ids: string[] }) {
   );
 }
 
-function Attention({ ids }: { ids: string[] }) {
+function Attention({ ids, splitInHeader }: { ids: string[]; splitInHeader: boolean }) {
   const ms = scopeMeasures(),
     ph = phase();
   const items: ReactNode[] = [];
@@ -444,7 +444,7 @@ function Attention({ ids }: { ids: string[] }) {
         </Todo>,
       ),
     );
-    if (nr.toSplit)
+    if (nr.toSplit && !splitInHeader)
       items.push(
         <Todo key="split" ic="info" action={<button className="btn sm" onClick={() => goAdmin('env')}>Répartir</button>}>
           <b>{nr.toSplit} NR à répartir</b>
@@ -455,7 +455,7 @@ function Attention({ ids }: { ids: string[] }) {
       const d = env([id], 'nr');
       if (d.prop > d.dot)
         items.push(
-          <Todo key={id + 'nr-team'} ic="alert" icls="o" action={!nr.waiting.includes(gOf(id)) && <button className="btn sm" onClick={() => goAdmin('env')}>Ajuster</button>}>
+          <Todo key={id + 'nr-team'} ic="alert" icls="o" action={!nr.toSplit && !nr.waiting.includes(gOf(id)) && <button className="btn sm" onClick={() => goAdmin('env')}>Ajuster</button>}>
             <b>{TEAM[id].nom}</b> : {lc(ENVS.nr.lib)} dépassée de {d.prop - d.dot} NR
             <span className="sub">{gaugeLabel(d, 'nr')}.</span>
           </Todo>,
@@ -484,7 +484,7 @@ function Attention({ ids }: { ids: string[] }) {
         icls="w"
         action={
           <button className="btn sm" onClick={() => goArb('al')}>
-            Voir
+            Voir les alertes
           </button>
         }
       >
@@ -504,7 +504,7 @@ function Attention({ ids }: { ids: string[] }) {
         ic="info"
         action={
           <button className="btn sm" onClick={() => goArb('mod')}>
-            Voir
+            Voir les modifications
           </button>
         }
       >
@@ -560,7 +560,7 @@ function Prep() {
     },
     {
       done: tot('nr') > 0 && tot('gl') > 0,
-      t: 'Enveloppes',
+      t: 'Répartition des enveloppes',
       sub: `${tot('nr')} NR, ${fE(tot('pp'))} de ${lc(ENVS.pp.lib)}, enveloppe globale ${fE(tot('gl'))}.`,
       tab: 'env',
     },
@@ -605,9 +605,11 @@ function EnvConso({ all }: { all: string[] }) {
     <section className="sec" aria-labelledby="h-conso">
       <div className="sec-h"><h2 id="h-conso">Tableau de bord</h2></div>
       <Dashboard ids={ids} />
-      <button className="btn sm mt3" onClick={() => go('enveloppes')}>
-        Voir les enveloppes
-      </button>
+      {user().role !== 'manager' && (
+        <button className="btn sm mt3" onClick={() => go('enveloppes')}>
+          Consulter le détail des enveloppes
+        </button>
+      )}
     </section>
   );
 }
@@ -643,6 +645,7 @@ function PilotageHome() {
     if (ph === 'annonces') return 'Campagne en phase d’annonce';
     return ph === 'saisie' ? `Transmission avant le ${fL(c.trans)}` : `Validation finale avant le ${fL(c.arb)}`;
   })();
+  const splitInHeader = dum && nr.toSplit > 0 && !mine.length && c.statut === 'ouverte';
   const cta =
     mine.length && c.statut === 'ouverte' ? (
       <button className="btn pri lg" aria-expanded={mine.length > 1 ? queueOpen : undefined}
@@ -653,13 +656,21 @@ function PilotageHome() {
       <button className="btn pri lg" onClick={() => goArb('cours')}>
         Suivre les validations
       </button>
-    ) : dum && nr.toSplit && c.statut === 'ouverte' ? (
+    ) : splitInHeader ? (
       <button className="btn pri lg" onClick={() => goAdmin('env')}>
         Répartir les NR
       </button>
-    ) : (r === 'mdm' || isDum(u)) && levels.length ? (
-      <button className="btn pri lg" onClick={() => go('saisie')}>
+    ) : (r === 'mdm' || dum) && levels.length ? (
+      <button className="btn pri lg" onClick={() => goArb('all')}>
         Voir les propositions
+      </button>
+    ) : r === 'rh' && c.statut === 'preparation' ? (
+      <button className="btn pri lg" onClick={() => goAdmin('campagne')}>
+        Préparer la campagne
+      </button>
+    ) : (r === 'rh' || (r === 'dir' && !dum)) && c.statut !== 'cloturee' ? (
+      <button className="btn pri lg" onClick={() => goAdmin('env')}>
+        Répartir les enveloppes
       </button>
     ) : null;
   return (
@@ -669,12 +680,7 @@ function PilotageHome() {
           <h1>{isDum(u) ? 'Ma direction' : r === 'dir' ? 'Pilotage de la campagne' : r === 'rh' ? 'Pilotage RH' : 'Suivi de la campagne'}</h1>
           <p className="lede">{lede}</p>
         </div>
-        <div className="hello-acts">
-          {cta}
-          {r !== 'mdm' && r !== 'manager' && r !== 'lecteur' && !(dum && nr.toSplit && !mine.length && c.statut === 'ouverte') && <button className={cta ? "btn lg" : "btn pri lg"} onClick={() => {
-            goAdmin('env');
-          }}>{isDum(u) ? 'Répartir les NR' : r === 'dir' ? 'Voir les dotations' : r === 'rh' ? 'Attribuer les NR' : 'Paramètres'}</button>}
-        </div>
+        {cta && <div className="hello-acts">{cta}</div>}
       </div>
       {queueOpen && mine.length > 1 && c.statut === 'ouverte' && <ReviewFlow showQueue />}
       {r === 'rh' && c.statut === 'preparation' && <Prep />}
@@ -682,7 +688,7 @@ function PilotageHome() {
       <section className="sec" aria-labelledby="h-teams">
         <div className="sec-h">
           <h2 id="h-teams">{!selectedPath().length ? 'Avancement par direction' : 'Avancement'}</h2>
-          {!levels.length && <button className="btn" onClick={()=>go('saisie')}>Voir les salariés</button>}
+          {!levels.length && <button className="btn" onClick={() => goArb('all')}>Voir les salariés</button>}
         </div>
         <HomePath />
         <TeamsTable ids={ids} />
@@ -727,7 +733,7 @@ function PilotageHome() {
       </div>
 
       <div className="sec">
-        <Attention ids={ids} />
+        <Attention ids={ids} splitInHeader={splitInHeader} />
       </div>
       <Ruler c={c} />
     </>

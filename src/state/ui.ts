@@ -34,7 +34,7 @@ export function navFor(r: Role, dum = false): NavSection[] {
   if (dum) camp.push({ id: 'admin', l: 'Répartir les NR' });
   if (r === 'manager') camp.push({ id: 'annonces', l: 'Annonces' });
   const suivi: NavItem[] = [];
-  if (r !== 'manager') suivi.push({ id: 'enveloppes', l: 'Enveloppes' });
+  if (r !== 'manager') suivi.push({ id: 'enveloppes', l: 'Suivi des enveloppes' });
   suivi.push({ id: 'bilan', l: 'Reportings' });
   const ref: NavItem[] = [{ id: 'orga', l: 'Organigramme' }];
   if (['rh', 'dir'].includes(r) && !dum) ref.push({ id: 'admin', l: 'Paramètres' });

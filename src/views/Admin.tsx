@@ -24,7 +24,7 @@ const TABS: Record<AdminTab, { l: string; d: string; P: () => React.ReactNode }>
     d: 'Pour chaque mesure : date d’effet, enveloppe, éligibilité et taux par défaut.',
     P: Mesures,
   },
-  env: { l: 'Dotations des équipes', d: 'Ce que chaque direction et chaque équipe peut attribuer.', P: EnvAdmin },
+  env: { l: 'Répartition des enveloppes', d: 'Définissez les dotations des directions et des équipes.', P: EnvAdmin },
   exceptions: { l: 'Exceptions salariés', d: 'Les salariés qui sortent des règles, avec leur motif.', P: Exceptions },
   alertes: { l: 'Alertes', d: 'Les salariés à regarder en priorité : sans NR ou dans le même GF depuis longtemps.', P: Alertes },
   referentiels: {
@@ -135,7 +135,7 @@ export function Admin() {
         <div>
           <p className="crumb">Paramètres › {group.title}</p>
           <h1>{T.l}</h1>
-          <p className="lede">{group.description}</p>
+          <p className="lede">{tab === 'env' ? (c.statut === 'cloturee' ? 'Campagne clôturée. Les dotations sont en lecture seule.' : T.d) : group.description}</p>
         </div>
         {group.title === 'Organisation' && (
           <a className="btn" href="#orga">Voir l’organigramme</a>
@@ -149,7 +149,7 @@ export function Admin() {
             {c.nom} est en préparation.
           </div>
           <button
-            className="btn sm pri"
+            className={tab === 'campagne' ? "btn sm pri" : "btn sm"}
             onClick={() => {
               openCamp(c.id);
               emit();

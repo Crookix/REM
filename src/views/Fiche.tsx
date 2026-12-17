@@ -1008,7 +1008,7 @@ function Foot({ e, onClose }: { e: Employee; onClose: () => void }) {
   if (!(own && open) && list.length < 2) return null;
   const st = stEmp(n),
     p = own ? progress(myTeams(u)) : null,
-    left = list.filter((x) => !examined(x));
+    left = list.filter((x) => !exclu(x) && !examined(x));
   let cta;
   const pt = own ? progress([e.team]) : null;
   if (own && open && pt && pt.exam === pt.n)

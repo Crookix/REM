@@ -123,7 +123,7 @@ function NewCampForm() {
       <div className="err" role="alert">
         {err}
       </div>
-      <button className="btn pri">Créer la campagne</button>
+      <button className={camp().statut === 'preparation' ? 'btn' : 'btn pri'}>Créer la campagne</button>
     </form>
   );
 }
@@ -180,9 +180,9 @@ function Liste() {
                             Afficher
                           </button>
                         )}
-                        {canAdm() && x.statut === 'preparation' && (
+                        {canAdm() && x.id !== S.cur && x.statut === 'preparation' && (
                           <button
-                            className="btn sm pri"
+                            className="btn sm"
                             onClick={() => {
                               openCamp(x.id);
                               emit();

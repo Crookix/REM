@@ -50,6 +50,8 @@ export function ReviewFlow({ showQueue = false }: { showQueue?: boolean }) {
     return pendingFor(id)===u.id || (table && !!dossier(id) && (ui.F.team===id || dossier(id)?.route.includes(u.id)));
   });
   if (!rows.length) return null;
+  const actionable = rows.filter(id => mgr ? !locked(id) : pendingFor(id) === u.id);
+  const singleAction = table && actionable.length === 1;
   const waiting = open && home ? rows.filter(id => pendingFor(id) === u.id) : [];
   const content = <section className="review-list" aria-label="Validations et notifications">
     {waiting.length > 1 && <div className="review-item">
@@ -85,8 +87,8 @@ export function ReviewFlow({ showQueue = false }: { showQueue?: boolean }) {
           </details>
         </div>
         <div className="review-actions">
-          {mgr && open && !locked(id) && <button className="btn pri" onClick={()=>validerSaisie(id)}>Transmettre mes propositions</button>}
-          {mine && !focused && <button className={home ? "btn" : "btn pri"} onClick={()=>inspect(id)}>Examiner le dossier</button>}
+          {mgr && open && !locked(id) && <button className={singleAction && p.exam === p.n ? 'btn pri' : 'btn'} onClick={()=>validerSaisie(id)}>Transmettre mes propositions</button>}
+          {mine && !focused && <button className={singleAction ? "btn pri" : "btn"} onClick={()=>inspect(id)}>Examiner le dossier</button>}
           {mine && focused && open && <>
             <button className="btn" onClick={()=>decide(id,true)}>Renvoyer au manager</button>
             <button className="btn pri" onClick={()=>decide(id,false)}>Valider le dossier</button>

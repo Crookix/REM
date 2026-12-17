@@ -302,7 +302,7 @@ export function Droits() {
                             {h.nni === moiNni ? null : aRetirer === h.id ? (
                               <>
                                 <button
-                                  className="btn sm pri"
+                                  className="btn sm"
                                   aria-label={`Confirmer le retrait du rôle ${habLibelle(h)} de ${h.nom || h.nni}`}
                                   onClick={() => void retrait(h.id)}
                                 >

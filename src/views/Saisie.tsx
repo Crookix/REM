@@ -44,6 +44,7 @@ import {
   dossier,
   phase,
   saisieFermee,
+  saisieBloquee,
   progress,
   rate,
   baseLib,
@@ -603,9 +604,9 @@ export function Saisie() {
     Object.assign(F, { q: '', gf: '', anc: '', st: '', al: '' });
     emit();
   };
-  const firstTodo = fl.find((e) => stEmp(e.nni).k === 'todo') || fl[0];
-  // revue en cours : il reste des salariés à examiner pendant la saisie
-  const review = isMgr && open && cnt('todo') > 0;
+  const todo = isMgr && open ? fl.find((e) => stEmp(e.nni).k === 'todo' && !saisieBloquee(e.team)) : undefined;
+  const firstTodo = todo ?? fl[0];
+  const review = !!todo;
 
   return (
     <>
