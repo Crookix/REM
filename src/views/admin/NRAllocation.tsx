@@ -3,11 +3,11 @@ import { camp, dotOf, dumOwner, env, grps, headsSt, hierarchy, isDum, locked, nr
 import { emit, notify } from '../../state/ui';
 
 type Group = ReturnType<typeof nrGroup>;
-type Node = { key: string; name: string; ids: string[]; kids: Node[]; team?: string };
+export type Node = { key: string; name: string; ids: string[]; kids: Node[]; team?: string };
 const parse = (s: string) => /^\d+$/.test(s.trim()) && Number.isSafeInteger(Number(s)) ? Number(s) : NaN;
 
 /** Arbre sous-direction › service › équipe d'une direction (le premier niveau, la direction, est la carte elle-même). */
-function tree(teams: string[]): Node[] {
+export function tree(teams: string[]): Node[] {
   const root: Node = { key: '', name: '', ids: [], kids: [] };
   for (const id of teams) {
     let cur = root;
