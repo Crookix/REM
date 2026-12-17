@@ -26,6 +26,14 @@ describe('démo publique : accès par mot de passe', () => {
     expect(api.status).toBe(401);
   });
 
+  it('sert sans mot de passe les seuls médias de la page de connexion', async () => {
+    const r = await g(new Request('https://demo.example/connexion/peloton.mp4'), ENV);
+    expect(enTete(r, 'x-suite')).toBe('1');
+    expect((await g(new Request('https://demo.example/connexion/peloton.mp4', { method: 'POST' }), ENV)).status).toBe(401);
+    expect((await g(new Request('https://demo.example/connexion/../assets/x.js'), ENV)).status).toBe(401);
+    expect((await g(new Request('https://demo.example/connexions.js'), ENV)).status).toBe(401);
+  });
+
   it('reste fermé si aucun mot de passe n’est configuré', async () => {
     expect((await g(new Request(`https://demo.example${CHEMIN}`), {})).status).toBe(503);
     expect((await g(post(''), {})).status).toBe(503);

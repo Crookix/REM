@@ -6,7 +6,7 @@
  * déconnecte tout le monde. La page elle-même est dans demo/page.ts.
  * Utilisé par middleware.ts (Vercel) et cloudflare/worker.ts ; le serveur d'entreprise (server/) l'ignore.
  */
-import { pageMotDePasse } from './page.js';
+import { MEDIAS, pageMotDePasse } from './page.js';
 
 export const CHEMIN = '/__demo';
 export const COOKIE = 'rem_demo';
@@ -101,6 +101,10 @@ export async function garder(
     const cookie = `${COOKIE}=${await jeton(motDePasse)}; Path=/; Max-Age=${DUREE_JOURS * 86400}; HttpOnly; SameSite=Lax${securise ? '; Secure' : ''}`;
     return new Response(null, { status: 303, headers: { Location: retour, 'Set-Cookie': cookie, 'Cache-Control': 'no-store' } });
   }
+
+  // vidéo et image de fond de la page de mot de passe : publiques, sans rien d'autre du site
+  if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname.startsWith(MEDIAS) && !url.pathname.includes('..'))
+    return suite();
 
   if (motDePasse && (await jetonValide(motDePasse, lireCookie(req, COOKIE))))
     return suite();
