@@ -62,6 +62,13 @@ npm run habilitations -- ajouter A12345 manager "Mécanique" Karim Benali
 
 Installation pas à pas, Windows et DEVCO : [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).
 
+## Démo publique sur Vercel
+
+Le projet Vercel `rem-demo` redéploie la démonstration à chaque fusion dans `main` (`vercel.json`) : le site statique seul, sans le serveur d’entreprise, donc avec les salariés fictifs et le sélecteur de profil. Chaque testeur garde ses saisies dans son navigateur.
+
+- Tout le site est derrière un mot de passe commun, géré par `middleware.ts` (Routing Middleware Vercel). Le mot de passe se règle dans la variable d’environnement `DEMO_MOT_DE_PASSE` du projet Vercel ; sans elle, le site reste fermé. Changer le mot de passe déconnecte tout le monde (l’accès dure 7 jours).
+- Le build Vercel pose `VITE_DEMO_PUBLIQUE=1` : bandeau « Démonstration · données fictives » et import de fichiers RH désactivé.
+
 ## Suite prévue
 
 - Données des campagnes sur le serveur, filtrées par périmètre côté serveur : aujourd’hui, l’import RH et les mesures restent dans le navigateur de chacun.
