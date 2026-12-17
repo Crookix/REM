@@ -110,3 +110,35 @@ describe('jalons avec action (saisie ouverte ou fermée)', () => {
     M.setUser('ig');
   });
 });
+
+describe('les quatre dates du calendrier, avec un nom et une action', () => {
+  it('une date fixe porte une action, et les jalons ajoutés passent après à date égale', () => {
+    const c = {
+      ...M.camp(),
+      statut: 'ouverte' as const,
+      saisieDir: undefined,
+      ouv: '2000-01-01',
+      trans: '2000-02-01',
+      jalons: [],
+      etapes: { trans: { action: 'fermer' as const } },
+    };
+    expect(M.saisieFermee('meca', c)).toBe(true);
+    expect(M.jalonActif(c)?.id).toBe('trans');
+    const r = { ...c, jalons: [{ id: 'r', lib: 'Réouverture', date: '2000-02-01', action: 'ouvrir' as const }] };
+    expect(M.saisieFermee('meca', r)).toBe(false);
+    expect(M.saisieFermee('meca', { ...c, trans: FUTUR })).toBe(false);
+  });
+  it('les RH renomment une date et changent son action ; le nom par défaut efface le nom donné', () => {
+    M.setUser('ig');
+    const c = M.camp();
+    expect(M.setEtape('trans', { lib: 'Fin de saisie', action: 'fermer' })).toBe(true);
+    expect(M.etapeLib('trans')).toBe('Fin de saisie');
+    expect(c.etapes?.trans?.action).toBe('fermer');
+    M.setEtape('trans', { lib: 'Limite de transmission', action: '' });
+    expect(M.etapeLib('trans')).toBe('Limite de transmission');
+    expect(c.etapes).toBeUndefined();
+    M.setUser('kb');
+    expect(M.setEtape('trans', { action: 'fermer' })).toBe(false);
+    M.setUser('ig');
+  });
+});

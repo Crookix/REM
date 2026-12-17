@@ -202,6 +202,8 @@ export interface Campaign {
   regles?: Record<string, Partial<Regle>>;
   /** Dates ajoutées par les RH au calendrier (réunion CODIR, annonces…). */
   jalons?: Jalon[];
+  /** Nom et action donnés par les RH aux quatre dates du calendrier (ouverture, transmission, validation finale, clôture). */
+  etapes?: Partial<Record<'ouv' | 'trans' | 'arb' | 'clo', { lib?: string; action?: JalonAction }>>;
   /** Saisie forcée par les RH pour une direction : prime sur les jalons tant qu'elle est posée. */
   saisieDir?: Record<string, 'ouverte' | 'fermee'>;
   /** Alertes sur les salariés : seuils en années (0 : alerte désactivée). */

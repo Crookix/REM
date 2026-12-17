@@ -35,6 +35,8 @@ import {
   TEAMS,
   user,
   USERS,
+  etapeLib,
+  type CampDate,
 } from "../state/model";
 import { choisirRole, connecte, seDeconnecter, session } from "../state/session";
 import { habLibelle } from "../state/habilitations";
@@ -124,7 +126,7 @@ function CampSelect() {
   );
 }
 
-const STEPS: [keyof Campaign, string][] = [
+const STEPS: [CampDate, string][] = [
   ["ouv", "Ouverture de la saisie"],
   ["trans", "Transmission"],
   ["arb", "Validation finale"],
@@ -158,7 +160,7 @@ function CampSteps({ c }: { c: Campaign }) {
             aria-current={st === "next" ? "step" : undefined}
           >
             <i aria-hidden="true" />
-            <span>{l}</span>
+            <span>{etapeLib(k, c, l)}</span>
             <time dateTime={d}>
               {st === "next" ? inDays(daysBetween(t, d)) : shortD(d)}
             </time>
