@@ -496,17 +496,6 @@ export function setRepTotal(k: EnvKey, v: number) {
   save();
   return true;
 }
-/** Taux cible de l'unité : % des statutaires en NR, ou % de la masse salariale. */
-export function setRepTaux(k: EnvKey, v: number) {
-  if (!canRep(k) || !Number.isFinite(v) || v < 0) return false;
-  snap();
-  const r = repCfg(k);
-  r.taux = v;
-  delete r.total;
-  trace(`Enveloppes · ${ENVS[k].lib}, taux cible : ${frDec(v)} %`);
-  save();
-  return true;
-}
 /** Valeur saisie à la main pour un nœud : elle reste figée, le reste du parent se répartit entre les autres.
  *  null rend le nœud au calcul automatique. Refusé si les valeurs figées dépassent la part du parent. */
 export function setRepNode(k: EnvKey, node: string, v: number | null) {
@@ -527,12 +516,6 @@ export function setRepNode(k: EnvKey, node: string, v: number | null) {
   trace(`Enveloppes · ${ENVS[k].lib}, ${f.n.name} : ${v === null ? 'au prorata' : repLib(k, v)}`);
   save();
   return true;
-}
-/** Valeur d'un nœud donnée par un taux sur sa propre base, arrondie à l'entier du dessous, puis figée. */
-export function setRepNodeTaux(k: EnvKey, node: string, taux: number) {
-  if (!Number.isFinite(taux) || taux < 0) return false;
-  const f = findNode(repState(k).tree, node);
-  return !!f && setRepNode(k, node, fromTaux(k, taux, f.n.w));
 }
 /** Remet au prorata tout ce qui est sous un nœud (toute l'unité par défaut). */
 export function resetRep(k: EnvKey, node = '*') {

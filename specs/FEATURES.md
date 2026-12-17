@@ -7,7 +7,7 @@ Une ligne par fonctionnalité : ce qu'elle fait, d'où elle vient (PR ou commit)
 - Une fonctionnalité qui a son propre dossier dans `specs/` y a son suivi détaillé.
 - Qui peut faire chaque fonctionnalité, et à quels endroits de l'application : [QUI-FAIT-QUOI.md](QUI-FAIT-QUOI.md).
 
-Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise à jour : 17 décembre 2026 (PR 44).
+Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise à jour : 17 décembre 2026 (PR 44 et 45).
 
 ## Historique de `main` à connaître
 
@@ -77,7 +77,7 @@ Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise �
 | Enveloppes NR, RVI, PVPA, reconnaissance (non statutaires) et globale (3 % de la masse) | PR 1 | Adri : des enveloppes NR et reconnaissance séparées, plus une enveloppe globale | RG-80 à RG-87 |
 | Dotations NR par direction, confiées à un membre du CODIR qui les répartit | commits Codex, PR 38 | **Remplacé par la PR 40** | — |
 | Répartition des primes d'une direction par son membre du CODIR | PR 39 | **Remplacé par la PR 40** | — |
-| **Répartition automatique depuis l'unité** : la DRH fixe un total ou un taux cible, et la répartition descend seule jusqu'aux équipes | PR 40, PR 42 | Adri : taux cible NR en % (NR rapportés aux statutaires) ; un taux aussi sur chaque ligne, et un NR tiré d'un taux est arrondi à l'entier du dessous (PR 42). Le reste suit les *choix par défaut* détaillés dans [001-repartition-automatique/feature.md](001-repartition-automatique/feature.md) | RG-82 à RG-84 |
+| **Répartition automatique depuis l'unité** : la DRH fixe le volume de l'unité, et la répartition descend seule jusqu'aux équipes | PR 40, PR 42, PR 45 | Adri : les volumes (NR, primes, toutes les enveloppes) sont fixes, les taux en % sont variables et seulement affichés, à l'unité et sur chaque ligne (PR 45, qui remplace la saisie de taux de la PR 42). Le reste suit les *choix par défaut* détaillés dans [001-repartition-automatique/feature.md](001-repartition-automatique/feature.md) | RG-82 à RG-84 |
 | Dépassement d'enveloppe en orange, seule couleur d'alerte | PR 2, PR 39 | Adri | — |
 
 ## 6. Circuit de validation
