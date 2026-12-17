@@ -76,7 +76,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @keyframes pouls{70%{box-shadow:0 0 0 .5rem rgba(255,98,26,0)}100%{box-shadow:0 0 0 0 rgba(255,98,26,0)}}
 @keyframes reflet{0%{transform:translateX(-120%)}35%,100%{transform:translateX(120%)}}
 @keyframes secoue{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
-@media (max-width:52rem){.page{grid-template-columns:1fr;align-content:space-between;gap:3rem;padding:1.5rem 1.25rem}.marque b{font-size:3rem}.marque span{margin-top:.6rem;font-size:.68rem;letter-spacing:.26em}.carte{padding:1.6rem 1.4rem 1.3rem}h1{font-size:1.4rem;margin-top:.8rem}p{margin-bottom:1.1rem;font-size:.92rem}.pied{margin-top:1rem}.voile{background:linear-gradient(180deg,rgba(4,10,31,.55) 0%,rgba(4,10,31,0) 30%,rgba(4,10,31,0) 55%,rgba(4,10,31,.5) 100%)}}
+@media (max-width:52rem){.page{grid-template-columns:1fr;align-content:space-between;gap:3rem;padding:1.5rem 1.25rem}.marque b{font-size:3rem}.marque span{margin-top:.6rem;font-size:.68rem;letter-spacing:.26em}.carte{padding:1.6rem 1.4rem 1.3rem}h1{font-size:1.4rem;margin-top:.8rem}p{margin-bottom:1.1rem;font-size:.92rem}.pied{margin-top:1rem}.voile{background:linear-gradient(180deg,rgba(4,10,31,.78) 0%,rgba(4,10,31,.4) 35%,rgba(4,10,31,.45) 55%,rgba(4,10,31,.8) 100%)}.sans-video .voile{background:linear-gradient(180deg,rgba(4,10,31,.55) 0%,rgba(4,10,31,0) 30%,rgba(4,10,31,0) 55%,rgba(4,10,31,.5) 100%)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}button:hover{transform:none}.carte,.marque,#fond{transform:none}}
 `;
 

@@ -9,6 +9,14 @@ describe('démo : page de mot de passe REMCO', () => {
     expect(html).toContain('name="mot_de_passe"');
   });
 
+  it('met la vidéo de fond en boucle, sans son, avec une image fixe, autorisées par la CSP', () => {
+    const { html, csp } = pageMotDePasse('/');
+    expect(html).toMatch(/<video id="fond" autoplay muted loop playsinline[^>]*poster="\/connexion\/peloton\.jpg"/);
+    expect(html).toContain('<source src="/connexion/peloton.mp4" type="video/mp4">');
+    expect(csp).toContain("media-src 'self'");
+    expect(csp).toContain("img-src 'self'");
+  });
+
   it('dessine le peloton en fond, avec un script autonome', () => {
     const { html } = pageMotDePasse('/');
     expect(html).toContain('<canvas id="peloton" aria-hidden="true">');
