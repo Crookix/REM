@@ -1,7 +1,7 @@
 import { bilanRetour, blocagesTransmission, aTransmettre, rappelsValidation, scopeTeams, selectTeam, teamPath, camp, dossier, gOf, locked, myTeams, pendingFor, progress, reviewerName, reviewRoute, reviewTeam, submitTeam, TEAM, TEAMS, user } from '../state/model';
 import { emit, go, notify, openModal, ui } from '../state/ui';
 
-/** Ouvre le dossier d'une équipe en examen (Propositions filtré sur l'équipe, boutons Renvoyer et Valider). */
+/** Ouvre le dossier d'une équipe en examen (Propositions filtré sur l'équipe, actions de correction et de validation). */
 export function inspect(id:string) {
   selectTeam(id);
   ui.F = {q:'',team:id,grp:gOf(id),st:'',al:'',gf:'',anc:''};
@@ -28,7 +28,7 @@ export function validerSaisie(id:string, after?:()=>void) {
       n ? `${n > 1 ? n + ' propositions seront transmises' : '1 proposition sera transmise'}, brouillons compris.` : 'Aucune proposition : l’équipe sera transmise sans mesure.',
       ...rappelsValidation(id).map(x => 'Information · ' + x),
       ...(remaining ? [remaining > 1 ? 'Information · ' + remaining + ' salariés non examinés resteront sans proposition.' : 'Information · 1 salarié non examiné restera sans proposition.'] : []),
-      `La saisie sera verrouillée et transmise à ${reviewerName(reviewRoute(id)[0])}.`,
+      `La saisie sera verrouillée et le dossier transmis à ${reviewerName(reviewRoute(id)[0])}.`,
     ],
     noInput:true,ok:unchanged ? 'Retransmettre sans modification' : 'Confirmer la transmission',
     onOk:() => {submitTeam(id,notify,unchanged);if (!locked(id)) return false;after?.();emit();}
@@ -44,11 +44,11 @@ function decide(id:string,back:boolean) {
   const d = dossier(id)!;
   const next = d.route[d.step+1];
   openModal({
-    title:back ? 'Renvoyer au manager' : 'Valider le dossier',
+    title:back ? 'Demander une correction' : 'Valider le dossier',
     text:TEAM[id].nom + ' · ' + (back ? 'Retour à ' + TEAM[id].mgr + ' pour correction de l’équipe entière.' : next ? 'Transmission à '+reviewerName(next) : 'Validation finale : toutes les mesures de l’équipe seront validées.'),
     items:back ? undefined : rappelsValidation(id).map(x => 'Information · ' + x),
-    label:'Correction demandée', noInput:!back, min:back ? 5 : 0,err:'Indiquez le motif du retour.',
-    ok:back ? 'Renvoyer' : next ? 'Valider et transmettre' : 'Valider le dossier et ses mesures',
+    label:'Correction demandée au manager', noInput:!back, min:back ? 5 : 0,err:'Précisez la correction demandée en 5 caractères minimum.',
+    ok:back ? 'Envoyer la demande' : next ? 'Valider et transmettre' : 'Valider le dossier et ses mesures',
     onOk:v => {reviewTeam(id,back ? v : null,notify);emit();}
   });
 }
@@ -97,7 +97,7 @@ export function ReviewFlow({ showQueue = false }: { showQueue?: boolean }) {
             d ? 'Dossier et mesures validés' : `${p.exam} / ${p.n} salariés examinés`}</div>
           {mine && open && <div>Après validation · {destination(id)}</div>}
           {retour && <div>
-            {d?.reason && retour.names.length > 0 && <p>Mesures renvoyées · {retour.names.join(', ')}</p>}
+            {d?.reason && retour.names.length > 0 && <p>Mesures du dossier à corriger · {retour.names.join(', ')}</p>}
             {retour.changes.length ? <details open={focused}>
               <summary>Avant / après le dernier renvoi ({retour.changes.length})</summary>
               <ul>{retour.changes.map((line,i) => <li key={i}>{line}</li>)}</ul>
@@ -113,7 +113,7 @@ export function ReviewFlow({ showQueue = false }: { showQueue?: boolean }) {
           {mgr && open && !locked(id) && <button className={singleAction && p.exam === p.n ? 'btn pri' : 'btn'} onClick={()=>validerSaisie(id)}>Transmettre mes propositions</button>}
           {mine && !focused && <button className={singleAction ? "btn pri" : "btn"} onClick={()=>inspect(id)}>Examiner le dossier</button>}
           {mine && focused && open && <>
-            <button className="btn" onClick={()=>decide(id,true)}>Renvoyer au manager</button>
+            <button className="btn" onClick={()=>decide(id,true)}>Demander une correction</button>
             <button className="btn pri" onClick={()=>decide(id,false)}>Valider le dossier</button>
           </>}
         </div>

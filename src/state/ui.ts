@@ -19,6 +19,7 @@ export interface NavSection {
   items: NavItem[];
 }
 
+export const bilanLabel = 'Bilans et analyses';
 export const saisieLabel = (r: Role) => (r === 'manager' ? 'Mes propositions' : 'Propositions');
 
 /**
@@ -35,7 +36,7 @@ export function navFor(r: Role, dum = false): NavSection[] {
   if (r === 'manager') camp.push({ id: 'annonces', l: 'Annonces' });
   const suivi: NavItem[] = [];
   if (r !== 'manager') suivi.push({ id: 'enveloppes', l: 'Suivi des enveloppes' });
-  suivi.push({ id: 'bilan', l: 'Reportings' });
+  suivi.push({ id: 'bilan', l: bilanLabel });
   const ref: NavItem[] = [{ id: 'orga', l: 'Organigramme' }];
   if (['rh', 'dir'].includes(r) && !dum) ref.push({ id: 'admin', l: 'Paramètres' });
   return [

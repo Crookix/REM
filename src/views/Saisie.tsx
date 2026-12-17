@@ -65,8 +65,8 @@ const ROWS: [RowKey | '', string][] = [
   ['todo', 'À examiner'],
   ['none', 'Sans mesure'],
   ['draft', 'Brouillon'],
-  ['sent', 'Transmis'],
-  ['back', 'Renvoyé'],
+  ['sent', 'En validation'],
+  ['back', 'À corriger'],
   ['mod', 'Modifié après envoi'],
   ['val', 'Validé'],
 ];
@@ -587,7 +587,7 @@ export function Saisie() {
               : 'Validation par équipe.'
         }`
       : `${p.n} salariés dans votre équipe.`
-    : `${p.n} salariés${multi ? ` sur ${tids.length} équipes` : `, équipe managée par ${TEAM[tids[0]]?.mgr || ''}`}. ${p.exam} examiné${s(p.exam)}, ${p.sent} mesure${s(p.sent)} transmise${s(p.sent)}, ${p.val} validée${s(p.val)}.`;
+    : `${p.n} salariés${multi ? ` sur ${tids.length} équipes` : `, équipe managée par ${TEAM[tids[0]]?.mgr || ''}`}. ${p.exam} examiné${s(p.exam)}, ${p.sent} mesure${s(p.sent)} en validation, ${p.val} validée${s(p.val)}.`;
 
   const gfs: string[] = [...new Set(emps.filter((e) => !e.ns).map((e) => e.gf))]
     .sort((a, b) => a - b)
@@ -646,11 +646,11 @@ export function Saisie() {
         <div className="callout w">
           <Icon n="back" s={18} />
           <div>
-            {back === 1 ? 'Un salarié a une mesure renvoyée' : `${back} salariés ont une mesure renvoyée`}.
-            Corrigez puis validez à nouveau la saisie.
+            {back === 1 ? 'Un salarié a une mesure à corriger' : `${back} salariés ont une mesure à corriger`}.
+            Corrigez les propositions puis transmettez à nouveau le dossier.
           </div>
           <button className="btn sm" onClick={() => setF('st', 'back')}>
-            Afficher
+            Voir les salariés concernés
           </button>
         </div>
       )}

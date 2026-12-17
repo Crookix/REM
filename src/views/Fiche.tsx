@@ -768,7 +768,7 @@ function MBlock({ m }: { m: Measure }) {
       </div>
       {m.ret && m.st === 'renvoyee' && (
         <div className="alr">
-          <b>Dossier renvoyé :</b> {m.ret}
+          <b>Correction demandée</b> · {m.ret}
         </div>
       )}
       {a.length ? (

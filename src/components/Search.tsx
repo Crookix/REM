@@ -68,7 +68,7 @@ export function Search() {
       }));
     const pages = navFor(user().role, isDum(user()))
       .flatMap((s) => s.items)
-      .filter((p) => !t || norm(p.l).includes(t))
+      .filter((p) => !t || norm(p.l).includes(t) || (p.id === 'bilan' && 'reportings'.includes(t)))
       .map<Opt>((p) => ({ id: 'p-' + p.id, grp: 'Écrans', l: p.l, sub: '', run: () => go(p.id) }));
     return [...emps, ...teams, ...pages];
   }, [q]);

@@ -267,7 +267,7 @@ function ManagerHome() {
             ic="validation"
             label="Mesures en validation"
             value={p.sent}
-            sub={`${p.draft} brouillon${s(p.draft)}, ${p.back} renvoyée${s(p.back)}`}
+            sub={`${p.draft} brouillon${s(p.draft)}, ${p.back} à corriger`}
             ring={[p.sent, p.val + p.sent + p.back + p.draft]}
           />
           <Kpi
@@ -291,7 +291,7 @@ function ManagerHome() {
 
 /* ======================================================= pilotage (N+2, direction, RH) */
 
-/** Une équipe a transmis : son manager a validé sa saisie et le dossier est parti dans le circuit. */
+/** Une équipe a transmis : son manager a transmis ses propositions et le dossier est parti dans le circuit. */
 const teamSent = (t: string) => locked(t);
 
 function relance(t: string) {
@@ -320,7 +320,7 @@ function TeamsTable({ ids }: { ids: string[] }) {
             <th className="w-m">Salariés examinés</th>
             <th className="r">Brouillons</th>
             <th className="r">En validation</th>
-            <th className="r">Renvoyées</th>
+            <th className="r">À corriger</th>
             <th className="r">Validées</th>
             <th className="w-m">{ENVS.nr.lib}</th>
             <th className="r">
@@ -404,7 +404,7 @@ function Attention({ ids, splitInHeader }: { ids: string[]; splitInHeader: boole
         icls="w"
         action={
           <button className="btn sm" onClick={() => goArb('al')}>
-            Voir les alertes
+            Voir les alertes concernées
           </button>
         }
       >
@@ -657,7 +657,7 @@ function PilotageHome() {
           <div className="tile">
             <span className="tile-l">Mesures validées</span>
             <span className="tile-v">{p.val} <small>sur {p.val + p.sent + p.back + p.draft}</small></span>
-            <span className="tile-s">{p.draft} brouillon{s(p.draft)}, {p.back} renvoyée{s(p.back)}</span>
+            <span className="tile-s">{p.draft} brouillon{s(p.draft)}, {p.back} à corriger</span>
           </div>
         </div>
         <TeamsTable ids={ids} />

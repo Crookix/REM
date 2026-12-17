@@ -53,7 +53,7 @@ function Line({ e, list, own }: { e: Employee; list: string[]; own: boolean }) {
               <li key={m.t}>
                 {mLib(m)} : {disp(m.t, m.val, n)}
                 {g === 'wait' && m.st === 'validee' && <span className="va-t">, validée</span>}
-                {m.st === 'renvoyee' && <span className="mut">, renvoyée au manager</span>}
+                {m.st === 'renvoyee' && <span className="mut">, à corriger par le manager</span>}
               </li>
             ))}
           </ul>
@@ -66,7 +66,7 @@ function Line({ e, list, own }: { e: Employee; list: string[]; own: boolean }) {
           <>
             <span className="ck">
               <Icon n="check" s={16} />
-              Annoncé le {done.split(' ').slice(0, 2).join(' ')}
+              Annonce enregistrée le {done.split(' ').slice(0, 2).join(' ')}
             </span>
             {own && (
               <button
@@ -76,14 +76,14 @@ function Line({ e, list, own }: { e: Employee; list: string[]; own: boolean }) {
                   emit();
                 }}
               >
-                Remettre à faire
+                Annuler le marquage
               </button>
             )}
           </>
         ) : g === 'wait' ? null : (
           <>
             <button className="btn sm" onClick={() => prepareAnnonce(n)}>
-              Préparer le texte
+              Préparer l’annonce
             </button>
             {own && (
               <button
@@ -94,7 +94,7 @@ function Line({ e, list, own }: { e: Employee; list: string[]; own: boolean }) {
                 }}
               >
                 <Icon n="check" s={14} />
-                Annonce faite
+                Marquer comme annoncée
               </button>
             )}
           </>
@@ -140,11 +140,11 @@ export function Annonces() {
 
       <div className="tiles">
         <div className="tile">
-          <span className="tile-l">Annonces faites</span>
+          <span className="tile-l">Annonces enregistrées</span>
           <span className="tile-v">
             {done} <small>sur {canAnn.length}</small>
           </span>
-          <Meter parts={[{ v: done, c: 'v' }]} total={canAnn.length} label={`${done} annonces faites sur ${canAnn.length}`} />
+          <Meter parts={[{ v: done, c: 'v' }]} total={canAnn.length} label={`${done} annonces enregistrées sur ${canAnn.length}`} />
         </div>
         <div className="tile">
           <span className="tile-l">Restent à annoncer</span>

@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { fD, fE, fP } from '../domain/format';
 import { HomePath, LevelName, levelHead, levelRows } from '../components/ScopePicker';
 import { selectedPath, TYPES, S, bilanData, masseProj, snb, snbEffet, scopeEmps, scopeTeams, Y } from '../state/model';
-import { openFiche } from '../state/ui';
+import { bilanLabel, openFiche } from '../state/ui';
 
 export function Bilan() {
   return <Report key={S.user + '/' + S.cur} />;
 }
 
-const statuses: Record<string,string> = { brouillon: 'Brouillon', transmise: 'Transmise', validee: 'Validée', renvoyee: 'Renvoyée' };
+const statuses: Record<string,string> = { brouillon: 'Brouillon', transmise: 'En validation', validee: 'Validée', renvoyee: 'À corriger' };
 
 function Report() {
   const team = '';
@@ -37,7 +37,7 @@ function Report() {
     <>
       <div className="head">
         <div>
-          <h1>Reportings</h1>
+          <h1>{bilanLabel}</h1>
         </div>
       </div>
       <div className="report-filters">

@@ -32,9 +32,9 @@ const MATRICE: [string, ...Profil[]][] = [
   ['Fixer les autres enveloppes', 'admin', 'rh', 'direction'],
   ['Répartir les NR de sa direction', 'manager'],
   ['Saisir et transmettre les propositions de son périmètre', 'manager', 'saisie'],
-  ['Valider ou renvoyer un dossier, en ajustant une proposition si besoin', 'direction', 'manager'],
+  ['Ajuster les propositions, valider le dossier ou demander une correction au manager', 'direction', 'manager'],
   ['Signaler une anomalie', 'admin', 'rh'],
-  ['Voir les propositions, fiches, enveloppes et reportings de son périmètre', 'admin', 'rh', 'direction', 'manager', 'saisie', 'lecteur'],
+  ['Consulter les propositions, fiches, enveloppes, bilans et analyses de son périmètre', 'admin', 'rh', 'direction', 'manager', 'saisie', 'lecteur'],
 ];
 const COLONNES: Profil[] = ['admin', 'rh', 'direction', 'manager', 'saisie', 'lecteur'];
 

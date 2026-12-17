@@ -1298,7 +1298,7 @@ export function stEmp(nni: string): Pill & { k: RowKey } {
   const ms = liveMeasures(nni);
   if (!ms.length && exclu(nni)) return { l: 'Exclu de la campagne', c: 'rev', k: 'none' };
   if (!ms.length) return isRev(nni) ? { l: 'Sans mesure', c: 'rev', k: 'none' } : { l: 'À examiner', c: '', k: 'todo' };
-  if (ms.some((m) => m.st === 'renvoyee')) return { l: 'Renvoyé', c: 'rv', k: 'back' };
+  if (ms.some((m) => m.st === 'renvoyee')) return { l: 'À corriger', c: 'rv', k: 'back' };
   // une mesure modifiée après envoi est aussi « transmise » : la tester d'abord, sinon l'état n'apparaît jamais
   if (ms.some(isMod)) return { l: 'Modifié après envoi', c: 'mo', k: 'mod' };
   if (ms.some((m) => m.st === 'transmise')) return { l: 'En validation', c: 'tr', k: 'sent' };
@@ -1311,7 +1311,7 @@ export const stM = (m: Measure): Pill =>
   m.st === 'validee'
     ? { l: 'Validée', c: 'va' }
     : m.st === 'renvoyee'
-      ? { l: 'Renvoyée', c: 'rv' }
+      ? { l: 'À corriger', c: 'rv' }
       : isMod(m)
         ? { l: 'Modifiée après envoi', c: 'mo' }
         : m.st === 'transmise'
@@ -1422,7 +1422,7 @@ function seed(): AppState {
   });
   m['H31586:nr'].log.push(
     L('4 déc. 11:20', 'Nicolas Morel', 'Renvoyée au manager', '', '', retour),
-    L('5 déc. 09:45', 'Bastien Leroux', 'Saisie validée par le manager', '', disp('nr', 1, 'H31586')),
+    L('5 déc. 09:45', 'Bastien Leroux', 'Propositions transmises par le manager', '', disp('nr', 1, 'H31586')),
   );
   const camp0 = structuredClone(CAMP0);
   camp0.reviews = {
@@ -1430,9 +1430,9 @@ function seed(): AppState {
       route: ['nm', 'jl', 'pa'],
       step: 1,
       history: [
-        { by: 'Bastien Leroux', at: '3 déc. 10:02', action: 'Saisie validée' },
-        { by: 'Nicolas Morel', at: '4 déc. 11:20', action: 'Retour au manager · ' + retour },
-        { by: 'Bastien Leroux', at: '5 déc. 09:45', action: 'Saisie validée' },
+        { by: 'Bastien Leroux', at: '3 déc. 10:02', action: 'Dossier transmis' },
+        { by: 'Nicolas Morel', at: '4 déc. 11:20', action: 'Correction demandée · ' + retour },
+        { by: 'Bastien Leroux', at: '5 déc. 09:45', action: 'Dossier transmis' },
         { by: 'Nicolas Morel', at: '8 déc. 09:30', action: 'Dossier validé' },
       ],
     },
@@ -1872,7 +1872,7 @@ export function dossierValide(id: string) {
   return !!d && !d.reason && d.step === d.route.length;
 }
 const teamMeasures = (id: string) => Object.values(S.m).filter(m => m.t !== 'rs' && EMP[m.nni]?.team === id);
-/** Mesures qu'enverra « Valider ma saisie » : toutes les propositions non encore validées. */
+/** Mesures qu'enverra « Transmettre mes propositions » : toutes les propositions non encore validées. */
 export const aTransmettre = (id: string) => teamMeasures(id).filter((m) => m.val && m.st !== 'validee').length;
 /** Empreinte des mesures d'une équipe : change dès qu'une proposition est ajoutée, retirée ou modifiée. */
 type LigneRetour = [string, MType, Measure['val'], string, string, string, string?];
@@ -1960,7 +1960,7 @@ export function submitTeam(id: string, notify: Notify, confirmerSansChangement =
   clearUndo();
   const c = camp();
   const prev = dossier(id), history = prev?.history || [];
-  history.push({by:user().nom, at:now(), action:unchanged ? 'Retransmission sans modification' : 'Saisie validée'});
+  history.push({by:user().nom, at:now(), action:unchanged ? 'Retransmission sans modification' : 'Dossier transmis'});
   (c.reviews ??= {})[id] = {route, step:0, history, ...(prev?.retour ? { retour: prev.retour } : {})};
   for (const m of ms) {
     if (m.st === 'validee') continue;
@@ -1968,7 +1968,7 @@ export function submitTeam(id: string, notify: Notify, confirmerSansChangement =
     m.st = 'transmise';
     m.sent = m.val;
     delete m.ret;
-    logM(m, 'Saisie validée par le manager', '', disp(m.t,m.val,m.nni));
+    logM(m, 'Propositions transmises par le manager', '', disp(m.t,m.val,m.nni));
   }
   save();
   notify('Saisie verrouillée. Notification envoyée · ' + reviewerName(route[0]) + '.');
@@ -1979,7 +1979,7 @@ function returnTeam(id:string, reason:string) {
   if (!d) return;
   d.reason = reason;
   d.retour = { reason, sig: sigTeam(id) };
-  d.history.push({by:user().nom, at:now(), action:'Retour au manager · ' + reason});
+  d.history.push({by:user().nom, at:now(), action:'Correction demandée · ' + reason});
   for (const m of teamMeasures(id)) {
     if (m.st === 'transmise') { m.st = 'renvoyee'; m.ret = reason; }
   }
@@ -2115,7 +2115,7 @@ export function setAnn(n: string, on: boolean, notify: Notify) {
   if (on) a[n] = now();
   else delete a[n];
   save();
-  notify(on ? `Annonce à ${EMP[n].nom} notée comme faite.` : `Annonce à ${EMP[n].nom} remise à faire.`, true);
+  notify(on ? `Annonce enregistrée pour ${EMP[n].nom}.` : `Annonce à préparer de nouveau pour ${EMP[n].nom}.`, true);
 }
 
 export interface Hint {
