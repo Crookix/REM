@@ -29,7 +29,7 @@ const MATRICE: [string, ...Profil[]][] = [
   ['Poser une exception sur un salarié', 'admin', 'rh'],
   ['Attribuer les NR aux directions', 'admin', 'rh'],
   ['Fixer les autres enveloppes', 'admin', 'rh', 'direction'],
-  ['Répartir les NR de sa direction', 'codir'],
+  ['Répartir les NR d’une direction entre ses équipes', 'admin', 'rh', 'codir'],
   ['Saisir et transmettre les propositions de son équipe ou de son périmètre', 'manager', 'saisie'],
   ['Valider ou renvoyer un dossier, en ajustant une proposition si besoin', 'direction', 'codir', 'mdm'],
   ['Signaler une anomalie', 'admin', 'rh'],
