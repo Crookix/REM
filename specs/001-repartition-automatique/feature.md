@@ -59,7 +59,7 @@ La DRH saisit 40 NR pour l'unité. Chaque direction, sous-direction, service et 
 | 17 déc. | Arrondis | 1 NR, 100 €, plus forts restes ; le reste sous 100 € va au nœud le plus lourd | choix par défaut de Claude, à confirmer |
 | 17 déc. | Saisie manuelle et recalcul | Une valeur saisie reste figée. Une direction garde sa part ; à l'intérieur, le reste va aux nœuds non figés | choix par défaut de Claude, à confirmer |
 | 17 déc. | Rôle du CODIR | Il ajuste sous sa direction, dans son total ; il ne voit pas le total de l'unité | choix par défaut de Claude, à confirmer |
-| 17 déc. | Sens du taux cible NR | NR pour 100 statutaires, lié au nombre (recommandé) | **question posée à Adri** |
+| 17 déc. | Sens du taux cible NR | NR pour 100 statutaires, lié au nombre de NR | **Adri** |
 | 17 déc. | Données d'avant | Tant que la DRH n'a rien saisi pour une enveloppe, les dotations d'avant restent. À la première saisie, le total actuel devient le total de l'unité et tout passe au prorata | choix de Claude |
 | 17 déc. | Écrans retirés | « Dotations NR par direction » (PR 38) et la répartition des primes par le CODIR (PR 39) sont remplacés par la répartition automatique | choix de Claude |
 
@@ -98,3 +98,4 @@ La DRH saisit 40 NR pour l'unité. Chaque direction, sous-direction, service et 
 ## Journal
 
 - **17 déc. 2026** : diagnostic, réintégration des PR 38 et 39, questions posées à Adri, première version de la répartition automatique (NR, RVI, PVPA, reconnaissance, enveloppe globale).
+- **17 déc. 2026** : Adri confirme le taux cible NR en NR pour 100 statutaires (déjà le fonctionnement de la PR 40).
