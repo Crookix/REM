@@ -149,6 +149,7 @@ On les ouvre de trois façons, qui mènent au même écran : le sous-menu sous �
 | Ouvrir la saisie | ✅ | ✅ | — | — | — | — | — | — | Paramètres › Campagne, liste des campagnes ; **et** bandeau « Ouvrir la saisie » en haut de toutes les rubriques de Paramètres |
 | Clôturer une campagne | ✅ | ✅ | — | — | — | — | — | — | Paramètres › Campagne, liste des campagnes |
 | Nom, calendrier et jalons libres | ✅ | ✅ | 👁️ | 👁️ | 👁️ | 👁️ | 👁️ | 👁️ | Saisie : Paramètres › Campagne, sauf campagne clôturée. Lecture : calendrier du menu de gauche pour tous |
+| Action d'un jalon (fermer ou rouvrir la saisie) et saisie par direction | ✅ | ✅ | — | — | — | 👁️ | 👁️ | — | Paramètres › Campagne, colonne « Action » du calendrier et section « Saisie par direction ». Le manager (et la délégation de saisie) voit « Saisie fermée » en tête de Mes propositions, champs grisés |
 | Préparer la campagne (liste de contrôle) | ✅ | ✅ | — | — | — | — | — | — | Accueil RH, bloc « Préparer … » quand la campagne est en préparation ; chaque ligne ouvre une rubrique de Paramètres |
 | Changer de campagne affichée | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | menu de gauche, liste des campagnes |
 | Historique des changements | 👁️ | 👁️ | 👁️ | — | — | — | — | — | Paramètres › Historique ; bouton « Voir l'historique » du bandeau « Saisie ouverte » |

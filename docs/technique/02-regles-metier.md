@@ -11,6 +11,8 @@ Toutes les règles ci-dessous sont **[Existant]** : elles sont codées dans `src
 | RG-03 | Statuts : `preparation` → `ouverte` → `cloturee`. Aucune transition n'est contrôlée dans le modèle (un retour en arrière est possible). | `setCampStatus` |
 | RG-04 | Étape affichée : préparation ; saisie jusqu'à la date de transmission ; validation jusqu'à la date de validation finale ; annonces ensuite ; clôturée. Les dates **ne bloquent rien** : seul le statut `ouverte` autorise la saisie. | `phase` |
 | RG-05 | Les RH peuvent ajouter des jalons au calendrier (nom et date obligatoires). | `addJalon`, `setJalon`, `removeJalon` |
+| RG-05a | Un jalon peut porter une action : « Fermer la saisie » ou « Rouvrir la saisie ». L'action s'applique toute seule à partir du jour du jalon (compris), à toutes les directions. Le dernier jalon à action atteint l'emporte (à date égale, le dernier ajouté). Rien n'est fermé hors campagne `ouverte`. | `jalonActif`, `saisieDir`, `saisieFermee` |
+| RG-05b | Les RH peuvent forcer la saisie d'une direction (« Ouverte » ou « Fermée ») : ce réglage prime sur les jalons jusqu'à ce qu'ils la remettent « Selon le calendrier ». Un changement qui ouvre ou ferme la saisie dès aujourd'hui est confirmé. | `setSaisieDir`, `Campaign.saisieDir` |
 | RG-06 | Les champs numériques sont bornés : mois couverts par l'extraction 1 à 12 (10 par défaut), jours pour valoriser un JDD 1 à 31 (21,67 par défaut), SNB −20 % à +20 % (trois décimales). | `setCampField` |
 | RG-07 | Chaque changement de paramétrage est noté dans l'historique de la campagne (date, auteur, texte). | `trace`, `S.jp` |
 | RG-08 | Les champs `plafond` et `delai` sont stockés et modifiables mais ne sont utilisés par aucune règle. **[À valider PV-30]** | `Campaign` |
@@ -56,14 +58,14 @@ Toutes les règles ci-dessous sont **[Existant]** : elles sont codées dans `src
 | Id | Règle | Code |
 |---|---|---|
 | RG-30 | On ne modifie une mesure que si la campagne est `ouverte`. Une mesure validée ne se modifie plus (sauf `rs`). Un salarié exclu ne reçoit aucune mesure. | `canEdit` |
-| RG-31 | Un **manager** modifie les mesures de ses équipes (et délégations de saisie) tant que le dossier de l'équipe n'est pas verrouillé ; une fois verrouillé, seulement les mesures renvoyées. | `canEdit`, `locked` |
+| RG-31 | Un **manager** modifie les mesures de ses équipes (et délégations de saisie) tant que le dossier de l'équipe n'est pas verrouillé et que la saisie de sa direction n'est pas fermée (RG-05a, RG-05b) ; sinon, seulement les mesures renvoyées. Un dossier renvoyé reste corrigeable même saisie fermée. Saisie fermée, il peut encore « Valider ma saisie ». | `canEdit`, `locked`, `saisieBloquee` |
 | RG-32 | La personne qui a le dossier en main dans le circuit peut **ajuster une mesure transmise** avant de valider. La modification est journalisée « Modifiée pendant la validation du dossier » et la valeur transmise suit la nouvelle valeur. | `canEdit`, `setVal` |
 | RG-33 | Les JDD ne se proposent qu'aux salariés éligibles (RG-50), sauf pour retirer une valeur existante. | `canEdit` |
 | RG-34 | Créer une mesure demande une valeur non nulle ; elle naît en `brouillon` avec sa date par défaut et une entrée de journal. Remettre à zéro un brouillon jamais transmis le supprime. | `setVal` |
 | RG-35 | Modifier une valeur efface la décision « passer outre », le marqueur « pré-remplie » et la validation RH du changement de plage (`rhOk`). Si la mesure était transmise et que c'est le manager qui modifie, le journal note « Modifiée après transmission » (statut « Modifiée après envoi »). | `setVal`, `isMod` |
 | RG-36 | Une mesure garde un journal : date, auteur, action, avant, après, justification. | `logM`, `Measure.log` |
 | RG-37 | Le commentaire du manager sur un salarié ne se modifie plus quand le dossier de l'équipe est verrouillé. Il est rattaché au salarié, pas à la campagne **[À valider PV-18]**. | `setComment` |
-| RG-38 | Le manager indique l'examen de chaque salarié (par campagne), uniquement campagne ouverte, sur ses équipes et dossier non verrouillé : « À examiner », « Sans mesure » (salarié sans proposition) ou « Validé » (propositions prêtes). Un salarié est examiné s'il a une proposition ou un examen. | `setRev`, `revMode`, `RevSelect.tsx` |
+| RG-38 | Le manager indique l'examen de chaque salarié (par campagne), uniquement campagne ouverte, sur ses équipes, dossier non verrouillé et saisie non fermée : « À examiner », « Sans mesure » (salarié sans proposition) ou « Validé » (propositions prêtes). Un salarié est examiné s'il a une proposition ou un examen. | `setRev`, `revMode`, `RevSelect.tsx` |
 
 ### 3.4 NR stratégiques (réserve CODIR)
 

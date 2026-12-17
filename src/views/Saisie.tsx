@@ -41,7 +41,9 @@ import {
   Y,
   myTeams,
   newSit,
+  dossier,
   phase,
+  saisieFermee,
   progress,
   rate,
   baseLib,
@@ -577,9 +579,11 @@ export function Saisie() {
   const lede = isMgr
     ? open
       ? `${p.exam} salarié${s(p.exam)} examiné${s(p.exam)} sur ${p.n}. ${
-          ph === 'saisie'
-            ? `Transmission avant le ${fL(c.trans)}.`
-            : 'Validation par équipe.'
+          tids.length && tids.every((t) => saisieFermee(t) && !dossier(t)?.reason)
+            ? 'Saisie fermée.'
+            : ph === 'saisie'
+              ? `Transmission avant le ${fL(c.trans)}.`
+              : 'Validation par équipe.'
         }`
       : `${p.n} salariés dans votre équipe.`
     : `${p.n} salariés${multi ? ` sur ${tids.length} équipes` : `, équipe managée par ${TEAM[tids[0]]?.mgr || ''}`}. ${p.exam} examiné${s(p.exam)}, ${p.sent} mesure${s(p.sent)} transmise${s(p.sent)}, ${p.val} validée${s(p.val)}.`;
