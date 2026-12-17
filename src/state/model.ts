@@ -2398,42 +2398,38 @@ export function nrGroup(group: string) {
 }
 
 const validNR = (n: number) => Number.isSafeInteger(n) && n >= 0;
-export function grantNR(group: string, owner: string, limit: number, reset: boolean) {
-  const c = camp(), g = nrGroup(group);
-  if (g.members.some(locked) && dumOwner(group) !== owner) return false;
-  if (user().role !== 'rh' || c.statut === 'cloturee' || !g.members.length ||
-      !USERS.some(u => u.id === owner && isDum(u)) || !validNR(limit) ||
-      (limit < g.assigned && !reset)) return false;
+/** Enregistre la dotation NR d'une direction et sa répartition entre équipes.
+ *  Les RH fixent la dotation, le responsable et peuvent répartir ; le membre du CODIR répartit sa direction. */
+export function saveNR(group: string, values: Record<string,number>, owner?: string, limit?: number) {
+  const c = camp(), g = nrGroup(group), hr = user().role === 'rh';
+  if (c.statut === 'cloturee' || !g.members.length) return false;
+  if (hr) {
+    if (!owner || !USERS.some(u => u.id === owner && isDum(u)) || limit === undefined || !validNR(limit)) return false;
+    if (g.members.some(locked) && dumOwner(group) !== owner) return false;
+  } else if (!g.grant || !isDum(user()) || g.grant.owner !== user().id) return false;
+  const cap = hr ? limit! : g.grant!.limit;
+  if (g.members.some(id => !validNR(values[id])) || g.members.reduce((sum,id) => sum + values[id],0) > cap) return false;
   snap();
   // Freeze legacy ratio-based amounts before switching to explicit team allocations.
   if (c.cfg.nr.mode !== 'u') {
     c.cfg.nr.v = Object.fromEntries(TEAMS.map(t => [t.id, dotOf(t.id,'nr')]));
     c.cfg.nr.mode = 'u';
   }
-  if (reset) g.members.forEach(id => { c.cfg.nr.v[id] = 0; });
-  c.nrGroups = [...(c.nrGroups || []).filter(x => x.group !== group), {group, owner, limit, members:g.members}];
-  trace(`Enveloppes · dotation NR de ${group} : ${limit} NR, confiée à ${reviewerName(owner)}`);
+  g.members.forEach(id => { c.cfg.nr.v[id] = values[id]; });
+  if (hr && (owner !== g.grant?.owner || cap !== g.grant?.limit)) {
+    c.nrGroups = [...(c.nrGroups || []).filter(x => x.group !== group), {group, owner: owner!, limit: cap, members: g.members}];
+    trace(`Enveloppes · dotation NR de ${group} : ${cap} NR, confiée à ${reviewerName(owner!)}`);
+  }
+  trace(`Enveloppes · répartition des NR de ${group} : ${g.members.map(id => `${TEAM[id]?.nom || id} ${values[id]}`).join(', ')}`);
   save();
   return true;
 }
 
-export function allocateNR(group: string, values: Record<string,number>) {
-  const c = camp(), {members,grant} = nrGroup(group);
-  if (!grant || c.statut === 'cloturee' || !isDum(user()) || grant.owner !== user().id ||
-      members.some(id => !validNR(values[id])) || members.reduce((sum,id) => sum + values[id],0) > grant.limit) return false;
-  snap();
-  members.forEach(id => { c.cfg.nr.v[id] = values[id]; });
-  trace(`Enveloppes · répartition des NR de ${group} : ${members.map(id => `${TEAM[id]?.nom || id} ${values[id]}`).join(', ')}`);
-  save();
-  return true;
-}
-
-export function prorataNR(group: string) {
-  const {members, grant} = nrGroup(group);
-  const total = grant?.limit || 0;
+/** Répartition indicative d'un total de NR au prorata des statutaires (plus forts restes). */
+export function prorataNR(members: string[], total: number) {
   const headcount = members.reduce((a,id) => a + headsSt(id),0);
   const rows = members.map(id => ({id, exact: headcount ? total * headsSt(id) / headcount : 0}));
-  const values = Object.fromEntries(rows.map(r => [r.id, Math.floor(r.exact)]));
+  const values: Record<string,number> = Object.fromEntries(rows.map(r => [r.id, Math.floor(r.exact)]));
   const rest = total - Object.values(values).reduce((a,b) => a+b,0);
   if (headcount) rows.sort((a,b) => b.exact % 1 - a.exact % 1).slice(0,rest).forEach(r => values[r.id]++);
   return values;
