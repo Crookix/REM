@@ -626,29 +626,23 @@ function Proposition({ e }: { e: Employee }) {
       </div>
 
       <h4 className="prop-sub">Primes</h4>
-      <div className="prop-g avs">
-        <div className="pf">
-          <label htmlFor="p-pp">{TYPES.pp.lib}</label>
-          <EuroField e={e} t="pp" id="p-pp" label={TYPES.pp.lib} />
-          {!curseurPrime(n, 'pp') && <A1 n={n} t="pp" />}
-        </div>
-        <div className="pf">
-          <label htmlFor="p-ppt">Taux</label>
-          <PctField e={e} t="pp" id="p-ppt" />
-          <A1 n={n} t="pp" pct />
-        </div>
-        <div className="pf">
-          <label htmlFor="p-pe">{TYPES.pe.lib}</label>
-          <EuroField e={e} t="pe" id="p-pe" label={TYPES.pe.lib} />
-          {!curseurPrime(n, 'pe') && <A1 n={n} t="pe" />}
-        </div>
-        <div className="pf">
-          <label htmlFor="p-pet">Taux</label>
-          <PctField e={e} t="pe" id="p-pet" />
-          <A1 n={n} t="pe" pct />
-        </div>
-        <PrimeCurseur e={e} t="pp" />
-        <PrimeCurseur e={e} t="pe" />
+      <div className="fiche-primes">
+        {(['pp', 'pe'] as const).map((t) => (
+          <div className="fiche-prime" key={t} role="group" aria-labelledby={`prime-${t}`}>
+            <h5 id={`prime-${t}`}>{TYPES[t].lib}</h5>
+            <div className="pf">
+              <label htmlFor={`p-${t}`}>Montant</label>
+              <EuroField e={e} t={t} id={`p-${t}`} label={TYPES[t].lib} />
+              {!curseurPrime(n, t) && <A1 n={n} t={t} />}
+            </div>
+            <div className="pf">
+              <label htmlFor={`p-${t}t`}>Taux</label>
+              <PctField e={e} t={t} id={`p-${t}t`} />
+              <A1 n={n} t={t} pct />
+            </div>
+            <PrimeCurseur e={e} t={t} />
+          </div>
+        ))}
         <JddField e={e} />
         <div className="pf">
           <label htmlFor="p-d2">Versement</label>
@@ -1083,31 +1077,14 @@ function Foot({ e, onClose }: { e: Employee; onClose: () => void }) {
 
 export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
   const body = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(0);
   const seen = useRef(n);
   useEffect(() => {
     if (seen.current !== n) {
       body.current?.scrollTo(0, 0);
-      setActive(0);
       document.getElementById('dtitle')?.focus({ preventScroll: true });
       seen.current = n;
     }
   }, [n]);
-  function jump(index: number) {
-    const target = document.getElementById('fiche-step-' + index);
-    if (!target) return;
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: 'start' });
-    setActive(index);
-  }
-  function trackPosition() {
-    const box = body.current;
-    if (!box) return;
-    const top = box.getBoundingClientRect().top + 36;
-    const atEnd = box.scrollTop > 0 && box.scrollTop + box.clientHeight >= box.scrollHeight - 2;
-    const reached = (i: number) => document.getElementById('fiche-step-' + i)!.getBoundingClientRect().top <= top;
-    setActive(atEnd || reached(2) ? 2 : reached(1) ? 1 : 0);
-  }
   const close = (
     <button className="x" onClick={onClose} aria-label="Fermer la fiche">
       <Icon n="x" s={18} />
@@ -1161,16 +1138,8 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
           {close}
         </div>
       </div>
-      <nav className="fiche-nav" aria-label="Sections de la fiche">
-        {['Comprendre', editorOf(e) && camp().statut === 'ouverte' && !saisieBloquee(e.team) ? 'Décider' : 'Proposition', 'Vérifier'].map((label, index) => (
-          <button key={index} type="button" aria-controls={'fiche-step-' + index}
-            aria-current={active === index ? 'location' : undefined} onClick={() => jump(index)}>
-            <span aria-hidden="true">{index + 1}</span>{label}
-          </button>
-        ))}
-      </nav>
-      <div className="db fiche-body" ref={body} onScroll={trackPosition}>
-        <h3 className="fiche-step" id="fiche-step-0" tabIndex={-1}>Situation actuelle</h3>
+      <div className="db fiche-body" ref={body}>
+        <h3 className="fiche-step">Situation actuelle</h3>
         <Situation e={e} />
         {h.length > 0 && (
           <ul className="hints-l" aria-label="Repères">
@@ -1195,11 +1164,11 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
             <Parcours e={e} />
           </details>
         )}
-        <h3 className="fiche-step" id="fiche-step-1" tabIndex={-1}>Mesures de la campagne</h3>
+        <h3 className="fiche-step">Mesures de la campagne</h3>
         <Proposition e={e} />
         <Reserve e={e} />
         <Exceptions e={e} />
-        <h3 className="fiche-step" id="fiche-step-2" tabIndex={-1}>Impact et suivi</h3>
+        <h3 className="fiche-step">Impact et suivi</h3>
         <ApresCampagne e={e} />
         <Projection e={e} />
         <Decisions e={e} />
