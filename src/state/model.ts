@@ -449,7 +449,7 @@ export const fromTaux = (k: EnvKey, taux: number, base: number) => {
   const step = repStep(k);
   return Math.floor((base * taux) / 100 / step + 1e-9) * step;
 };
-/** Taux d'un montant sur une base : NR pour 100 statutaires, ou % de la masse. */
+/** Taux d'un montant sur une base : % des statutaires en NR, ou % de la masse. */
 export const tauxOf = (v: number, base: number) => (base ? Math.round((v / base) * 10000) / 100 : 0);
 /** Arbre, total et valeurs de la répartition d'une enveloppe (calculés une fois par état). */
 export function repState(k: EnvKey): { tree: RNode; total: number; base: number; c: Cascade } {
@@ -494,7 +494,7 @@ export function setRepTotal(k: EnvKey, v: number) {
   save();
   return true;
 }
-/** Taux cible de l'unité : NR pour 100 statutaires, ou % de la masse salariale. */
+/** Taux cible de l'unité : % des statutaires en NR, ou % de la masse salariale. */
 export function setRepTaux(k: EnvKey, v: number) {
   if (!canRep(k) || !Number.isFinite(v) || v < 0) return false;
   snap();

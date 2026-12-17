@@ -143,7 +143,7 @@ export function Repartition({ k }: { k: EnvKey }) {
           />
         </label>
         <label className="field">
-          {k === 'nr' ? 'Taux cible (NR pour 100 statutaires)' : 'Taux cible (% de la masse)'}
+          Taux cible (%)
           <CommitInput
             className="cell pct"
             inputMode="decimal"
@@ -172,7 +172,7 @@ export function Repartition({ k }: { k: EnvKey }) {
               <th className="r">{k === 'nr' ? 'Statutaires' : k === 'rc' ? 'Masse non statutaire' : 'Masse salariale'}</th>
               <th className="r">Proposé</th>
               <th className="r">Dotation</th>
-              <th className="r">{k === 'nr' ? 'Taux (NR pour 100)' : 'Taux (%)'}</th>
+              <th className="r">Taux (%)</th>
               <th className="r">Reste</th>
             </tr>
           </thead>
