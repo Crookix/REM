@@ -2595,7 +2595,21 @@
     font-weight: 550;
     margin-bottom: 6px;
   }
+  .mbox label.acknowledgement {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s2);
+    padding: var(--s3);
+    background: var(--sunk);
+    border-radius: 8px;
+  }
+  .mbox .acknowledgement input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
   .mfoot {
+    flex-wrap: wrap;
     display: flex;
     justify-content: flex-end;
     gap: var(--s2);

@@ -56,6 +56,7 @@ export interface ModalOpts {
   min?: number;
   err?: string;
   noInput?: boolean;
+  acknowledgement?: string;
   /** Texte plus long : zone de saisie haute. */
   tall?: boolean;
   /** Renvoie false pour garder la fenêtre ouverte. */

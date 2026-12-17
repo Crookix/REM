@@ -1875,8 +1875,41 @@ const teamMeasures = (id: string) => Object.values(S.m).filter(m => m.t !== 'rs'
 /** Mesures qu'enverra « Valider ma saisie » : toutes les propositions non encore validées. */
 export const aTransmettre = (id: string) => teamMeasures(id).filter((m) => m.val && m.st !== 'validee').length;
 /** Empreinte des mesures d'une équipe : change dès qu'une proposition est ajoutée, retirée ou modifiée. */
-const sigTeam = (id: string) =>
-  JSON.stringify(teamMeasures(id).filter((m) => m.val).map((m) => [m.nni, m.t, m.val, m.date, m.pri || '', m.plage || '']).sort());
+type LigneRetour = [string, MType, Measure['val'], string, string, string, string?];
+const lignesEquipe = (id: string): LigneRetour[] =>
+  teamMeasures(id).filter(m => m.val).map((m): LigneRetour =>
+    [m.nni, m.t, m.val, m.date, m.pri || '', m.plage || '', m.mot || '']).sort();
+const sigTeam = (id: string) => JSON.stringify(lignesEquipe(id));
+
+/** Les anciens dossiers ne mémorisaient pas le type détaillé de la mesure. */
+export function bilanRetour(id: string) {
+  const retour = dossier(id)?.retour;
+  if (!retour) return null;
+  const before = JSON.parse(retour.sig) as LigneRetour[];
+  const after = lignesEquipe(id);
+  const index = (rows: LigneRetour[]) => new Map(rows.map(row => [row[0] + ':' + row[1], row]));
+  const old = index(before), current = index(after);
+  const changes: string[] = [];
+  const names = new Set<string>();
+  for (const key of new Set([...old.keys(), ...current.keys()])) {
+    const a = old.get(key), b = current.get(key);
+    const [n, t] = (b ?? a)!;
+    if (EMP[n]?.team !== id) continue;
+    const name = EMP[n].nom;
+    if (a) names.add(name);
+    const fields: string[] = [];
+    if (!a || !b || a[2] !== b[2])
+      fields.push((a ? disp(t, a[2], n) : 'aucune mesure') + ' → ' + (b ? disp(t, b[2], n) : 'mesure retirée'));
+    if (a && b) {
+      ['Date', 'Priorité', 'Plage', 'Type'].forEach((label, i) => {
+        const x = a[i+3], y = b[i+3];
+        if (x !== undefined && x !== y) fields.push(label + ' ' + (x || '–') + ' → ' + (y || '–'));
+      });
+    }
+    if (fields.length) changes.push(name + ' · ' + TYPES[t].lib + ' · ' + fields.join(', '));
+  }
+  return { names: [...names], changes };
+}
 
 /**
  * Ce que doit rappeler une fenêtre de validation de dossier : dépassements d'enveloppe,
@@ -1895,24 +1928,39 @@ export function rappelsValidation(id: string): string[] {
       `${chk.length > 1 ? chk.length + ' montants à vérifier' : '1 montant à vérifier'} : ${chk.map((c) => `${EMP[c.nni].nom} (${TYPES[c.t].lib.toLowerCase()}, ${fP(Math.round(c.pct))})`).join(' ; ')}.`,
     );
   const r = dossier(id)?.retour;
-  if (r) l.push(`Renvoyé au manager pour : « ${r.reason.replace(/[.\s]+$/, '')} ». ${sigTeam(id) === r.sig ? 'Rien n’a changé depuis le renvoi.' : 'Des propositions ont été modifiées depuis.'}`);
+  if (r) {
+    const changes = bilanRetour(id)!.changes;
+    l.push(`Renvoyé au manager pour : « ${r.reason.replace(/[.\s]+$/, '')} ». ${!changes.length ? 'Rien n’a changé depuis le renvoi.' : 'Des propositions ont été modifiées depuis.'}`);
+    l.push(...changes);
+  }
   return l;
 }
-export function submitTeam(id: string, notify: Notify) {
-  if (camp().statut !== 'ouverte' || !myTeams(user()).includes(id) || locked(id)) return;
+export function blocagesTransmission(id: string): string[] {
+  const errors: string[] = [];
+  if (camp().statut !== 'ouverte' || !myTeams(user()).includes(id) || locked(id))
+    return ['Ce dossier ne peut plus être transmis.'];
   const route = reviewRoute(id);
-  if (!dumOwner(gOf(id))) return notify('La DRH doit affecter un responsable à cette direction dans les enveloppes.');
+  if (!dumOwner(gOf(id))) errors.push('La DRH doit affecter un responsable à cette direction dans les enveloppes.');
   if (!route.length || !USERS.some(u => u.role === 'dir' && u.id === route.at(-1)))
-    return notify('La DRH doit désigner la direction finale.');
+    errors.push('La DRH doit désigner la direction finale.');
   const ms = teamMeasures(id);
   const missing = ms.filter(m => m.val && m.st !== 'validee' && needsPri(m.t) && !m.pri);
-  if (missing.length) return notify('Priorité à choisir pour ' + [...new Set(missing.map(m => EMP[m.nni].nom))].join(', ') + '.');
+  if (missing.length) errors.push('Priorité à choisir pour ' + [...new Set(missing.map(m => EMP[m.nni].nom))].join(', ') + '.');
   const sansDate = ms.filter(m => m.st !== 'validee' && dateManque(m));
-  if (sansDate.length) return notify('Date d’effet à saisir pour ' + [...new Set(sansDate.map(m => EMP[m.nni].nom))].join(', ') + '.');
+  if (sansDate.length) errors.push('Date d’effet à saisir pour ' + [...new Set(sansDate.map(m => EMP[m.nni].nom))].join(', ') + '.');
+  return errors;
+}
+
+export function submitTeam(id: string, notify: Notify, confirmerSansChangement = false) {
+  const errors = blocagesTransmission(id);
+  if (errors.length) return notify(errors.join(' '));
+  const unchanged = dossier(id)?.reason && bilanRetour(id)?.changes.length === 0;
+  if (unchanged && !confirmerSansChangement) return notify('Confirmez la retransmission sans modification.');
+  const ms = teamMeasures(id), route = reviewRoute(id);
   clearUndo();
   const c = camp();
   const prev = dossier(id), history = prev?.history || [];
-  history.push({by:user().nom, at:now(), action:'Saisie validée'});
+  history.push({by:user().nom, at:now(), action:unchanged ? 'Retransmission sans modification' : 'Saisie validée'});
   (c.reviews ??= {})[id] = {route, step:0, history, ...(prev?.retour ? { retour: prev.retour } : {})};
   for (const m of ms) {
     if (m.st === 'validee') continue;

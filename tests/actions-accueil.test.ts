@@ -31,7 +31,7 @@ it('propose une seule action à chaque étape de la revue, du premier examen aux
   M.setUser(M.pendingFor(team)!);
   M.reviewTeam(team, 'Revoir le montant', quiet);
   expect(actions('kb')).toEqual(['Corriger mon dossier']);
-  M.submitTeam(team, quiet);
+  M.submitTeam(team, quiet, true);
   for (const id of M.reviewRoute(team)) {
     M.setUser(id);
     M.reviewTeam(team, null, quiet);
