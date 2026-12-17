@@ -4,17 +4,19 @@ Audit de la version React portée depuis la maquette (PR 1), puis refonte. Donn�
 
 ## Suivi du 17 décembre 2026
 
-Le [registre des fonctionnalités](../specs/FEATURES.md) relie les sept changements à leurs commits. Ce bilan concerne la branche `ux/priorite-1-parcours-metier` jusqu’au commit [a299b9d7](https://github.com/Crookix/REM/commit/a299b9d75a93fd77148890df59dfa394cdbc69c6). Les constats de l’audit initial sont conservés plus bas.
+Le [registre des fonctionnalités](../specs/FEATURES.md) relie les sept changements à leurs commits. La branche `ux/priorite-2-validation` reprend la priorité 1 et ajoute la sécurisation du circuit ([78082e25](https://github.com/Crookix/REM/commit/78082e25e3b351bae62ec95ae404a968cdc2be0b)). Les constats de l’audit initial sont conservés plus bas.
 
 | Priorité | État sur cette branche | Périmètre |
 |---|---|---|
 | 1 · Simplifier les parcours métier | Réalisée, lots 1 et 2 | Actions par profil, fiche salarié, suppression des doublons et distinction entre suivi et configuration. |
-| 2 · Sécuriser la validation | À compléter, lot 3 | Comparaison avant/après, retransmission sans changement, identification des corrections, alertes et prochain destinataire. |
+| 2 · Sécuriser la validation | Réalisée, lot 3 | Comparaison avant/après, retransmission sans changement, identification des corrections, alertes et prochain destinataire. |
 | 3 · Alléger les tableaux de bord | À faire, lot 4 | Présenter les tâches et anomalies avant l’avancement, les enveloppes et les analyses. |
 | 4 · Réorganiser l’administration | Réalisée, périmètre du lot 5 | Quatre catégories, douze rubriques, accès adapté à la taille de l’écran et titres distincts. |
 | 5 · Harmoniser le vocabulaire | Partielle, lot 6 | Les libellés de transmission sont harmonisés. Revoir notamment « Reportings », « Renvoyer au manager » et « Annonce faite ». |
 
 ### Vérifications réalisées
+
+- P2 · 145 tests réussis, contrôle TypeScript et build Vite. Les tests de parcours vérifient le refus sans accord, la retransmission confirmée, les changements et retraits de prime et la priorité manquante. Sur données de démonstration à 390 et 1 366 px, Chromium a vérifié la case obligatoire, l’annulation, la comparaison et la transmission après correction. Les décisions des valideurs ont été simulées dans le modèle.
 
 - Les [tests d’accueil](../tests/actions-accueil.test.ts) couvrent les six états du manager et les actions des profils de pilotage. La suite compte 141 tests réussis après la retouche des catégories.
 - Lors de la finalisation de P1, Chromium a contrôlé 103 vues par largeur sur 12 profils de démonstration à 1 366 et 390 px. Aucune vue contrôlée ne présentait plusieurs boutons principaux. Les six états du manager ont également été vérifiés aux deux largeurs.

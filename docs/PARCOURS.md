@@ -21,6 +21,16 @@ Après examen de toute l’équipe, le pied de fiche propose « Transmettre mes 
 
 « Mes propositions » et « Reportings » restent accessibles dans le menu. Pour les salariés validés, y compris ceux sans mesure, relisez le texte de l’annonce puis marquez « Annonce faite » après l’entretien.
 
+### Corriger puis retransmettre
+
+Dans « Corriger mon dossier », consultez le motif et les noms associés aux mesures renvoyées. Le retour porte sur toute l’équipe. Le détail « Avant / après le dernier renvoi » liste les ajouts, retraits et modifications par salarié. Il compare les propositions actuelles à celles du dernier retour, y compris si un valideur les a ensuite ajustées.
+
+- **Transmission bloquée** indique ce qu’il faut corriger, notamment une priorité, une date obligatoire ou une affectation manquante dans le circuit.
+- **Information** signale notamment un dépassement ou un montant à vérifier. L’envoi reste possible.
+- Si les propositions sont inchangées, relisez le motif, cochez la confirmation puis choisissez « Retransmettre sans modification ». Cette décision figure dans l’historique.
+
+Le récapitulatif indique le destinataire. Le valideur voit l’étape suivante ou la mention « Validation finale », y compris pour un traitement groupé.
+
 ## Manager de managers
 
 Accueil de pilotage : équipes ayant transmis, avancement par équipe, points d’attention, enveloppes. Les propositions se lisent par regroupement puis par équipe. Pendant la saisie, « Copier une relance » prépare un message pour un manager en retard.

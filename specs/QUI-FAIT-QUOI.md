@@ -220,6 +220,8 @@ Le menu latéral et la liste « Rubrique » donnent accès aux mêmes écrans. L
 | Examiner un dossier d'équipe | — | — | 🟡 | 🟡 | 🟡 | — | — | — | Accueil : « Examiner le dossier à valider » ou liste des dossiers à examiner ; ouvre Propositions filtrée sur l'équipe ; quand le dossier est chez la personne |
 | Valider un dossier (transmet au niveau suivant, ou valide tout à la fin) | — | — | 🟡 | 🟡 | 🟡 | — | — | — | Propositions filtrée sur l'équipe, « Valider le dossier » |
 | Valider plusieurs dossiers d'un coup | — | — | 🟡 | 🟡 | 🟡 | — | — | — | Accueil, bloc des dossiers à valider, « Valider les N dossiers » |
+| Comparer les changements après retour | — | — | 🟡 | 🟡 | 🟡 | ✅ | ✅ | — | Dans le dossier accessible, détail « Avant / après le dernier renvoi » |
+| Retransmettre à l’identique | — | — | — | — | — | ✅ | ✅ | — | Confirmation explicite après relecture du motif, inscrite dans l’historique |
 | Renvoyer le dossier au manager, avec un motif | — | — | 🟡 | 🟡 | 🟡 | — | — | — | Propositions filtrée sur l'équipe, « Renvoyer au manager » |
 | Suivre les validations | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 👁️ | Accueil (bouton « Suivre les validations » pour les RH, tuiles, bloc « Suivi des validations ») ; détail du circuit et historique dans chaque ligne |
 

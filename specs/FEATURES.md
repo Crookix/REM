@@ -128,6 +128,14 @@ Les changements ci-dessous sont cumulés sur `ux/priorite-1-parcours-metier`. Le
 | P1 · Parcours par rôle | [a06ad9b5](https://github.com/Crookix/REM/commit/a06ad9b59b0b3940d70ef928f31098ea1514f6d7) | Distinguer consultation et répartition des enveloppes, limiter les boutons concurrents, retirer les doublons et écarter les salariés exclus de la liste à examiner. | Interface |
 | P4 · Titres des catégories | [a299b9d7](https://github.com/Crookix/REM/commit/a299b9d75a93fd77148890df59dfa394cdbc69c6) | Adri a demandé de mieux distinguer les catégories. Titres bleus en gras dans le menu, catégorie active en blanc gras sur le bandeau marine. | Interface |
 
+### Priorité 2 · Sécuriser la validation
+
+| Fonctionnalité | Origine | Décision ou comportement | Règles |
+|---|---|---|---|
+| Comparaison par salarié au dernier retour | [78082e25](https://github.com/Crookix/REM/commit/78082e25e3b351bae62ec95ae404a968cdc2be0b) | Valeur, date, priorité, plage et type de mesure. Le type détaillé est comparé quand il est disponible dans les deux versions. | Dossier d’équipe |
+| Retransmission à l’identique | [78082e25](https://github.com/Crookix/REM/commit/78082e25e3b351bae62ec95ae404a968cdc2be0b) | Choix d’implémentation à confirmer en recette. Accord explicite du manager et inscription dans l’historique. | Transmission |
+| Contrôles et destinataire | [78082e25](https://github.com/Crookix/REM/commit/78082e25e3b351bae62ec95ae404a968cdc2be0b) | Les blocages sont vérifiés avant confirmation et à l’envoi. Les avertissements restent informatifs. La dernière étape est identifiée dans le circuit. | Validation |
+
 ## 9. Droits
 
 | Fonctionnalité | Origine | Décisions | Règles |
