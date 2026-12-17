@@ -1,4 +1,4 @@
-# REM
+# REMCO
 
 Suivi des campagnes de rémunération : saisie des mesures par les managers, enveloppes NR, primes et reconnaissance, circuit de validation par équipe, bilan de campagne, organigramme et administration.
 

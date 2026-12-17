@@ -481,13 +481,13 @@ function Brand() {
         changeScope([]);
         ui.nav = false;
       }}
-      aria-label="REM, accueil"
+      aria-label="REMCO, accueil"
     >
       <span className="logo" aria-hidden="true">
         EDF
       </span>
       <span className="brand-name">
-        <b>REM</b>
+        <b>REMCO</b>
         <span>Suivi de la reconnaissance</span>
       </span>
     </a>
