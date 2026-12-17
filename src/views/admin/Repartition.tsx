@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { CommitInput } from '../../components/CommitInput';
-import { fE, frDec, num } from '../../domain/format';
+import { fE, frDec } from '../../domain/format';
 import type { RNode } from '../../domain/repartition';
 import type { EnvKey } from '../../domain/types';
 import {
@@ -13,9 +13,7 @@ import {
   repState,
   resetRep,
   setRepNode,
-  setRepNodeTaux,
   tauxOf,
-  setRepTaux,
   setRepTotal,
   user,
 } from '../../state/model';
@@ -98,20 +96,7 @@ export function Repartition({ k }: { k: EnvKey }) {
           )}
         </td>
         <td className="r">
-          {edit && n.w > 0 ? (
-            <CommitInput
-              className="cell pct"
-              inputMode="decimal"
-              aria-label={`${c.lib[k]}, ${n.name}, taux`}
-              value={frDec(tauxOf(v, n.w))}
-              onCommit={(s) => {
-                const x = num(s);
-                done(Number.isFinite(x) && x >= 0 && setRepNodeTaux(k, n.key, x), Number.isFinite(x) && x >= 0 ? undefined : 'Saisir un taux positif.');
-              }}
-            />
-          ) : (
-            <span className="num">{n.w > 0 ? frDec(tauxOf(v, n.w)) : '–'}</span>
-          )}
+          <span className="num">{n.w > 0 ? frDec(tauxOf(v, n.w)) : '–'}</span>
         </td>
         <td className={'r num' + (left < 0 || st.c.over.has(n.key) ? ' over' : '')}>
           {left ? val(k, left) : ''}
@@ -142,19 +127,10 @@ export function Repartition({ k }: { k: EnvKey }) {
             }}
           />
         </label>
-        <label className="field">
-          Taux cible (%)
-          <CommitInput
-            className="cell pct"
-            inputMode="decimal"
-            value={frDec(rep?.taux ?? tauxOf(st.total, st.base))}
-            disabled={!hr}
-            onCommit={(s) => {
-              const x = num(s);
-              done(Number.isFinite(x) && x >= 0 && setRepTaux(k, x), 'Saisir un taux positif.');
-            }}
-          />
-        </label>
+        <div className="field">
+          Taux (%)
+          <span className="rep-taux num">{frDec(tauxOf(st.total, st.base))}</span>
+        </div>
         {rootLeft !== 0 && hr && (
           <span className={'rep-left num' + (rootLeft < 0 ? ' over' : '')}>Reste {val(k, rootLeft)}</span>
         )}

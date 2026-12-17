@@ -77,12 +77,17 @@ describe('répartition automatique dans l\'application', () => {
     teams().forEach((t) => expect(Math.abs(M.dotOf(t, 'nr') - (40 * M.headsSt(t)) / heads)).toBeLessThan(1.0001 * 3));
   });
 
-  it('un taux cible donne le nombre de NR', () => {
+  it('le volume est fixe : c\'est le taux de chaque ligne qui s\'adapte', () => {
     M.setUser('ig');
-    const heads = M.repState('nr').base;
-    expect(M.setRepTaux('nr', 50)).toBe(true);
-    expect(total('nr')).toBe(Math.floor(heads / 2));
-    expect(M.repState('nr').total).toBe(Math.floor(heads / 2));
+    expect(M.setRepTotal('nr', 40)).toBe(true);
+    expect(total('nr')).toBe(40);
+    const st = M.repState('nr');
+    expect(M.tauxOf(st.total, st.base)).toBe(Math.round((40 / st.base) * 10000) / 100);
+    // chaque ligne a un nombre entier de NR, et son taux en découle
+    st.tree.kids.forEach((n) => {
+      expect(Number.isInteger(st.c.v[n.key])).toBe(true);
+      expect(M.tauxOf(st.c.v[n.key], n.w)).toBe(n.w ? Math.round((st.c.v[n.key] / n.w) * 10000) / 100 : 0);
+    });
   });
 
   it('une valeur saisie à la main reste figée et le reste se répartit', () => {
@@ -96,13 +101,6 @@ describe('répartition automatique dans l\'application', () => {
     expect(M.setRepNode('nr', dir, 9999)).toBe(false);
     expect(M.resetRep('nr')).toBe(true);
     expect(copm.reduce((a, t) => a + M.dotOf(t, 'nr'), 0)).toBeGreaterThan(3);
-  });
-
-  it('les primes suivent un % de la masse salariale', () => {
-    M.setUser('ig');
-    expect(M.setRepTaux('pp', 5)).toBe(true);
-    const ms = teams().reduce((a, t) => a + M.masse(t), 0);
-    expect(total('pp')).toBe(Math.floor((ms * 0.05) / 100) * 100);
   });
 
   it('le membre du CODIR ajuste sous sa direction, pas ailleurs ni le total', () => {
@@ -120,19 +118,4 @@ describe('répartition automatique dans l\'application', () => {
     M.setUser('ig');
   });
 
-  it('un taux donne des NR arrondis à l\'entier du dessous, à l\'unité comme sur une ligne', () => {
-    M.setUser('ig');
-    const heads = M.repState('nr').base;
-    // 99,9 NR pour 100 statutaires : jamais plus que l'effectif, toujours un entier
-    expect(M.setRepTaux('nr', 99.9)).toBe(true);
-    expect(M.repState('nr').total).toBe(Math.floor((heads * 99.9) / 100));
-    expect(total('nr')).toBe(M.repState('nr').total);
-    const dir = JSON.stringify(['DUM', 'COPM']);
-    const w = M.TEAMS.filter((t) => M.gOf(t.id) === 'COPM').reduce((a, t) => a + M.headsSt(t.id), 0);
-    expect(M.setRepNodeTaux('nr', dir, 30)).toBe(true);
-    expect(M.camp().rep!.nr!.fix[dir]).toBe(Math.floor((w * 30) / 100));
-    expect(total('nr')).toBe(M.repState('nr').total);
-    expect(M.fromTaux('pp', 5, 123456)).toBe(6100);
-    M.resetRep('nr');
-  });
 });
