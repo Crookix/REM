@@ -62,12 +62,17 @@ npm run habilitations -- ajouter A12345 manager "Mécanique" Karim Benali
 
 Installation pas à pas, Windows et DEVCO : [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).
 
-## Démo publique sur Vercel
+## Démo publique (Cloudflare et Vercel)
 
-Le projet Vercel `rem-demo` redéploie la démonstration à chaque fusion dans `main` (`vercel.json`) : le site statique seul, sans le serveur d’entreprise, donc avec les salariés fictifs et le sélecteur de profil. Chaque testeur garde ses saisies dans son navigateur.
+La démonstration est le site statique seul, sans le serveur d’entreprise : salariés fictifs, sélecteur de profil, saisies gardées dans le navigateur de chaque testeur. Elle se redéploie à chaque fusion dans `main`, sur deux hébergeurs au choix :
 
-- Tout le site est derrière un mot de passe commun, géré par `middleware.ts` (Routing Middleware Vercel). Le mot de passe se règle dans la variable d’environnement `DEMO_MOT_DE_PASSE` du projet Vercel ; sans elle, le site reste fermé. Changer le mot de passe déconnecte tout le monde (l’accès dure 7 jours).
-- Le build Vercel pose `VITE_DEMO_PUBLIQUE=1` : bandeau « Démonstration · données fictives » et import de fichiers RH désactivé.
+- **Cloudflare** : Worker `rem` (`wrangler.jsonc`, `cloudflare/worker.ts`) relié au dépôt par Workers Builds. Commande de build `npm run build:demo`, commande de déploiement `npx wrangler deploy`. Le mot de passe est le secret `DEMO_MOT_DE_PASSE` du Worker.
+- **Vercel** : projet `rem-demo` (`vercel.json`, `middleware.ts`). Le mot de passe est la variable d’environnement `DEMO_MOT_DE_PASSE` du projet.
+
+Communs aux deux :
+
+- La garde d’accès est dans `demo/acces.ts` et la page de mot de passe dans `demo/page.ts`. Sans `DEMO_MOT_DE_PASSE`, le site reste fermé. L’accès dure 7 jours ; changer le mot de passe déconnecte tout le monde.
+- `npm run build:demo` pose `VITE_DEMO_PUBLIQUE=1` : bandeau « Démonstration · données fictives » et import de fichiers RH désactivé.
 
 ## Suite prévue
 

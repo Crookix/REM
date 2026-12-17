@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import worker from '../cloudflare/worker';
+import { CHEMIN, COOKIE, garder, jeton, jetonValide, retourSur } from '../demo/acces';
+
+/** La suite (fichiers du site) marque sa réponse pour qu'on voie qu'elle a été servie. */
+const g = (req: Request, env: Record<string, unknown>) => garder(req, env, () => new Response('site', { headers: { 'x-suite': '1' } }));
+
+const ENV = { DEMO_MOT_DE_PASSE: 'secret-de-test' };
+const html = { accept: 'text/html' };
+const enTete = (r: Response, n: string) => r.headers.get(n) || '';
+
+function post(mdp: string, retour = '/') {
+  return new Request(`https://demo.example${CHEMIN}?retour=${encodeURIComponent(retour)}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ mot_de_passe: mdp }),
+  });
+}
+
+describe('démo publique : accès par mot de passe', () => {
+  it('renvoie vers la page de mot de passe sans cookie', async () => {
+    const r = await g(new Request('https://demo.example/#/saisie', { headers: html }), ENV);
+    expect(r.status).toBe(302);
+    expect(enTete(r, 'location')).toBe(`${CHEMIN}?retour=%2F`);
+    const api = await g(new Request('https://demo.example/assets/x.js'), ENV);
+    expect(api.status).toBe(401);
+  });
+
+  it('reste fermé si aucun mot de passe n’est configuré', async () => {
+    expect((await g(new Request(`https://demo.example${CHEMIN}`), {})).status).toBe(503);
+    expect((await g(post(''), {})).status).toBe(503);
+    expect((await g(new Request('https://demo.example/', { headers: { ...html, cookie: `${COOKIE}=1.abc` } }), {})).status).toBe(302);
+  });
+
+  it('refuse un mauvais mot de passe', async () => {
+    const r = await g(post('autre'), ENV);
+    expect(r.status).toBe(401);
+    expect(enTete(r, 'set-cookie')).toBe('');
+    expect(await r.text()).toContain('Mot de passe incorrect');
+  });
+
+  it('ouvre le site avec le bon mot de passe, puis le cookie suffit', async () => {
+    const r = await g(post('secret-de-test', '/index.html'), ENV);
+    expect(r.status).toBe(303);
+    expect(enTete(r, 'location')).toBe('/index.html');
+    const c = enTete(r, 'set-cookie');
+    expect(c).toMatch(/HttpOnly/);
+    expect(c).toMatch(/Secure/);
+    const valeur = c.split(';')[0];
+    const suite = await g(new Request('https://demo.example/', { headers: { ...html, cookie: valeur } }), ENV);
+    expect(enTete(suite, 'x-suite')).toBe('1');
+  });
+
+  it('invalide le cookie quand le mot de passe change ou qu’il expire', async () => {
+    const j = await jeton('secret-de-test', 1000);
+    expect(await jetonValide('secret-de-test', j, 2000)).toBe(true);
+    expect(await jetonValide('nouveau', j, 2000)).toBe(false);
+    expect(await jetonValide('secret-de-test', j, 1000 + 8 * 86400_000)).toBe(false);
+    expect(await jetonValide('secret-de-test', j.replace(/.$/, (c) => (c === '0' ? '1' : '0')), 2000)).toBe(false);
+  });
+
+  it('ne redirige jamais vers un autre site après connexion', () => {
+    expect(retourSur('//evil.example')).toBe('/');
+    expect(retourSur('https://evil.example')).toBe('/');
+    expect(retourSur('/\\evil.example')).toBe('/');
+    expect(retourSur(CHEMIN)).toBe('/');
+    expect(retourSur('/?a=1')).toBe('/?a=1');
+  });
+});
+
+describe('démo publique : Worker Cloudflare', () => {
+  const env = {
+    DEMO_MOT_DE_PASSE: 'secret-de-test',
+    ASSETS: { fetch: async () => new Response('<!doctype html>', { headers: { 'Content-Type': 'text/html' } }) },
+  };
+
+  it('garde le site fermé sans cookie', async () => {
+    const r = await worker.fetch(new Request('https://rem.example/', { headers: html }), env);
+    expect(r.status).toBe(302);
+    expect(enTete(r, 'location')).toContain(CHEMIN);
+  });
+
+  it('sert les fichiers avec les en-têtes de sécurité une fois connecté', async () => {
+    const c = enTete(await worker.fetch(post('secret-de-test'), env), 'set-cookie').split(';')[0];
+    const r = await worker.fetch(new Request('https://rem.example/assets/app.js', { headers: { cookie: c } }), env);
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe('<!doctype html>');
+    expect(enTete(r, 'content-security-policy')).toContain("form-action 'none'");
+    expect(enTete(r, 'x-robots-tag')).toBe('noindex');
+    expect(enTete(r, 'cache-control')).toContain('immutable');
+  });
+});
