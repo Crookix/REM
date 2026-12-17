@@ -242,7 +242,7 @@ export function Droits() {
         {!connecte() && (
           <div className="callout b">
             <Icon n="info" s={18} />
-            <div>Démonstration : ces habilitations restent dans ce navigateur et ne donnent aucun accès. Sur le serveur, elles ouvrent REM par le SSO.</div>
+            <div>Démonstration : ces habilitations restent dans ce navigateur et ne donnent aucun accès. Sur le serveur, elles ouvrent REMCO par le SSO.</div>
           </div>
         )}
         {erreur && (

@@ -7,7 +7,7 @@ Une ligne par fonctionnalité : ce qu'elle fait, d'où elle vient (PR ou commit)
 - Une fonctionnalité qui a son propre dossier dans `specs/` y a son suivi détaillé.
 - Qui peut faire chaque fonctionnalité, et à quels endroits de l'application : [QUI-FAIT-QUOI.md](QUI-FAIT-QUOI.md).
 
-Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise à jour : 17 décembre 2026 (PR 44, 45 et 47).
+Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise à jour : 17 décembre 2026 (PR 44, 45, 47 et 48).
 
 ## Historique de `main` à connaître
 
@@ -114,6 +114,7 @@ Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise �
 | Téléphone : page à la largeur de l'écran, barre et frise corrigées | PR 11, PR 32 | — | — |
 | Accessibilité : tableaux défilants au clavier, boutons nommés, erreurs annoncées (0 défaut axe) | PR 30 | — | — |
 | Audit UX, lots P2 et P3 (textes, compteurs, accueils, écrans secondaires) | PR 24 à 34 | validé pendant l'audit UX | — |
+| Nom REMCO (titres et libellés visibles) ; page de mot de passe de la démo au style premium avec un vélo de course en 3D (`demo/page.ts`, `demo/velo.ts`, indépendants de Vercel) | PR 48 | Adri (17 déc.) : l'outil s'appelle REMCO ; le vélo 3D seulement sur la page de connexion. *Choix par défaut* : renommage visible seulement (dépôt, projet d'hébergement et clés du navigateur inchangés) ; vélo dessiné en code, sans bibliothèque, immobile si « réduire les animations » | — |
 
 ## 9. Droits
 
