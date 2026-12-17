@@ -115,7 +115,7 @@ Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise �
 | Téléphone : page à la largeur de l'écran, barre et frise corrigées | PR 11, PR 32 | — | — |
 | Accessibilité : tableaux défilants au clavier, boutons nommés, erreurs annoncées (0 défaut axe) | PR 30 | — | — |
 | Audit UX, lots P2 et P3 (textes, compteurs, accueils, écrans secondaires) | PR 24 à 34 | validé pendant l'audit UX | — |
-| Nom REMCO (titres et libellés visibles) ; page de mot de passe de la démo au style premium avec un vélo de course en 3D (`demo/page.ts`, `demo/velo.ts`, indépendants de Vercel) | PR 48 | Adri (17 déc.) : l'outil s'appelle REMCO ; le vélo 3D seulement sur la page de connexion. *Choix par défaut* : renommage visible seulement (dépôt, projet d'hébergement et clés du navigateur inchangés) ; vélo dessiné en code, sans bibliothèque, immobile si « réduire les animations » | — |
+| Nom REMCO (titres et libellés visibles) ; page de mot de passe de la démo au style premium, avec en fond un peloton animé (`demo/page.ts`, `demo/peloton.ts`, indépendants de Vercel) | PR 48, PR 50 | Adri (17 déc.) : l'outil s'appelle REMCO ; page de connexion premium et animée, avec des vélos du Tour de France en fond (PR 50, qui remplace le vélo 3D de la PR 48). *Choix par défaut* : renommage visible seulement (dépôt, projet d'hébergement et clés du navigateur inchangés) ; peloton dans un col au coucher du soleil, maillots jaune, vert et à pois sans logo officiel ; dessiné en code, sans bibliothèque ni image, image fixe si « réduire les animations » | — |
 
 ## 9. Droits
 
