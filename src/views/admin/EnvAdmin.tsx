@@ -1,4 +1,5 @@
 import { NRAllocation } from './NRAllocation';
+import { PrimeSplit } from './PrimeSplit';
 import { CommitInput } from '../../components/CommitInput';
 import { HomePath, LevelName, levelHead, levelRows } from '../../components/ScopePicker';
 import { fE, fP, frDec, num } from '../../domain/format';
@@ -208,6 +209,13 @@ function ReserveSection({ ok }: { ok: boolean }) {
 export function EnvAdmin() {
   const c = camp(),
     ok = canEnv() && !isDum(user()) && c.statut !== 'cloturee';
+  if (isDum(user()))
+    return (
+      <>
+        <NRAllocation />
+        {(['pp', 'pe', 'rc', 'gl'] as EnvKey[]).map((k) => <PrimeSplit key={k} k={k} />)}
+      </>
+    );
   return (
     <>
       <NRAllocation />

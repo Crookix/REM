@@ -4597,3 +4597,21 @@
     margin-top: 10px;
   }
 }
+
+/* Dotations NR : une carte repliable par direction, arbre sous-direction › service › équipe */
+.nr-card{padding:0}
+.nr-card header{padding:14px 18px;gap:8px 16px}
+.nr-head{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left;margin-right:auto}
+.nr-head h3{margin:0}
+.nr-chev{display:inline-block;width:14px;color:var(--mut)}
+.nr-card header .nr-count{color:var(--ink);font-weight:600;font-size:14px}
+.nr-card header .nr-count.nr-error{color:var(--org-ink)}
+.nr-card.is-open header{border-bottom:1px solid var(--line)}
+.nr-card .nr-fields,.nr-card .scroll{margin:16px 18px}
+.nr-card footer{padding:0 18px 16px}
+.nr-tree td{vertical-align:middle}
+.nr-tree .nr-node td{font-weight:600}
+.nr-fold{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.nr-fold span{width:12px;color:var(--mut)}
+.nr-hint{color:var(--mut)}
+.nr-card .nr-tree input:not([type=checkbox]){width:80px;text-align:right;margin-top:0;min-height:36px}

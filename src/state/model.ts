@@ -389,13 +389,35 @@ export const camp = (): Campaign => {
 export const Y = () => camp().annee;
 
 /** Dotation d'une équipe pour un dispositif. */
-export function dotOf(t: string, k: EnvKey) {
+/** Dotation d'une équipe selon le paramétrage RH seul (montant par équipe ou % de la masse). */
+function baseDot(t: string, k: EnvKey) {
   const c = camp().cfg[k];
   if (k === 'rs') return 0;
   if (k === 'nr') return c.mode === 'ratio' ? Math.round(headsSt(t) * (c.ratio || 0)) : +c.v[t] || 0;
   return c.mode === 'pct'
     ? Math.round((((k === 'rc' ? masseNS(t) : masse(t)) * (c.pct || 0)) / 100 / 100)) * 100
     : +c.v[t] || 0;
+}
+export const PRIME_KEYS: EnvKey[] = ['pp', 'pe', 'rc', 'gl'];
+const groupTeams = (group: string) => TEAMS.filter(t => gOf(t.id) === group).map(t => t.id).sort();
+/** Total d'une enveloppe de primes pour une direction, selon le paramétrage RH. */
+export const dirPrimeTotal = (k: EnvKey, group: string) => groupTeams(group).reduce((a, id) => a + baseDot(id, k), 0);
+/** Répartition du CODIR encore valable (mêmes équipes qu'à l'enregistrement), sinon undefined. */
+function primeSplitOf(k: EnvKey, group: string) {
+  const s = camp().primeSplit?.[k]?.[group];
+  if (!s || JSON.stringify(Object.keys(s.v).sort()) !== JSON.stringify(groupTeams(group))) return undefined;
+  return s;
+}
+export function dotOf(t: string, k: EnvKey) {
+  if (PRIME_KEYS.includes(k) && TEAM[t]) {
+    const g = gOf(t), s = primeSplitOf(k, g);
+    if (s) {
+      const b = dirPrimeTotal(k, g), v = +s.v[t] || 0;
+      // la base a changé (taux ou montants RH) : la répartition du CODIR suit, au prorata
+      return b === s.base ? v : s.base ? Math.floor((v * b) / s.base) : 0;
+    }
+  }
+  return baseDot(t, k);
 }
 export function applyCamp() {
   const c = camp();
@@ -2387,6 +2409,8 @@ export function setEnvValue(k: EnvKey, team: string, v: number) {
   if (k === 'nr') return;
   snap();
   camp().cfg[k].v[team] = Math.max(0, v);
+  // les RH reprennent la main sur l'équipe : la répartition du CODIR pour sa direction est abandonnée
+  if (TEAM[team]) delete camp().primeSplit?.[k]?.[gOf(team)];
   trace(`Enveloppes · ${ENVS[k].lib}, ${team === '*' ? 'unité' : TEAM[team]?.nom || team} : ${ENVS[k].u === 'nr' ? v + ' NR' : fE(Math.max(0, v))}`);
   save();
 }
@@ -2407,42 +2431,54 @@ export function nrGroup(group: string) {
 }
 
 const validNR = (n: number) => Number.isSafeInteger(n) && n >= 0;
-export function grantNR(group: string, owner: string, limit: number, reset: boolean) {
-  const c = camp(), g = nrGroup(group);
-  if (g.members.some(locked) && dumOwner(group) !== owner) return false;
-  if (user().role !== 'rh' || c.statut === 'cloturee' || !g.members.length ||
-      !USERS.some(u => u.id === owner && isDum(u)) || !validNR(limit) ||
-      (limit < g.assigned && !reset)) return false;
+/** Enregistre la dotation NR d'une direction et sa répartition entre équipes.
+ *  Les RH fixent la dotation, le responsable et peuvent répartir ; le membre du CODIR répartit sa direction. */
+export function saveNR(group: string, values: Record<string,number>, owner?: string, limit?: number) {
+  const c = camp(), g = nrGroup(group), hr = user().role === 'rh';
+  if (c.statut === 'cloturee' || !g.members.length) return false;
+  if (hr) {
+    if (!owner || !USERS.some(u => u.id === owner && isDum(u)) || limit === undefined || !validNR(limit)) return false;
+    if (g.members.some(locked) && dumOwner(group) !== owner) return false;
+  } else if (!g.grant || !isDum(user()) || g.grant.owner !== user().id) return false;
+  const cap = hr ? limit! : g.grant!.limit;
+  if (g.members.some(id => !validNR(values[id])) || g.members.reduce((sum,id) => sum + values[id],0) > cap) return false;
   snap();
   // Freeze legacy ratio-based amounts before switching to explicit team allocations.
   if (c.cfg.nr.mode !== 'u') {
     c.cfg.nr.v = Object.fromEntries(TEAMS.map(t => [t.id, dotOf(t.id,'nr')]));
     c.cfg.nr.mode = 'u';
   }
-  if (reset) g.members.forEach(id => { c.cfg.nr.v[id] = 0; });
-  c.nrGroups = [...(c.nrGroups || []).filter(x => x.group !== group), {group, owner, limit, members:g.members}];
-  trace(`Enveloppes · dotation NR de ${group} : ${limit} NR, confiée à ${reviewerName(owner)}`);
+  g.members.forEach(id => { c.cfg.nr.v[id] = values[id]; });
+  if (hr && (owner !== g.grant?.owner || cap !== g.grant?.limit)) {
+    c.nrGroups = [...(c.nrGroups || []).filter(x => x.group !== group), {group, owner: owner!, limit: cap, members: g.members}];
+    trace(`Enveloppes · dotation NR de ${group} : ${cap} NR, confiée à ${reviewerName(owner!)}`);
+  }
+  trace(`Enveloppes · répartition des NR de ${group} : ${g.members.map(id => `${TEAM[id]?.nom || id} ${values[id]}`).join(', ')}`);
   save();
   return true;
 }
 
-export function allocateNR(group: string, values: Record<string,number>) {
-  const c = camp(), {members,grant} = nrGroup(group);
-  if (!grant || c.statut === 'cloturee' || !isDum(user()) || grant.owner !== user().id ||
-      members.some(id => !validNR(values[id])) || members.reduce((sum,id) => sum + values[id],0) > grant.limit) return false;
+/** Le membre du CODIR (ou les RH) répartit une enveloppe de primes entre les équipes de sa direction,
+ *  sans dépasser le total de la direction fixé par le paramétrage RH. */
+export const canSplitPrimes = (group: string) =>
+  camp().statut !== 'cloturee' && (user().role === 'rh' || (isDum(user()) && dumOwner(group) === user().id));
+export function savePrimes(k: EnvKey, group: string, values: Record<string, number>) {
+  const c = camp(), ids = groupTeams(group), base = dirPrimeTotal(k, group);
+  if (!PRIME_KEYS.includes(k) || !ids.length || !canSplitPrimes(group)) return false;
+  if (ids.some(id => !Number.isSafeInteger(values[id]) || values[id] < 0)) return false;
+  if (ids.reduce((a, id) => a + values[id], 0) > base) return false;
   snap();
-  members.forEach(id => { c.cfg.nr.v[id] = values[id]; });
-  trace(`Enveloppes · répartition des NR de ${group} : ${members.map(id => `${TEAM[id]?.nom || id} ${values[id]}`).join(', ')}`);
+  ((c.primeSplit ??= {})[k] ??= {})[group] = { base, v: Object.fromEntries(ids.map(id => [id, values[id]])) };
+  trace(`Enveloppes · répartition ${ENVS[k].lib} de ${group} : ${ids.map(id => `${TEAM[id]?.nom || id} ${fE(values[id])}`).join(', ')}`);
   save();
   return true;
 }
 
-export function prorataNR(group: string) {
-  const {members, grant} = nrGroup(group);
-  const total = grant?.limit || 0;
+/** Répartition indicative d'un total de NR au prorata des statutaires (plus forts restes). */
+export function prorataNR(members: string[], total: number) {
   const headcount = members.reduce((a,id) => a + headsSt(id),0);
   const rows = members.map(id => ({id, exact: headcount ? total * headsSt(id) / headcount : 0}));
-  const values = Object.fromEntries(rows.map(r => [r.id, Math.floor(r.exact)]));
+  const values: Record<string,number> = Object.fromEntries(rows.map(r => [r.id, Math.floor(r.exact)]));
   const rest = total - Object.values(values).reduce((a,b) => a+b,0);
   if (headcount) rows.sort((a,b) => b.exact % 1 - a.exact % 1).slice(0,rest).forEach(r => values[r.id]++);
   return values;

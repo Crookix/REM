@@ -1,5 +1,5 @@
 import { branches, changeScope, HomePath } from '../components/ScopePicker';
-import { selectedPath, locked, isDum, pendingFor, dossierValide } from '../state/model';
+import { selectedPath, locked, isDum, pendingFor, dossierValide, dumOwner, grps, nrGroup, user as currentUser } from '../state/model';
 import type { ReactNode } from 'react';
 import { EnvStrip, Gauge, gaugeLabel, Meter } from '../components/Gauge';
 import { Dashboard, Kpi } from '../components/Dashboard';
@@ -35,7 +35,7 @@ import {
   announced,
 } from '../state/model';
 import { copy } from '../state/clipboard';
-import { validerSaisie } from '../components/ReviewFlow';
+import { inspect, validerSaisie } from '../components/ReviewFlow';
 import { go, goAdmin, openFiche, ui, type AdminTab } from '../state/ui';
 
 const first = (nom: string) => nom.split(' ')[0];
@@ -51,6 +51,17 @@ function Todo({ ic, icls, children, action }: { ic: string; icls?: string; child
       {action}
     </li>
   );
+}
+
+/** Ce qui attend le membre du CODIR sur ses dotations NR : directions sans dotation DRH, NR encore à répartir. */
+function dumNR() {
+  const u = currentUser();
+  if (!isDum(u)) return { waiting: [] as string[], toSplit: 0 };
+  const mine = grps().map(nrGroup).filter(g => g.members.length && dumOwner(g.group) === u.id);
+  return {
+    waiting: mine.filter(g => !g.grant).map(g => g.group),
+    toSplit: mine.reduce((n, g) => n + (g.grant ? Math.max(0, g.grant.limit - g.assigned) : 0), 0),
+  };
 }
 
 /** Ouvre les propositions filtrées : « al » = alertes, « cours » = transmis en attente. */
@@ -420,8 +431,35 @@ function Attention({ ids }: { ids: string[] }) {
   }
   const levels=branches(ids);
   const rows=levels.length ? levels : ids.map(id=>({name:TEAM[id].nom,ids:[id]}));
+  const dum = isDum(currentUser()), nr = dumNR();
+  if (dum && camp().statut !== 'cloturee') {
+    nr.waiting.forEach(g =>
+      items.push(
+        <Todo key={'dot' + g} ic="clock">
+          <b>{g} : dotation NR en attente de la DRH</b>
+        </Todo>,
+      ),
+    );
+    if (nr.toSplit)
+      items.push(
+        <Todo key="split" ic="info" action={<button className="btn sm" onClick={() => goAdmin('env')}>Répartir</button>}>
+          <b>{nr.toSplit} NR à répartir</b>
+        </Todo>,
+      );
+    // le CODIR répartit les NR équipe par équipe : un dépassement se lit à la maille de l'équipe
+    ids.forEach(id => {
+      const d = env([id], 'nr');
+      if (d.prop > d.dot)
+        items.push(
+          <Todo key={id + 'nr-team'} ic="alert" icls="o" action={!nr.waiting.includes(gOf(id)) && <button className="btn sm" onClick={() => goAdmin('env')}>Ajuster</button>}>
+            <b>{TEAM[id].nom}</b> : {lc(ENVS.nr.lib)} dépassée de {d.prop - d.dot} NR
+            <span className="sub">{gaugeLabel(d, 'nr')}.</span>
+          </Todo>,
+        );
+    });
+  }
   rows.forEach(row =>
-    (['nr', 'pp', 'pe', 'rc'] as EnvKey[]).forEach((k) => {
+    (['nr', 'pp', 'pe', 'rc'] as EnvKey[]).filter(k => !(dum && k === 'nr')).forEach((k) => {
       const d = env(row.ids, k);
       if (d.prop > d.dot && d.dot >= 0 && (k !== 'rc' || d.dot > 0 || d.prop > 0))
         items.push(
@@ -586,7 +624,14 @@ function PilotageHome() {
     totals = levels.length ? levels.map(row=>row.ids) : [ids],
     sent = totals.filter(group=>group.every(teamSent)).length,
     teamsSent = ids.filter(teamSent).length;
+  const dum = isDum(u), nr = dumNR();
   const lede = (() => {
+    if (dum && c.statut === 'ouverte' && (ph === 'saisie' || ph === 'validation')) {
+      if (mine.length) return `${mine.length} dossier${s(mine.length)} à valider avant le ${fL(c.arb)}`;
+      if (nr.toSplit) return `${nr.toSplit} NR à répartir`;
+      if (nr.waiting.length) return 'Dotation NR en attente de la DRH';
+      return `Validation avant le ${fL(c.arb)}`;
+    }
     if (ph === 'preparation') return `Ouverture le ${fL(c.ouv)}`;
     if (ph === 'cloturee') return 'Campagne clôturée';
     if (ph === 'annonces') return 'Campagne en phase d’annonce';
@@ -594,12 +639,16 @@ function PilotageHome() {
   })();
   const cta =
     mine.length && c.statut === 'ouverte' ? (
-      <button className="btn pri lg" onClick={() => goArb('cours')}>
+      <button className="btn pri lg" onClick={() => (mine.length === 1 ? inspect(mine[0]) : goArb('cours'))}>
         Valider {mine.length} dossier{s(mine.length)}
       </button>
     ) : r === 'rh' && enCours.length && ph !== 'preparation' ? (
       <button className="btn pri lg" onClick={() => goArb('cours')}>
         Suivre les validations
+      </button>
+    ) : dum && nr.toSplit && c.statut === 'ouverte' ? (
+      <button className="btn pri lg" onClick={() => goAdmin('env')}>
+        Répartir les NR
       </button>
     ) : (r === 'mdm' || isDum(u)) && levels.length ? (
       <button className="btn pri lg" onClick={() => go('saisie')}>
@@ -616,7 +665,7 @@ function PilotageHome() {
         <div className="hello-acts">
           {cta}
           <button className={cta ? 'btn lg' : 'btn pri lg'} onClick={() => go('bilan')}>Reportings</button>
-          {r !== 'mdm' && r !== 'manager' && r !== 'lecteur' && <button className="btn lg" onClick={() => {
+          {r !== 'mdm' && r !== 'manager' && r !== 'lecteur' && !(dum && nr.toSplit && !mine.length && c.statut === 'ouverte') && <button className="btn lg" onClick={() => {
             goAdmin('env');
           }}>{isDum(u) ? 'Répartir les NR' : r === 'dir' ? 'Voir les dotations' : r === 'rh' ? 'Attribuer les NR' : 'Paramètres'}</button>}
         </div>
