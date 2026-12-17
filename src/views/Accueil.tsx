@@ -33,7 +33,7 @@ import {
   announced,
 } from '../state/model';
 import { copy } from '../state/clipboard';
-import { validerSaisie } from '../components/ReviewFlow';
+import { inspect, validerSaisie } from '../components/ReviewFlow';
 import { go, goAdmin, openFiche, ui, type AdminTab } from '../state/ui';
 
 const first = (nom: string) => nom.split(' ')[0];
@@ -582,7 +582,7 @@ function PilotageHome() {
   })();
   const cta =
     mine.length && c.statut === 'ouverte' ? (
-      <button className="btn pri lg" onClick={() => goArb('cours')}>
+      <button className="btn pri lg" onClick={() => (mine.length === 1 ? inspect(mine[0]) : goArb('cours'))}>
         Valider {mine.length} dossier{s(mine.length)}
       </button>
     ) : r === 'rh' && enCours.length && ph !== 'preparation' ? (

@@ -73,6 +73,11 @@ function GroupCard({ g, open, toggle }: { g: Group; open: boolean; toggle: () =>
     emit();
   };
 
+  /** NR proposés au-delà de la dotation saisie (orange = dépassement). */
+  const over = (xs: string[]) => {
+    const d = sum(xs, id => values[id]);
+    return Number.isSafeInteger(d) && sum(xs, id => env([id], 'nr').prop) > d;
+  };
   const row = (n: Node, depth: number): ReactNode[] => {
     const folded = shut.has(n.key);
     const t = n.team;
@@ -83,7 +88,7 @@ function GroupCard({ g, open, toggle }: { g: Group; open: boolean; toggle: () =>
         }}><span aria-hidden="true">{folded ? '▸' : '▾'}</span> {n.name}</button>}
       </td>
       <td className="r num">{sum(n.ids, headsSt)}</td>
-      <td className="r num">{sum(n.ids, id => env([id], 'nr').prop)}</td>
+      <td className={'r num' + (over(n.ids) ? ' over' : '')}>{sum(n.ids, id => env([id], 'nr').prop)}</td>
       <td className="r num nr-hint">{Number.isSafeInteger(limit) ? sum(n.ids, id => hint[id] || 0) : '–'}</td>
       <td className="r">
         {t && edit ? <input aria-label={n.name + ' en NR'} inputMode="numeric" value={draft[t]}
