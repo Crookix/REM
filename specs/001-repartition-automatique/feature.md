@@ -22,7 +22,7 @@ Ce fichier garde tout ce qui est décidé et fait pour cette fonctionnalité. Il
 La DRH saisit 40 NR pour l'unité. Chaque direction, sous-direction, service et équipe reçoit aussitôt sa part, au prorata des statutaires.
 
 - **Étant donné** 40 NR pour l'unité, **alors** la somme des dotations des équipes vaut 40 et chaque équipe a sa part, à moins d'un NR près.
-- **Étant donné** un taux cible de 50 NR pour 100 statutaires, **alors** le total de l'unité est la moitié de l'effectif statutaire, arrondi.
+- **Étant donné** un taux cible de 50 % (NR rapportés aux statutaires), **alors** le total de l'unité est la moitié de l'effectif statutaire, arrondi.
 
 ### 2. La DRH fixe une prime par un taux ou un montant (P1)
 
@@ -46,6 +46,7 @@ La DRH saisit 40 NR pour l'unité. Chaque direction, sous-direction, service et 
 - **EF-02** : la répartition descend seule : unité › direction › sous-direction › service › équipe.
 - **EF-03** : base du prorata : effectif statutaire pour les NR ; masse salariale pour les primes et l'enveloppe globale ; masse non statutaire pour la reconnaissance.
 - **EF-04** : arrondis à 1 NR et à 100 € avec la méthode des plus forts restes ; la somme tombe juste.
+- **EF-09** : chaque ligne (direction, sous-direction, service, équipe) a aussi un taux en %, saisissable : NR rapportés aux statutaires, ou part de la masse. Un nombre tiré d'un taux, à l'unité comme sur une ligne, est arrondi à l'entier du dessous (au pas de 100 € du dessous pour les euros). Une ligne saisie par un taux est figée comme une saisie en nombre.
 - **EF-05** : une valeur saisie à la main est figée, à tout niveau ; le reste se recalcule.
 - **EF-06** : un taux cible suit la base : après un nouvel import, le total se recalcule.
 - **EF-07** : pas de textes explicatifs dans l'application.
@@ -57,9 +58,11 @@ La DRH saisit 40 NR pour l'unité. Chaque direction, sous-direction, service et 
 |---|---|---|---|
 | 17 déc. | Base du prorata | Statutaires (NR), masse salariale (primes) | choix par défaut de Claude, à confirmer |
 | 17 déc. | Arrondis | 1 NR, 100 €, plus forts restes ; le reste sous 100 € va au nœud le plus lourd | choix par défaut de Claude, à confirmer |
+| 17 déc. | Taux sur les NR | Un taux sur chaque ligne aussi ; un NR tiré d'un taux est arrondi à l'entier du dessous (ex. 50 % de 26 statutaires = 13 NR ; 30 % de 17 = 5 NR). Adri : affiché simplement en % | **Adri** |
+| 17 déc. | Taux sur les primes | Même arrondi vers le bas, au pas de 100 € | choix par défaut de Claude, à confirmer |
 | 17 déc. | Saisie manuelle et recalcul | Une valeur saisie reste figée. Une direction garde sa part ; à l'intérieur, le reste va aux nœuds non figés | choix par défaut de Claude, à confirmer |
 | 17 déc. | Rôle du CODIR | Il ajuste sous sa direction, dans son total ; il ne voit pas le total de l'unité | choix par défaut de Claude, à confirmer |
-| 17 déc. | Sens du taux cible NR | NR pour 100 statutaires, lié au nombre de NR | **Adri** |
+| 17 déc. | Sens du taux cible NR | Un taux en % (NR rapportés aux statutaires), lié au nombre de NR | **Adri** |
 | 17 déc. | Données d'avant | Tant que la DRH n'a rien saisi pour une enveloppe, les dotations d'avant restent. À la première saisie, le total actuel devient le total de l'unité et tout passe au prorata | choix de Claude |
 | 17 déc. | Écrans retirés | « Dotations NR par direction » (PR 38) et la répartition des primes par le CODIR (PR 39) sont remplacés par la répartition automatique | choix de Claude |
 
@@ -86,7 +89,7 @@ La DRH saisit 40 NR pour l'unité. Chaque direction, sous-direction, service et 
 
 ### Écran (`src/views/admin/Repartition.tsx`)
 
-- Paramètres > Enveloppes : une section par enveloppe, avec « Unité » et « Taux cible » (DRH seulement) et l'arbre repliable. Les colonnes sont : Périmètre, Statutaires ou Masse, Proposé, Dotation, Reste.
+- Paramètres > Enveloppes : une section par enveloppe, avec « Unité » et « Taux cible » (DRH seulement) et l'arbre repliable. Les colonnes sont : Périmètre, Statutaires ou Masse, Proposé, Dotation, Taux, Reste. Le taux d'une ligne se saisit comme la dotation (`setRepNodeTaux`, `fromTaux`, `tauxOf`).
 - Une valeur figée a un liseré bleu et un bouton « ↺ ». Ce qui dépasse est en orange.
 - Accueil du CODIR : « NR à répartir » compte ce qui n'est pas descendu jusqu'aux équipes de ses directions ; « en attente de la DRH » tant que la DRH n'a rien saisi.
 
@@ -99,3 +102,5 @@ La DRH saisit 40 NR pour l'unité. Chaque direction, sous-direction, service et 
 
 - **17 déc. 2026** : diagnostic, réintégration des PR 38 et 39, questions posées à Adri, première version de la répartition automatique (NR, RVI, PVPA, reconnaissance, enveloppe globale).
 - **17 déc. 2026** : Adri confirme le taux cible NR en NR pour 100 statutaires (déjà le fonctionnement de la PR 40).
+- **17 déc. 2026** : Adri demande un taux aussi sur les NR, arrondi à l'entier du dessous. Total de l'unité tiré du taux cible arrondi vers le bas (et non plus au plus proche), colonne Taux saisissable sur chaque ligne. La somme des équipes reste égale au total de l'unité (les parts au prorata restent réparties par les plus forts restes).
+- **17 déc. 2026** : Adri veut simplement « Taux (%) » plutôt que « NR pour 100 statutaires » : seul le libellé change, le calcul est le même.

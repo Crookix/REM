@@ -136,7 +136,7 @@ export interface EnvCfg {
 export interface RepCfg {
   /** Total de l'unité (NR ou €), quand il est saisi directement. */
   total?: number;
-  /** Taux cible (NR pour 100 statutaires, ou % de la masse salariale) : le total en découle. */
+  /** Taux cible (% des statutaires en NR, ou % de la masse salariale) : le total en découle. */
   taux?: number;
   /** Valeurs saisies à la main, par nœud (direction, sous-direction, service, équipe). */
   fix: Record<string, number>;

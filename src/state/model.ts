@@ -442,9 +442,15 @@ const repCache = new Map<string, { tree: RNode; total: number; base: number; c: 
 /** Total de l'unité : le taux cible s'il est fixé (appliqué à la base de l'unité), sinon le total saisi. */
 function repTotalOf(k: EnvKey, r: RepCfg, base: number) {
   if (r.taux === undefined) return Math.max(0, Math.round(r.total || 0));
-  const step = repStep(k);
-  return Math.round((base * r.taux) / 100 / step) * step;
+  return fromTaux(k, r.taux, base);
 }
+/** Montant tiré d'un taux appliqué à une base : arrondi à l'entier du dessous (au pas du dessous pour les euros). */
+export const fromTaux = (k: EnvKey, taux: number, base: number) => {
+  const step = repStep(k);
+  return Math.floor((base * taux) / 100 / step + 1e-9) * step;
+};
+/** Taux d'un montant sur une base : % des statutaires en NR, ou % de la masse. */
+export const tauxOf = (v: number, base: number) => (base ? Math.round((v / base) * 10000) / 100 : 0);
 /** Arbre, total et valeurs de la répartition d'une enveloppe (calculés une fois par état). */
 export function repState(k: EnvKey): { tree: RNode; total: number; base: number; c: Cascade } {
   const r = camp().rep?.[k] ?? { fix: {} };
@@ -488,7 +494,7 @@ export function setRepTotal(k: EnvKey, v: number) {
   save();
   return true;
 }
-/** Taux cible de l'unité : NR pour 100 statutaires, ou % de la masse salariale. */
+/** Taux cible de l'unité : % des statutaires en NR, ou % de la masse salariale. */
 export function setRepTaux(k: EnvKey, v: number) {
   if (!canRep(k) || !Number.isFinite(v) || v < 0) return false;
   snap();
@@ -519,6 +525,12 @@ export function setRepNode(k: EnvKey, node: string, v: number | null) {
   trace(`Enveloppes · ${ENVS[k].lib}, ${f.n.name} : ${v === null ? 'au prorata' : repLib(k, v)}`);
   save();
   return true;
+}
+/** Valeur d'un nœud donnée par un taux sur sa propre base, arrondie à l'entier du dessous, puis figée. */
+export function setRepNodeTaux(k: EnvKey, node: string, taux: number) {
+  if (!Number.isFinite(taux) || taux < 0) return false;
+  const f = findNode(repState(k).tree, node);
+  return !!f && setRepNode(k, node, fromTaux(k, taux, f.n.w));
 }
 /** Remet au prorata tout ce qui est sous un nœud (toute l'unité par défaut). */
 export function resetRep(k: EnvKey, node = '*') {

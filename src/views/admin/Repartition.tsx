@@ -13,6 +13,8 @@ import {
   repState,
   resetRep,
   setRepNode,
+  setRepNodeTaux,
+  tauxOf,
   setRepTaux,
   setRepTotal,
   user,
@@ -42,7 +44,6 @@ export function Repartition({ k }: { k: EnvKey }) {
     tops = st.tree.kids.filter((n) => !mine || mine.includes(n.key)),
     [open, setOpen] = useState<Set<string>>(() => new Set(codir ? tops.map((n) => n.key) : [])),
     hr = canRep(k),
-    pct = st.base ? (st.total / st.base) * 100 : 0,
     unit = k === 'nr' ? 'NR' : '€';
   if (!tops.length || (k === 'rc' && !st.base)) return null;
   const toggle = (key: string) => {
@@ -96,6 +97,22 @@ export function Repartition({ k }: { k: EnvKey }) {
             <span className="rep-unpin" aria-hidden="true" />
           )}
         </td>
+        <td className="r">
+          {edit && n.w > 0 ? (
+            <CommitInput
+              className="cell pct"
+              inputMode="decimal"
+              aria-label={`${c.lib[k]}, ${n.name}, taux`}
+              value={frDec(tauxOf(v, n.w))}
+              onCommit={(s) => {
+                const x = num(s);
+                done(Number.isFinite(x) && x >= 0 && setRepNodeTaux(k, n.key, x), Number.isFinite(x) && x >= 0 ? undefined : 'Saisir un taux positif.');
+              }}
+            />
+          ) : (
+            <span className="num">{n.w > 0 ? frDec(tauxOf(v, n.w)) : '–'}</span>
+          )}
+        </td>
         <td className={'r num' + (left < 0 || st.c.over.has(n.key) ? ' over' : '')}>
           {left ? val(k, left) : ''}
         </td>
@@ -126,11 +143,11 @@ export function Repartition({ k }: { k: EnvKey }) {
           />
         </label>
         <label className="field">
-          {k === 'nr' ? 'Taux cible (NR pour 100 statutaires)' : 'Taux cible (% de la masse)'}
+          Taux cible (%)
           <CommitInput
             className="cell pct"
             inputMode="decimal"
-            value={frDec(rep?.taux ?? Math.round(pct * 100) / 100)}
+            value={frDec(rep?.taux ?? tauxOf(st.total, st.base))}
             disabled={!hr}
             onCommit={(s) => {
               const x = num(s);
@@ -155,6 +172,7 @@ export function Repartition({ k }: { k: EnvKey }) {
               <th className="r">{k === 'nr' ? 'Statutaires' : k === 'rc' ? 'Masse non statutaire' : 'Masse salariale'}</th>
               <th className="r">Proposé</th>
               <th className="r">Dotation</th>
+              <th className="r">Taux (%)</th>
               <th className="r">Reste</th>
             </tr>
           </thead>
