@@ -1,7 +1,8 @@
 import { aTransmettre, rappelsValidation, selectedPath, hierarchy, scopeTeams, selectTeam, teamPath, camp, dossier, gOf, locked, myTeams, pendingFor, progress, reviewerName, reviewRoute, reviewTeam, submitTeam, TEAM, TEAMS, user } from '../state/model';
 import { emit, go, notify, openModal, ui } from '../state/ui';
 
-function inspect(id:string) {
+/** Ouvre le dossier d'une équipe en examen (Propositions filtré sur l'équipe, boutons Renvoyer et Valider). */
+export function inspect(id:string) {
   selectTeam(id);
   ui.F = {q:'',team:id,grp:gOf(id),st:'',al:'',gf:'',anc:''};
   ui.ST = 'av';

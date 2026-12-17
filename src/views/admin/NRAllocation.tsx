@@ -3,11 +3,11 @@ import { camp, dotOf, dumOwner, env, grps, headsSt, hierarchy, isDum, locked, nr
 import { emit, notify } from '../../state/ui';
 
 type Group = ReturnType<typeof nrGroup>;
-type Node = { key: string; name: string; ids: string[]; kids: Node[]; team?: string };
+export type Node = { key: string; name: string; ids: string[]; kids: Node[]; team?: string };
 const parse = (s: string) => /^\d+$/.test(s.trim()) && Number.isSafeInteger(Number(s)) ? Number(s) : NaN;
 
 /** Arbre sous-direction › service › équipe d'une direction (le premier niveau, la direction, est la carte elle-même). */
-function tree(teams: string[]): Node[] {
+export function tree(teams: string[]): Node[] {
   const root: Node = { key: '', name: '', ids: [], kids: [] };
   for (const id of teams) {
     let cur = root;
@@ -33,12 +33,12 @@ export function NRAllocation() {
   return <section className="nr-budget">
     <h2>{isDum(user()) ? 'Mes directions' : 'Dotations NR par direction'}</h2>
     {!mine.length ? <p className="note">Aucune dotation NR attribuée à votre profil par la DRH.</p> : <>
-      <div className="nr-totals">
+      {(granted.length > 0 || !isDum(user())) && <div className="nr-totals">
         <span><b>{total}</b> NR attribués</span>
         <span><b>{placed}</b> répartis</span>
         <span><b>{total - placed}</b> à répartir</span>
         {mine.length > granted.length && <span><b>{mine.length - granted.length}</b> {mine.length - granted.length > 1 ? 'directions sans dotation' : 'direction sans dotation'}</span>}
-      </div>
+      </div>}
       {mine.map(g => <GroupCard key={JSON.stringify([camp().id, camp().statut, user().id, g.group, g.grant, g.members.map(id => dotOf(id, 'nr'))])} g={g} open={opened.has(g.group)} toggle={() => toggle(g.group)} />)}
     </>}
   </section>;
@@ -73,6 +73,11 @@ function GroupCard({ g, open, toggle }: { g: Group; open: boolean; toggle: () =>
     emit();
   };
 
+  /** NR proposés au-delà de la dotation saisie (orange = dépassement). */
+  const over = (xs: string[]) => {
+    const d = sum(xs, id => values[id]);
+    return Number.isSafeInteger(d) && sum(xs, id => env([id], 'nr').prop) > d;
+  };
   const row = (n: Node, depth: number): ReactNode[] => {
     const folded = shut.has(n.key);
     const t = n.team;
@@ -83,7 +88,7 @@ function GroupCard({ g, open, toggle }: { g: Group; open: boolean; toggle: () =>
         }}><span aria-hidden="true">{folded ? '▸' : '▾'}</span> {n.name}</button>}
       </td>
       <td className="r num">{sum(n.ids, headsSt)}</td>
-      <td className="r num">{sum(n.ids, id => env([id], 'nr').prop)}</td>
+      <td className={'r num' + (over(n.ids) ? ' over' : '')}>{sum(n.ids, id => env([id], 'nr').prop)}</td>
       <td className="r num nr-hint">{Number.isSafeInteger(limit) ? sum(n.ids, id => hint[id] || 0) : '–'}</td>
       <td className="r">
         {t && edit ? <input aria-label={n.name + ' en NR'} inputMode="numeric" value={draft[t]}
@@ -101,8 +106,8 @@ function GroupCard({ g, open, toggle }: { g: Group; open: boolean; toggle: () =>
         <span aria-hidden="true" className="nr-chev">{open ? '▾' : '▸'}</span>
         <h3>{group}</h3>
       </button>
-      <span className="nr-who">{grant ? ownerName : g.changed ? 'Rattachements modifiés · à confirmer' : 'À attribuer'}</span>
-      <span className={'nr-count' + (valid ? '' : ' nr-error')}>{grant ? status : `${assigned} NR en équipe`}</span>
+      <span className="nr-who">{grant ? ownerName : g.changed ? 'Rattachements modifiés · à confirmer' : isDum(user()) ? 'En attente de la DRH' : 'À attribuer'}</span>
+      <span className={'nr-count' + (valid || !grant ? '' : ' nr-error')}>{grant ? status : `${assigned} NR en équipe`}</span>
     </header>
     {open && <>
       {hr && <div className="nr-fields">
