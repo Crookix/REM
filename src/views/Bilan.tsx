@@ -1,16 +1,8 @@
 import { useState } from 'react';
 import { fD, fE, fP } from '../domain/format';
 import { HomePath, LevelName, levelHead, levelRows } from '../components/ScopePicker';
-import { selectedPath, scopeName, TYPES, S, bilanData, exportTxt, masseProj, snb, snbEffet, scopeEmps, scopeTeams, Y, type ExportKind } from '../state/model';
-import { copy } from '../state/clipboard';
+import { selectedPath, TYPES, S, bilanData, masseProj, snb, snbEffet, scopeEmps, scopeTeams, Y } from '../state/model';
 import { openFiche } from '../state/ui';
-
-const OUTPUTS: [ExportKind | 'fiche', string][] = [
-  ['csv', 'Mesures consolidées'],
-  ['si', 'Intégration SI RH'],
-  ['dir', 'Bilan pour la direction'],
-  ['fiche', 'Fiche individuelle'],
-];
 
 export function Bilan() {
   return <Report key={S.user + '/' + S.cur} />;
@@ -41,24 +33,12 @@ function Report() {
   });
   const mx = Math.max(1, ...lines.map(l => l.full));
   const filtered = !!(team || type || status);
-  const summary = [scopeName(), type && TYPES[type as keyof typeof TYPES].lib, statuses[status]].filter(Boolean).join(' · ');
-  function output(k: ExportKind) {
-    if (k === 'dir' && filtered) return [
-      `${S.camps.find(c => c.id === S.cur)?.nom} · ${summary}`,
-      `Surcoût brut ${Y()} : ${fE(b.yr)}`,
-      `Année pleine : ${fE(b.full)}`,
-      `Primes : ${fE(b.pr)}`,
-      `Bénéficiaires : ${b.ben.size} sur ${employees.length}`,
-    ].join('\n');
-    return exportTxt(k, filter);
-  }
   return (
     <>
       <div className="head">
         <div>
           <h1>Reportings</h1>
         </div>
-        <button className="btn" onClick={() => document.getElementById('exports')?.focus()}>Accéder aux exports</button>
       </div>
       <div className="report-filters">
         <label>Dispositif<select value={type} onChange={e => setType(e.target.value)}>
@@ -150,36 +130,15 @@ function Report() {
       </div>
       <MasseProj team={team} validated={status === 'validee'} />
       <section className="sec">
-        <h2 id="exports" tabIndex={-1}>Exports</h2>
-        {filtered && <p className="note">{summary}</p>}
+        <h2>Fiche individuelle</h2>
         <div className="out">
-          {OUTPUTS.map(([k, t]) => (
-            <div key={k}>
-              <h3>{t}</h3>
-              {k === 'si' && (type || (status && status !== 'validee')) ? (
-                <p>Pour le SI RH, sélectionnez tous les dispositifs et le statut « Validée ».</p>
-              ) : k === 'fiche' ? (
-                <select aria-label="Choisir un salarié" value="" disabled={!employees.length}
-                  onChange={(e) => { if (e.target.value) openFiche(e.target.value); }}>
-                  <option value="">Choisir un salarié</option>
-                  {employees.map((e) => <option key={e.nni} value={e.nni}>{e.nom} · {e.nni}</option>)}
-                </select>
-              ) : (
-                <>
-                  <button
-                    className="btn sm"
-                    onClick={() => copy(output(k), 'Contenu copié. Collez-le dans Excel ou dans votre note.')}
-                  >
-                    Copier le contenu
-                  </button>
-                  <details>
-                    <summary>Aperçu</summary>
-                    <pre>{output(k).split('\n').slice(0, 8).join('\n')}</pre>
-                  </details>
-                </>
-              )}
-            </div>
-          ))}
+          <div>
+            <select aria-label="Choisir un salarié" value="" disabled={!employees.length}
+              onChange={(e) => { if (e.target.value) openFiche(e.target.value); }}>
+              <option value="">Choisir un salarié</option>
+              {employees.map((e) => <option key={e.nni} value={e.nni}>{e.nom} · {e.nni}</option>)}
+            </select>
+          </div>
         </div>
       </section>
     </>
