@@ -1,6 +1,6 @@
 import { branches, changeScope, HomePath } from '../components/ScopePicker';
 import { selectedPath, locked, isDum, pendingFor, dossierValide, dumOwner, grps, repState, teamKey, TEAMS, user as currentUser } from '../state/model';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { EnvStrip, Gauge, gaugeLabel, Meter } from '../components/Gauge';
 import { Dashboard, Kpi } from '../components/Dashboard';
 import { Icon } from '../components/Icon';
@@ -27,7 +27,8 @@ import {
   S,
   scopeMeasures,
   scopeTeams,
-  toSend,
+  dossier,
+  saisieBloquee,
   TEAM,
   TYPES,
   user,
@@ -35,7 +36,7 @@ import {
   announced,
 } from '../state/model';
 import { copy } from '../state/clipboard';
-import { inspect, validerSaisie } from '../components/ReviewFlow';
+import { ReviewFlow, inspect, validerSaisie } from '../components/ReviewFlow';
 import { go, goAdmin, openFiche, ui, type AdminTab } from '../state/ui';
 
 const first = (nom: string) => nom.split(' ')[0];
@@ -87,22 +88,27 @@ function ManagerHome() {
     emps = E.filter((e) => ts.includes(e.team)).sort((a, b) => a.nom.localeCompare(b.nom)),
     ids = emps.map((e) => e.nni),
     p = progress(ts),
-    send = toSend(),
     open = c.statut === 'ouverte';
-  const back = scopeMeasures().filter((m) => m.st === 'renvoyee' && ts.includes(EMP[m.nni].team));
-  const notExam = emps.filter((e) => !examined(e.nni) && !locked(e.team));
-  // équipes dont la saisie n'est pas encore partie dans le circuit (jamais transmise, ou renvoyée)
-  const unsent = ts.filter((t) => !locked(t) && !dossierValide(t));
+  const back = ts.filter((id) => dossier(id)?.reason);
+  const pending = ts.filter((id) => pendingFor(id));
+  const notExam = emps.filter((e) => !examined(e.nni) && !saisieBloquee(e.team));
+  const unsent = ts.filter((t) => !saisieBloquee(t));
   const longWait = emps.filter(
     (e) => !locked(e.team) && !e.ns && e.last && Y() - e.last >= 4 && !liveMeasures(e.nni).some((m) => m.t === 'nr' || m.t === 'gf'),
   );
-  const toAnnounce = emps.filter((e) => liveMeasures(e.nni).some((m) => m.st === 'validee') && !announced(e.nni));
+  const toAnnounce = emps.filter((e) => dossierValide(e.team) && examined(e.nni) && !announced(e.nni));
   const nrE = env(ts, 'nr');
   const teamName = ts.length === 1 ? TEAM[ts[0]].nom : `${ts.length} équipes`;
   const lede = teamName;
 
   let primary: ReactNode = null;
-  if (open && notExam.length)
+  if (open && back.length)
+    primary = (
+      <button className="btn pri lg" onClick={() => inspect(back[0])}>
+        Corriger mon dossier
+      </button>
+    );
+  else if (open && notExam.length)
     primary = (
       <button className="btn pri lg" onClick={() => openFiche(notExam[0].nni, ids)}>
         {p.exam ? 'Continuer la revue' : 'Commencer la revue'}
@@ -111,17 +117,23 @@ function ManagerHome() {
   else if (open && unsent.length)
     primary = (
       <button className="btn pri lg" onClick={() => (unsent.length === 1 ? validerSaisie(unsent[0]) : go('saisie'))}>
-        {unsent.length === 1 ? 'Valider ma saisie' : `Valider mes saisies (${unsent.length} équipes)`}
+        {unsent.length === 1 ? 'Transmettre mes propositions' : `Transmettre mes propositions (${unsent.length} équipes)`}
       </button>
     );
-  else if (toAnnounce.length && p.val)
+  else if (pending.length)
+    primary = (
+      <button className="btn pri lg" onClick={() => pending.length === 1 ? inspect(pending[0]) : goArb('cours')}>
+        Suivre ma validation
+      </button>
+    );
+  else if (toAnnounce.length)
     primary = (
       <button className="btn pri lg" onClick={() => go('annonces')}>
         Préparer les annonces
       </button>
     );
 
-  const allDone = !notExam.length && !send.length && !back.length;
+  const allDone = !open || !unsent.length;
   if (!ts.length)
     return (
       <div className="empty">
@@ -137,13 +149,7 @@ function ManagerHome() {
           <h1>Mon équipe</h1>
           <p className="lede">{lede}</p>
         </div>
-        <div className="hello-acts">
-          {primary}
-          <button className="btn lg" onClick={() => go('bilan')}>Reportings</button>
-          <button className="btn lg" onClick={() => go('saisie')}>
-            Mes propositions
-          </button>
-        </div>
+        {primary && <div className="hello-acts">{primary}</div>}
       </div>
       <section className="sec" aria-labelledby="h-tdb">
         <div className="sec-h">
@@ -207,30 +213,25 @@ function ManagerHome() {
               </div>
             ) : (
               <ul className="todo">
-                {back.map((m) => (
-                  <Todo
-                    key={m.nni + m.t}
-                    ic="back"
-                    icls="w"
-                    action={
-                      <button className="btn sm" onClick={() => openFiche(m.nni, ids)}>
-                        Corriger
-                      </button>
-                    }
-                  >
-                    <b>{EMP[m.nni].nom}</b>, {lc(TYPES[m.t].lib)} renvoyée par la direction
-                    <span className="sub">« {m.ret} »</span>
+                {open && back.map((id) => (
+                  <Todo key={id} ic="back" icls="w"
+                    action={back.length > 1 && <button className="btn sm" onClick={() => inspect(id)}>Corriger</button>}>
+                    <b>{TEAM[id].nom}</b> · Correction demandée
+                    <span className="sub">« {dossier(id)?.reason} »</span>
                   </Todo>
                 ))}
+                {open && !back.length && !notExam.length && unsent.length > 0 && (
+                  <Todo ic="info">Revue terminée. Vos propositions sont prêtes à être transmises.</Todo>
+                )}
                 {open && notExam.length > 0 && (
                   <Todo
                     ic="user"
                     icls="b"
-                    action={
+                    action={back.length > 0 && (
                       <button className="btn sm" onClick={() => openFiche(notExam[0].nni, ids)}>
                         Examiner
                       </button>
-                    }
+                    )}
                   >
                     <b>
                       {notExam.length} salarié{s(notExam.length)} à examiner
@@ -268,15 +269,15 @@ function ManagerHome() {
                     </span>
                   </Todo>
                 )}
-                {toAnnounce.length > 0 && p.val > 0 && (
+                {toAnnounce.length > 0 && (
                   <Todo
                     ic="annonces"
                     icls="ok"
-                    action={
+                    action={(pending.length > 0 || (open && unsent.length > 0)) && (
                       <button className="btn sm" onClick={() => go('annonces')}>
                         Annonces
                       </button>
-                    }
+                    )}
                   >
                     <b>
                       {toAnnounce.length} annonce{s(toAnnounce.length)} à préparer
@@ -306,9 +307,6 @@ function ManagerHome() {
               ) : null}
               .
             </p>
-            <button className="btn sm mt3" onClick={() => go('saisie')}>
-              Voir les propositions
-            </button>
           </section>
         </div>
       </div>
@@ -615,6 +613,7 @@ function EnvConso({ all }: { all: string[] }) {
 }
 
 function PilotageHome() {
+  const [queueOpen, setQueueOpen] = useState(false);
   const u = user(),
     r = u.role,
     c = camp(),
@@ -632,8 +631,9 @@ function PilotageHome() {
     teamsSent = ids.filter(teamSent).length;
   const dum = isDum(u), nr = dumNR();
   const lede = (() => {
+    if (mine.length && c.statut === 'ouverte') return `Validation avant le ${fL(c.arb)}`;
     if (dum && c.statut === 'ouverte' && (ph === 'saisie' || ph === 'validation')) {
-      if (mine.length) return `${mine.length} dossier${s(mine.length)} à valider avant le ${fL(c.arb)}`;
+
       if (nr.toSplit) return `${nr.toSplit} NR à répartir`;
       if (nr.waiting.length) return 'Dotation NR en attente de la DRH';
       return `Validation avant le ${fL(c.arb)}`;
@@ -645,8 +645,9 @@ function PilotageHome() {
   })();
   const cta =
     mine.length && c.statut === 'ouverte' ? (
-      <button className="btn pri lg" onClick={() => (mine.length === 1 ? inspect(mine[0]) : goArb('cours'))}>
-        Valider {mine.length} dossier{s(mine.length)}
+      <button className="btn pri lg" aria-expanded={mine.length > 1 ? queueOpen : undefined}
+        onClick={() => mine.length === 1 ? inspect(mine[0]) : setQueueOpen(!queueOpen)}>
+        {mine.length === 1 ? 'Examiner le dossier à valider' : `${queueOpen ? 'Masquer' : 'Examiner'} les ${mine.length} dossiers à valider`}
       </button>
     ) : r === 'rh' && enCours.length && ph !== 'preparation' ? (
       <button className="btn pri lg" onClick={() => goArb('cours')}>
@@ -670,18 +671,18 @@ function PilotageHome() {
         </div>
         <div className="hello-acts">
           {cta}
-          <button className={cta ? 'btn lg' : 'btn pri lg'} onClick={() => go('bilan')}>Reportings</button>
-          {r !== 'mdm' && r !== 'manager' && r !== 'lecteur' && !(dum && nr.toSplit && !mine.length && c.statut === 'ouverte') && <button className="btn lg" onClick={() => {
+          {r !== 'mdm' && r !== 'manager' && r !== 'lecteur' && !(dum && nr.toSplit && !mine.length && c.statut === 'ouverte') && <button className={cta ? "btn lg" : "btn pri lg"} onClick={() => {
             goAdmin('env');
           }}>{isDum(u) ? 'Répartir les NR' : r === 'dir' ? 'Voir les dotations' : r === 'rh' ? 'Attribuer les NR' : 'Paramètres'}</button>}
         </div>
       </div>
+      {queueOpen && mine.length > 1 && c.statut === 'ouverte' && <ReviewFlow showQueue />}
       {r === 'rh' && c.statut === 'preparation' && <Prep />}
       <EnvConso all={ids} />
       <section className="sec" aria-labelledby="h-teams">
         <div className="sec-h">
           <h2 id="h-teams">{!selectedPath().length ? 'Avancement par direction' : 'Avancement'}</h2>
-          {!levels.length && <button className="btn pri" onClick={()=>go('saisie')}>Voir les salariés</button>}
+          {!levels.length && <button className="btn" onClick={()=>go('saisie')}>Voir les salariés</button>}
         </div>
         <HomePath />
         <TeamsTable ids={ids} />

@@ -1024,7 +1024,7 @@ function Foot({ e, onClose }: { e: Employee; onClose: () => void }) {
           </button>
         )}
         <button className="btn pri" onClick={() => validerSaisie(e.team, onClose)}>
-          Valider ma saisie
+          Transmettre mes propositions
         </button>
       </>
     );

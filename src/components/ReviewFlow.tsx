@@ -1,4 +1,4 @@
-import { aTransmettre, rappelsValidation, selectedPath, hierarchy, scopeTeams, selectTeam, teamPath, camp, dossier, gOf, locked, myTeams, pendingFor, progress, reviewerName, reviewRoute, reviewTeam, submitTeam, TEAM, TEAMS, user } from '../state/model';
+import { aTransmettre, rappelsValidation, scopeTeams, selectTeam, teamPath, camp, dossier, gOf, locked, myTeams, pendingFor, progress, reviewerName, reviewRoute, reviewTeam, submitTeam, TEAM, TEAMS, user } from '../state/model';
 import { emit, go, notify, openModal, ui } from '../state/ui';
 
 /** Ouvre le dossier d'une équipe en examen (Propositions filtré sur l'équipe, boutons Renvoyer et Valider). */
@@ -9,12 +9,12 @@ export function inspect(id:string) {
   go('saisie');
   emit();
 }
-/** Confirmation de « Valider ma saisie », avec tout ce que le manager doit avoir en tête avant d'envoyer. */
+/** Confirmation de « Transmettre mes propositions », avec tout ce que le manager doit avoir en tête avant d'envoyer. */
 export function validerSaisie(id:string, after?:()=>void) {
   const p = progress([id]);
   const remaining = p.n-p.exam, n = aTransmettre(id);
   openModal({
-    title:'Valider ma saisie',
+    title:'Transmettre mes propositions',
     text:`${TEAM[id].nom} · ${p.exam} sur ${p.n} salariés examinés.`,
     items:[
       n ? `${n > 1 ? n + ' propositions seront transmises' : '1 proposition sera transmise'}, brouillons compris.` : 'Aucune proposition : l’équipe sera transmise sans mesure.',
@@ -22,7 +22,7 @@ export function validerSaisie(id:string, after?:()=>void) {
       ...(remaining ? [remaining > 1 ? remaining + ' salariés non examinés resteront sans proposition.' : '1 salarié non examiné restera sans proposition.'] : []),
       `La saisie sera verrouillée et transmise à ${reviewerName(reviewRoute(id)[0])}.`,
     ],
-    noInput:true,ok:'Valider et verrouiller',
+    noInput:true,ok:'Confirmer la transmission',
     onOk:() => {submitTeam(id,notify);after?.();emit();}
   });
 }
@@ -38,9 +38,9 @@ function decide(id:string,back:boolean) {
     onOk:v => {reviewTeam(id,back ? v : null,notify);emit();}
   });
 }
-export function ReviewFlow() {
+export function ReviewFlow({ showQueue = false }: { showQueue?: boolean }) {
   const u=user(), mgr=u.role==='manager', home=ui.base==='accueil', table=ui.base==='saisie';
-  if (!home && !table) return null;
+  if (!table && !(home && showQueue)) return null;
   const ids = mgr ? myTeams(u) : TEAMS.map(t => t.id);
   const open=camp().statut==='ouverte';
   const rows=ids.filter(id => {
@@ -85,8 +85,8 @@ export function ReviewFlow() {
           </details>
         </div>
         <div className="review-actions">
-          {mgr && open && !locked(id) && <button className="btn pri" onClick={()=>validerSaisie(id)}>Valider ma saisie</button>}
-          {mine && !focused && <button className="btn pri" onClick={()=>inspect(id)}>Examiner le dossier</button>}
+          {mgr && open && !locked(id) && <button className="btn pri" onClick={()=>validerSaisie(id)}>Transmettre mes propositions</button>}
+          {mine && !focused && <button className={home ? "btn" : "btn pri"} onClick={()=>inspect(id)}>Examiner le dossier</button>}
           {mine && focused && open && <>
             <button className="btn" onClick={()=>decide(id,true)}>Renvoyer au manager</button>
             <button className="btn pri" onClick={()=>decide(id,false)}>Valider le dossier</button>
@@ -95,12 +95,5 @@ export function ReviewFlow() {
       </article>;
     })}
   </section>;
-  if (home && rows.some(id=>hierarchy(id).length>selectedPath().length)) {
-    if (mgr && !rows.some(id=>dossier(id))) return null;
-    return <details className="review-settings" key={u.id+JSON.stringify(selectedPath())}>
-      <summary>{mgr ? 'Suivi des validations' : waiting.length+' dossier'+(waiting.length>1?'s':'')+' à valider'}</summary>
-      {content}
-    </details>;
-  }
   return content;
 }
