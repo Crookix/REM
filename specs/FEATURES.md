@@ -5,6 +5,7 @@ Une ligne par fonctionnalité : ce qu'elle fait, d'où elle vient (PR ou commit)
 - « **Adri** » : décision d'Adri.
 - « *choix par défaut* » : choix de Claude, pas encore confirmé.
 - Une fonctionnalité qui a son propre dossier dans `specs/` y a son suivi détaillé.
+- Qui peut faire chaque fonctionnalité, et à quels endroits de l'application : [QUI-FAIT-QUOI.md](QUI-FAIT-QUOI.md).
 
 Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise à jour : 17 décembre 2026 (PR 40).
 
@@ -22,6 +23,7 @@ Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise �
 | Mode démo sans serveur, données fictives dans le navigateur | PR 1, PR 2 | — | — |
 | Version de recette en un seul fichier HTML (`npm run build:recette`) | PR 3 | Adri (15 déc.) : ne plus lui envoyer de recette ni de captures, sauf s'il en demande | — |
 | Documentation technique (architecture, règles, parcours, API, données, plan Python, points à valider) | PR 16, 17, 20 | — | tout le dossier `docs/technique/` |
+| Carte « qui fait quoi et où » : rôles, droits et endroits de chaque fonctionnalité, avec les doublons et incohérences repérés | PR 41 | Adri (17 déc.) : pour repérer les doublons | [QUI-FAIT-QUOI.md](QUI-FAIT-QUOI.md) |
 | Spec Kit (`/speckit-*`) et skills gstack dans les sessions Claude Code | PR 14, 21 | Spec Kit pour la spec, gstack pour la relecture, les tests et la PR (`CLAUDE.md`) | — |
 
 ## 2. Campagne
