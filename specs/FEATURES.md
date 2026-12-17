@@ -7,7 +7,7 @@ Une ligne par fonctionnalité : ce qu'elle fait, d'où elle vient (PR ou commit)
 - Une fonctionnalité qui a son propre dossier dans `specs/` y a son suivi détaillé.
 - Qui peut faire chaque fonctionnalité, et à quels endroits de l'application : [QUI-FAIT-QUOI.md](QUI-FAIT-QUOI.md).
 
-Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise à jour : 17 décembre 2026 (PR 42).
+Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise à jour : 17 décembre 2026 (PR 43).
 
 ## Historique de `main` à connaître
 
@@ -32,6 +32,7 @@ Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise �
 |---|---|---|---|
 | Campagnes en préparation, ouverte, clôturée ; créées et gérées par les RH | PR 1, PR 9 | Adri : les RH gèrent tout dans la campagne ; pas d'assistant de création | RG-01 à RG-08 |
 | Calendrier (ouverture, transmission, validation finale, clôture) et dates libres ajoutées | PR 9, PR 24 | Adri : nom, calendrier et statut seulement. Un calendrier incohérent est refusé, et la création comme la suppression d'une campagne en préparation sont confirmées | RG-01 à RG-08 |
+| Jalons avec action (« Fermer la saisie », « Rouvrir la saisie ») et saisie ouverte ou fermée par direction | PR 43 | Adri (17 déc.) : un jalon « fin de saisie » bloque la saisie des managers ; les RH ouvrent ou ferment ensuite la saisie d'une direction. *Choix par défaut* : action automatique le jour du jalon ; le réglage par direction prime sur les jalons ; « Valider ma saisie » et les dossiers renvoyés restent possibles saisie fermée. Suivi : [002-jalons-actions](002-jalons-actions/feature.md) | RG-05a, RG-05b, RG-31 |
 | Tout reste modifiable après l'ouverture, avec un avertissement et un historique | PR 9 | Adri | RG-120 |
 | Annuler la dernière action | PR 1 | — | RG-120 |
 

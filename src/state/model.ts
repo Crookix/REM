@@ -32,6 +32,8 @@ import type {
   ExcKind,
   ImportData,
   ImportedEmployee,
+  Jalon,
+  JalonAction,
   LogEntry,
   Measure,
   Measures,
@@ -952,7 +954,10 @@ export function canEdit(nni: string, t: MType) {
   if (exclu(nni)) return false;
   if (t === 'jd' && !jddOk(nni) && !(m && m.val)) return false;
   if (u.role === 'manager')
-    return myTeams(u).includes(EMP[nni].team) && (!locked(EMP[nni].team) || (!!m && m.st === 'renvoyee'));
+    return (
+      myTeams(u).includes(EMP[nni].team) &&
+      (!!m && m.st === 'renvoyee' ? true : !saisieBloquee(EMP[nni].team))
+    );
   // la personne qui a le dossier de l'équipe en main peut ajuster une mesure avant de valider le dossier
   return pendingFor(EMP[nni].team) === u.id && !!m && m.st === 'transmise';
 }
@@ -2018,7 +2023,7 @@ export const revMode = (n: string): RevMode => {
 };
 export function setRev(n: string, mode: RevMode | boolean, notify: Notify) {
   const md: RevMode = mode === true ? 'none' : mode === false ? '' : mode;
-  if (locked(EMP[n].team) || !myTeams(user()).includes(EMP[n].team) || camp().statut !== 'ouverte') return;
+  if (saisieBloquee(EMP[n].team) || !myTeams(user()).includes(EMP[n].team) || camp().statut !== 'ouverte') return;
   snap();
   const r = perCamp('rev');
   if (md) r[n] = (md === 'ok' ? 'ok:' : 'none:') + now();
@@ -2488,7 +2493,7 @@ const FIELD_LIB: Record<string, string> = {
 };
 /** Jalons ajoutés au calendrier par les RH. */
 export const jalons = () => [...(camp().jalons || [])].sort((a, b) => a.date.localeCompare(b.date));
-export function addJalon(lib: string, date: string, notify: Notify) {
+export function addJalon(lib: string, date: string, notify: Notify, action?: JalonAction) {
   if (!canAdm()) return false;
   if (!lib.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     notify('Indiquez le nom et la date du jalon.');
@@ -2496,20 +2501,24 @@ export function addJalon(lib: string, date: string, notify: Notify) {
   }
   snap();
   const c = camp();
-  c.jalons = [...(c.jalons || []), { id: Date.now().toString(36), lib: lib.trim(), date }];
-  trace(`Campagne · date ajoutée : ${lib.trim()} le ${fD(date)}`);
+  c.jalons = [...(c.jalons || []), { id: Date.now().toString(36), lib: lib.trim(), date, ...(action ? { action } : {}) }];
+  trace(`Campagne · date ajoutée : ${lib.trim()} le ${fD(date)}${action ? ' · ' + JALON_ACTIONS[action].toLowerCase() : ''}`);
   save();
   notify('Date ajoutée au calendrier.', true);
   return true;
 }
-export function setJalon(id: string, patch: { lib?: string; date?: string }) {
+export function setJalon(id: string, patch: { lib?: string; date?: string; action?: JalonAction | '' }) {
   const c = camp(),
     j = c.jalons?.find((x) => x.id === id);
   if (!canAdm() || !j) return;
   snap();
   if (patch.lib !== undefined && patch.lib.trim()) j.lib = patch.lib.trim();
   if (patch.date) j.date = patch.date;
-  trace(`Campagne · ${j.lib} : ${fD(j.date)}`);
+  if (patch.action !== undefined) {
+    if (patch.action) j.action = patch.action;
+    else delete j.action;
+  }
+  trace(`Campagne · ${j.lib} : ${fD(j.date)}${j.action ? ' · ' + JALON_ACTIONS[j.action].toLowerCase() : ''}`);
   save();
 }
 export function removeJalon(id: string) {
@@ -2520,6 +2529,51 @@ export function removeJalon(id: string) {
   c.jalons = c.jalons!.filter((x) => x.id !== id);
   trace(`Campagne · date retirée : ${j.lib}`);
   save();
+}
+
+/* ---------- saisie ouverte ou fermée : jalons à action et réglage par direction ---------- */
+
+export const JALON_ACTIONS: Record<JalonAction, string> = {
+  fermer: 'Fermer la saisie',
+  ouvrir: 'Rouvrir la saisie',
+};
+export type SaisieForce = '' | 'ouverte' | 'fermee';
+
+/** Dernier jalon à action déjà atteint (jour du jalon compris), ou null. À date égale, le dernier ajouté l'emporte. */
+export function jalonActif(c: Campaign = camp(), t: string = today()) {
+  let last: Jalon | null = null;
+  for (const j of c.jalons || []) if (j.action && j.date <= t && (!last || j.date >= last.date)) last = j;
+  return last;
+}
+/** État de la saisie d'une direction : ouverte ou fermée, et d'où il vient (réglage RH, jalon, ou rien). */
+export function saisieDir(group: string, c: Campaign = camp(), t: string = today()) {
+  const force = c.saisieDir?.[group];
+  if (force) return { ouverte: force === 'ouverte', force: force as SaisieForce, jalon: null as Jalon | null };
+  const j = jalonActif(c, t);
+  return { ouverte: !j || j.action === 'ouvrir', force: '' as SaisieForce, jalon: j };
+}
+/** La saisie des managers de cette équipe est-elle fermée (par un jalon ou par les RH) ? Toujours non hors campagne ouverte. */
+export function saisieFermee(team: string, c: Campaign = camp(), t: string = today()) {
+  if (c.statut !== 'ouverte' || !TEAM[team]) return false;
+  return !saisieDir(gOf(team), c, t).ouverte;
+}
+/** Le manager ne peut plus rien changer : dossier en validation, ou saisie fermée (sauf dossier renvoyé, qui reste corrigeable). */
+export const saisieBloquee = (team: string) => locked(team) || (saisieFermee(team) && !dossier(team)?.reason);
+/** Nombre de directions dont la saisie est fermée. */
+export const nbDirFermees = (c: Campaign = camp(), t: string = today()) => grps().filter((g) => !saisieDir(g, c, t).ouverte).length;
+/** Les RH ouvrent ou ferment la saisie d'une direction ; « » la rend au calendrier. */
+export function setSaisieDir(group: string, v: SaisieForce) {
+  const c = camp();
+  if (!canAdm() || c.statut === 'cloturee' || !grps().includes(group)) return false;
+  snap();
+  if (v) (c.saisieDir ??= {})[group] = v;
+  else if (c.saisieDir) {
+    delete c.saisieDir[group];
+    if (!Object.keys(c.saisieDir).length) delete c.saisieDir;
+  }
+  trace(`Campagne · saisie ${group} : ${v === 'ouverte' ? 'ouverte' : v === 'fermee' ? 'fermée' : 'selon le calendrier'}`);
+  save();
+  return true;
 }
 export function setCampLib(k: EnvKey, raw: string) {
   snap();

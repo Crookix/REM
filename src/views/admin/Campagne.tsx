@@ -3,7 +3,7 @@ import { today } from '../../domain/calendar';
 import { fD, num } from '../../domain/format';
 import { CommitInput } from '../../components/CommitInput';
 import { Icon } from '../../components/Icon';
-import type { Campaign } from '../../domain/types';
+import type { Campaign, JalonAction } from '../../domain/types';
 import {
   addJalon,
   camp,
@@ -14,7 +14,13 @@ import {
   checkNewCamp,
   createCamp,
   deleteCamp,
+  grps,
+  JALON_ACTIONS,
+  nbDirFermees,
   phase,
+  saisieDir,
+  setSaisieDir,
+  type SaisieForce,
   PHASE_LIB,
   type CampDate,
   type NewCampInput,
@@ -260,6 +266,33 @@ function Calendrier() {
   const [lib, setLib] = useState('');
   const [date, setDate] = useState('');
   const [dErr, setDErr] = useState('');
+  const [act, setAct] = useState<JalonAction | ''>('');
+  /** Si le changement ouvre ou ferme la saisie dès aujourd'hui, on demande confirmation. */
+  const guard = (next: Campaign, run: () => void) => {
+    const a = c.statut === 'ouverte' ? nbDirFermees(c) : 0,
+      b = c.statut === 'ouverte' ? nbDirFermees(next) : 0;
+    if (a === b) return run();
+    const n = Math.abs(b - a),
+      dirs = `${n} direction${n > 1 ? 's' : ''}`;
+    openModal({
+      title: b > a ? 'Fermer la saisie dès aujourd’hui ?' : 'Rouvrir la saisie dès aujourd’hui ?',
+      text: b > a ? `La saisie se ferme tout de suite pour ${dirs}.` : `La saisie rouvre tout de suite pour ${dirs}.`,
+      noInput: true,
+      ok: 'Enregistrer quand même',
+      onOk: run,
+    });
+  };
+  const withJalon = (id: string, patch: { date?: string; action?: JalonAction | '' }): Campaign => ({
+    ...c,
+    jalons: (c.jalons || []).map((j) =>
+      j.id !== id ? j : { ...j, ...(patch.date ? { date: patch.date } : {}), ...(patch.action !== undefined ? { action: patch.action || undefined } : {}) },
+    ),
+  });
+  const editJalon = (id: string, patch: { date?: string; action?: JalonAction | '' }) =>
+    guard(withJalon(id, patch), () => {
+      setJalon(id, patch);
+      emit();
+    });
   const order = c.ouv < c.trans && c.trans < c.arb && c.arb <= c.clo;
   const field = (f: keyof Campaign, v: string) => {
     setCampField(f, v, num);
@@ -297,6 +330,7 @@ function Calendrier() {
         />
       </td>
       <td />
+      <td />
     </tr>
   );
   return (
@@ -329,7 +363,8 @@ function Calendrier() {
             <tr>
               <th>Étape</th>
               <th>Date</th>
-              <th aria-label="Actions" />
+              <th>Action</th>
+              <th aria-label="Retirer" />
             </tr>
           </thead>
           <tbody>
@@ -343,6 +378,7 @@ function Calendrier() {
                   <CommitInput
                     className="cell"
                     aria-label="Nom de la date"
+                    style={{ width: '100%', minWidth: 180, textAlign: 'left' }}
                     value={j.lib}
                     disabled={!ok}
                     onCommit={(v) => {
@@ -360,20 +396,38 @@ function Calendrier() {
                     disabled={!ok}
                     onChange={(e) => {
                       if (!e.target.value) return;
-                      setJalon(j.id, { date: e.target.value });
-                      emit();
+                      editJalon(j.id, { date: e.target.value });
                     }}
                   />
+                </td>
+                <td>
+                  <select
+                    className="cell"
+                    aria-label={`Action de ${j.lib}`}
+                    style={{ minWidth: 180, textAlign: 'left' }}
+                    value={j.action || ''}
+                    disabled={!ok}
+                    onChange={(e) => editJalon(j.id, { action: e.target.value as JalonAction | '' })}
+                  >
+                    <option value="">Aucune</option>
+                    {(Object.keys(JALON_ACTIONS) as JalonAction[]).map((k) => (
+                      <option key={k} value={k}>
+                        {JALON_ACTIONS[k]}
+                      </option>
+                    ))}
+                  </select>
                 </td>
                 <td>
                   {ok && (
                     <button
                       className="btn sm"
-                      onClick={() => {
-                        removeJalon(j.id);
-                        notify('Date retirée.', true);
-                        emit();
-                      }}
+                      onClick={() =>
+                        guard({ ...c, jalons: (c.jalons || []).filter((x) => x.id !== j.id) }, () => {
+                          removeJalon(j.id);
+                          notify('Date retirée.', true);
+                          emit();
+                        })
+                      }
                     >
                       Retirer
                     </button>
@@ -393,11 +447,16 @@ function Calendrier() {
           style={{ alignItems: 'flex-end', marginTop: 12 }}
           onSubmit={(e) => {
             e.preventDefault();
-            if (addJalon(lib, date, notify)) {
-              setLib('');
-              setDate('');
-            }
-            emit();
+            const run = () => {
+              if (addJalon(lib, date, notify, act || undefined)) {
+                setLib('');
+                setDate('');
+                setAct('');
+              }
+              emit();
+            };
+            if (!lib.trim() || !date || !act) return run();
+            guard({ ...c, jalons: [...(c.jalons || []), { id: '~', lib, date, action: act }] }, run);
           }}
         >
           <label className="field" htmlFor="j-lib" style={{ flex: '1 1 220px' }}>
@@ -413,6 +472,17 @@ function Calendrier() {
             Le
             <input id="j-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </label>
+          <label className="field" htmlFor="j-act">
+            Action
+            <select id="j-act" value={act} onChange={(e) => setAct(e.target.value as JalonAction | '')}>
+              <option value="">Aucune</option>
+              {(Object.keys(JALON_ACTIONS) as JalonAction[]).map((k) => (
+                <option key={k} value={k}>
+                  {JALON_ACTIONS[k]}
+                </option>
+              ))}
+            </select>
+          </label>
           <button className="btn" disabled={!lib.trim() || !date}>
             Ajouter
           </button>
@@ -422,10 +492,83 @@ function Calendrier() {
   );
 }
 
+/** Saisie par direction : état du jour, et réglage des RH qui prime sur les jalons. */
+function SaisieDirections() {
+  const c = camp(),
+    ok = canAdm() && c.statut !== 'cloturee',
+    gs = grps();
+  if (!gs.length) return null;
+  const set = (g: string, v: SaisieForce) => {
+    const was = saisieDir(g).ouverte,
+      next: Campaign = { ...c, saisieDir: { ...(c.saisieDir || {}), [g]: v || undefined } as Campaign['saisieDir'] };
+    if (!v) delete next.saisieDir![g];
+    const will = saisieDir(g, next).ouverte;
+    const run = () => {
+      if (setSaisieDir(g, v)) notify('Enregistré.', true);
+      emit();
+    };
+    if (c.statut !== 'ouverte' || was === will) return run();
+    openModal({
+      title: will ? `Rouvrir la saisie de ${g} ?` : `Fermer la saisie de ${g} ?`,
+      text: will ? 'Les managers de cette direction peuvent de nouveau saisir.' : 'Les managers de cette direction ne peuvent plus saisir.',
+      noInput: true,
+      ok: will ? 'Rouvrir' : 'Fermer',
+      onOk: run,
+    });
+  };
+  return (
+    <section>
+      <h2>Saisie par direction</h2>
+      <div className="scroll">
+        <table className="rg-t">
+          <thead>
+            <tr>
+              <th>Direction</th>
+              <th>Saisie</th>
+              <th>Réglage</th>
+            </tr>
+          </thead>
+          <tbody>
+            {gs.map((g) => {
+              const st = saisieDir(g);
+              return (
+                <tr key={g}>
+                  <td>
+                    <b>{g}</b>
+                  </td>
+                  <td>
+                    <span className={'pill ' + (st.ouverte ? 'tr' : 'rv')}>{st.ouverte ? 'Ouverte' : 'Fermée'}</span>
+                    {!st.force && st.jalon && <span className="sub">{st.jalon.lib}</span>}
+                  </td>
+                  <td>
+                    <select
+                      className="cell"
+                      aria-label={`Saisie de ${g}`}
+                      style={{ minWidth: 200, textAlign: 'left' }}
+                      value={st.force}
+                      disabled={!ok}
+                      onChange={(e) => set(g, e.target.value as SaisieForce)}
+                    >
+                      <option value="">Selon le calendrier</option>
+                      <option value="ouverte">Ouverte</option>
+                      <option value="fermee">Fermée</option>
+                    </select>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 export function Campagne() {
   return (
     <div className="adm one">
       <Calendrier key={camp().id} />
+      <SaisieDirections />
       <Liste />
     </div>
   );

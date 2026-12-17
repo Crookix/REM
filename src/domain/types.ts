@@ -142,10 +142,13 @@ export interface RepCfg {
   fix: Record<string, number>;
 }
 
+/** Action portée par un jalon, appliquée le jour du jalon : fermer ou rouvrir la saisie des managers. */
+export type JalonAction = 'fermer' | 'ouvrir';
 export interface Jalon {
   id: string;
   lib: string;
   date: string;
+  action?: JalonAction;
 }
 
 export interface Plage {
@@ -199,6 +202,8 @@ export interface Campaign {
   regles?: Record<string, Partial<Regle>>;
   /** Dates ajoutées par les RH au calendrier (réunion CODIR, annonces…). */
   jalons?: Jalon[];
+  /** Saisie forcée par les RH pour une direction : prime sur les jalons tant qu'elle est posée. */
+  saisieDir?: Record<string, 'ouverte' | 'fermee'>;
   /** Alertes sur les salariés : seuils en années (0 : alerte désactivée). */
   alertes?: { sansNR?: number; tempsGF?: number };
   /** Seuils sur les montants, en % (du fixe, ou de l'assiette de la prime) : au-delà, montant à vérifier ; au-delà du plafond, montant refusé. 0 : désactivé. */
