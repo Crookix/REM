@@ -149,7 +149,7 @@ export function Admin() {
           </button>
         </div>
       )}
-      {c.statut === 'ouverte' && canAdm() && tab !== 'historique' && (
+      {c.statut === 'ouverte' && canAdm() && tab !== 'historique' && tab !== 'droits' && (
         <div className="callout w">
           <Icon n="alert" s={18} />
           <div style={{ flex: 1 }}>

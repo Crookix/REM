@@ -16,8 +16,8 @@ import {
   type Saisie,
   sansPerimetre,
 } from '../../state/habilitations';
-import { E, EMP, TEAM } from '../../state/model';
-import { connecte } from '../../state/session';
+import { E, EMP, TEAM, user } from '../../state/model';
+import { connecte, session } from '../../state/session';
 import { notify } from '../../state/ui';
 
 /** Ce que permet chaque rôle (lecture seule : les contrôles sont dans l'application). */
@@ -29,7 +29,7 @@ const MATRICE: [string, ...Profil[]][] = [
   ['Poser une exception sur un salarié', 'admin', 'rh'],
   ['Attribuer les NR aux directions', 'admin', 'rh'],
   ['Fixer les autres enveloppes', 'admin', 'rh', 'direction'],
-  ['Répartir les NR de sa direction', 'codir'],
+  ['Répartir les NR d’une direction entre ses équipes', 'admin', 'rh', 'codir'],
   ['Saisir et transmettre les propositions de son équipe ou de son périmètre', 'manager', 'saisie'],
   ['Valider ou renvoyer un dossier, en ajustant une proposition si besoin', 'direction', 'codir', 'mdm'],
   ['Signaler une anomalie', 'admin', 'rh'],
@@ -79,13 +79,13 @@ function Formulaire({
   return (
     <div className="hab-form">
       <h3>{h ? `Modifier le rôle de ${h.nom || h.nni}` : 'Ajouter un rôle'}</h3>
-      <p className="note">
-        {h
-          ? 'La personne devra se reconnecter pour que le changement s’applique.'
-          : 'Pour donner un deuxième rôle à une personne déjà habilitée, saisissez le même NNI : elle choisira son rôle actif dans son profil.'}
-      </p>
       <div className="bar" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
-        {!h && E.length > 0 && (
+        {h ? (
+          <label className="field" htmlFor="hb-nni">
+            NNI
+            <input id="hb-nni" type="text" value={s.nni} disabled />
+          </label>
+        ) : (
           <label className="field" htmlFor="hb-sal">
             Salarié
             <input
@@ -96,9 +96,12 @@ function Formulaire({
               placeholder="Nom ou NNI"
               value={sal}
               onChange={(e) => {
-                setSal(e.target.value);
-                const nni = /\(([^()]+)\)\s*$/.exec(e.target.value)?.[1];
+                const v = e.target.value;
+                setSal(v);
+                setErr('');
+                const nni = /\(([^()]+)\)\s*$/.exec(v)?.[1];
                 if (nni && EMP[nni]) setS({ ...s, nni, nom: EMP[nni].nom });
+                else setS({ ...s, nni: v.trim(), nom: '' });
               }}
             />
             <datalist id="hb-sal-l">
@@ -110,34 +113,25 @@ function Formulaire({
             </datalist>
           </label>
         )}
-        <label className="field" htmlFor="hb-nni">
-          NNI
-          <input
-            id="hb-nni"
-            type="text"
-            autoComplete="off"
-            value={s.nni}
-            disabled={!!h}
-            onChange={(e) => setS({ ...s, nni: e.target.value })}
-          />
-        </label>
-        <label className="field" htmlFor="hb-nom">
-          Nom
-          <input
-            id="hb-nom"
-            type="text"
-            autoComplete="off"
-            placeholder={connu ? connu.nom || '' : 'Prénom Nom'}
-            value={s.nom}
-            onChange={(e) => setS({ ...s, nom: e.target.value })}
-          />
-        </label>
+        {(h || (/^(?=.*\d)[A-Za-z0-9._-]+$/.test(s.nni) && !EMP[s.nni] && !connu)) && (
+          <label className="field" htmlFor="hb-nom">
+            Nom
+            <input
+              id="hb-nom"
+              type="text"
+              autoComplete="off"
+              placeholder="Prénom Nom"
+              value={s.nom}
+              onChange={(e) => setS({ ...s, nom: e.target.value })}
+            />
+          </label>
+        )}
         <label className="field" htmlFor="hb-role">
           Rôle
           <select
             id="hb-role"
             value={s.profil}
-            onChange={(e) => setS({ ...s, profil: e.target.value as Profil, equipe: '' })}
+            onChange={(e) => { setErr(''); setS({ ...s, profil: e.target.value as Profil, equipe: '' }); }}
           >
             {PROFILS.map((x) => (
               <option key={x.v} value={x.v}>
@@ -150,7 +144,7 @@ function Formulaire({
           <label className="field" htmlFor="hb-eq">
             {p.perimetre}
             {groupes.length ? (
-              <select id="hb-eq" value={s.equipe} onChange={(e) => setS({ ...s, equipe: e.target.value })}>
+              <select id="hb-eq" value={s.equipe} onChange={(e) => { setErr(''); setS({ ...s, equipe: e.target.value }); }}>
                 <option value="">Choisir…</option>
                 {horsListe && <option value={s.equipe}>{s.equipe}</option>}
                 {groupes.map((g) => (
@@ -229,6 +223,7 @@ export function Droits() {
     try {
       await retirer(id, etat);
       notify('Rôle retiré.');
+      setCle((k) => k + 1);
     } catch (e) {
       notify(e instanceof Error ? e.message : String(e));
     }
@@ -236,16 +231,13 @@ export function Droits() {
     void recharger();
   };
   const mod = !!etat?.modifiable;
+  // Sa propre ligne : pas de modification ni de retrait de ses propres droits.
+  const moiNni = session.k === 'connecte' ? session.moi.nni : etat?.habilitations.find((h) => h.nom === user().nom && profilOf(h) === 'admin')?.nni;
 
   return (
     <>
       <section>
         <h2>Habilitations</h2>
-        <p className="note">
-          Qui a accès à REM, avec quel rôle et sur quel périmètre. Une personne peut cumuler plusieurs rôles (par exemple RH et
-          manager d’une équipe) et choisit son rôle actif dans son profil.
-          {!mod && etat && ' Seul l’administrateur donne ou retire des droits.'}
-        </p>
         {!connecte() && (
           <div className="callout b">
             <Icon n="info" s={18} />
@@ -306,7 +298,7 @@ export function Droits() {
                         <td className="num">{h.maj_le ? fD(h.maj_le.slice(0, 10)) : '–'}</td>
                         {mod && (
                           <td style={{ whiteSpace: 'nowrap' }}>
-                            {aRetirer === h.id ? (
+                            {h.nni === moiNni ? null : aRetirer === h.id ? (
                               <>
                                 <button
                                   className="btn sm pri"
