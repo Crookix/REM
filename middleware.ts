@@ -1,8 +1,9 @@
 /*
  * Démo publique sur Vercel (Routing Middleware) : la garde d'accès commune est dans demo/acces.ts.
+ * Les imports portent l'extension .js : Vercel compile chaque fichier sans l'empaqueter.
  */
 import { next } from '@vercel/functions';
-import { garder } from './demo/acces';
+import { garder } from './demo/acces.js';
 
 declare const process: { env: Record<string, string | undefined> };
 

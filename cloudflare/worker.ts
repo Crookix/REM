@@ -4,7 +4,7 @@
  * le build Vite (dist/) par la liaison ASSETS. Cloudflare n'applique pas public/_headers aux réponses
  * d'un Worker : les en-têtes de sécurité sont donc posés ici, avec les mêmes valeurs.
  */
-import { garder } from '../demo/acces';
+import { garder } from '../demo/acces.js';
 
 interface Env {
   ASSETS: { fetch(req: Request): Promise<Response> };

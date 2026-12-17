@@ -6,7 +6,7 @@
  * déconnecte tout le monde. La page elle-même est dans demo/page.ts.
  * Utilisé par middleware.ts (Vercel) et cloudflare/worker.ts ; le serveur d'entreprise (server/) l'ignore.
  */
-import { pageMotDePasse } from './page';
+import { pageMotDePasse } from './page.js';
 
 export const CHEMIN = '/__demo';
 export const COOKIE = 'rem_demo';

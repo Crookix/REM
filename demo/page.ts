@@ -2,7 +2,7 @@
  * Page de mot de passe de la démo REMCO, avec le vélo 3D (demo/velo.ts).
  * Indépendante de l'hébergeur : le middleware Vercel l'utilise, un Worker Cloudflare peut faire de même.
  */
-import { velo } from './velo';
+import { velo } from './velo.js';
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
