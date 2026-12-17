@@ -12,9 +12,11 @@ Le [registre des fonctionnalités](../specs/FEATURES.md) relie les changements �
 | 2 · Sécuriser la validation | Réalisée, lot 3 | Comparaison avant/après, retransmission sans changement, identification des corrections, alertes et prochain destinataire. |
 | 3 · Alléger les tableaux de bord | Réalisée, lot 4 | Présenter les tâches et anomalies avant l’avancement, les enveloppes et les analyses. |
 | 4 · Réorganiser l’administration | Réalisée, périmètre du lot 5 | Quatre catégories, douze rubriques, accès adapté à la taille de l’écran et titres distincts. |
-| 5 · Harmoniser le vocabulaire | Partielle, lot 6 | Les libellés de transmission sont harmonisés. Revoir notamment « Reportings », « Renvoyer au manager » et « Annonce faite ». |
+| 5 · Harmoniser le vocabulaire | Réalisée, lot 6 | Bilans et analyses, demandes de correction, annonces, alertes et statuts de validation. |
 
 ### Vérifications réalisées
+
+- P5 · La branche `ux/priorite-5-vocabulaire` reprend la priorité 3 et harmonise les libellés ([a910f460](https://github.com/Crookix/REM/commit/a910f460a3db53599f3c4a752b13ab50886ce77c)). Les 145 tests, le contrôle TypeScript et la compilation Vite passent. Sur données de démonstration à 390 et 1 366 px, Chromium a vérifié la recherche des bilans avec les deux intitulés, le filtre des alertes RH, la demande de correction, le marquage d’une annonce et son annulation.
 
 - P3 · 145 tests réussis, contrôle TypeScript et compilation Vite. Dans Chromium, 15 profils de démonstration vérifiés à 390, 768 et 1 366 px. Contrôles de l’ordre des sections, du dépliage des analyses et des débordements horizontaux. Navigation vers les enveloppes vérifiée sur ordinateur pour un manager et un profil RH.
 

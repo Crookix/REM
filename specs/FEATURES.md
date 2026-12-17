@@ -143,6 +143,14 @@ Les changements ci-dessous sont cumulés sur `ux/priorite-1-parcours-metier`. Le
 | Accueil manager | [1b5e8ce2](https://github.com/Crookix/REM/commit/1b5e8ce246b20b2ef9b54665df415e0afe2b3fee) | Tâches et alertes avant la revue. Les jauges regroupent les enveloppes, y compris les NR. Un seul récapitulatif de validation. | Interface |
 | Pilotage | [1b5e8ce2](https://github.com/Crookix/REM/commit/1b5e8ce246b20b2ef9b54665df415e0afe2b3fee) | Trois points d’attention visibles puis liste dépliable. Avancement, consommation des enveloppes et analyses détaillées à la demande. | Interface |
 
+### Priorité 5 · Vocabulaire
+
+| Fonctionnalité | Origine | Décision | Règles |
+|---|---|---|---|
+| Bilans et analyses | [a910f460](https://github.com/Crookix/REM/commit/a910f460a3db53599f3c4a752b13ab50886ce77c) | Le menu et la page partagent le même titre. La recherche reconnaît aussi « Reportings ». | Interface |
+| Circuit de validation | [a910f460](https://github.com/Crookix/REM/commit/a910f460a3db53599f3c4a752b13ab50886ce77c) | Le manager transmet ses propositions. Le valideur valide le dossier ou choisit « Demander une correction ». Les filtres indiquent « En validation » et « À corriger ». | Interface |
+| Annonces et alertes | [a910f460](https://github.com/Crookix/REM/commit/a910f460a3db53599f3c4a752b13ab50886ce77c) | « Marquer comme annoncée », « Annuler le marquage » et « Voir les alertes concernées » précisent les actions. | Interface |
+
 ## 9. Droits
 
 | Fonctionnalité | Origine | Décisions | Règles |

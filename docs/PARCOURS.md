@@ -25,7 +25,7 @@ La fiche salarié se parcourt sans onglets supérieurs. Consultez la situation e
 
 Après examen de toute l’équipe, le pied de fiche propose « Transmettre mes propositions ». Vérifiez le récapitulatif et le destinataire avant de choisir « Confirmer la transmission ». La saisie de l’équipe est alors verrouillée. En cas de retour, le motif apparaît dans le dossier.
 
-« Mes propositions » et « Reportings » restent accessibles dans le menu. Pour les salariés validés, y compris ceux sans mesure, relisez le texte de l’annonce puis marquez « Annonce faite » après l’entretien.
+« Mes propositions » et « Bilans et analyses » restent accessibles dans le menu. Pour les salariés validés, y compris ceux sans mesure, relisez le texte de l’annonce puis choisissez « Marquer comme annoncée » après l’entretien. Utilisez « Annuler le marquage » en cas d’erreur.
 
 ### Corriger puis retransmettre
 
@@ -35,7 +35,7 @@ Dans « Corriger mon dossier », consultez le motif et les noms associés aux me
 - **Information** signale notamment un dépassement ou un montant à vérifier. L’envoi reste possible.
 - Si les propositions sont inchangées, relisez le motif, cochez la confirmation puis choisissez « Retransmettre sans modification ». Cette décision figure dans l’historique.
 
-Le récapitulatif indique le destinataire. Le valideur voit l’étape suivante ou la mention « Validation finale », y compris pour un traitement groupé.
+Le récapitulatif indique le destinataire. Pour demander une correction, le valideur choisit « Demander une correction », indique le motif puis clique sur « Envoyer la demande ». Le manager retrouve les salariés concernés avec le filtre « À corriger ». Le valideur voit l’étape suivante ou la mention « Validation finale », y compris pour un traitement groupé.
 
 ## Manager de managers
 
@@ -47,7 +47,7 @@ Il n’y a pas d’arbitrage mesure par mesure. Chaque étape valide le dossier 
 
 1. **Accueil** : « Examiner le dossier à valider » ouvre le dossier unique. Si plusieurs dossiers attendent, le bouton déplie la liste.
 2. **Validations** : les dossiers en attente, puis les mesures par état (en validation, avec alerte RH, renvoyées, validées, pas encore transmises).
-3. **Suivi des enveloppes** et **Reportings** pour le suivi et les exports.
+3. **Suivi des enveloppes** et **Bilans et analyses** pour consulter les résultats. Le terme « Reportings » reste reconnu dans la recherche rapide.
 
 La réserve CODIR, attribuée par la Direction ou les RH, est validée d’office.
 

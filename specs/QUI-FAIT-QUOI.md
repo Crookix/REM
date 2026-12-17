@@ -88,7 +88,7 @@ Le menu de gauche est construit par `navFor` (`src/state/ui.ts`). Il a trois rub
 | Campagne › Répartir les NR | — | — | — | ✅ | — | — | — | — |
 | Campagne › Annonces | — | — | — | — | — | ✅ | ✅ | — |
 | Suivi › Suivi des enveloppes | ✅ | ✅ | ✅ | ✅ | ✅ | — | — | ✅ |
-| Suivi › Reportings | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Suivi › Bilans et analyses | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Référentiel › Organigramme | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Référentiel › Paramètres (12 rubriques) | ✅ | ✅ | 👁️ | — | — | — | — | — |
 
@@ -100,13 +100,13 @@ flowchart TB
     M1[Accueil d'équipe] --> M2[Mes propositions]
     M2 --> M3[Fiche salarié]
     M1 --> M4[Annonces]
-    M1 --> M5[Reportings]
+    M1 --> M5[Bilans et analyses]
     M1 --> M6[Organigramme]
   end
   subgraph Circuit["Chef de service, CODIR, Direction"]
     C1["Accueil de pilotage<br/>« Ma direction » pour le CODIR"] --> C2[Propositions]
     C1 --> C3[Enveloppes]
-    C1 --> C4[Reportings]
+    C1 --> C4[Bilans et analyses]
     C1 --> C5[Organigramme]
     C1 -. CODIR seulement .-> C6["Répartir les NR<br/>(Paramètres › Budget › Répartition des enveloppes réduit)"]
     C1 -. Direction seulement .-> C7["Paramètres, en lecture<br/>sauf Enveloppes"]
@@ -115,7 +115,7 @@ flowchart TB
     R1["Accueil « Pilotage RH »<br/>avec « Préparer la campagne »"] --> R2[Paramètres]
     R1 --> R3[Propositions]
     R1 --> R4[Enveloppes]
-    R1 --> R5[Reportings]
+    R1 --> R5[Bilans et analyses]
     R1 --> R6[Organigramme]
     R2 -. Admin seulement .-> R7[Droits : donner et retirer]
   end
@@ -222,7 +222,7 @@ Le menu latéral et la liste « Rubrique » donnent accès aux mêmes écrans. L
 | Valider plusieurs dossiers d'un coup | — | — | 🟡 | 🟡 | 🟡 | — | — | — | Accueil, bloc des dossiers à valider, « Valider les N dossiers » |
 | Comparer les changements après retour | — | — | 🟡 | 🟡 | 🟡 | ✅ | ✅ | — | Dans le dossier accessible, détail « Avant / après le dernier renvoi » |
 | Retransmettre à l’identique | — | — | — | — | — | ✅ | ✅ | — | Confirmation explicite après relecture du motif, inscrite dans l’historique |
-| Renvoyer le dossier au manager, avec un motif | — | — | 🟡 | 🟡 | 🟡 | — | — | — | Propositions filtrée sur l'équipe, « Renvoyer au manager » |
+| Demander une correction au manager, avec un motif | — | — | 🟡 | 🟡 | 🟡 | — | — | — | Propositions filtrée sur l'équipe, « Demander une correction » |
 | Suivre les validations | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 👁️ | Accueil (bouton « Suivre les validations » pour les RH, tuiles, bloc « Suivi des validations ») ; détail du circuit et historique dans chaque ligne |
 
 ```mermaid
@@ -237,7 +237,7 @@ sequenceDiagram
   M->>N: « Transmettre mes propositions » (accueil, bloc de suivi, pied de fiche)
   Note over N: Accueil › « Examiner le dossier »<br/>puis Propositions filtrée
   alt correction
-    N-->>M: « Renvoyer au manager » (motif)
+    N-->>M: « Demander une correction » (motif)
   else accord
     N->>C: « Valider le dossier »
   end
@@ -248,14 +248,14 @@ sequenceDiagram
 
 Chaque valideur peut ajuster une mesure transmise tant que le dossier est chez lui. Si une même personne occupe deux étapes du circuit, une seule étape est gardée.
 
-### 3.7 Annonces, reportings, fiche, aide
+### 3.7 Annonces, bilans et analyses, fiche, aide
 
 | Fonctionnalité | Admin | RH | Dir. | CODIR | N+1 | Mgr | Saisie | Vue | Où et quand |
 |---|---|---|---|---|---|---|---|---|---|
 | Préparer le texte d'une annonce | — | — | — | — | — | ✅ | ✅ | — | **deux endroits** : Annonces, ligne du salarié **et** fiche salarié, bloc « Décisions » |
-| Noter l'entretien d'annonce comme fait | — | — | — | — | — | ✅ | ✅ | — | Annonces |
-| Reportings et bilan | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Suivi › Reportings, limité au périmètre ; bouton « Reportings » des accueils |
-| Exports SI RH (Ariel ACR, EVIC, FG Non Stat) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Suivi › Reportings, « Accéder aux exports » ; aucun contrôle de rôle, voir § 8 |
+| Marquer comme annoncée ou annuler le marquage | — | — | — | — | — | ✅ | ✅ | — | Annonces |
+| Bilans et analyses | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Suivi › Bilans et analyses, sur le périmètre autorisé |
+| Préparation des exports SI RH dans le modèle | — | — | — | — | — | — | — | — | Le menu Bilans et analyses propose la consultation des résultats. Les anciens boutons d’export ont été retirés. |
 | Ouvrir la fiche d'un salarié | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | depuis Propositions, Organigramme, Annonces, l'accueil, la recherche, Paramètres › Imports et organisation |
 | Nuage GF/NR selon l'âge, points nommés | ✅ | ✅ | ✅ | ✅ | — | — | — | — | fiche salarié ; Manager, N+1, Saisie et Vue voient des points anonymes |
 | Recherche (Ctrl K) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | barre du haut, Ctrl K ou « / » ; propose les pages du menu de la personne et les salariés de son périmètre |
