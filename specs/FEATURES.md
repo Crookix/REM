@@ -99,7 +99,7 @@ Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise �
 | Propositions (les validations y sont fusionnées), en cartes sur téléphone | PR 15, PR 32 | Adri | — |
 | Fiche salarié : historique sur 5 ans, nuage GF/NR selon l'âge (anonyme pour les managers) | PR 1 | Adri | — |
 | Annonces : texte préparé et entretien noté | PR 2, PR 25 | — | RG-110 à RG-115 |
-| Reportings, bilan et exports SI RH (Ariel ACR, EVIC, FG Non Stat) | PR 1, PR 8 | Adri : les fichiers d'export seront traités plus tard ; codes motif à confirmer | RG-110 à RG-115 |
+| Reportings et bilan ; exports SI RH (Ariel ACR, EVIC, FG Non Stat) préparés dans le modèle, sans bouton dans l’écran | PR 1, PR 8, PR à venir | Adri : les fichiers d'export seront traités plus tard ; codes motif à confirmer. Adri (17 déc.) : retrait des exports par copier-coller du bilan, une fonction d'export dédiée viendra | RG-110 à RG-115 |
 | Recherche (Ctrl K) et tiroir Aide, à la place de l'assistant | PR 2 | Adri : l'assistant faisait « trop IA » | — |
 | Pas de textes explicatifs dans l'application | règle transversale | Adri (14 déc.) | — |
 
