@@ -9,6 +9,13 @@ describe('démo : page de mot de passe REMCO', () => {
     expect(html).toContain('name="mot_de_passe"');
   });
 
+  it('dessine le peloton en fond, avec un script autonome', () => {
+    const { html } = pageMotDePasse('/');
+    expect(html).toContain('<canvas id="peloton" aria-hidden="true">');
+    expect(html).toMatch(/getElementById\(["']peloton["']\)/);
+    expect(html).toContain('prefers-reduced-motion');
+  });
+
   it('n’autorise que son propre script, par un nonce neuf à chaque page', () => {
     const a = pageMotDePasse('/'),
       b = pageMotDePasse('/');
