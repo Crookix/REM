@@ -81,8 +81,8 @@ describe('répartition automatique dans l\'application', () => {
     M.setUser('ig');
     const heads = M.repState('nr').base;
     expect(M.setRepTaux('nr', 50)).toBe(true);
-    expect(total('nr')).toBe(Math.round(heads / 2));
-    expect(M.repState('nr').total).toBe(Math.round(heads / 2));
+    expect(total('nr')).toBe(Math.floor(heads / 2));
+    expect(M.repState('nr').total).toBe(Math.floor(heads / 2));
   });
 
   it('une valeur saisie à la main reste figée et le reste se répartit', () => {
@@ -102,7 +102,7 @@ describe('répartition automatique dans l\'application', () => {
     M.setUser('ig');
     expect(M.setRepTaux('pp', 5)).toBe(true);
     const ms = teams().reduce((a, t) => a + M.masse(t), 0);
-    expect(total('pp')).toBe(Math.round((ms * 0.05) / 100) * 100);
+    expect(total('pp')).toBe(Math.floor((ms * 0.05) / 100) * 100);
   });
 
   it('le membre du CODIR ajuste sous sa direction, pas ailleurs ni le total', () => {
@@ -118,5 +118,21 @@ describe('répartition automatique dans l\'application', () => {
     expect(M.setRepNode('nr', M.teamKey(mine[0]), 0)).toBe(true);
     expect(mine.reduce((a, t) => a + M.dotOf(t, 'nr'), 0)).toBe(dir);
     M.setUser('ig');
+  });
+
+  it('un taux donne des NR arrondis à l\'entier du dessous, à l\'unité comme sur une ligne', () => {
+    M.setUser('ig');
+    const heads = M.repState('nr').base;
+    // 99,9 NR pour 100 statutaires : jamais plus que l'effectif, toujours un entier
+    expect(M.setRepTaux('nr', 99.9)).toBe(true);
+    expect(M.repState('nr').total).toBe(Math.floor((heads * 99.9) / 100));
+    expect(total('nr')).toBe(M.repState('nr').total);
+    const dir = JSON.stringify(['DUM', 'COPM']);
+    const w = M.TEAMS.filter((t) => M.gOf(t.id) === 'COPM').reduce((a, t) => a + M.headsSt(t.id), 0);
+    expect(M.setRepNodeTaux('nr', dir, 30)).toBe(true);
+    expect(M.camp().rep!.nr!.fix[dir]).toBe(Math.floor((w * 30) / 100));
+    expect(total('nr')).toBe(M.repState('nr').total);
+    expect(M.fromTaux('pp', 5, 123456)).toBe(6100);
+    M.resetRep('nr');
   });
 });
