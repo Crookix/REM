@@ -3,7 +3,7 @@ import { MgrSelect, PersonPicker, SalariesList, TeamSelect } from '../components
 import { fAn } from '../domain/format';
 import type { Team } from '../domain/types';
 import {
-  aAffecter, ancGF, camp, canAdm, directorId, dumOwnerName, E, ENTITE, hierarchy, NNI, orgDiagnostic, scopeEmps, scopeTeams,
+  aAffecter, ancGF, camp, canAdm, directorId, dirGroups, dumOwnerName, E, ENTITE, hierarchy, NNI, orgDiagnostic, scopeEmps, scopeTeams,
   setDirector, setDumOwner, setSupervisor, supervisorId, TEAM, USERS,
 } from '../state/model';
 import { Icon } from '../components/Icon';
@@ -71,6 +71,9 @@ export function Orga() {
   );
 
   function who(n: Node, parentSup?: string): ReactNode {
+    // la direction d'état-major de l'unité relève de la Direction : pas de responsable à part
+    if (n.kind === 'DUM' && !dirGroups().includes(n.name))
+      return <div className="ob-mgr">{nom(dir) ? <b>{nom(dir)}</b> : <i>À affecter</i>}</div>;
     if (n.kind === 'DUM') {
       const name = dumOwnerName(n.name);
       return (

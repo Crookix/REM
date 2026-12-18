@@ -28,6 +28,7 @@ export async function importFile(f: File) {
     text: `${f.name} · feuille « ${out.sheet} »`,
     items: [
       ...libBilanImport(bilanImport(res)),
+      ...(res.mgrs?.length ? [`Onglet des managers : ${res.mgrs.length} cadre${res.mgrs.length > 1 ? 's' : ''}, rôle déduit de l’emploi (Direction, directions, chefs de service, managers d’équipe ; adjoints ignorés).`] : []),
       ...(res.resp?.length ? [`Onglet « Organisation » : ${res.resp.length} responsable${res.resp.length > 1 ? 's' : ''} à nommer (Direction, directions, services).`] : []),
     ],
     noInput: true,
@@ -38,7 +39,7 @@ export async function importFile(f: File) {
       ui.F.grp = '';
       notify(
         `${res.emps.length} salariés importés depuis « ${out.sheet} ».` +
-          (ignorees.length ? ` Onglet « Organisation » : ${ignorees.length} ligne${ignorees.length > 1 ? 's' : ''} ignorée${ignorees.length > 1 ? 's' : ''}. ${ignorees.slice(0, 3).join(' ')}` : ''),
+          (ignorees.length ? ` Responsables : ${ignorees.length} ligne${ignorees.length > 1 ? 's' : ''} ignorée${ignorees.length > 1 ? 's' : ''}. ${ignorees.slice(0, 3).join(' ')}` : ''),
         !ignorees.length,
       );
     },

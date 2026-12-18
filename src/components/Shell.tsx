@@ -23,6 +23,7 @@ import {
   pendingFor,
   phase,
   aAffecter,
+  dirGroups,
   directorId,
   profilLibelle,
   roleLabel,
@@ -354,7 +355,7 @@ function DemoBar() {
   byDir.set('', []);
   for (const x of USERS) {
     // profil provisoire d'une unité dont le poste est désormais tenu par un salarié nommé
-    if (aAffecter(x) && x.id !== S.user && (x.id === 'pa' ? directorId() !== 'pa' : x.role === 'mdm' && !TEAMS.some((t) => supervisorId(t.id) === x.id))) continue;
+    if (aAffecter(x) && x.id !== S.user && (x.id === 'pa' ? directorId() !== 'pa' : x.id.startsWith('dum:') ? !dirGroups().includes(x.id.slice(4)) : x.role === 'mdm' && !TEAMS.some((t) => supervisorId(t.id) === x.id))) continue;
     const d = userDir(x);
     if (!byDir.has(d)) byDir.set(d, []);
     byDir.get(d)!.push(x);

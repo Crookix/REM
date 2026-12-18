@@ -43,6 +43,7 @@ import type {
   EnvTotals,
   ImportData,
   ResponsableImport,
+  ManagerImport,
   ImportedEmployee,
   Jalon,
   JalonAction,
@@ -2126,6 +2127,7 @@ export function profilLibelle(u: User) {
     const l = [...new Set(TEAMS.filter((t) => supervisorId(t.id) === u.id).map((t) => t.sdum || t.service || t.nom))];
     return l.length ? `Manager · ${l.join(', ')}` : roleLabel(u);
   }
+  if (u.role === 'manager' && !u.perim && u.team && TEAM[u.team]) return `Manager · ${TEAM[u.team].nom}`;
   return roleLabel(u);
 }
 
@@ -3027,7 +3029,7 @@ export function setEnvParam(k: EnvKey, f: 'pct' | 'ratio', v: number) {
 }
 /* ---------- import ---------- */
 
-type ImportRes = { emps: ImportData['emps']; pb: string[]; found: number; resp?: ResponsableImport[] };
+type ImportRes = { emps: ImportData['emps']; pb: string[]; found: number; resp?: ResponsableImport[]; mgrs?: ManagerImport[] };
 
 /** Toutes les mesures, campagne courante comprise : [campagne, mesures]. */
 const allMeasures = (): [string, Measures][] => [[S.cur, S.m], ...Object.entries(S.store)];
@@ -3189,6 +3191,79 @@ export function appliquerOrganisation(rows: ResponsableImport[]): string[] {
   return pb;
 }
 
+/** Mots d'un libellé, sans accents ni ponctuation, sans les mots vides. */
+const mots = (s: string) =>
+  s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((m) => m.length > 2 && !['des', 'les', 'aux'].includes(m));
+/** « ctre » abrège « centre », « prog » « programmation », « suvi » « suivi » : mêmes initiales, lettres dans l'ordre. */
+const abrege = (a: string, b: string) => {
+  const [c, l] = a.length <= b.length ? [a, b] : [b, a];
+  if (c[0] !== l[0]) return false;
+  let i = 0;
+  for (const x of l) if (x === c[i]) i++;
+  return i === c.length;
+};
+/**
+ * Service désigné par le libellé de rattachement d'un chef de service. Un libellé « U-… » (unité du chef)
+ * désigne le service voisin de la même direction dont le nom lui ressemble le plus ; à égalité, rien.
+ */
+export function sectionDe(dum: string, sdum: string): string | undefined {
+  const eq = (a?: string, b?: string) => !!a && !!b && nrm(a) === nrm(b);
+  const all = [...new Set(TEAMS.filter((t) => !dum || eq(gOf(t.id), dum)).flatMap((t) => [t.sdum, t.service, t.leaf === 'SDUM' || t.leaf === 'FSDUM' ? t.nom : undefined]).filter((x): x is string => !!x))];
+  const exact = all.find((x) => eq(x, sdum));
+  if (exact) return exact;
+  const m = mots(sdum.replace(/^\s*U\s*-\s*/i, ''));
+  if (!m.length) return undefined;
+  const score = (x: string) => {
+    const n = mots(x);
+    return m.filter((a) => n.some((b) => abrege(a, b))).length / Math.max(m.length, n.length);
+  };
+  const best = all.map((x) => [x, score(x)] as const).sort((a, b) => b[1] - a[1]);
+  return best[0] && best[0][1] >= 0.5 && (!best[1] || best[1][1] < best[0][1]) ? best[0][0] : undefined;
+}
+
+/**
+ * Onglet des managers du fichier RH : le rôle se déduit de l'emploi et du rattachement.
+ * Adjoint : ignoré. Chef de service : chef du service de rattachement (« U-… » rapproché du service voisin).
+ * Responsable d'équipe ou d'entité, avec un FSDUM : manager de cette équipe.
+ * Sans FSDUM, rattaché à l'état-major (« D-… » ou « ETAT-MAJOR … ») : Direction si la DUM est « DIRECTION »,
+ * sinon responsable de la direction. Renvoie les lignes ignorées, sauf les adjoints.
+ */
+export function appliquerManagers(rows: ManagerImport[]): string[] {
+  const pb: string[] = [];
+  const eq = (a?: string, b?: string) => !!a && !!b && nrm(a) === nrm(b);
+  const res: ResponsableImport[] = [];
+  for (const r of rows) {
+    const l = `Managers, ligne ${r.ligne}`, emp = nrm(r.emploi), nom = EMP[r.nni]?.nom || r.nom;
+    if (!nom) { pb.push(`${l} : ${r.nni} sans nom, ligne ignorée.`); continue; }
+    if (emp.includes('adjoint')) continue;
+    if (emp.includes('chefdeservice')) {
+      const s = sectionDe(r.dum, r.sdum);
+      if (s) res.push({ ligne: r.ligne, perim: s, nni: r.nni, nom });
+      else pb.push(`${l} : service de ${nom} (« ${r.sdum} ») introuvable ou ambigu, à affecter dans l'organigramme.`);
+      continue;
+    }
+    if (/responsabled(equipe|entite)/.test(emp) && r.fsdum) {
+      const t = TEAMS.find((x) => eq(x.nom, r.fsdum) && (!r.sdum || !x.sdum || eq(x.sdum, r.sdum)));
+      if (t) (S.org ??= {}).mg = { ...S.org!.mg, [t.id]: nom };
+      else pb.push(`${l} : équipe « ${r.fsdum} » de ${nom} introuvable.`);
+      continue;
+    }
+    if (!r.fsdum && (/^d\s*-/i.test(r.sdum) || /etat\s*-?\s*major/i.test(r.sdum))) {
+      if (nrm(r.dum) === 'direction') res.push({ ligne: r.ligne, perim: 'Unité', nni: r.nni, nom });
+      else if (grps().some((g) => eq(g, r.dum))) res.push({ ligne: r.ligne, perim: grps().find((g) => eq(g, r.dum))!, nni: r.nni, nom });
+      else pb.push(`${l} : direction « ${r.dum} » de ${nom} absente de l'extraction.`);
+      continue;
+    }
+    pb.push(`${l} : rôle de ${nom} (« ${r.emploi} ») non reconnu, à affecter dans l'organigramme.`);
+  }
+  for (const m of Object.entries(S.org?.mg || {})) {
+    const u = USERS.find((x) => x.role === 'manager' && x.team === m[0]);
+    if (u) u.nom = m[1];
+    if (TEAM[m[0]]) TEAM[m[0]].mgr = m[1];
+  }
+  return [...pb, ...appliquerOrganisation(res).map((x) => x.replace(/^Organisation/, 'Managers'))];
+}
+
 /** Garde, pour les salariés encore présents, ce qui est rattaché à leur NNI. */
 function keepByNni<T>(o: Record<string, T> | undefined, keep: Set<string>) {
   if (!o) return o;
@@ -3293,7 +3368,7 @@ export function commitImport(file: string, sheet: string, res: ImportRes) {
     };
   });
   applyImport();
-  const pbOrg = appliquerOrganisation(res.resp || []);
+  const pbOrg = [...appliquerManagers(res.mgrs || []), ...appliquerOrganisation(res.resp || [])];
   if (pbOrg.length) S.imp.pb = [...S.imp.pb, ...pbOrg];
   applyCamp();
   S.user = 'ig';

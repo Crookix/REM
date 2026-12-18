@@ -60,7 +60,7 @@ La réserve CODIR, attribuée par la Direction ou les RH, est validée d’offic
 1. **Accueil** : en préparation, une liste de contrôle (calendrier, enveloppes, barème, données, délégations) qui mène aux rubriques des paramètres. Pendant la campagne, les mesures en validation et les alertes RH.
 2. **Validations** : suivi en lecture. Les RH ne contrôlent pas chaque mesure : elles valident seulement les changements de plage et peuvent signaler une anomalie.
 3. **Administration** : campagnes, enveloppes, barème, import de l’extraction « Outil Reconnaissance » (lu dans le navigateur, rien n’est envoyé), équipes, délégations, droits (habilitations : qui a quel rôle et sur quel périmètre).
-4. **Nommer les responsables après un import** : l'onglet « Organisation » du fichier (Périmètre, NNI) les nomme dès l'import. Sinon, Organigramme › Corriger l'organigramme : pour la Direction, chaque direction et chaque service, taper le nom ou le NNI d'un salarié du fichier. Les postes encore « à affecter » restent signalés dans le bandeau.
+4. **Nommer les responsables après un import** : l'onglet des managers (NNI, nom, emploi, rattachement) ou l'onglet « Organisation » (Périmètre, NNI) du fichier les nomme dès l'import. Sinon, Organigramme › Corriger l'organigramme : pour la Direction, chaque direction et chaque service, taper le nom ou le NNI d'un salarié du fichier. Les postes encore « à affecter » restent signalés dans le bandeau.
 
 ## Paramètres et enveloppes
 

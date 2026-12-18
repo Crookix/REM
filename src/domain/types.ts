@@ -303,6 +303,19 @@ export interface OrgOverrides {
   pers?: Record<string, { nom: string; role: 'dir' | 'mdm' }>;
 }
 
+/** Ligne de l'onglet des managers du fichier RH : un cadre, son emploi et son rattachement. */
+export interface ManagerImport {
+  ligne: number;
+  nni: string;
+  nom: string;
+  emploi: string;
+  dum: string;
+  dumCode: string;
+  sdum: string;
+  sdumCode: string;
+  fsdum: string;
+}
+
 /** Ligne de l'onglet « Organisation » du fichier RH : responsable d'un périmètre. */
 export interface ResponsableImport {
   ligne: number;
