@@ -27,7 +27,7 @@ const TABS: Record<AdminTab, { l: string; d: string; P: () => React.ReactNode }>
   env: { l: 'Répartition des enveloppes', d: 'Définissez les dotations des directions et des équipes.', P: EnvAdmin },
   profils: {
     l: 'Primes et profils',
-    d: 'Le catalogue des primes et les profils de salariés qui y donnent droit.',
+    d: 'Le catalogue des primes, les profils de salariés qui y donnent droit et les salariés de chaque profil.',
     P: Profils,
   },
   alertes: { l: 'Alertes', d: 'Les salariés à regarder en priorité : sans NR ou dans le même GF depuis longtemps.', P: Alertes },
@@ -51,13 +51,13 @@ export const ADMIN_GROUPS: { title: string; description: string; keys: AdminTab[
   },
   {
     title: 'Budget',
-    description: 'Répartissez les enveloppes et définissez les primes auxquelles chaque profil de salarié a droit.',
-    keys: ['env', 'profils'],
+    description: 'Répartissez les enveloppes entre les directions et les équipes.',
+    keys: ['env'],
   },
   {
     title: 'Organisation',
-    description: 'Importez les données RH et définissez les rattachements, les délégations et les droits.',
-    keys: ['donnees', 'codir', 'delegations', 'droits'],
+    description: 'Importez les données RH et définissez les profils de primes, les rattachements, les délégations et les droits.',
+    keys: ['donnees', 'profils', 'codir', 'delegations', 'droits'],
   },
   {
     title: 'Référentiels et traçabilité',

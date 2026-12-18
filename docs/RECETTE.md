@@ -266,3 +266,13 @@ Build entreprise servi en local, profil RH, 1 440 px et 390 px, fichiers fictifs
 
 Captures : dossier de projet `recette-import-erreurs/`. Tests unitaires : `tests/import-erreurs.test.ts`.
 
+
+## Profils dans Organisation et réaffectation des salariés (18 décembre 2026)
+
+Build entreprise (`npm run build`) servi en local, Chromium du conteneur, données de démonstration fictives.
+
+- RH (Inès Gauthier), 1 366 px et 390 px : « Primes et profils » s'ouvre sous Paramètres › Organisation (fil d'Ariane et menu), Budget ne contient plus que la répartition des enveloppes. « Voir les 2 salariés du profil » ouvre la liste (ouverture au clavier vérifiée) ; sélection de 2 salariés, réaffectation à un autre profil : message « 2 salariés réaffectés. » avec Annuler, compteurs des deux profils mis à jour, choix conservé après actualisation. Carte « Sans profil » avec ses 3 salariés. Aucune erreur JavaScript, pas de défilement horizontal.
+- Direction (Pauline Arnaud), 1 366 px et 390 px : listes visibles, sans case à cocher ni sélecteur de profil.
+- Thème sombre (RH, 1 366 px) : lisible.
+- `python3 tests/recette-lot7.py` : 10 tests sur 12 réussis ; les 2 échecs (`test_A6_historique_accessible`, `test_textes_secondaires_sans_filet`) sont identiques sur `main` sans cette modification.
+- Non vérifié : campagne clôturée (lecture seule assurée par `canProf`, couverte par les tests unitaires existants).

@@ -67,8 +67,8 @@ La réserve CODIR, attribuée par la Direction ou les RH, est validée d’offic
 Le menu latéral affiche les catégories en bleu gras. Sur mobile ou lorsque le menu est replié, utilisez la liste « Rubrique ». Le bandeau marine rappelle la catégorie active en blanc gras.
 
 - **Campagne** regroupe le calendrier et le statut, les mesures salariales et les alertes.
-- **Budget** regroupe la répartition des enveloppes et les primes et profils (catalogue des primes, profils de salariés et primes auxquelles ils donnent droit).
-- **Organisation** regroupe les imports et l’organisation, le CODIR, les délégations et les droits.
+- **Budget** regroupe la répartition des enveloppes.
+- **Organisation** regroupe les imports et l’organisation, les primes et profils (catalogue des primes, profils de salariés, primes auxquelles ils donnent droit, salariés de chaque profil et leur réaffectation), le CODIR, les délégations et les droits.
 - **Référentiels et traçabilité** regroupe les référentiels (import annuel du fichier Paramètre, barème, taux des primes, NR par GF, repères RH), les codes d’export et l’historique.
 
 Pour consulter la consommation, ouvrez « Suivi des enveloppes » en lecture seule. Les managers disposent de jauges dans leur accueil et leurs propositions. Pour modifier les dotations, les RH et la Direction utilisent « Paramètres › Budget › Répartition des enveloppes ». Le CODIR accède à son périmètre par « Répartir les NR ».

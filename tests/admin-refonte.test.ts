@@ -84,6 +84,14 @@ describe('profils de primes (spec 004)', () => {
     M.restoreUndo();
     expect(M.primeOk(ns.nni, 'pe')).toBe(false);
   });
+  it('réaffecte par lot les salariés d’un profil à un autre profil, puis les rend à la règle', () => {
+    const fj = M.E.filter((x) => M.profilOf(x.nni)?.id === 'p-fj').slice(0, 3).map((x) => x.nni);
+    expect(fj.length).toBeGreaterThan(1);
+    expect(M.setProfilEmp(fj, 'p-em')).toBe(true);
+    expect(fj.every((n) => M.profilOf(n)!.id === 'p-em' && M.profilCorrige(n))).toBe(true);
+    expect(M.setProfilEmp(fj, null)).toBe(true);
+    expect(fj.every((n) => M.profilOf(n)!.id === 'p-fj' && !M.profilCorrige(n))).toBe(true);
+  });
   it('réserve les profils aux RH et à l’administrateur', () => {
     for (const u of ['sf', 'vu', 'cl']) {
       M.setUser(u);
