@@ -3,9 +3,11 @@ import { TeamSelect } from '../../components/OrgSelects';
 import { grid } from '../../domain/grille';
 import { analyseFile } from '../../domain/importRH';
 import { bilanImport, canAdm, commitImport, libBilanImport, E, S, TEAM, TEAMS } from '../../state/model';
+import { DEMO_PUBLIQUE } from '../../state/session';
 import { confirmDemoReset, emit, notify, openFiche, openModal, ui } from '../../state/ui';
 
 export async function importFile(f: File) {
+  if (DEMO_PUBLIQUE) return notify('L’import de fichiers RH est désactivé dans la démonstration publique.');
   ui.impMsg = `Lecture de ${f.name}…`;
   ui.impErr = false;
   emit();
@@ -152,12 +154,13 @@ export function Donnees() {
               <>
                 <b>Données de démonstration</b>
                 <span className="mut" style={{ fontSize: 14 }}>
-                  {E.length} salariés fictifs. Importez l’extraction « Outil Reconnaissance » pour travailler sur vos
-                  données.
+                  {E.length} salariés fictifs. {DEMO_PUBLIQUE
+                    ? "L’import de fichiers RH est désactivé dans cette démonstration publique."
+                    : "Importez l’extraction « Outil Reconnaissance » pour travailler sur vos données."}
                 </span>
               </>
             )}
-            {adm && (
+            {adm && !DEMO_PUBLIQUE && (
               <>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
                   <label className="btn sm pri" htmlFor="imp">

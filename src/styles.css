@@ -709,6 +709,13 @@
     font-size: var(--t-sm);
     color: var(--ink);
   }
+  .demo-note {
+    margin-right: auto;
+    color: var(--mut);
+  }
+  @media (max-width: 720px) {
+    .demo-note { display: none; }
+  }
   .demo-raz {
     all: unset;
     cursor: pointer;

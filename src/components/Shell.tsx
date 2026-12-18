@@ -37,7 +37,7 @@ import {
   etapeLib,
   type CampDate,
 } from "../state/model";
-import { choisirRole, connecte, seDeconnecter, session } from "../state/session";
+import { choisirRole, connecte, DEMO_PUBLIQUE, seDeconnecter, session } from "../state/session";
 import { habLibelle } from "../state/habilitations";
 import { confirmDemoReset, emit, goAdmin, navFor, notify, setMenuEpingle, ui, type AdminTab, type View } from "../state/ui";
 import { ADMIN_GROUPS, ADMIN_LABEL } from "../views/Admin";
@@ -352,6 +352,9 @@ export function DemoBar() {
   }
   return (
     <div className="demo-bar">
+      <span className="demo-note">
+        <b>Démonstration</b> · {S.imp ? "données importées" : "données fictives"} · saisies locales
+      </span>
       <span className="av av-sm" aria-hidden="true">{ini(u.nom)}</span>
       <select value={S.user} aria-label="Profil" onChange={(e) => switchUser(e.target.value)}>
         {dirs.map((d) => {
@@ -376,6 +379,26 @@ export function DemoBar() {
         ↺
       </button>
     </div>
+  );
+}
+
+function LogoutButton() {
+  const [busy, setBusy] = useState(false);
+  if (!connecte() && !DEMO_PUBLIQUE) return null;
+  return (
+    <button className="side-act" aria-label="Se déconnecter" type="button" disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          await seDeconnecter();
+        } catch {
+          setBusy(false);
+          notify("Déconnexion impossible. Réessayez.");
+        }
+      }}>
+      <Icon n="logout" s={17} />
+      <span>{busy ? "Déconnexion…" : "Se déconnecter"}</span>
+    </button>
   );
 }
 
@@ -454,8 +477,7 @@ function Ident() {
         )}
         <p>
           Connecté par le SSO de l’entreprise.{" "}
-          {S.imp ? `Données importées le ${S.imp.date}, gardées dans ce navigateur.` : "Données de démonstration."}{" "}
-          <button className="linkbtn" onClick={() => void seDeconnecter()}>Se déconnecter</button>
+          {S.imp ? `Données importées le ${S.imp.date}, gardées dans ce navigateur.` : "Données de démonstration."}
         </p>
       </div>
     </details>
@@ -587,6 +609,7 @@ export function Side() {
             <Icon n="panneau" s={17} />
             <span>{ui.pin ? "Replier le menu" : "Afficher les libellés"}</span>
           </button>
+          <LogoutButton />
           <Ident />
         </div>
       </aside>

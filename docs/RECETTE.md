@@ -1,5 +1,13 @@
 # REM · Recette du lot 7
 
+## Déconnexion et inventaire des données — 18 décembre 2026
+
+La branche de recette reprend la garde par mot de passe, la page de connexion et les adaptateurs de déploiement Cloudflare/Vercel déjà présents sur `main`, sans fusionner les branches. Le menu latéral affiche « Se déconnecter » pour une session SSO ou une démo publique protégée ; la démo locale sans authentification n'a pas de session à fermer. Déconnexion publique : POST de même origine, expiration du cookie HttpOnly, retour à la page de mot de passe. Les données locales restent intactes. L'interface signale si les données sont fictives ou importées et désactive les nouveaux imports RH en démo publique. En SSO, si aucune URL Gardian n'est disponible, une page de sortie permet la reconnexion explicite.
+
+**Inventaire de référence** — Une démo neuve contient 29 salariés fictifs (26 statutaires, 3 non statutaires), 4 équipes, 15 profils de test, une campagne 2027 ouverte, 44 mesures (32 brouillons, 10 transmises, 2 validées), 3 commentaires et une délégation. Les modifications et imports sont propres au navigateur (clé `rem-demo-v1`), les habilitations de démo à une autre clé (`rem-habilitations-demo`). Pas de base métier centrale dans cette version : le serveur SQLite stocke uniquement habilitations, sessions, connexions OIDC en cours et journal. Ni le navigateur d'Adri, ni la base d'entreprise réelle n'ont été inspectés ; aucune remise à zéro ni suppression effectuée.
+
+**Recette** — 194 tests automatisés réussis, 11 parcours de non-régression du lot 7 réussis en build standard, 2 scénarios avec le véritable Worker de démo adapté à un serveur HTTP local (ordinateur et mobile) : connexion, import désactivé, déconnexion, disparition du cookie, refus d'accès direct, reconnexion avec données locales inchangées. Builds standard et public réussis. Rejouer : `npm run build:demo`, puis `python3 tests/recette-deconnexion.py` (Playwright et Chromium requis). Gardian réel et hébergeurs de production non testés.
+
 ## Retouche UX du 18 décembre 2026 — filets parasites
 
 Adri signale de petits traits à gauche du montant journalier des JDD et de l'indication de temps de travail. Le sélecteur historique `.sub` sur `main` applique une bordure et un retrait de navigation à ces textes. Le lot 7 limitait déjà ce sélecteur au menu ; la séparation est renforcée sur toute l'application : `menu-subnav` / `menu-subnav-heading` pour la navigation, `text-note` pour les informations secondaires. Le filet du sous-menu reste volontairement visible.

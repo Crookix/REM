@@ -24,6 +24,8 @@ export type EtatSession =
   | { k: 'redirection' }
   | { k: 'panne' };
 
+export const DEMO_PUBLIQUE = import.meta.env.VITE_DEMO_PUBLIQUE === '1';
+
 export let session: EtatSession = { k: 'demo' };
 export const connecte = () => session.k === 'connecte';
 
@@ -105,10 +107,16 @@ export async function ouvrirSession(f: typeof fetch = fetch): Promise<EtatSessio
   return (session = { k: 'panne' });
 }
 
-export async function seDeconnecter() {
-  const r = await fetch('auth/deconnexion', { method: 'POST', headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' });
-  const corps = await r.json().catch(() => ({}));
-  location.assign(corps.url || './');
+/** Termine la session sans réinitialiser les données de travail du navigateur. */
+export async function seDeconnecter(f: typeof fetch = fetch) {
+  const publique = DEMO_PUBLIQUE && !connecte();
+  const r = await f(publique ? '/__demo/deconnexion' : 'auth/deconnexion', {
+    method: 'POST', headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin',
+  });
+  if (!r.ok || !(r.headers.get('content-type') || '').includes('application/json'))
+    throw new Error('Déconnexion impossible. Réessayez.');
+  const corps = await r.json();
+  location.replace(publique ? '/__demo' : corps.url || 'auth/deconnecte');
 }
 
 /** Change le rôle actif (personne qui cumule plusieurs habilitations), puis recharge l'application. */

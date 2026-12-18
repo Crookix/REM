@@ -153,6 +153,8 @@ Les changements ci-dessous sont cumulés sur `ux/priorite-1-parcours-metier`. Le
 
 ### Lot 7 · Recette des priorités 1 à 5
 
+**Déconnexion (18 décembre)** : commande accessible à tous les profils en bas du menu. La version publique expire le cookie et revient à l'écran de connexion par mot de passe ; les données fictives ou importées conservées localement ne sont pas effacées. Dans la version d’entreprise, la commande termine la session REM et, si possible, la session SSO. Reprise de la garde de démo de `main` sur la branche de recette, sans fusion. [Recette et inventaire](../docs/RECETTE.md).
+
 **Lisibilité transversale (18 décembre) :** séparation complète des classes de navigation et de texte secondaire pour éliminer les petits filets et retraits parasites sur les fiches et les autres écrans. Les filets utiles du menu sont conservés. [Contrôles de non-régression](../docs/RECETTE.md).
 
 Le [compte rendu de recette](../docs/RECETTE.md) porte sur [ad86a8f3](https://github.com/Crookix/REM/commit/ad86a8f3799b14e5bd7b04483a7b5fc991bb99a2). Il répertorie les scénarios, les écarts et les critères de reprise. Les six écarts ont été corrigés le 18 décembre. L’envoi depuis la fiche restitue le focus, les exceptions de la campagne active clôturée sont en lecture seule, les deux commandes de remise à zéro exigent une confirmation, et les contrastes, le libellé du lien d’accueil et la navigation des paramètres ont été corrigés. PV-31 : clôture manuelle réservée au profil RH, date facultative sans déclenchement automatique ; confirmation avec récapitulatif des dossiers non finalisés. Les autres transitions restent à préciser.

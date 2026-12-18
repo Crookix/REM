@@ -4,6 +4,8 @@
 
 ### 1.1 Navigateur : `localStorage`, clé `rem-demo-v1`
 
+**Démo neuve (contrôle du 18/12/2026)** : 29 salariés fictifs dont 3 non statutaires, 4 équipes, 15 profils, campagne 2027 ouverte, 44 mesures (32 brouillons, 10 transmises, 2 validées), 3 commentaires, une délégation. Le jeu initial est fourni par `src/domain/demo.ts` et `seed()` dans `src/state/model.ts`. Les essais, imports et changements d'organisation restent dans ce navigateur ; les habilitations de démonstration utilisent `rem-habilitations-demo`. Une déconnexion ne remet pas les données à zéro. Le serveur ne contient aucun salarié, salaire, proposition ou campagne métier persistés par REM.
+
 Tout l'état métier (`AppState`, version `v: 4`) est sérialisé en JSON à chaque action (`save()`). Au chargement (`load()`) :
 
 - un état en version 2 ou 3 est monté en version 4 (grille remise à la grille par défaut) ; un état absent ou inconnu est remplacé par la démo (`seed()`) ;

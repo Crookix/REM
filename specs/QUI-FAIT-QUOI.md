@@ -94,7 +94,7 @@ Le menu de gauche est construit par `navFor` (`src/state/ui.ts`). Il a trois rub
 | Référentiel › Organigramme | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Référentiel › Paramètres (12 rubriques) | ✅ | ✅ | 👁️ | — | — | — | — | — |
 
-Accès communs à tous les rôles : le choix de la campagne affichée (haut du menu de gauche), le calendrier et ses jalons (menu de gauche), la recherche (Ctrl K), le tiroir Aide, le profil (rôle actif, déconnexion) et le bouton « Annuler » du message qui suit une modification.
+Accès communs à tous les rôles : le choix de la campagne affichée (haut du menu de gauche), le calendrier et ses jalons (menu de gauche), la recherche (Ctrl K), le tiroir Aide, le profil (rôle actif), « Se déconnecter » en bas du menu (session d'entreprise ou démo publique protégée ; aucune suppression locale) et le bouton « Annuler » du message qui suit une modification.
 
 ```mermaid
 flowchart TB

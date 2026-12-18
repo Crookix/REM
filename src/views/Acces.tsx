@@ -48,7 +48,7 @@ export function Acces({ etat }: { etat: EtatSession }) {
           Recharger la page
         </button>
         {refuse && (
-          <button className="btn" onClick={() => void seDeconnecter()}>
+          <button className="btn" onClick={() => void seDeconnecter().catch(() => setMsg("Déconnexion impossible. Réessayez."))}>
             Se déconnecter
           </button>
         )}
