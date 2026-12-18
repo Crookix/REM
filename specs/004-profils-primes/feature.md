@@ -2,7 +2,7 @@
 
 **Dossier** : `specs/004-profils-primes`
 **Créée le** : 18 décembre 2026
-**Statut** : spec à relire par Clara, rien n'est codé
+**Statut** : spec et points tranchés le 18 déc. (PR 57) ; rien n'est codé
 **Demande de Clara (18 déc. 2026)** : « Enlève prime performance et exceptionnelle, j'ai tous ces dispositifs. Il faut que les RH puissent cocher, ajouter les primes avec les taux (exemple PVPA). » Puis : « Chaque profil de salarié a le droit à des primes. Les RH doivent pouvoir créer un profil, exemple Cadre au forfait jours, et sélectionner à quelle prime il a le droit (ex. RPC et PVPA), un autre profil Cadre 99 (RPEM et PVPA ou JDD). C'est presque une nouvelle fonctionnalité, et on pourrait enlever les exceptions. »
 
 Elle complète la [spec 003](../003-referentiel-parametres/feature.md) : la liste des primes et leurs taux viennent du fichier Paramètre (tableau `Tx_RVI`). Les mentions *[Existant]*, *[Décidé]* et *[À valider]* distinguent ce que fait le code, ce que Clara a tranché et les hypothèses.
@@ -48,16 +48,16 @@ Elle complète la [spec 003](../003-referentiel-parametres/feature.md) : la list
 
 RG-50, RG-51 (part « exception »), RG-53 à RG-57 et RG-74 seront retirées ou réécrites.
 
-## Points à valider
+## Points tranchés par Clara (18 déc. 2026)
 
-| Point | Choix par défaut proposé |
+| Point | Décision |
 |---|---|
-| Critères disponibles pour la règle d'un profil | Collège, forfait jours, dispositif de RVI, statutaire ou non statutaire, combinables |
-| Profils livrés au départ | Aucun en version d'entreprise ; en démo, quelques profils fictifs (par exemple « Cadre au forfait jours » : RPC et PVPA ; « Cadre 99 » : RPEM, PVPA et JDD) |
-| Salarié dont le dispositif de RVI n'est pas dans son profil | Le profil fait foi ; l'écart est signalé aux RH |
-| Mesures déjà saisies sur une prime qui sort du profil (changement de profil ou de règle) | Conservées, mais signalées aux RH ; plus de nouvelle saisie |
-| Données existantes : exceptions déjà posées dans les campagnes enregistrées | Ignorées à la lecture, sans être effacées ; le forfait jours de l'extraction reste lu |
-| « RPCC » cité en exemple | Lu comme RPC, seul dispositif de ce nom dans le fichier |
+| Critères de la règle d'un profil | Collège, forfait jours, dispositif de RVI, statutaire ou non statutaire, combinables (pas la codification DATA) |
+| Profils livrés au départ | Aucun en version d'entreprise ; en démo, quelques profils fictifs (« Cadre au forfait jours » : RPC et PVPA ; « Cadre 99 » : RPEM, PVPA et JDD) |
+| Dispositif de RVI de l'extraction absent du profil | Le profil fait foi ; l'écart est signalé aux RH |
+| Primes déjà saisies qui sortent du profil | Conservées et signalées aux RH ; plus de nouvelle saisie sur cette prime |
+| Exceptions déjà posées dans les campagnes enregistrées | **Effacées** des données à la mise à jour ; le forfait jours de l'extraction reste lu |
+| « RPCC » de l'exemple | RPC |
 
 ## Démo publique
 
