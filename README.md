@@ -66,7 +66,7 @@ Installation pas à pas, Windows et DEVCO : [docs/DEPLOIEMENT.md](docs/DEPLOIEME
 
 La démonstration est le site statique seul, sans le serveur d’entreprise : salariés fictifs, sélecteur de profil, saisies gardées dans le navigateur de chaque testeur. Elle se redéploie à chaque fusion dans `main` :
 
-- **Cloudflare** : Worker `rem` (`wrangler.jsonc`, `cloudflare/worker.ts`) relié au dépôt par Workers Builds. Commande de build `npm run build:demo`, commande de déploiement `npx wrangler deploy`. Le mot de passe est le secret `DEMO_MOT_DE_PASSE` du Worker.
+- **Cloudflare** : Worker `rem` (`wrangler.jsonc`, `cloudflare/worker.ts`) relié au dépôt par Workers Builds. Commande de build `npm run build:demo`, commande de déploiement `npx wrangler deploy`. Le mot de passe est le secret `DEMO_MOT_DE_PASSE` du Worker, à créer en type « Secret » dans Settings > Variables and Secrets (pas dans les variables de build). `keep_vars` dans `wrangler.jsonc` empêche chaque déploiement d’effacer les variables du tableau de bord.
 
 Fonctionnement :
 
