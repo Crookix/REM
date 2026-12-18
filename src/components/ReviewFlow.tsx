@@ -4,7 +4,7 @@ import { emit, go, notify, openModal, ui } from '../state/ui';
 /** Ouvre le dossier d'une équipe en examen (Propositions filtré sur l'équipe, actions de correction et de validation). */
 export function inspect(id:string) {
   selectTeam(id);
-  ui.F = {q:'',team:id,grp:gOf(id),st:'',al:'',gf:'',anc:''};
+  ui.F = {q:'',team:id,grp:gOf(id),st:'',al:'',gf:'',anc:'',age:''};
   ui.ST = 'av';
   go('saisie');
   emit();

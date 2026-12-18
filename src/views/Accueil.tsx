@@ -1,5 +1,5 @@
 import { branches, changeScope, HomePath } from '../components/ScopePicker';
-import { selectedPath, locked, isDum, pendingFor, dossierValide, dumOwner, grps, repState, teamKey, TEAMS, user as currentUser } from '../state/model';
+import { selectedPath, locked, isDum, pendingFor, dossierValide, dumOwner, grps, repState, teamKey, TEAMS, refC, user as currentUser } from '../state/model';
 import { useState, type ReactNode } from 'react';
 import { EnvStrip, Gauge, gaugeLabel, Meter } from '../components/Gauge';
 import { Dashboard, Kpi } from '../components/Dashboard';
@@ -9,6 +9,7 @@ import { fE, fL, plural, lc } from '../domain/format';
 import type { EnvKey, Measure } from '../domain/types';
 import {
   alerteATraiter,
+  basSalaire,
   camp,
   canAdm,
   E,
@@ -73,7 +74,7 @@ function dumNR() {
 
 /** Ouvre les propositions filtrées : « al » = alertes, « cours » = transmis en attente. */
 const goArb = (f: 'cours' | 'mod' | 'al' | 'all') => {
-  ui.F = { q: '', grp: '', team: '', gf: '', anc: '', st: '', al: '' };
+  ui.F = { q: '', grp: '', team: '', gf: '', anc: '', st: '', al: '', age: '' };
   ui.F.st = f === 'cours' ? 'sent' : f === 'mod' ? 'mod' : '';
   ui.F.al = f === 'al' ? 'rh' : '';
   go('saisie');
@@ -443,6 +444,31 @@ function Attention({ ids, splitInHeader }: { ids: string[]; splitInHeader: boole
           <span className="text-note">{issues.map(i => i.label).join(' ; ')}.</span>
         </Todo>,
       );
+    const bas = E.filter((e) => ids.includes(e.team) && basSalaire(e.nni));
+    if (bas.length)
+      items.push(
+        <Todo
+          key="bas"
+          ic="alert"
+          icls="w"
+          action={
+            <button
+              className="btn sm"
+              onClick={() => {
+                ui.F = { q: '', grp: '', team: '', gf: '', anc: '', st: '', al: 'motif', age: '' };
+                go('saisie');
+              }}
+            >
+              Voir
+            </button>
+          }
+        >
+          <b>
+            {bas.length} salarié{s(bas.length)} sous le plafond bas salaire
+          </b>
+          <span className="text-note">Repérés avec le salaire annuel calculé, sous {fE(refC().basSalaire)}.</span>
+        </Todo>,
+      );
   }
   const levels=branches(ids);
   const rows=levels.length ? levels : ids.map(id=>({name:TEAM[id].nom,ids:[id]}));
@@ -533,7 +559,7 @@ function Prep() {
       sub: `${tot('nr')} NR, ${fE(tot('pp'))} de ${lc(ENVS.pp.lib)}, enveloppe globale ${fE(tot('gl'))}.`,
       tab: 'env',
     },
-    { done: true, t: 'Référentiels', sub: S.grid ? 'Grille importée.' : 'Grille IEG au 1er janvier 2027.', tab: 'referentiels' },
+    { done: true, t: 'Référentiels', sub: refC().src ? `Fichier Paramètre importé (${refC().src!.file}).` : `Valeurs du fichier Paramètre ${refC().annee}.`, tab: 'referentiels' },
     {
       done: !!S.imp,
       t: 'Données des salariés',

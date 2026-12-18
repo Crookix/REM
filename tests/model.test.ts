@@ -22,8 +22,8 @@ describe('enveloppes de la démo', () => {
     expect(M.env(ids.filter(id => id !== 'vas'), 'nr').dot).toBe(31);
     expect(M.env(ids, 'nr').dot).toBe(33);
     expect(M.env(ids, 'pp').dot).toBe(52500);
-    expect(M.env(ids.filter(id => id !== 'vas'), 'pe').dot).toBe(17100);
-    expect(M.env(ids, 'pe').dot).toBe(18500);
+    expect(M.env(ids.filter(id => id !== 'vas'), 'pe').dot).toBe(17000);
+    expect(M.env(ids, 'pe').dot).toBe(18400);
     expect(M.env(ids, 'rc').dot).toBe(3800);
   });
   it('exclut les non statutaires de l’enveloppe NR', () => {

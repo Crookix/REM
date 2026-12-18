@@ -1,4 +1,4 @@
-import { curseurPrime, locked, disp, forfaitSrc, jddEur, jddJour, jddOk, libVerif, saisirMontant, verifMontant } from '../state/model';
+import { cspOf, curseurPrime, kSal, motifsRH, trancheEmp, voitMotifs, locked, disp, forfaitSrc, jddEur, jddJour, jddOk, libVerif, saisirMontant, verifMontant } from '../state/model';
 import { useEffect, useRef, useState } from 'react';
 import { addExc, canEditExceptions, dateBloquee, dateNote, EXC_LIB, EXC_POSABLES, excOf, excs, excVal, exclu, removeExc } from '../state/model';
 import { Actions, hasActions } from '../components/Actions';
@@ -108,7 +108,7 @@ function AncNote({ n }: { n: string }) {
 
 function Situation({ e }: { e: Employee }) {
   const n = e.nni;
-  const mensuel = e.ns || e.masse ? e.fixe / MOIS : mens(e.nr, e.ech) * (e.coeff || 1);
+  const mensuel = e.ns || e.masse ? e.fixe / MOIS : mens(e.nr, e.ech) * kSal(e);
   const mStr = (Math.round(mensuel * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' €';
   if (e.ns)
     return (
@@ -182,7 +182,8 @@ function Situation({ e }: { e: Employee }) {
 }
 
 function FicheRH({ e }: { e: Employee }) {
-  if (!S.imp) return null;
+  const rh = voitMotifs();
+  if (!S.imp && !rh) return null;
   const pc = (v: number | null | undefined) =>
     v == null ? null : (Math.round(v * 1000) / 10).toLocaleString('fr-FR') + ' %';
   const it = (
@@ -196,12 +197,17 @@ function FicheRH({ e }: { e: Employee }) {
       ['PVPA A-1', e.pvm != null ? fE(e.pvm) + (e.pvt != null ? ' (' + pc(e.pvt) + ')' : '') : null],
       ['Absences', e.abs],
       ['Commentaire RH', e.com],
+      ['Majoration résidentielle', e.maj != null ? pc(e.maj) : null],
+      ['Unité', rh ? e.uniteCode : null],
+      ['CSP', rh ? cspOf(e.nni) : null],
+      ['Tranche d’âge', rh ? trancheEmp(e.nni)?.lib : null],
+      ['Signalements', rh ? motifsRH(e.nni).join(', ') : null],
     ] as [string, string | null | undefined][]
-  ).filter((x) => x[1]);
+  ).filter((x) => x[1] && (S.imp || x[0] === 'Tranche d’âge' || x[0] === 'Signalements'));
   if (!it.length) return null;
   return (
     <section aria-labelledby="h-rh">
-      <h3 id="h-rh">Dans l’extraction RH</h3>
+      <h3 id="h-rh">{S.imp ? 'Dans l’extraction RH' : 'Repères RH'}</h3>
       <dl className="kv">
         {it.map(([k, v]) => (
           <div key={k}>

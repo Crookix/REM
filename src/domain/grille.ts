@@ -1,11 +1,15 @@
 import IEG2027 from './ieg2027.json';
+import { gridFromRef, ref0 } from './referentiel';
 import type { Grid } from './types';
 
 /**
- * Grille IEG des rémunérations brutes mensuelles au 1er janvier 2027
- * (35 h, majoration résidentielle 25 %), NR 60 à 370 × échelons 4 à 12.
+ * Grille IEG des rémunérations brutes mensuelles au 1er janvier 2027 (35 h, majoration résidentielle 25 %,
+ * SNB 550,24 €), NR 60 à 370 × échelons 4 à 12. Gardée comme référence : elle vaut exactement le barème
+ * SNB × coefficients du fichier Paramètre avec ce SNB (voir les tests).
  */
 export const IEG: Grid = IEG2027 as Grid;
+/** Barème par défaut : SNB et coefficients de l'onglet Data de l'outil Reconnaissance (spec 003). */
+export const BAREME0: Grid = gridFromRef(ref0());
 export const ECH = [4, 5, 6, 7, 8, 9, 10, 11, 12];
 export const ECHL = [
   '0 à 6 ans',
@@ -23,8 +27,8 @@ export const ECH_SEUILS = [6, 9.5, 13, 17, 21, 25, 30, 34];
 /** Salaires EDF sur 13 mois. */
 export const MOIS = 13;
 
-let GRID: Grid = IEG;
-let LV: number[] = levels(IEG);
+let GRID: Grid = BAREME0;
+let LV: number[] = levels(BAREME0);
 
 function levels(g: Grid) {
   return Object.keys(g)
@@ -33,7 +37,7 @@ function levels(g: Grid) {
 }
 
 export function setGrid(g: Grid | null | undefined) {
-  GRID = g || IEG;
+  GRID = g || BAREME0;
   LV = levels(GRID);
 }
 export const grid = () => GRID;

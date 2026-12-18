@@ -13,5 +13,7 @@
     "run_worker_first": true
   },
   "keep_vars": true,
+  // Aperçus des branches de PR (« npx wrangler preview ») : le bloc peut rester vide.
+  "previews": {},
   "observability": { "enabled": true }
 }

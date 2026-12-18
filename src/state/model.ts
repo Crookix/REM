@@ -19,6 +19,17 @@ import { ANNEE_DONNEES as AD, today } from '../domain/calendar';
 import { CLE_ETAT, DEMO_PUBLIQUE } from './storage';
 import { fD, fE, fP, frDec, now, pd } from '../domain/format';
 import { echFromAge, echNextDemo, ECH_SEUILS, lvl, MOIS, sal, setGrid } from '../domain/grille';
+import {
+  gridFromRef,
+  MAJ0,
+  PVPA,
+  ref0,
+  trancheOf,
+  type Dispositif,
+  type LectureParametres,
+  type Referentiel,
+  type TrancheAge,
+} from '../domain/referentiel';
 import { pretty } from '../domain/importRH';
 import { buildTree, cascade, findNode, type Cascade, type RNode } from '../domain/repartition';
 import type {
@@ -330,8 +341,14 @@ const echOfImport = (e: { ech0?: number | null; age?: number | null }) =>
 /** Recalcule le fixe des statutaires sans masse salariale réelle (après changement de grille). */
 export const refix = () =>
   E.forEach((e) => {
-    if (!e.masse && !e.ns) e.fixe = Math.round(sal(e.nr, e.ech) * (e.coeff || 1));
+    if (!e.masse && !e.ns) e.fixe = Math.round(sal(e.nr, e.ech) * kSal(e));
   });
+/**
+ * Facteur à appliquer au barème pour un salarié : temps de travail × majoration résidentielle propre
+ * (colonne de l'extraction, sinon 25 % comme le barème). RG-133.
+ */
+export const kSal = (e: { coeff?: number; maj?: number | null }) =>
+  (e.coeff || 1) * (e.maj != null ? (1 + e.maj) / (1 + MAJ0) : 1);
 /** Coût annuel moyen d'un NR dans l'unité. */
 export const nrCost = () => {
   const v = E.filter((e) => !e.ns).map((e) => sal(lvl(e.nr, 1), e.ech) - sal(e.nr, e.ech));
@@ -351,7 +368,7 @@ function buildDemo(): { E: Employee[]; T: Team[]; U: User[]; ENT: string } {
       const m = t.match(/^\+(\d+) NR \(NR \d+ à (\d+)\)/);
       return m ? [y, `+${m[1]} NR (NR ${lvl(+m[2], -m[1])} à ${m[2]})`] : [y, t];
     });
-    if (!e.ns) e.fixe = Math.round(sal(e.nr, e.ech) * (e.coeff || 1));
+    if (!e.ns) e.fixe = Math.round(sal(e.nr, e.ech) * kSal(e));
   });
   return {
     E: emps,
@@ -534,6 +551,8 @@ export function resetRep(k: EnvKey, node = '*') {
 
 export function applyCamp() {
   const c = camp();
+  setGrid(gridFromRef(refC(c)));
+  refix();
   (['nr', 'pp', 'pe', 'rc', 'gl', 'rs'] as EnvKey[]).forEach((k) => (ENVS[k].lib = c.lib[k] || ENVS[k].lib));
   TYPES.pp.lib = c.lib.pp;
   TYPES.pe.lib = c.lib.pe;
@@ -976,7 +995,7 @@ export const yearFrac = (d: string) => {
 /** Surcoût annuel brut en année pleine d'une mesure pérenne. */
 export const deltaFull = (m: Measure) => {
   const e = EMP[m.nni],
-    k = e.coeff || 1;
+    k = kSal(e);
   if (!inCamp(m)) return 0;
   const f = m.val && m.t !== 'ai' ? excOf(m.nni, 'montant', m.t) : undefined;
   if (f) return Math.round(+(f.v as number) || 0);
@@ -1032,7 +1051,7 @@ export interface Projection {
 export function projection(nni: string, valOnly = false): Projection {
   const e = EMP[nni],
     y = Y(),
-    k = e.coeff || 1,
+    k = kSal(e),
     K = 1 + snb() / 100,
     d0 = `${y}-01-01`;
   const pick = (t: MType) => {
@@ -1196,16 +1215,242 @@ export function setPlageCible(nni: string, m3e: string, notify: Notify) {
   notify(plageChg(nni) ? 'Changement de plage, à valider par les RH.' : 'Plage enregistrée.', true);
 }
 
-/** Taux d'enveloppe de RVI par dispositif, par défaut (repris de l'outil Excel actuel). */
-export const RVI_TAUX: Record<string, number> = { RPC: 8, RPM: 6, RPEM: 3.5, PAC: 4, PC2A: 5, ICH: 10 };
-export const rviTaux = (d: string) => camp().rvi?.[d] ?? RVI_TAUX[d] ?? 0;
-export function setRviTaux(d: string, v: number) {
-  snap();
+/* ---------- référentiel de l'année : onglet Data du fichier Paramètre (spec 003) ---------- */
+
+const REF_DEF = ref0();
+/** Référentiel d'une campagne : le sien s'il a été importé ou modifié, sinon les valeurs du fichier 2026. */
+export const refC = (c: Campaign | undefined = S ? camp() : undefined): Referentiel => c?.ref || REF_DEF;
+/** L'administrateur et les RH modifient le référentiel, campagne non clôturée (RG-131). */
+export const canRef = () => canAdm() && camp().statut !== 'cloturee';
+/** Référentiel modifiable de la campagne en cours (copie des valeurs par défaut au premier changement). */
+function refMut(): Referentiel {
   const c = camp();
-  c.rvi = { ...(c.rvi || {}), [d]: Math.max(0, Math.min(30, v)) };
-  trace(`Mesures salariales · taux de RVI ${d} : ${frDec(c.rvi[d])} %`);
-  save();
+  if (!c.ref) c.ref = structuredClone(REF_DEF);
+  return c.ref;
 }
+/** Applique un changement du référentiel : contrôle des droits, annulation, historique, barème recalculé. */
+function refSet(txt: string, f: (r: Referentiel) => void): boolean {
+  if (!canRef()) return false;
+  snap();
+  f(refMut());
+  trace(`Référentiels · ${txt}`);
+  applyCamp();
+  save();
+  return true;
+}
+const borne = (v: number, a: number, b: number) => Math.max(a, Math.min(b, isFinite(v) ? v : a));
+export const setRefSnb = (v: number) => refSet(`SNB de base : ${frDec(v)} €`, (r) => (r.snb = borne(v, 1, 10000)));
+export const setCoeffNR = (nr: number, v: number) =>
+  refSet(`coefficient du NR ${nr} : ${frDec(v)}`, (r) => (r.coeffNR[nr] = borne(v, 1, 10000)));
+export const setCoeffEch = (e: number, v: number) =>
+  refSet(`coefficient de l’échelon ${e} : ${frDec(v)}`, (r) => (r.coeffEch[e] = borne(v, 0.1, 10)));
+export const setNrGF = (gf: number, f: 'min' | 'max', v: number) =>
+  refSet(`GF ${gf}, NR ${f === 'min' ? 'mini' : 'maxi'} : ${Math.round(v)}`, (r) => {
+    r.nrGF[gf] = { ...(r.nrGF[gf] || { min: 0, max: 370 }), [f]: borne(Math.round(v), 0, 1000) };
+  });
+export const setDisp = (d: string, f: keyof Dispositif, v: string | number) =>
+  refSet(`${d}, ${f === 'taux' ? 'taux' : f === 'max' ? 'taux maximum' : 'rubrique de paie'} : ${typeof v === 'number' ? frDec(v) : v}`, (r) => {
+    const x = (r.disp[d] = r.disp[d] || { taux: 0, max: 15, rub: '' });
+    if (f === 'rub') x.rub = String(v).trim();
+    else x[f] = borne(+v, 0, 100);
+    // le taux du référentiel remplace l'ancien réglage par campagne
+    if (f === 'taux' && camp().rvi) delete camp().rvi![d];
+  });
+export const setPasNR = (v: number) => refSet(`pas NR moyen : ${frDec(v)} %`, (r) => (r.pasNR = borne(v, 0, 100)));
+export const setBasSalaire = (v: number) =>
+  refSet(`plafond bas salaire : ${v > 0 ? fE(v) : 'non renseigné'}`, (r) => (r.basSalaire = borne(Math.round(v), 0, 1e7)));
+export const setAge = (code: string, f: 'min' | 'lib', v: string | number) =>
+  refSet(`tranche d’âge ${code} : ${v}`, (r) => {
+    const t = r.ages.find((a) => a.code === code);
+    if (!t) return;
+    if (f === 'lib') t.lib = String(v).trim() || t.lib;
+    else t.min = borne(Math.round(+v), 0, 100);
+  });
+export const setCsp = (k: 'em' | 'cadre', unite: string, v: string) =>
+  !DEMO_PUBLIQUE &&
+  refSet(`CSP ${k === 'em' ? 'exécution-maîtrise' : 'cadres'} de l’unité ${unite} : ${v.trim() || 'aucun'}`, (r) => {
+    r.csp = r.csp || { em: {}, cadre: {} };
+    if (v.trim()) r.csp[k][unite] = v.trim();
+    else delete r.csp[k][unite];
+  });
+export const setMotifs = (l: string[]) =>
+  refSet('motifs d’anomalie', (r) => (r.motifs = [...new Set(l.map((x) => x.trim()).filter(Boolean))]));
+export const setTuto = (i: number, f: 'lib' | 'url', v: string) =>
+  !DEMO_PUBLIQUE &&
+  !(f === 'url' && v.trim() && !/^https:\/\//i.test(v.trim())) &&
+  refSet(`lien d’aide ${i + 1}`, (r) => {
+    r.tutos = r.tutos || [];
+    const t = (r.tutos[i] = r.tutos[i] || { lib: '', url: '' });
+    t[f] = v.trim();
+    r.tutos = r.tutos.filter((x) => x.lib || x.url);
+  });
+
+/** Bilan d'un import du fichier Paramètre : une ligne par partie qui change, avant et après. */
+export function bilanParametres(l: LectureParametres): string[] {
+  const r = refC(),
+    out: string[] = [];
+  const nb = (o: object | undefined) => Object.keys(o || {}).length;
+  const diff = <T,>(a: Record<string, T>, b: Record<string, T>) =>
+    Object.keys({ ...a, ...b }).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).length;
+  if (l.snb != null)
+    out.push(l.snb === r.snb && l.annee === r.annee ? `SNB ${l.annee} : ${frDec(l.snb)} €, inchangé.` : `SNB : ${frDec(r.snb)} € (${r.annee}) devient ${frDec(l.snb)} € (${l.annee ?? r.annee}).`);
+  if (l.coeffNR) out.push(`Coefficients par NR : ${nb(l.coeffNR)} niveaux, ${diff(r.coeffNR, l.coeffNR)} modifié(s).`);
+  if (l.coeffEch) out.push(`Coefficients par échelon : ${nb(l.coeffEch)} échelons, ${diff(r.coeffEch, l.coeffEch)} modifié(s).`);
+  if (l.nrGF) out.push(`NR mini et maxi : ${nb(l.nrGF)} GF, ${diff(r.nrGF, l.nrGF)} modifié(s).`);
+  if (l.disp)
+    out.push(
+      `Taux des primes : ${Object.entries(l.disp)
+        .map(([d, x]) => `${d} ${frDec(x.taux)} % (max. ${frDec(x.max)} %)${r.disp[d] && r.disp[d].taux !== x.taux ? `, avant ${frDec(r.disp[d].taux)} %` : ''}`)
+        .join(' ; ')}.`,
+    );
+  if (l.plages) out.push(`Plages M3E : ${l.plages.length} positions, ${l.plages.filter((p) => !plages().some((q) => q.m3e === p.m3e && q.min === p.min && q.max === p.max)).length} modifiée(s).`);
+  if (l.pasNR != null) out.push(`Pas NR moyen : ${frDec(l.pasNR)} %.`);
+  if (l.basSalaire != null) out.push(`Plafond bas salaire : ${l.basSalaire > 0 ? fE(l.basSalaire) : 'non renseigné dans le fichier'}.`);
+  if (l.ages) out.push(`Tranches d’âge : ${l.ages.length}.`);
+  if (l.csp) out.push(`Unités et CSP : ${new Set([...Object.keys(l.csp.em), ...Object.keys(l.csp.cadre)]).size} unités.`);
+  if (l.motifs) out.push(`Motifs d’anomalie : ${l.motifs.length}.`);
+  if (l.tutos) out.push(`Liens d’aide : ${l.tutos.length}.`);
+  return out;
+}
+
+/** Remplace les parties lues du référentiel par celles du fichier (RG-132). Les salariés et les mesures ne changent pas. */
+export function commitParametres(file: string, l: LectureParametres): boolean {
+  if (DEMO_PUBLIQUE || !canRef()) return false;
+  snap();
+  const r = refMut(),
+    c = camp();
+  const { plages: pl, ...rest } = l;
+  Object.assign(r, structuredClone(rest));
+  if (pl) c.plages = pl;
+  // les taux du fichier font foi : les anciens réglages par campagne sont abandonnés
+  if (l.disp) delete c.rvi;
+  r.src = { file, at: now() };
+  trace(`Référentiels · fichier Paramètre importé (${file})`);
+  applyCamp();
+  save();
+  return true;
+}
+
+/** Dispositifs de RVI du référentiel (hors PVPA), complétés par ceux rencontrés dans l'extraction. */
+export const dispositifsRVI = () =>
+  [...new Set([...Object.keys(refC().disp).filter((d) => d !== PVPA), ...E.map((x) => x.rvid || '').filter(Boolean)])].sort();
+/** Taux d'enveloppe de RVI par dispositif : le taux réglementaire du référentiel. */
+export const RVI_TAUX: Record<string, number> = Object.fromEntries(
+  Object.entries(REF_DEF.disp).filter(([d]) => d !== PVPA).map(([d, x]) => [d, x.taux]),
+);
+export const rviTaux = (d: string) => camp().rvi?.[d] ?? refC().disp[d]?.taux ?? 0;
+export function setRviTaux(d: string, v: number) {
+  setDisp(d, 'taux', Math.max(0, Math.min(30, v)));
+}
+/** Taux maximum d'une prime pour un salarié : celui de son dispositif de RVI, ou celui de la PVPA (RG-135). */
+export function tauxMax(nni: string, t: MType): { max: number; d: string } | null {
+  const e = EMP[nni];
+  if (!e) return null;
+  const d = t === 'pp' ? e.rvid || '' : t === 'pe' ? PVPA : '';
+  const x = d ? refC().disp[d] : undefined;
+  return x && x.max > 0 ? { max: x.max, d: d === PVPA ? 'PVPA' : d } : null;
+}
+
+/**
+ * Bornes du NR par GF (RG-134) : refuse une mesure dont le NR obtenu dépasse le NR maxi du GF obtenu, ou dont le
+ * changement de GF laisse le NR sous le NR mini du nouveau GF. Renvoie le message de refus, ou null.
+ */
+export function horsBornes(nni: string, t: MType, v: number | boolean): string | null {
+  if (!v || (t !== 'nr' && t !== 'gf' && t !== 'rs')) return null;
+  const e = EMP[nni];
+  if (!e || e.ns) return null;
+  const val = (x: MType) => (x === t ? v : vc(nni, x));
+  const gfOn = !!val('gf'),
+    gfA = e.gf + (gfOn ? 1 : 0),
+    nrA = lvl(lvl(gfOn ? lvl(e.nr, 2) : e.nr, +val('nr') || 0), +val('rs') || 0),
+    b = refC().nrGF[gfA];
+  if (!b) return null;
+  if (nrA > b.max && nrA > e.nr) return `Mesure refusée : le NR ${nrA} dépasse le NR maxi du GF ${gfA} (${b.max}).`;
+  if (gfOn && nrA < b.min) return `Mesure refusée : le NR ${nrA} reste sous le NR mini du GF ${gfA} (${b.min}).`;
+  return null;
+}
+
+/** Tranche d'âge d'un salarié (RG-137). */
+export const trancheEmp = (nni: string): TrancheAge | null => (EMP[nni] ? trancheOf(refC().ages, age(nni)) : null);
+/** Salaire annuel calculé d'un statutaire (barème × 13, temps de travail et majoration compris). */
+export const salCalc = (e: Employee) => (e.ns ? e.fixe : Math.round(sal(e.nr, e.ech) * kSal(e)));
+/** Bas salaire : statutaire dont le salaire annuel calculé est sous le plafond des RH (RG-136). */
+export const basSalaire = (nni: string) => {
+  const e = EMP[nni],
+    p = refC().basSalaire;
+  return !!e && !e.ns && p > 0 && salCalc(e) < p;
+};
+/** CSP d'un salarié : selon son unité et son collège (cadre ou exécution-maîtrise). Null sans table (RG-138). */
+export function cspOf(nni: string): string | null {
+  const t = refC().csp,
+    e = EMP[nni];
+  if (!t || !e) return null;
+  const cadre = e.college ? /^cadre/i.test(e.college.normalize('NFD').replace(/[\u0300-\u036f]/g, '')) : forfaitBase(nni);
+  return (cadre ? t.cadre : t.em)[(e.uniteCode || '').toUpperCase()] || null;
+}
+/** Colonnes attendues pour le repérage « Champ manquant », avec leur libellé dans l'extraction. */
+const CHAMPS: [keyof Employee, string][] = [
+  ['rvid', 'Dispositif de RVI'],
+  ['college', 'Collège'],
+  ['age', 'Âge'],
+  ['uniteCode', 'Unité (Code)'],
+];
+let champsCache: { n: number; first: string; set: Set<string> } | null = null;
+/** Colonnes renseignées pour au moins un salarié : une colonne absente de l'extraction ne signale personne. */
+function champsPresents(): Set<string> {
+  if (!champsCache || champsCache.n !== E.length || champsCache.first !== E[0]?.nni) {
+    const set = new Set<string>();
+    CHAMPS.forEach(([k]) => E.some((e) => e[k] != null && e[k] !== '') && set.add(k as string));
+    champsCache = { n: E.length, first: E[0]?.nni || '', set };
+  }
+  return champsCache.set;
+}
+/**
+ * Motifs repérés seuls d'après l'extraction (RG-139), visibles des RH seulement : champ manquant, non statutaire,
+ * butée de plage, bas salaire, longue maladie.
+ */
+export function motifsRH(nni: string): string[] {
+  const e = EMP[nni];
+  if (!e) return [];
+  const out: string[] = [];
+  if (S.imp) {
+    const p = champsPresents(),
+      miss = CHAMPS.filter(([k]) => p.has(k as string) && (e[k] == null || e[k] === '')).map(([, l]) => l);
+    if (miss.length) out.push(`Champ manquant : ${miss.join(', ')}`);
+  }
+  if (e.ns) out.push('Non statutaire');
+  else {
+    const p = plageOf(nni);
+    if (p && e.gf >= p.max) out.push(`Butée de plage (GF ${e.gf}, plage ${p.m3e})`);
+    if (basSalaire(nni)) out.push('Bas salaire');
+  }
+  if (e.lmal) out.push(`Long malade (depuis le ${fD(e.lmal)})`);
+  return out;
+}
+/** Les repérages sont réservés aux RH et à l'administrateur. */
+export const voitMotifs = () => canAdm();
+
+/** Mesures et bénéficiaires par tranche d'âge, sur le périmètre affiché (reporting RH). */
+export function parTranche(): { code: string; lib: string; n: number; ben: number; full: number; pr: number }[] {
+  const rows = refC()
+    .ages.slice()
+    .sort((a, b) => a.min - b.min)
+    .map((a) => ({ code: a.code, lib: a.lib, n: 0, ben: 0, full: 0, pr: 0 }));
+  const sans = { code: '', lib: 'Âge inconnu', n: 0, ben: 0, full: 0, pr: 0 };
+  scopeEmps().forEach((e) => {
+    const t = trancheEmp(e.nni),
+      row = rows.find((r) => r.code === t?.code) || sans;
+    row.n++;
+    const ms = measuresOf(e.nni).filter((m) => inCamp(m) && m.val);
+    if (ms.length) row.ben++;
+    ms.forEach((m) => {
+      if (m.t === 'pp' || m.t === 'pe' || m.t === 'jd') row.pr += amount(m);
+      else row.full += deltaFull(m);
+    });
+  });
+  return [...rows, ...(sans.n ? [sans] : [])].filter((r) => r.n);
+}
+
 /** F, H ou '' à partir de la colonne Sexe. */
 export const sexeOf = (e: Employee) => {
   const x = (e.sexe || '').trim().toLowerCase();
@@ -1303,7 +1548,7 @@ export function newSit(nni: string): NewSit {
     gf: e.gf + (vc(nni, 'gf') ? 1 : 0),
     nr,
     u,
-    fixe: e.fixe + Math.round((sal(nr, e.ech) - sal(e.nr, e.ech)) * (e.coeff || 1)),
+    fixe: e.fixe + Math.round((sal(nr, e.ech) - sal(e.nr, e.ech)) * kSal(e)),
   };
 }
 export interface Pill {
@@ -1393,7 +1638,7 @@ function seed(): AppState {
   add('H28761', 'nr', 2, '2027-04-01', 'validee', { ok: 1 });
   add('H70533', 'pp', 1200, P, 'validee', { ok: 1 });
   add('H45190', 'nr', 1, '2027-07-01', 'transmise');
-  add('H45190', 'pe', 1500, P, 'transmise');
+  add('H45190', 'pe', 1000, P, 'transmise');
   add('H45190', 'pp', 1700, P, 'transmise');
   add('H39624', 'gf', true, J, 'transmise');
   add('H39624', 'pp', 1100, P, 'transmise');
@@ -1534,7 +1779,7 @@ export function applyImport() {
       ech: echOfImport(x),
       fixe: 0,
     };
-    e.fixe = e.masse ? Math.round(e.masse) : Math.round(sal(e.nr, e.ech) * (e.coeff || 1));
+    e.fixe = e.masse ? Math.round(e.masse) : Math.round(sal(e.nr, e.ech) * kSal(e));
     E.push(e);
   });
   TEAMS.length = 0;
@@ -1607,7 +1852,9 @@ export const save = () => {
 
 /** Recharge les référentiels qui dépendent de S (import, grille, organisation). */
 export function hydrate() {
-  setGrid(S.grid);
+  // l'ancienne grille collée à la main n'est plus utilisée : le barème vient du référentiel de la campagne
+  S.grid = null;
+  setGrid(gridFromRef(refC(camp())));
   if (S.imp) applyImport();
   else restoreDemo();
   refix();
@@ -1710,6 +1957,12 @@ export type Notify = (msg: string, undoable?: boolean) => void;
 /** Saisie d'une valeur dans le tableau. */
 export function setVal(nni: string, t: MType, v: number | boolean, notify: Notify) {
   if (!canEdit(nni,t)) return false;
+  // NR mini et maxi du GF (RG-134) : contrôle dans le modèle, pas seulement à l'écran
+  const hb = horsBornes(nni, t, v);
+  if (hb) {
+    notify(hb);
+    return false;
+  }
   const k = nni + ':' + t;
   let m = S.m[k];
   const before = m ? m.val : t === 'gf' ? false : 0;
@@ -2266,12 +2519,16 @@ export interface VerifMontant {
   pct: number;
   /** Seuil franchi, en %. */
   seuil: number;
+  /** Refus au taux maximum d'un dispositif (RG-135) : son nom. */
+  dispositif?: string;
 }
 /** Contrôle un montant en euros par rapport aux seuils des RH. */
 export function verifMontant(nni: string, t: MontantType, eur: number): VerifMontant {
   const s = seuilCfg(),
     // sans fixe ni assiette connus (import incomplet), le montant ne peut pas être rapporté : pas de contrôle
     pct = eur > 0 && EMP[nni] && primeBase(nni, t) > 0 ? rate(nni, eur, t) : 0;
+  const mx = t === 'pp' || t === 'pe' ? tauxMax(nni, t) : null;
+  if (mx && pct > mx.max && (!s.plafond || mx.max <= s.plafond)) return { niveau: 'refuse', pct, seuil: mx.max, dispositif: mx.d };
   if (s.plafond && pct > s.plafond) return { niveau: 'refuse', pct, seuil: s.plafond };
   if (s[t] && pct > s[t]) return { niveau: 'verifier', pct, seuil: s[t] };
   return { niveau: 'ok', pct, seuil: 0 };
@@ -2287,7 +2544,8 @@ export function curseurPrime(nni: string, t: 'pp' | 'pe'): { max: number; a1: nu
   const b = EMP[nni] ? primeBase(nni, t) : 0;
   if (!(b > 0)) return null;
   const s = seuilCfg(),
-    pct = s[t] || s.plafond || 15,
+    mx = tauxMax(nni, t)?.max,
+    pct = Math.min(s[t] || s.plafond || 15, mx || Infinity),
     max = Math.max(PAS_CURSEUR, Math.floor((b * pct) / 100 / PAS_CURSEUR) * PAS_CURSEUR),
     a = primeA1(nni, t);
   return { max, a1: a && a.eur > 0 ? a.eur : null };
@@ -2321,7 +2579,11 @@ export function saisirMontant(nni: string, t: MontantType, raw: string, notify: 
   const eur = Math.round(pct ? (primeBase(nni, t) * x) / 100 : x),
     v = verifMontant(nni, t, eur);
   if (v.niveau === 'refuse') {
-    notify(`Montant refusé : ${fP(Math.round(v.pct))} ${baseLib(nni, t)}, au-delà du plafond de ${frDec(v.seuil)} % fixé par les RH.`);
+    notify(
+      v.dispositif
+        ? `Montant refusé : ${frDec(Math.round(v.pct * 10) / 10)} % ${baseLib(nni, t)}, au-delà du taux maximum de ${frDec(v.seuil)} % (${v.dispositif}).`
+        : `Montant refusé : ${fP(Math.round(v.pct))} ${baseLib(nni, t)}, au-delà du plafond de ${frDec(v.seuil)} % fixé par les RH.`,
+    );
     return false;
   }
   // un montant saisi avec des centimes (ou un pourcentage qui en donne) est arrondi à l'euro : le dire
@@ -2719,16 +2981,6 @@ export function setEnvParam(k: EnvKey, f: 'pct' | 'ratio', v: number) {
   trace(`Enveloppes · ${ENVS[k].lib} : ${frDec(Math.max(0, v))}${f === 'pct' ? ' % de la masse salariale' : ''}`);
   save();
 }
-/* ---------- barème ---------- */
-
-export function replaceGrid(g: AppState['grid']) {
-  snap();
-  S.grid = g;
-  setGrid(g);
-  refix();
-  save();
-}
-
 /* ---------- import ---------- */
 
 type ImportRes = { emps: ImportData['emps']; pb: string[]; found: number };
@@ -3170,8 +3422,10 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
       }),
     ].join('\n');
   if (k === 'si') {
-    const v = ms.filter((m) => m.st === 'validee' && inCamp(m)),
-      by: Record<string, Measure[]> = {};
+    const D = refC().disp;
+    // les trois fichiers FG, pour un ensemble de mesures validées
+    const blocs = (v: Measure[]): string[] => {
+    const by: Record<string, Measure[]> = {};
     // une ligne par salarié et par date d'effet : NR et GF à des dates différentes donnent deux lignes
     v.filter((m) => m.t === 'nr' || m.t === 'gf' || m.t === 'rs').forEach((m) => {
       (by[m.nni] = by[m.nni] || []).push(m);
@@ -3191,7 +3445,6 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
         return row.join(';');
       });
     });
-    const RUB: Record<string, number> = { RPC: 312, RPM: 312, RPEM: 92, PAC: 460, PC2A: 460, ICH: 583 };
     const eom = (d: string) => {
       const x = pd(d);
       return new Date(x.getFullYear(), x.getMonth() + 1, 0).toLocaleDateString('sv-SE');
@@ -3206,7 +3459,7 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
           eom(m.date),
           m.date,
           // rubrique de la règle du type de mesure ; RVI sans rubrique réglée : selon le dispositif
-          regle(m).code || (m.t === 'pp' ? RUB[EMP[m.nni].rvid || ''] || 312 : m.t === 'pe' ? '34F' : 'JDD'),
+          regle(m).code || (m.t === 'pp' ? D[EMP[m.nni].rvid || '']?.rub || '312' : m.t === 'pe' ? D[PVPA]?.rub || '34F' : 'JDD'),
           m.t === 'jd' ? jddEur(m.nni, +m.val) : m.val,
         ].join(';'),
       );
@@ -3236,7 +3489,20 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
       '# FG Non Stat (augmentations individuelles des non statutaires)',
       'NNI;Nom - Prénom;Motif;Salaire de base ETP au 31/12;Nouveau Salaire de base ETP;Date d’effet',
       ...nst,
-      '',
+    ];
+    };
+    const valid = ms.filter((m) => m.st === 'validee' && inCamp(m));
+    // exports de paie découpés par CSP quand le référentiel donne la table des unités (RG-138)
+    const parCsp = refC().csp
+      ? [...new Set(valid.map((m) => cspOf(m.nni) || 'CSP inconnu'))].sort().flatMap((c) => [
+          `## ${c}`,
+          '',
+          ...blocs(valid.filter((m) => (cspOf(m.nni) || 'CSP inconnu') === c)),
+          '',
+        ])
+      : [...blocs(valid), ''];
+    return [
+      ...parCsp,
       '# Exceptions RH (à contrôler avant intégration)',
       'NNI;Nom - Prénom;Exception;Valeur;Motif;Posée par;Le',
       ...excs()
@@ -3279,7 +3545,7 @@ export function hist5(n: string): HistRow[] {
   const est = (y: number) => 4 + ECH_SEUILS.filter((t) => age(n) - 23 - (AD - y) >= t).length,
     off = e.ech - est(AD),
     eA = (y: number) => Math.max(4, Math.min(12, est(y) + off)),
-    k = e.coeff || 1;
+    k = kSal(e);
   for (let y = AD; y >= AD - 4; y--) {
     const ev = e.hist.filter((h) => +h[0] === y).map((h) => h[1]),
       ech = eA(y);

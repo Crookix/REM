@@ -314,7 +314,7 @@ function SubNav({ id, secs, on }: { id: View; secs: Sec[]; on: string }) {
 
 const switchUser = (id: string) => {
   setUser(id);
-  ui.F = { q: "", team: "", grp: "", st: "", al: '', gf: "", anc: "" };
+  ui.F = { q: "", team: "", grp: "", st: "", al: '', gf: "", anc: "", age: "" };
   ui.HP = ui.AT2 = ui.OF.t = "";
   ui.AT = isDum(user()) ? "env" : "campagne";
   ui.sel.clear();

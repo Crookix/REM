@@ -1,3 +1,4 @@
+import type { Referentiel } from './referentiel';
 /** lecteur : vue en lecture seule sur un périmètre (adjoint, assistant…). */
 export type Role = 'manager' | 'mdm' | 'rh' | 'dir' | 'lecteur';
 /**
@@ -92,6 +93,12 @@ export interface Employee {
   com?: string;
   abs?: string;
   sexe?: string;
+  /** Majoration résidentielle (fraction, 0,25 = 25 %), lue dans l'extraction. Absente : 25 %. */
+  maj?: number | null;
+  /** Code de l'unité (« Unité (Code) »), pour trouver le CSP. */
+  uniteCode?: string;
+  /** Date de début de longue maladie (aaaa-mm-jj). */
+  lmal?: string | null;
 }
 
 export interface LogEntry {
@@ -212,6 +219,8 @@ export interface Campaign {
   seuils?: Partial<Record<SeuilKey, number>>;
   /** Taux pré-remplis par les RH pour les primes, en % de l'assiette ; ppDisp : RVI au taux du dispositif du salarié. */
   tauxDef?: { pp?: number; pe?: number; ppDisp?: boolean };
+  /** Référentiel de l'année (fichier Paramètre, spec 003). Absent : valeurs par défaut du fichier 2026. */
+  ref?: Referentiel;
   lib: Record<EnvKey, string>;
   cfg: Record<EnvKey, EnvCfg>;
 }

@@ -36,7 +36,11 @@ import {
   jddEur,
   jddOk,
   measuresOf,
+  motifsRH,
   motOf,
+  refC,
+  trancheEmp,
+  voitMotifs,
   primeA1,
   Y,
   myTeams,
@@ -564,14 +568,19 @@ export function Saisie() {
       (!F.gf || (F.gf === 'NS' ? e.ns : String(e.gf) === F.gf && !e.ns)) &&
       (!F.anc || (!e.ns && ancK(ancGF(e.nni)!) === F.anc)) &&
       (!F.st || stEmp(e.nni).k === F.st) &&
+      (!F.age || trancheEmp(e.nni)?.code === F.age) &&
       (!F.al ||
-        (F.al === 'rh' ? measuresOf(e.nni).some(alerteATraiter) : empAlerts(e.nni).length > 0)),
+        (F.al === 'rh'
+          ? measuresOf(e.nni).some(alerteATraiter)
+          : F.al === 'motif'
+            ? motifsRH(e.nni).length > 0
+            : empAlerts(e.nni).length > 0)),
   );
   const ids = fl.map((e) => e.nni);
   const p = progress(tids),
     open = c.statut === 'ouverte';
   const back = isMgr ? E.filter((e) => myTeams(u).includes(e.team) && stEmp(e.nni).k === 'back').length : 0;
-  const filtered = !!(F.q || F.gf || F.anc || F.st || F.al);
+  const filtered = !!(F.q || F.gf || F.anc || F.st || F.al || F.age);
   const multi = tids.length > 1;
   const drill = multi && !ui.SA && !filtered && !F.team && hierarchy(tids[0])[selectedPath().length] !== undefined;
   const PR = ui.ST === 'pr';
@@ -599,13 +608,14 @@ export function Saisie() {
     .concat(emps.some((e) => e.ns) ? ['NS'] : []);
   const cnt = (k: RowKey | '') => (k ? emps.filter((e) => stEmp(e.nni).k === k).length : emps.length);
 
+  const rh = voitMotifs();
   const setF = (k: keyof typeof F, v: string | boolean) => {
     (F as Record<string, string | boolean>)[k] = v;
     if (k === 'team') F.grp = F.team ? gOf(F.team) : '';
     emit();
   };
   const clear = () => {
-    Object.assign(F, { q: '', gf: '', anc: '', st: '', al: '' });
+    Object.assign(F, { q: '', gf: '', anc: '', st: '', al: '', age: '' });
     emit();
   };
   const todo = isMgr && open ? fl.find((e) => stEmp(e.nni).k === 'todo' && !saisieBloquee(e.team)) : undefined;
@@ -718,8 +728,22 @@ export function Saisie() {
             <option value="">Toutes les situations</option>
             <option value="rh">Alerte RH à traiter</option>
             <option value="anc">Ancienneté à surveiller</option>
+            {rh && <option value="motif">Signalement RH (bas salaire, butée…)</option>}
           </select>
         </label>
+        {rh && (
+          <label className="field" htmlFor="fage">
+            Tranche d’âge
+            <select id="fage" value={F.age} onChange={(e) => setF('age', e.target.value)}>
+              <option value="">Toutes</option>
+              {refC().ages.map((a) => (
+                <option key={a.code} value={a.code}>
+                  {a.lib}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {filtered && (
           <button className="btn quiet sm" onClick={clear}>
             Effacer les filtres

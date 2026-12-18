@@ -1,5 +1,14 @@
 # REM · Recette du lot 7
 
+## Référentiel du fichier Paramètre (spec 003, lot 1) — 18 décembre 2026
+
+- `npm test` : 214 tests réussis (dont 12 nouveaux dans `tests/referentiel.test.ts`). `npm run build` et `npm run build:demo` réussis.
+- Lecture de `Paramètre.xlsx` (fichier de Clara, sans donnée personnelle) : 12 parties reconnues, aucune manquante.
+- Recette Playwright (build d'entreprise, 1 440 px et 390 px) : RH voit Référentiels, importe le fichier avec bilan, source « Dernier import » affichée, 263 unités ; plafond bas salaire → alerte à l'accueil RH ; filtres « Tranche d'âge » et « Signalement RH » ; tableau par tranche d'âge du bilan. Manager : ni filtre d'âge ni Référentiels. Aucune erreur JavaScript.
+- Démo publique (1 440 px et 390 px) : pas d'import du fichier, ni CSP ni liens d'aide.
+- `python3 tests/recette-lot7.py` : 10 sur 12 ; les deux échecs (A6, menu Historique) existent à l'identique sur `main` avant cette évolution.
+- Non vérifié : thème sombre de l'écran Référentiels, export SI RH ouvert dans un tableur.
+
 ## Retrait de la démo Vercel — 18 décembre 2026
 
 Décision d'Adri : la démo Vercel ne sert plus. Retirés : `vercel.json`, `middleware.ts` et la dépendance `@vercel/functions` ; mentions mises à jour dans le README, `demo/`, la documentation d'authentification et le registre. Cloudflare (`wrangler.jsonc`, `cloudflare/worker.ts`) et la garde commune `demo/acces.ts` sont inchangés, sauf `keep_vars: true` ajouté à `wrangler.jsonc` : Adri voyait la variable du mot de passe créée dans le tableau de bord Cloudflare disparaître à chaque déploiement.
