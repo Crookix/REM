@@ -7,7 +7,7 @@ Une ligne par fonctionnalité : ce qu'elle fait, d'où elle vient (PR ou commit)
 - Une fonctionnalité qui a son propre dossier dans `specs/` y a son suivi détaillé.
 - Qui peut faire chaque fonctionnalité, et à quels endroits de l'application : [QUI-FAIT-QUOI.md](QUI-FAIT-QUOI.md).
 
-Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise à jour : 18 décembre 2026 (intégration du lot 7 et des PR 47 à 50).
+Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise à jour : 18 décembre 2026 (intégration du lot 7 et des PR 47 à 50 ; spec 003 du référentiel).
 
 ## Historique de `main` à connaître
 
@@ -71,6 +71,7 @@ Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise �
 | Réserve CODIR (NR stratégiques), vue et attribuée par la Direction et les RH seulement | PR 4, PR 5 | Adri (14 déc.) | RG-40 à RG-42 |
 | Montants aberrants : à vérifier au-delà d'un seuil, refusés au-delà d'un plafond | PR 22 | seuils réglés par les RH | RG-75 à RG-78 |
 | Modifier les mesures depuis la fiche ; le chef de service ajuste à la maille de son périmètre | PR 13 | Adri (15 déc.) | RG-30 à RG-38 |
+| **En spec** : référentiel issu de l'onglet Data de l'outil Reconnaissance (barème SNB × coefficients, NR mini et maxi par GF, taux maximum de RVI, bas salaire, tranches d'âge, CSP, motifs d'anomalie), importé chaque année et modifiable par l'administrateur et les RH | spec 003, pas encore codé | Clara (18 déc.) : les valeurs du fichier font foi ; NR hors bornes et taux au-dessus du maximum refusés ; SNB 2026 du fichier puis revalorisation saisie par les RH ; macro-emplois ICH et compteurs FG non repris ; démo publique sans CSP ni lien externe. Détail et points à valider : [003-referentiel-parametres](003-referentiel-parametres/feature.md) | RG-130 à RG-139 (proposées) |
 
 ## 5. Enveloppes
 
