@@ -132,10 +132,10 @@ Le menu latéral et la liste « Rubrique » donnent accès aux mêmes écrans. L
 | Campagne | Calendrier et statut | ✅ | ✅ | 👁️ | — |
 | Campagne | Mesures salariales | ✅ | ✅ | 👁️ | — |
 | Budget | Répartition des enveloppes | ✅ | ✅ | ✅ | CODIR : 🟡 sa direction, par « Répartir les NR » |
-| Budget | Primes et profils | ✅ | ✅ | 👁️ | — |
 | Campagne | Alertes | ✅ | ✅ | 👁️ | — |
 | Référentiels et traçabilité | Référentiels | ✅ | ✅ | 👁️ | — |
 | Organisation | Imports et organisation | ✅ | ✅ | 👁️ | — |
+| Organisation | Primes et profils | ✅ | ✅ | 👁️ | — |
 | Organisation | CODIR | ✅ | ✅ | 👁️ | — |
 | Organisation | Délégations | ✅ | ✅ | 👁️ | — |
 | Organisation | Droits | ✅ | 👁️ | 👁️ | — |
@@ -201,6 +201,7 @@ Le menu latéral et la liste « Rubrique » donnent accès aux mêmes écrans. L
 | Voir les signalements (bas salaire, butée, champ manquant…), filtrer par tranche d'âge, bilan par tranche d'âge | ✅ | ✅ | — | — | — | — | — | — | Propositions, fiche, Bilans ; les managers ne voient pas les repères (RG-136 à RG-139) |
 | Catalogue des primes : créer une prime, modifier taux, taux maximum, rubrique | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Primes et profils ; sauf campagne clôturée (RG-140) |
 | Profils : créer, renommer, ordonner, supprimer, règle et primes cochées | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Primes et profils ; sauf campagne clôturée (RG-141) |
+| Voir les salariés d'un profil et les réaffecter (un par un ou par lot) | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Organisation › Primes et profils, ou fiche du salarié ; sauf campagne clôturée (RG-142) |
 | Changer le profil d'un salarié (ou « aucun profil ») | ✅ | ✅ | — | — | — | — | — | — | fiche salarié, bloc « Profil de primes » ; gardé au réimport (RG-142) |
 | Voir le profil d'un salarié et ses primes | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | fiche salarié ; le manager ne voit et ne saisit que les primes du profil (RG-143) ; « Sans profil » signalé aux RH seulement |
 

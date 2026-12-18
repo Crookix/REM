@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CommitInput } from '../../components/CommitInput';
 import { frDec, num, plural as s } from '../../domain/format';
 import { envPrime, libPrime } from '../../domain/referentiel';
-import type { Profil, RegleProfil } from '../../domain/types';
+import type { Employee, Profil, RegleProfil } from '../../domain/types';
 import {
   addPrime,
   addProfil,
@@ -14,16 +14,20 @@ import {
   E,
   JDD,
   moveProfil,
+  profilCorrige,
   profilOf,
   profils,
   refC,
   renameProfil,
+  S,
   sansProfil,
   setDisp,
+  setProfilEmp,
   setRegleProfil,
+  TEAM,
   togglePrime,
 } from '../../state/model';
-import { emit, notify } from '../../state/ui';
+import { emit, notify, openFiche } from '../../state/ui';
 
 const done = (ok: boolean, msg = 'Enregistré.') => {
   notify(ok ? msg : 'Modification impossible : paramètres en lecture seule.', ok);
@@ -161,9 +165,146 @@ const FORFAITS: [string, string][] = [
   ['non', 'Hors forfait jours'],
 ];
 
+/** Valeur du rattachement d'un salarié : '' selon la règle, l'id du profil choisi par les RH, ou 'aucun'. */
+const rattache = (n: string) => (profilCorrige(n) ? S.profEmp![n] || 'aucun' : '');
+/** Applique un rattachement à des salariés (RG-142). */
+const reaffecter = (nnis: string[], v: string) =>
+  done(
+    setProfilEmp(nnis, v === '' ? null : v === 'aucun' ? '' : v),
+    nnis.length > 1 ? `${nnis.length} salariés réaffectés.` : 'Profil enregistré.',
+  );
+
+function OptionsProfil() {
+  return (
+    <>
+      <option value="">Selon la règle</option>
+      {profils().map((x) => (
+        <option key={x.id} value={x.id}>
+          {x.nom}
+        </option>
+      ))}
+      <option value="aucun">Aucun profil</option>
+    </>
+  );
+}
+
+/** Salariés d'un profil (ou sans profil) : consultation, et réaffectation un par un ou par lot (RH). */
+export function SalariesProfil({ es, k, ok }: { es: Employee[]; k: string; ok: boolean }) {
+  const [q, setQ] = useState('');
+  const [sel, setSel] = useState<string[]>([]);
+  const [cible, setCible] = useState('');
+  const t = q.trim().toLowerCase(),
+    l = (t ? es.filter((e) => e.nom.toLowerCase().includes(t) || e.nni.toLowerCase().includes(t)) : es)
+      .slice()
+      .sort((a, b) => a.nom.localeCompare(b.nom, 'fr')),
+    cochés = sel.filter((n) => es.some((e) => e.nni === n)),
+    tous = l.length > 0 && l.every((e) => cochés.includes(e.nni));
+  const id = (x: string) => `sp-${k}-${x}`;
+  return (
+    <div className="prof-sal">
+      <div className="prof-bar">
+        <label className="field" htmlFor={id('q')}>
+          Rechercher
+          <input id={id('q')} type="search" value={q} placeholder="Nom ou NNI" onChange={(e) => setQ(e.target.value)} />
+        </label>
+        {ok && (
+          <>
+            <label className="field" htmlFor={id('cible')}>
+              Réaffecter la sélection à
+              <select id={id('cible')} value={cible} onChange={(e) => setCible(e.target.value)}>
+                <OptionsProfil />
+              </select>
+            </label>
+            <button
+              className="btn"
+              disabled={!cochés.length}
+              onClick={() => {
+                reaffecter(cochés, cible);
+                setSel([]);
+              }}
+            >
+              Réaffecter {cochés.length ? `(${cochés.length})` : ''}
+            </button>
+          </>
+        )}
+        <span className="count">
+          {l.length} sur {es.length}
+        </span>
+      </div>
+      <div className="scroll" style={{ maxHeight: 420, overflowY: 'auto' }}>
+        <table>
+          <thead>
+            <tr>
+              {ok && (
+                <th>
+                  <input
+                    type="checkbox"
+                    aria-label="Tout sélectionner"
+                    checked={tous}
+                    onChange={(e) =>
+                      setSel(e.target.checked ? [...new Set([...cochés, ...l.map((x) => x.nni)])] : cochés.filter((n) => !l.some((x) => x.nni === n)))
+                    }
+                  />
+                </th>
+              )}
+              <th>Salarié</th>
+              <th>Équipe</th>
+              <th>Profil</th>
+            </tr>
+          </thead>
+          <tbody>
+            {l.length ? (
+              l.map((e) => (
+                <tr key={e.nni}>
+                  {ok && (
+                    <td>
+                      <input
+                        type="checkbox"
+                        aria-label={`Sélectionner ${e.nom}`}
+                        checked={cochés.includes(e.nni)}
+                        onChange={(ev) => setSel(ev.target.checked ? [...cochés, e.nni] : cochés.filter((n) => n !== e.nni))}
+                      />
+                    </td>
+                  )}
+                  <td>
+                    <button className="nm" onClick={() => openFiche(e.nni)}>
+                      {e.nom}
+                    </button>
+                    <span className="text-note">{e.nni}</span>
+                  </td>
+                  <td>{TEAM[e.team]?.nom || '–'}</td>
+                  <td>
+                    {ok ? (
+                      <select className="osel" aria-label={`Profil de ${e.nom}`} value={rattache(e.nni)} onChange={(ev) => reaffecter([e.nni], ev.target.value)}>
+                        <OptionsProfil />
+                      </select>
+                    ) : (
+                      profilOf(e.nni)?.nom || 'Aucun profil'
+                    )}
+                    {profilCorrige(e.nni) && <span className="text-note">choisi par les RH</span>}
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={ok ? 4 : 3}>
+                  <div className="empty">
+                    <b>Aucun salarié ne correspond.</b>
+                  </div>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 function CarteProfil({ p, i, n, ok }: { p: Profil; i: number; n: number; ok: boolean }) {
   const D = refC().disp,
-    nb = E.filter((e) => profilOf(e.nni)?.id === p.id).length;
+    es = E.filter((e) => profilOf(e.nni)?.id === p.id),
+    nb = es.length;
   const set = <K extends keyof RegleProfil>(k: K, v: RegleProfil[K] | undefined) =>
     done(setRegleProfil(p.id, k, v), 'Règle enregistrée.');
   const id = (x: string) => `pr-${p.id}-${x}`;
@@ -251,6 +392,14 @@ function CarteProfil({ p, i, n, ok }: { p: Profil; i: number; n: number; ok: boo
           </label>
         ))}
       </fieldset>
+      {nb > 0 && (
+        <details className="prof-details">
+          <summary>
+            Voir les {nb} salarié{s(nb)} du profil
+          </summary>
+          <SalariesProfil es={es} k={p.id} ok={ok} />
+        </details>
+      )}
     </article>
   );
 }
@@ -273,7 +422,7 @@ export function Profils() {
         <h2>Profils de salariés</h2>
         <p className="lede">
           Chaque salarié prend le premier profil, dans cet ordre, dont la règle lui correspond (un critère « Tous » ou
-          « Indifférent » ne filtre pas). Vous pouvez aussi choisir le profil d’un salarié depuis sa fiche ; ce choix est
+          « Indifférent » ne filtre pas). Vous pouvez réaffecter un salarié depuis la liste du profil ou depuis sa fiche ; ce choix est
           gardé au réimport. Le manager ne peut proposer que les primes cochées dans le profil.
         </p>
         <p className={sans.length ? 'callout' : 'text-note'} role="status">
@@ -284,6 +433,17 @@ export function Profils() {
         {l.map((p, i) => (
           <CarteProfil key={p.id} p={p} i={i} n={l.length} ok={ok} />
         ))}
+        {sans.length > 0 && (
+          <article className="nr-card mes-card" aria-labelledby="pr-sans-t">
+            <h3 id="pr-sans-t" style={{ margin: 0 }}>
+              Sans profil
+              <span className="text-note">
+                {sans.length} salarié{s(sans.length)}
+              </span>
+            </h3>
+            <SalariesProfil es={sans} k="sans" ok={ok} />
+          </article>
+        )}
         {ok && (
           <div className="bar" style={{ alignItems: 'end' }}>
             <label className="field" htmlFor="np-prof">

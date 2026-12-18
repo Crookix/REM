@@ -2290,6 +2290,29 @@
     padding: 0 4px;
     font-size: var(--t-sm);
   }
+  .prof-details {
+    margin: 12px 0 0;
+  }
+  .prof-details > summary {
+    cursor: pointer;
+    font-size: var(--t-sm);
+    color: var(--act);
+    padding: 4px 0;
+  }
+  .prof-details > summary:focus-visible {
+    outline: 2px solid var(--act);
+    outline-offset: 2px;
+  }
+  .prof-sal {
+    margin-top: 8px;
+  }
+  .prof-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--s3);
+    margin-bottom: var(--s3);
+  }
   .adm p.text-note {
     white-space: normal;
     margin: 6px 0 0;
