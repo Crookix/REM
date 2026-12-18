@@ -1,6 +1,6 @@
 import { curseurPrime, locked, disp, forfaitSrc, jddEur, jddJour, jddOk, libVerif, saisirMontant, verifMontant } from '../state/model';
 import { useEffect, useRef, useState } from 'react';
-import { addExc, dateBloquee, dateNote, EXC_LIB, EXC_POSABLES, excOf, excs, excVal, exclu, removeExc } from '../state/model';
+import { addExc, canEditExceptions, dateBloquee, dateNote, EXC_LIB, EXC_POSABLES, excOf, excs, excVal, exclu, removeExc } from '../state/model';
 import { Actions, hasActions } from '../components/Actions';
 import { AgeChart, EvoChart } from '../components/Charts';
 import { CommitInput } from '../components/CommitInput';
@@ -1184,7 +1184,8 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
 function Exceptions({ e }: { e: Employee }) {
   const n = e.nni,
     l = excs(n),
-    rh = user().role === 'rh';
+    rh = user().role === 'rh',
+    edit = canEditExceptions();
   const [k, setK] = useState<ExcKind>('jdd');
   const [v, setV] = useState('oui');
   const [perm, setPerm] = useState(false);
@@ -1199,6 +1200,7 @@ function Exceptions({ e }: { e: Employee }) {
       <div className="prop-h">
         <h3 id="h-exc">Exceptions</h3>
       </div>
+      {rh && !edit && <p className="note">Campagne clôturée : les exceptions sont en lecture seule.</p>}
       {l.length > 0 && (
         <ul className="exc-l">
           {l.map((x) => (
@@ -1214,7 +1216,7 @@ function Exceptions({ e }: { e: Employee }) {
                   </div>
                 )}
               </div>
-              {rh && (
+              {edit && (
                 <button
                   className="btn sm"
                   onClick={() => {
@@ -1229,7 +1231,7 @@ function Exceptions({ e }: { e: Employee }) {
           ))}
         </ul>
       )}
-      {rh && (
+      {edit && (
         <div className="bar" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <label className="field" htmlFor="x-k">
             Exception

@@ -1,5 +1,37 @@
 # REM · Recette du lot 7
 
+## Contre-recette du 18 décembre 2026
+
+**Les six anomalies A1 à A6 sont corrigées sur la branche `ux/lot-7-recette`.** Les résultats du 17 décembre ci-dessous restent comme preuve de la recette initiale.
+
+| Écart | Correction | Vérification |
+|---|---|---|
+| A1 | Pile commune de fenêtres, seule la fenêtre supérieure est active. Restitution du focus et retrait du verrou à la dernière fermeture. | Transmission depuis la fiche sur ordinateur et mobile, envoi depuis l’accueil et annulation de la confirmation. Les deux cycles complets aboutissent sans actualisation après envoi. |
+| A2 | Les exceptions de la campagne active clôturée passent en lecture seule (ajout, retrait, lot et forfait), avec garde dans le modèle et dans les deux écrans. Les effectifs concernés et exclus sont distingués. | Ajout, remplacement, lot et retrait refusés après clôture, état inchangé. Fiche et paramètres contrôlés après actualisation. Retour à la gestion des exceptions quand la campagne est ouverte. |
+| A3 | Confirmation commune pour l’effacement d’un import et la remise à zéro de la démo, avec avertissement sur la perte des données locales. L’annulation conserve l’import et les mesures. | Prime fictive de 500 € conservée après annulation des deux commandes et rechargement. Effacement confirmé puis vérifié après rechargement. |
+| A4 | Fond et texte adaptés au thème, titres et historique de fiche en bleu de texte lisible. | Contrôles de contraste automatisés en thème clair et sombre, sur les deux formats testés. |
+| A5 | Texte visible et libellé accessible cohérents sur le lien de marque. | Contrôle du nom accessible et passage axe-core. |
+| A6 | Zone de défilement du menu distincte du pied de navigation. | Clic, prise de focus et visibilité de la cible Historique à 768, 900 et 1 080 px de hauteur. |
+
+**Résultats** — 178 tests du dépôt réussis, 9 scénarios de navigateur dédiés réussis (dont les 5 contrôles de la première recette), 375 contrôles de vue réussis, 72 analyses axe-core sans violation dans les combinaisons essayées. Les builds standard et autonome passent. L’avertissement de taille du script principal persiste.
+
+Pour rejouer les contrôles ciblés sans dépendre de l’archive précédente, depuis la racine du dépôt :
+
+```sh
+npm ci
+npm test
+npm run build
+python3 -m pip install playwright
+python3 -m playwright install chromium
+python3 tests/recette-lot7.py
+```
+
+Le script embarque son jeu CSV fictif. La variable `CHROMIUM_PATH` permet d’utiliser un Chromium installé sur le poste. Les nouveaux tests du modèle sont dans [regles-exceptions.test.ts](../tests/regles-exceptions.test.ts).
+
+**Limites** — La décision PV-31 (clôture avec des dossiers en attente) reste à arbitrer. Les exceptions permanentes restent transversales aux campagnes ; le verrou concerne la campagne active clôturée et les exceptions propres à celle-ci. Une photographie historique de l’ensemble du référentiel nécessiterait un chantier distinct. Le SSO réel, les appareils physiques et l’intégration des changements propres à `main` restent à vérifier. Aucune fusion n’a été effectuée.
+
+## Recette initiale du 17 décembre 2026
+
 **Avis du 17 décembre 2026 — différer la fusion.** Un blocage du parcours manager, deux risques majeurs sur les données et trois écarts de lisibilité ou d’accès ont été reproduits sur le cumul des priorités 1 à 5. Une décision métier sur la clôture reste ouverte. Cette recette documente les écarts et ne modifie aucun comportement de REM.
 
 | Référence | Portée | Effet constaté |

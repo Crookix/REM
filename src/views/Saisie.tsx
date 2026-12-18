@@ -577,17 +577,21 @@ export function Saisie() {
   const PR = ui.ST === 'pr';
 
   const title = isMgr ? saisieLabel(u.role) : F.team ? TEAM[F.team].nom : F.grp || saisieLabel(u.role);
+  const excluded = emps.length - p.n;
+  const exclusionInfo = excluded > 0
+    ? ` (${emps.length} dans le périmètre, dont ${excluded} exclu${s(excluded)} de la campagne)`
+    : '';
   const lede = isMgr
     ? open
-      ? `${p.exam} salarié${s(p.exam)} examiné${s(p.exam)} sur ${p.n}. ${
+      ? `${p.exam} salarié${s(p.exam)} examiné${s(p.exam)} sur ${p.n}${exclusionInfo}. ${
           tids.length && tids.every((t) => saisieFermee(t) && !dossier(t)?.reason)
             ? 'Saisie fermée.'
             : ph === 'saisie'
               ? `Transmission avant le ${fL(c.trans)}.`
               : 'Validation par équipe.'
         }`
-      : `${p.n} salariés dans votre équipe.`
-    : `${p.n} salariés${multi ? ` sur ${tids.length} équipes` : `, équipe managée par ${TEAM[tids[0]]?.mgr || ''}`}. ${p.exam} examiné${s(p.exam)}, ${p.sent} mesure${s(p.sent)} en validation, ${p.val} validée${s(p.val)}.`;
+      : `${p.n} salarié${s(p.n)} concerné${s(p.n)} par la campagne${exclusionInfo}.`
+    : `${p.n} salarié${s(p.n)} concerné${s(p.n)} par la campagne${exclusionInfo}${multi ? ` sur ${tids.length} équipes` : `, équipe managée par ${TEAM[tids[0]]?.mgr || ''}`}. ${p.exam} examiné${s(p.exam)}, ${p.sent} mesure${s(p.sent)} en validation, ${p.val} validée${s(p.val)}.`;
 
   const gfs: string[] = [...new Set(emps.filter((e) => !e.ns).map((e) => e.gf))]
     .sort((a, b) => a - b)

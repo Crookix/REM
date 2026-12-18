@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import { useSyncExternalStore } from 'react';
 import type { Role } from '../domain/types';
-import { canUndo, type Notify } from './model';
+import { canUndo, resetDemo, type Notify } from './model';
 
 export type View = 'accueil' | 'saisie' | 'annonces' | 'enveloppes' | 'bilan' | 'orga' | 'admin';
 export const VIEWS: View[] = ['accueil', 'saisie', 'annonces', 'enveloppes', 'bilan', 'orga', 'admin'];
@@ -145,6 +145,23 @@ export const openModal = (o: ModalOpts) => {
   ui.modal = o;
   emit();
 };
+/** Confirme toute remise à zéro destructive de la démonstration. */
+export function confirmDemoReset() {
+  openModal({
+    title: 'Réinitialiser la démonstration ?',
+    text: 'Les données importées, les propositions, les commentaires et le paramétrage local seront supprimés. Les fichiers Excel d’origine resteront intacts. Cette action est irréversible.',
+    noInput: true,
+    ok: 'Confirmer la réinitialisation',
+    onOk: () => {
+      resetDemo();
+      ui.sel.clear();
+      ui.drawer = null;
+      ui.ficheList = [];
+      go('accueil');
+      notify('Démonstration remise à zéro.');
+    },
+  });
+}
 export const closeModal = () => {
   ui.modal = null;
   emit();

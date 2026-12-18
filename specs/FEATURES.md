@@ -7,7 +7,7 @@ Une ligne par fonctionnalité : ce qu'elle fait, d'où elle vient (PR ou commit)
 - Une fonctionnalité qui a son propre dossier dans `specs/` y a son suivi détaillé.
 - Qui peut faire chaque fonctionnalité, et à quels endroits de l'application : [QUI-FAIT-QUOI.md](QUI-FAIT-QUOI.md).
 
-Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise à jour : 17 décembre 2026 (PR 44 et 45).
+Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise à jour : 18 décembre 2026 (contre-recette du lot 7).
 
 ## Historique de `main` à connaître
 
@@ -153,7 +153,7 @@ Les changements ci-dessous sont cumulés sur `ux/priorite-1-parcours-metier`. Le
 
 ### Lot 7 · Recette des priorités 1 à 5
 
-Le [compte rendu de recette](../docs/RECETTE.md) porte sur [ad86a8f3](https://github.com/Crookix/REM/commit/ad86a8f3799b14e5bd7b04483a7b5fc991bb99a2). Il répertorie les scénarios, les écarts et les critères de reprise. L’envoi depuis la fiche, les exceptions après clôture et l’effacement des imports sont à corriger en priorité. Aucune règle métier n’a été modifiée pendant la recette.
+Le [compte rendu de recette](../docs/RECETTE.md) porte sur [ad86a8f3](https://github.com/Crookix/REM/commit/ad86a8f3799b14e5bd7b04483a7b5fc991bb99a2). Il répertorie les scénarios, les écarts et les critères de reprise. Les six écarts ont été corrigés le 18 décembre. L’envoi depuis la fiche restitue le focus, les exceptions de la campagne active clôturée sont en lecture seule, les deux commandes de remise à zéro exigent une confirmation, et les contrastes, le libellé du lien d’accueil et la navigation des paramètres ont été corrigés. PV-31 reste une décision métier ouverte.
 
 ## 9. Droits
 

@@ -2,7 +2,7 @@
 
 Chaque profil arrive sur un accueil qui lui dit où en est la campagne et quelle est sa prochaine action. La frise de campagne (ouverture, transmission, validation finale, clôture) reste visible en haut de chaque écran.
 
-> **Point de vigilance sur la [version testée au lot 7](RECETTE.md).** Pour transmettre après la dernière revue, fermez la fiche et utilisez l’accueil ou « Mes propositions ». Si vous avez déjà confirmé dans la fiche et que l’écran ne répond plus, actualisez puis consultez « Suivre ma validation » avant de retenter un envoi. En démo, « Effacer les données importées » et la réinitialisation suppriment immédiatement les propositions locales.
+> **[Lot 7 corrigé](RECETTE.md).** La transmission fonctionne depuis la dernière fiche ou l’accueil. Les exceptions de la campagne clôturée restent consultables en lecture seule. La remise à zéro de la démonstration et l’effacement d’un import demandent une confirmation explicite, qui précise les données locales supprimées.
 
 ## Lire le tableau de bord
 

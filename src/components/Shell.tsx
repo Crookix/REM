@@ -21,7 +21,6 @@ import {
   myTeams,
   pendingFor,
   phase,
-  resetDemo,
   roleLabel,
   S,
   scopeEmps,
@@ -40,7 +39,7 @@ import {
 } from "../state/model";
 import { choisirRole, connecte, seDeconnecter, session } from "../state/session";
 import { habLibelle } from "../state/habilitations";
-import { emit, goAdmin, navFor, notify, setMenuEpingle, ui, type AdminTab, type View } from "../state/ui";
+import { confirmDemoReset, emit, goAdmin, navFor, notify, setMenuEpingle, ui, type AdminTab, type View } from "../state/ui";
 import { ADMIN_GROUPS, ADMIN_LABEL } from "../views/Admin";
 import { Icon } from "./Icon";
 import { changeScope } from "./ScopePicker";
@@ -373,7 +372,7 @@ export function DemoBar() {
           </optgroup>
         )}
       </select>
-      <button className="demo-raz" title="Réinitialiser la démo" onClick={() => { resetDemo(); ui.sel.clear(); if (ui.drawer) closeDrawer(); notify("Démonstration remise à zéro."); }}>
+      <button className="demo-raz" title="Réinitialiser la démo" onClick={confirmDemoReset}>
         ↺
       </button>
     </div>
@@ -474,13 +473,11 @@ function Brand() {
         changeScope([]);
         ui.nav = false;
       }}
-      aria-label="REM, accueil"
+      aria-label="EDF REM Suivi de la reconnaissance, accueil"
     >
-      <span className="logo" aria-hidden="true">
-        EDF
-      </span>
+      <span className="logo">EDF</span>{' '}
       <span className="brand-name">
-        <b>REM</b>
+        <b>REM</b>{' '}
         <span>Suivi de la reconnaissance</span>
       </span>
     </a>
@@ -503,69 +500,71 @@ export function Side() {
         id="side"
         aria-label="Menu"
       >
-        <div className="side-top">
-          <Brand />
-          <button
-            type="button"
-            className="side-x"
-            aria-label="Fermer le menu"
-            onClick={() => {
-              ui.nav = false;
-              emit();
-            }}
-          >
-            <Icon n="x" s={18} />
-          </button>
-        </div>
-        <section className="camp" aria-label="Campagne">
-          <CampSelect />
-          <span className={"camp-st " + ph}>{STATUTS[c.statut]}</span>
-          <CampSteps c={c} />
-        </section>
-        <nav className="menu" aria-label="Navigation principale">
-          {navFor(u.role, isDum(u)).map((s) => (
-            <div
-              className="menu-sec"
-              key={s.l}
-              role="group"
-              aria-labelledby={"mh-" + s.l}
+        <div className="side-scroll">
+          <div className="side-top">
+            <Brand />
+            <button
+              type="button"
+              className="side-x"
+              aria-label="Fermer le menu"
+              onClick={() => {
+                ui.nav = false;
+                emit();
+              }}
             >
-              <span className="menu-h" id={"mh-" + s.l}>
-                {s.l}
-              </span>
-              <ul>
-                {s.items.map(({ id, l }) => {
-                  const b = badge(id);
-                  const cur = ui.base === id;
-                  return (
-                    <li key={id} className={cur ? "on" : undefined}>
-                      <a
-                        href={"#" + id}
-                        onClick={() => {
-                          if (id === "accueil") changeScope([]);
-                          ui.nav = false;
-                        }}
-                        aria-current={cur ? "page" : undefined}
-                      >
-                        <Icon n={id} s={18} />
-                        <span>
-                          {l}
-                        </span>
-                        {b > 0 && (
-                          <span className="badge">
-                            {b}
-                            <span className="sr"> {badgeTxt(id, b)}</span>
+              <Icon n="x" s={18} />
+            </button>
+          </div>
+          <section className="camp" aria-label="Campagne">
+            <CampSelect />
+            <span className={"camp-st " + ph}>{STATUTS[c.statut]}</span>
+            <CampSteps c={c} />
+          </section>
+          <nav className="menu" aria-label="Navigation principale">
+            {navFor(u.role, isDum(u)).map((s) => (
+              <div
+                className="menu-sec"
+                key={s.l}
+                role="group"
+                aria-labelledby={"mh-" + s.l}
+              >
+                <span className="menu-h" id={"mh-" + s.l}>
+                  {s.l}
+                </span>
+                <ul>
+                  {s.items.map(({ id, l }) => {
+                    const b = badge(id);
+                    const cur = ui.base === id;
+                    return (
+                      <li key={id} className={cur ? "on" : undefined}>
+                        <a
+                          href={"#" + id}
+                          onClick={() => {
+                            if (id === "accueil") changeScope([]);
+                            ui.nav = false;
+                          }}
+                          aria-current={cur ? "page" : undefined}
+                        >
+                          <Icon n={id} s={18} />
+                          <span>
+                            {l}
                           </span>
-                        )}
-                      </a>
-                      {cur && <SubNav id={id} secs={secs} on={on} />}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-        </nav>
+                          {b > 0 && (
+                            <span className="badge">
+                              {b}
+                              <span className="sr"> {badgeTxt(id, b)}</span>
+                            </span>
+                          )}
+                        </a>
+                        {cur && <SubNav id={id} secs={secs} on={on} />}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        </div>
         <div className="side-foot">
           <button
             className="side-act"

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ExcKind } from '../../domain/types';
-import { addExcs, E, EMP, EXC_LIB, EXC_POSABLES, excOf, excs, excVal, grps, gOf, jddOk, removeExc, S, TEAM, TEAMS, user } from '../../state/model';
+import { addExcs, canEditExceptions, E, EMP, EXC_LIB, EXC_POSABLES, excOf, excs, excVal, grps, gOf, jddOk, removeExc, S, TEAM, TEAMS, user } from '../../state/model';
 import { emit, notify, openFiche } from '../../state/ui';
 
 const sansAccent = (s: string) =>
@@ -199,12 +199,13 @@ export function Exceptions() {
   const [k, setK] = useState<'' | ExcKind>('');
   const all = excs().sort((a, b) => EMP[a.nni].nom.localeCompare(EMP[b.nni].nom));
   const l = all.filter((x) => !k || x.k === k);
-  const rh = user().role === 'rh';
+  const rh = user().role === 'rh', edit = canEditExceptions();
   const kinds = (Object.keys(EXC_LIB) as ExcKind[]).filter((x) => EXC_POSABLES.includes(x) || all.some((o) => o.k === x));
   const list = [...new Set(l.map((x) => x.nni))];
   return (
     <div className="adm one">
-      {rh && <Ajout />}
+      {edit && <Ajout />}
+      {rh && !edit && <p className="callout b">Campagne clôturée : les exceptions sont en lecture seule.</p>}
       <section>
         <h2>Exceptions en cours ({all.length})</h2>
         <div className="bar" style={{ alignItems: 'flex-end' }}>
@@ -233,7 +234,7 @@ export function Exceptions() {
                   <th>Durée</th>
                   <th>Motif</th>
                   <th>Posée par</th>
-                  {rh && <th aria-label="Actions" />}
+                  {edit && <th aria-label="Actions" />}
                 </tr>
               </thead>
               <tbody>
@@ -254,7 +255,7 @@ export function Exceptions() {
                       {x.by}
                       {x.at ? `, ${x.at}` : ''}
                     </td>
-                    {rh && (
+                    {edit && (
                       <td>
                         <button
                           className="btn sm"

@@ -223,13 +223,30 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scroll-padding-bottom: 170px;
+
     display: flex;
     flex-direction: column;
     gap: var(--s5);
     padding: var(--s5) var(--s4) var(--s3);
     background: var(--sheet);
     border-right: 1px solid var(--line);
+  }
+  .side-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scroll-padding-block: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s5);
+    margin-inline: -4px;
+    padding: 4px;
+  }
+  .side-scroll > * {
+    flex-shrink: 0;
   }
   .side-top {
     display: flex;
@@ -516,8 +533,7 @@
 
   /* bas du menu */
   .side-foot {
-    position: sticky;
-    bottom: calc(-1 * var(--s3));
+    flex: none;
     margin: auto calc(-1 * var(--s4)) calc(-1 * var(--s3));
     padding: var(--s3) var(--s4);
     background: var(--sheet);
@@ -4512,7 +4528,7 @@
     padding: 0 var(--s3);
     border: 1px solid var(--edge);
     border-radius: 8px;
-    background: var(--paper, #fff);
+    background: var(--sheet);
     color: inherit;
   }
   .chk.rev {

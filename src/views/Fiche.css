@@ -1,18 +1,18 @@
 .fiche-none button[aria-pressed=true] {
   background: var(--act);
-  color: var(--sheet);
+  color: #fff;
   border-color: var(--act);
 }
 .fiche-step {
   margin: 0 0 var(--s3);
-  color: var(--act);
+  color: var(--blue-ink);
   font-size: var(--t-md);
 }
 .fiche-history { margin-block: var(--s3) var(--s5); }
 .fiche-history summary {
   cursor: pointer;
   padding-block: 12px;
-  color: var(--act);
+  color: var(--blue-ink);
   font-weight: 600;
 }
 .fiche-none {

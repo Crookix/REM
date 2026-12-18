@@ -746,6 +746,10 @@ export function excVal(x: Exception): string {
   return t;
 }
 export const excTxt = (x: Exception) => `${EXC_LIB[x.k]} : ${excVal(x)}`;
+/** Les RH peuvent gérer les exceptions tant que la campagne active n’est pas clôturée. */
+export const canEditExceptions = () => user().role === 'rh' && camp().statut !== 'cloturee';
+const EXC_CLOSED = 'Campagne clôturée : les exceptions sont en lecture seule.';
+
 /**
  * Pose une exception (RH seulement, motif obligatoire). Une exception du même genre sur la même mesure
  * est remplacée. Une date forcée s'applique tout de suite à la mesure, même validée.
@@ -756,6 +760,10 @@ export function addExc(
 ) {
   const motif = (x.motif || '').trim();
   if (user().role !== 'rh' || !EMP[x.nni]) return false;
+  if (!canEditExceptions()) {
+    notify(EXC_CLOSED);
+    return false;
+  }
   if (!motif) {
     notify('Indiquez le motif de l’exception.');
     return false;
@@ -817,6 +825,7 @@ export function addExcs(
   const refus: string[] = [];
   let n = 0;
   if (user().role !== 'rh') return { n, refus };
+  if (!canEditExceptions()) return { n, refus: [EXC_CLOSED] };
   snap();
   enLot = true;
   try {
@@ -831,6 +840,11 @@ export function addExcs(
 export function removeExc(id: string, notify: Notify) {
   const x = (S.exc || []).find((o) => o.id === id);
   if (user().role !== 'rh' || !x) return;
+  if (!canEditExceptions()) {
+    notify(EXC_CLOSED);
+    return;
+  }
+  if (x.c && x.c !== S.cur) return;
   snap();
   S.exc = (S.exc || []).filter((o) => o.id !== id);
   trace(`Exception retirée · ${EMP[x.nni]?.nom || x.nni} : ${excTxt(x)}`);
@@ -842,6 +856,10 @@ export function removeExc(id: string, notify: Notify) {
 /** Correction du forfait jours par les RH (null rétablit la valeur de l'extraction). Passe par une exception. */
 export function setForfait(nni: string, v: boolean | null, notify: Notify, motif = '') {
   if (user().role !== 'rh' || !EMP[nni]) return;
+  if (!canEditExceptions()) {
+    notify(EXC_CLOSED);
+    return;
+  }
   if (v == null) {
     const x = excOf(nni, 'fj');
     if (x) removeExc(x.id, notify);
@@ -1642,6 +1660,7 @@ export function resetDemo() {
   setGrid(null);
   restoreDemo();
   S = seed();
+  clearUndo();
   hydrate();
   save();
 }

@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { TeamSelect } from '../../components/OrgSelects';
 import { grid } from '../../domain/grille';
 import { analyseFile } from '../../domain/importRH';
-import { bilanImport, canAdm, commitImport, libBilanImport, E, resetDemo, S, TEAM, TEAMS } from '../../state/model';
-import { emit, notify, openFiche, openModal, ui } from '../../state/ui';
+import { bilanImport, canAdm, commitImport, libBilanImport, E, S, TEAM, TEAMS } from '../../state/model';
+import { confirmDemoReset, emit, notify, openFiche, openModal, ui } from '../../state/ui';
 
 export async function importFile(f: File) {
   ui.impMsg = `Lecture de ${f.name}…`;
@@ -166,11 +166,7 @@ export function Donnees() {
                   {d && (
                     <button
                       className="btn sm"
-                      onClick={() => {
-                        resetDemo();
-                        ui.drawer = null;
-                        notify('Démo réinitialisée.');
-                      }}
+                      onClick={confirmDemoReset}
                     >
                       Effacer les données importées
                     </button>

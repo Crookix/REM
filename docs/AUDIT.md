@@ -2,6 +2,10 @@
 
 Audit de la version React portée depuis la maquette (PR 1), puis refonte. Données de démonstration uniquement.
 
+## Suivi du 18 décembre 2026
+
+Les six écarts A1 à A6 du lot 7 sont corrigés et vérifiés sur `ux/lot-7-recette`. Voir la [contre-recette](RECETTE.md). Les résultats de la recette initiale sont conservés ci-dessous. PV-31 reste à arbitrer avant une validation métier de la clôture.
+
 ## Suivi du 17 décembre 2026
 
 Le [registre des fonctionnalités](../specs/FEATURES.md) relie les changements à leurs commits. La branche `ux/priorite-2-validation` reprend la priorité 1 et ajoute la sécurisation du circuit ([78082e25](https://github.com/Crookix/REM/commit/78082e25e3b351bae62ec95ae404a968cdc2be0b)). La branche `ux/priorite-3-tableaux-de-bord` ajoute la refonte des accueils ([1b5e8ce2](https://github.com/Crookix/REM/commit/1b5e8ce246b20b2ef9b54665df415e0afe2b3fee)). Les constats de l’audit initial sont conservés plus bas.
@@ -26,7 +30,7 @@ Le [registre des fonctionnalités](../specs/FEATURES.md) relie les changements �
 - Lors de la finalisation de P1, Chromium a contrôlé 103 vues par largeur sur 12 profils de démonstration à 1 366 et 390 px. Aucune vue contrôlée ne présentait plusieurs boutons principaux. Les six états du manager ont également été vérifiés aux deux largeurs.
 - Après la retouche des paramètres, les titres ont été contrôlés en thème clair et sombre sur ordinateur et mobile.
 
-**Lot 7 · [Recette complète](RECETTE.md) exécutée sur ad86a8f3. Fusion déconseillée en l’état.** Les 177 tests existants et les 375 contrôles de vue passent. Les deux cycles de campagne se terminent après actualisation. L’envoi depuis la fiche bloque l’écran. Les exceptions peuvent encore modifier l’effectif après clôture et l’effacement d’un import ne demande aucune confirmation. Trois écarts de lisibilité et d’accès sont également documentés. Les correctifs restent à réaliser et à vérifier.
+**Lot 7 · [Recette complète](RECETTE.md) exécutée sur ad86a8f3. Fusion déconseillée en l’état.** Les 177 tests existants et les 375 contrôles de vue passent. Les deux cycles de campagne se terminent après actualisation. L’envoi depuis la fiche bloque l’écran. Les exceptions peuvent encore modifier l’effectif après clôture et l’effacement d’un import ne demande aucune confirmation. Trois écarts de lisibilité et d’accès sont également documentés. À cette date, les correctifs restaient à réaliser et à vérifier (voir le suivi du 18 décembre).
 
 ## En bref — audit initial
 

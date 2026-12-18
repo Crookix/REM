@@ -6,7 +6,7 @@ Pour chaque fonctionnalité de [FEATURES.md](FEATURES.md) : qui peut la faire (r
 
 Les accès et les libellés ci-dessous intègrent les [modifications du 17 décembre](FEATURES.md) sur la branche de la priorité 1. La section 8 conserve les constats antérieurs aux corrections.
 
-> **Écart constaté pendant la [recette du lot 7](../docs/RECETTE.md).** Sur ad86a8f3, les RH peuvent encore ajouter ou retirer une exception propre à une campagne clôturée, via la fiche ou les paramètres. Cela modifie l’effectif de la revue. La règle de clôture ci-dessous reste la référence. Le retrait des habilitations de lecture et de saisie a bien fermé l’accès du compte de test à la reconnexion.
+> **Correction vérifiée lors de la [contre-recette du lot 7](../docs/RECETTE.md).** Les RH consultent les exceptions de la campagne active clôturée en lecture seule. Le modèle refuse l’ajout, la modification, le retrait et les ajouts groupés. Les deux écrans masquent les actions d’écriture. Le retrait des habilitations de lecture et de saisie avait également fermé l’accès du compte de test à la reconnexion.
 
 ## Légende
 
