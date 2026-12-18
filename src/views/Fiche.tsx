@@ -1,6 +1,6 @@
 import { curseurPrime, locked, disp, forfaitSrc, jddEur, jddJour, jddOk, libVerif, saisirMontant, verifMontant } from '../state/model';
 import { useEffect, useRef, useState } from 'react';
-import { addExc, dateBloquee, dateNote, EXC_LIB, EXC_POSABLES, excOf, excs, excVal, exclu, removeExc } from '../state/model';
+import { addExc, canEditExceptions, dateBloquee, dateNote, EXC_LIB, EXC_POSABLES, excOf, excs, excVal, exclu, removeExc } from '../state/model';
 import { Actions, hasActions } from '../components/Actions';
 import { AgeChart, EvoChart } from '../components/Charts';
 import { CommitInput } from '../components/CommitInput';
@@ -57,7 +57,8 @@ import {
   PAS_CURSEUR,
 } from '../state/model';
 import { emit, notify, openFiche, ui } from '../state/ui';
-import { RevSelect } from '../components/RevSelect';
+import { saisieBloquee, setRev } from '../state/model';
+import './Fiche.css';
 import { validerSaisie } from '../components/ReviewFlow';
 import { prepareAnnonce } from './annonce';
 
@@ -222,7 +223,7 @@ function A1({ n, t, pct }: { n: string; t: 'pp' | 'pe'; pct?: boolean }) {
   const a = primeA1(n, t),
     y = Y() - 1;
   return (
-    <span className="sub">
+    <span className="text-note">
       {a ? `${y} : ${pct ? fP(a.pct) : fE(a.eur)}` : `${y} : –`}
       {!pct && gm(n, t)?.def ? ' · pré-remplie par les RH, à ajuster' : ''}
     </span>
@@ -292,8 +293,8 @@ function PrimeCurseur({ e, t }: { e: Employee; t: 'pp' | 'pe' }) {
         <span>0 €</span>
         <span>{fE(b.max)}</span>
       </span>
-      {hors && <span className="sub">Au-delà du curseur : montant saisi dans le champ.</span>}
-      {gm(n, t)?.def && <span className="sub">Pré-remplie par les RH, à ajuster.</span>}
+      {hors && <span className="text-note">Au-delà du curseur : montant saisi dans le champ.</span>}
+      {gm(n, t)?.def && <span className="text-note">Pré-remplie par les RH, à ajuster.</span>}
     </div>
   );
 }
@@ -376,15 +377,15 @@ function JddField({ e }: { e: Employee }) {
             />
             <span className="unit">j</span>
           </span>
-          <span className="sub">
+          <span className="text-note">
             {v ? `${fE(jddEur(n, v))}, ` : ''}
             {excOf(n, 'montant', 'jd') && v ? 'montant forcé par les RH' : ok ? `${fE(Math.round(jddJour(n)))} le jour` : 'non éligible : à retirer'}
           </span>
         </>
       ) : (
-        <span className="sub">{xj ? 'Non éligible aux JDD (exception RH).' : 'Au forfait jours : pas de JDD.'}</span>
+        <span className="text-note">{xj ? 'Non éligible aux JDD (exception RH).' : 'Au forfait jours : pas de JDD.'}</span>
       )}
-      <span className="sub">
+      <span className="text-note">
         {xj
           ? `${xj.v ? 'Éligible' : 'Non éligible'} aux JDD (exception RH)`
           : fx
@@ -395,33 +396,12 @@ function JddField({ e }: { e: Employee }) {
   );
 }
 
-function Proposition({ e }: { e: Employee }) {
-  const n = e.nni,
-    u = user(),
-    c = camp(),
-    open = c.statut === 'ouverte',
-    own = u.role === 'manager' && !locked(e.team) && myTeams(u).includes(e.team),
-    ed = editorOf(e),
-    ns = newSit(n),
-    st = stEmp(n),
-    live = liveMeasures(n);
-  const back = live.filter((m) => m.st === 'renvoyee' && m.ret);
-  const nr = +vv(n, 'nr') || 0,
-    gfv = !!vv(n, 'gf'),
-    pp = +vv(n, 'pp') || 0,
-    pe = +vv(n, 'pe') || 0,
-    jd = jddEur(n, +vv(n, 'jd') || 0),
-    ai = +vv(n, 'ai') || 0;
-  const nrM = gm(n, 'nr'),
-    gfM = gm(n, 'gf'),
-    aiM = gm(n, 'ai'),
-    prM = gm(n, 'pp') || gm(n, 'pe') || gm(n, 'jd');
-  const gain = ns.fixe - e.fixe;
-  const val = live.filter((m) => m.st === 'validee').length;
-
-  const res = (
-    <div className="res" aria-live="polite">
-      <span className="mut">Après campagne</span>
+function ApresCampagne({ e }: { e: Employee }) {
+  const n = e.nni, ns = newSit(n), gain = ns.fixe - e.fixe;
+  const pp = +vv(n, 'pp') || 0, pe = +vv(n, 'pe') || 0, jd = jddEur(n, +vv(n, 'jd') || 0);
+  return (
+    <div className="res fiche-result" aria-live="polite">
+      <h3>Après campagne</h3>
       {gain ? (
         <>
           {!e.ns && (
@@ -435,7 +415,7 @@ function Proposition({ e }: { e: Employee }) {
             </span>
           )}
           <span>
-            Fixe <b>{fE(ns.fixe)}</b> <span className="mut">(+{fE(gain)}, +{fP((gain / e.fixe) * 100)})</span>
+            Fixe <b>{fE(ns.fixe)}</b> <span className="mut">(+{fE(gain)}{e.fixe > 0 && `, +${fP((gain / e.fixe) * 100)}`})</span>
           </span>
         </>
       ) : (
@@ -449,6 +429,26 @@ function Proposition({ e }: { e: Employee }) {
       )}
     </div>
   );
+}
+
+function Proposition({ e }: { e: Employee }) {
+  const n = e.nni,
+    u = user(),
+    c = camp(),
+    open = c.statut === 'ouverte',
+    own = u.role === 'manager' && !locked(e.team) && myTeams(u).includes(e.team),
+    ed = editorOf(e),
+    st = stEmp(n),
+    live = liveMeasures(n);
+  const back = live.filter((m) => m.st === 'renvoyee' && m.ret);
+  const nr = +vv(n, 'nr') || 0,
+    gfv = !!vv(n, 'gf'),
+    ai = +vv(n, 'ai') || 0;
+  const nrM = gm(n, 'nr'),
+    gfM = gm(n, 'gf'),
+    aiM = gm(n, 'ai'),
+    prM = gm(n, 'pp') || gm(n, 'pe') || gm(n, 'jd');
+  const val = live.filter((m) => m.st === 'validee').length;
 
   if (!ed)
     return (
@@ -477,7 +477,6 @@ function Proposition({ e }: { e: Employee }) {
             {isRev(n) ? 'Examiné par le manager : pas de mesure cette année.' : 'Le manager n’a pas encore examiné ce salarié.'}
           </p>
         )}
-        {res}
       </section>
     );
 
@@ -487,6 +486,19 @@ function Proposition({ e }: { e: Employee }) {
         <h3 id="h-prop">{own ? 'Votre proposition' : 'Proposition'}</h3>
         <span className={'pill ' + st.c}>{st.l}</span>
       </div>
+      {own && open && !saisieBloquee(e.team) && !live.length && (
+        <div className="fiche-none">
+          <button type="button" className="btn" aria-pressed={isRev(n)}
+            onClick={() => {
+              setRev(n, !isRev(n), notify);
+              emit();
+            }}>
+            {isRev(n) && <Icon n="check" s={16} />}
+            Sans mesure
+          </button>
+          <span>{isRev(n) ? 'Cliquez à nouveau pour revenir à « À examiner ».' : 'Marquer la fiche comme examinée sans attribuer de mesure.'}</span>
+        </div>
+      )}
       {back.map((m) => (
         <div className="callout w" key={m.t}>
           <Icon n="back" s={18} />
@@ -515,7 +527,7 @@ function Proposition({ e }: { e: Employee }) {
             <div className="pf">
               <label htmlFor="p-ai">{TYPES.ai.lib}</label>
               <EuroField e={e} t="ai" id="p-ai" label={TYPES.ai.lib} />
-              <span className="sub">{ai ? `+${fP(rate(n, ai))} du fixe, par an` : 'Montant annuel brut, hors grille'}</span>
+              <span className="text-note">{ai ? `+${fP(rate(n, ai))} du fixe, par an` : 'Montant annuel brut, hors grille'}</span>
             </div>
             <div className="pf">
               <label htmlFor="p-ai-t">Type</label>
@@ -524,7 +536,7 @@ function Proposition({ e }: { e: Employee }) {
             <div className="pf">
               <label htmlFor="p-ai-p">Priorité</label>
               <PriSelect n={n} t="ai" id="p-ai-p" label={`Priorité de la mesure pour ${e.nom}`} />
-              <span className="sub">{priNote(aiM)}</span>
+              <span className="text-note">{priNote(aiM)}</span>
             </div>
             <div className="pf">
               <label htmlFor="p-d-ai">Date d’effet</label>
@@ -536,7 +548,7 @@ function Proposition({ e }: { e: Employee }) {
                 mois={dateMois(aiM)}
                 disabled={!aiM || !canEdit(n, 'ai') || dateBloquee(aiM)}
               />
-              <span className="sub">{dateNote(aiM)}</span>
+              <span className="text-note">{dateNote(aiM)}</span>
             </div>
           </>
         ) : (
@@ -560,7 +572,7 @@ function Proposition({ e }: { e: Employee }) {
             <div className="pf">
               <label htmlFor="p-nr-p">Priorité</label>
               <PriSelect n={n} t="nr" id="p-nr-p" label={`Priorité de la mesure pour ${e.nom}`} />
-              <span className="sub">{priNote(nrM)}</span>
+              <span className="text-note">{priNote(nrM)}</span>
             </div>
             <div className="pf">
               <label htmlFor="p-d-nr">Date d’effet</label>
@@ -572,7 +584,7 @@ function Proposition({ e }: { e: Employee }) {
                 mois={dateMois(nrM)}
                 disabled={!nrM || !canEdit(n, 'nr') || dateBloquee(nrM)}
               />
-              <span className="sub">{dateNote(nrM)}</span>
+              <span className="text-note">{dateNote(nrM)}</span>
             </div>
             <div className="pf">
               <span>Changement de GF</span>
@@ -595,7 +607,7 @@ function Proposition({ e }: { e: Employee }) {
             <div className="pf">
               <label htmlFor="p-gf-p">Priorité</label>
               <PriSelect n={n} t="gf" id="p-gf-p" label={`Priorité de la mesure pour ${e.nom}`} />
-              <span className="sub">{priNote(gfM)}</span>
+              <span className="text-note">{priNote(gfM)}</span>
             </div>
             <div className="pf">
               <label htmlFor="p-d-gf">Date d’effet</label>
@@ -607,36 +619,30 @@ function Proposition({ e }: { e: Employee }) {
                 mois={!gfM || dateMois(gfM)}
                 disabled={!gfM || !canEdit(n, 'gf') || dateBloquee(gfM)}
               />
-              <span className="sub">{dateNote(gfM)}</span>
+              <span className="text-note">{dateNote(gfM)}</span>
             </div>
           </>
         )}
       </div>
 
       <h4 className="prop-sub">Primes</h4>
-      <div className="prop-g avs">
-        <div className="pf">
-          <label htmlFor="p-pp">{TYPES.pp.lib}</label>
-          <EuroField e={e} t="pp" id="p-pp" label={TYPES.pp.lib} />
-          {!curseurPrime(n, 'pp') && <A1 n={n} t="pp" />}
-        </div>
-        <div className="pf">
-          <label htmlFor="p-ppt">Taux</label>
-          <PctField e={e} t="pp" id="p-ppt" />
-          <A1 n={n} t="pp" pct />
-        </div>
-        <div className="pf">
-          <label htmlFor="p-pe">{TYPES.pe.lib}</label>
-          <EuroField e={e} t="pe" id="p-pe" label={TYPES.pe.lib} />
-          {!curseurPrime(n, 'pe') && <A1 n={n} t="pe" />}
-        </div>
-        <div className="pf">
-          <label htmlFor="p-pet">Taux</label>
-          <PctField e={e} t="pe" id="p-pet" />
-          <A1 n={n} t="pe" pct />
-        </div>
-        <PrimeCurseur e={e} t="pp" />
-        <PrimeCurseur e={e} t="pe" />
+      <div className="fiche-primes">
+        {(['pp', 'pe'] as const).map((t) => (
+          <div className="fiche-prime" key={t} role="group" aria-labelledby={`prime-${t}`}>
+            <h5 id={`prime-${t}`}>{TYPES[t].lib}</h5>
+            <div className="pf">
+              <label htmlFor={`p-${t}`}>Montant</label>
+              <EuroField e={e} t={t} id={`p-${t}`} label={TYPES[t].lib} />
+              {!curseurPrime(n, t) && <A1 n={n} t={t} />}
+            </div>
+            <div className="pf">
+              <label htmlFor={`p-${t}t`}>Taux</label>
+              <PctField e={e} t={t} id={`p-${t}t`} />
+              <A1 n={n} t={t} pct />
+            </div>
+            <PrimeCurseur e={e} t={t} />
+          </div>
+        ))}
         <JddField e={e} />
         <div className="pf">
           <label htmlFor="p-d2">Versement</label>
@@ -647,18 +653,10 @@ function Proposition({ e }: { e: Employee }) {
             value={prM ? prM.date : c.effetPrime}
             disabled={!prM || !(['pp', 'pe', 'jd'] as MType[]).some((t) => canEdit(n, t) && !dateBloquee(gm(n, t)))}
           />
-          {prM && (dateBloquee(prM) || dateMois(prM)) && <span className="sub">{dateNote(prM)}</span>}
+          {prM && (dateBloquee(prM) || dateMois(prM)) && <span className="text-note">{dateNote(prM)}</span>}
         </div>
       </div>
 
-      {res}
-
-      {own && open && !liveMeasures(n).length && (
-        <label className="chk rev" htmlFor="p-rev">
-          <span>État de {first(e.nom)}</span>
-          <RevSelect n={n} label={`État de ${e.nom}`} />
-        </label>
-      )}
     </section>
   );
 }
@@ -696,7 +694,7 @@ function Reserve({ e }: { e: Employee }) {
         <div className="pf">
           <label htmlFor="p-d-rs">Date d’effet</label>
           <DateField id="p-d-rs" n={n} types={['rs']} value={m ? m.date : camp().effet} disabled={!m || !m.val || !ok} />
-          <span className="sub">{m && m.val ? 'proratisée au jour dans l’année' : 'après une attribution'}</span>
+          <span className="text-note">{m && m.val ? 'proratisée au jour dans l’année' : 'après une attribution'}</span>
         </div>
       </div>
     </section>
@@ -770,7 +768,7 @@ function MBlock({ m }: { m: Measure }) {
       </div>
       {m.ret && m.st === 'renvoyee' && (
         <div className="alr">
-          <b>Dossier renvoyé :</b> {m.ret}
+          <b>Correction demandée</b> · {m.ret}
         </div>
       )}
       {a.length ? (
@@ -802,9 +800,9 @@ function Decisions({ e }: { e: Employee }) {
   const own = u.role === 'manager' && !locked(e.team) && myTeams(u).includes(e.team);
   const val = ms.some((m) => m.st === 'validee');
   return (
-    <section aria-labelledby="h-dec">
+    <section aria-labelledby="h-fiche-dec">
       <div className="sec-h">
-        <h3 id="h-dec">Suivi des mesures</h3>
+        <h3 id="h-fiche-dec">Suivi des mesures</h3>
         {own && val && (
           <button className="btn sm" onClick={() => prepareAnnonce(n)}>
             Préparer l’annonce
@@ -1010,7 +1008,7 @@ function Foot({ e, onClose }: { e: Employee; onClose: () => void }) {
   if (!(own && open) && list.length < 2) return null;
   const st = stEmp(n),
     p = own ? progress(myTeams(u)) : null,
-    left = list.filter((x) => !examined(x));
+    left = list.filter((x) => !exclu(x) && !examined(x));
   let cta;
   const pt = own ? progress([e.team]) : null;
   if (own && open && pt && pt.exam === pt.n)
@@ -1024,7 +1022,7 @@ function Foot({ e, onClose }: { e: Employee; onClose: () => void }) {
           </button>
         )}
         <button className="btn pri" onClick={() => validerSaisie(e.team, onClose)}>
-          Valider ma saisie
+          Transmettre mes propositions
         </button>
       </>
     );
@@ -1058,7 +1056,7 @@ function Foot({ e, onClose }: { e: Employee; onClose: () => void }) {
                 ? 'Examiné, sans mesure'
                 : `Examiné, ${liveMeasures(n).length} mesure${s(liveMeasures(n).length)}`}
           </b>
-          <span className="sub">
+          <span className="text-note">
             {p.exam === p.n ? 'Toute l’équipe est examinée' : `${p.exam} sur ${p.n} examinés dans l’équipe`}
           </span>
         </div>
@@ -1079,17 +1077,13 @@ function Foot({ e, onClose }: { e: Employee; onClose: () => void }) {
 
 export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
   const body = useRef<HTMLDivElement>(null);
-  const seen = useRef<string | null>(null);
-  // en passant d'un salarié à l'autre : retour en haut, focus sur la saisie (ou sur le nom)
+  const seen = useRef(n);
   useEffect(() => {
-    if (seen.current && seen.current !== n) {
+    if (seen.current !== n) {
       body.current?.scrollTo(0, 0);
-      const f =
-        document.querySelector<HTMLElement>('#p-nr:not(:disabled), #p-ai:not(:disabled)') ||
-        document.getElementById('dtitle');
-      f?.focus();
+      document.getElementById('dtitle')?.focus({ preventScroll: true });
+      seen.current = n;
     }
-    seen.current = n;
   }, [n]);
   const close = (
     <button className="x" onClick={onClose} aria-label="Fermer la fiche">
@@ -1144,7 +1138,8 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
           {close}
         </div>
       </div>
-      <div className="db" ref={body}>
+      <div className="db fiche-body" ref={body}>
+        <h3 className="fiche-step">Situation actuelle</h3>
         <Situation e={e} />
         {h.length > 0 && (
           <ul className="hints-l" aria-label="Repères">
@@ -1162,13 +1157,21 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
             <div>Exclu de {camp().nom} par les RH : aucune mesure ne peut lui être proposée.</div>
           </div>
         )}
+        <FicheRH e={e} />
+        {!e.ns && (
+          <details className="fiche-history" key={n}>
+            <summary>Parcours sur 5 ans et positionnement</summary>
+            <Parcours e={e} />
+          </details>
+        )}
+        <h3 className="fiche-step">Mesures de la campagne</h3>
         <Proposition e={e} />
         <Reserve e={e} />
         <Exceptions e={e} />
+        <h3 className="fiche-step">Impact et suivi</h3>
+        <ApresCampagne e={e} />
         <Projection e={e} />
         <Decisions e={e} />
-        <FicheRH e={e} />
-        <Parcours e={e} />
         <Journal e={e} />
       </div>
       <Foot e={e} onClose={onClose} />
@@ -1181,7 +1184,8 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
 function Exceptions({ e }: { e: Employee }) {
   const n = e.nni,
     l = excs(n),
-    rh = user().role === 'rh';
+    rh = user().role === 'rh',
+    edit = canEditExceptions();
   const [k, setK] = useState<ExcKind>('jdd');
   const [v, setV] = useState('oui');
   const [perm, setPerm] = useState(false);
@@ -1196,6 +1200,7 @@ function Exceptions({ e }: { e: Employee }) {
       <div className="prop-h">
         <h3 id="h-exc">Exceptions</h3>
       </div>
+      {rh && !edit && <p className="note">Campagne clôturée : les exceptions sont en lecture seule.</p>}
       {l.length > 0 && (
         <ul className="exc-l">
           {l.map((x) => (
@@ -1204,14 +1209,14 @@ function Exceptions({ e }: { e: Employee }) {
                 <b>{EXC_LIB[x.k]}</b> : {excVal(x)}
                 {!x.c && ' (permanente)'}
                 {rh && (
-                  <div className="sub">
+                  <div className="text-note">
                     {x.motif}
                     {x.by ? `, par ${x.by}` : ''}
                     {x.at ? ` le ${x.at}` : ''}
                   </div>
                 )}
               </div>
-              {rh && (
+              {edit && (
                 <button
                   className="btn sm"
                   onClick={() => {
@@ -1226,7 +1231,7 @@ function Exceptions({ e }: { e: Employee }) {
           ))}
         </ul>
       )}
-      {rh && (
+      {edit && (
         <div className="bar" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <label className="field" htmlFor="x-k">
             Exception

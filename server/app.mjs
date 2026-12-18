@@ -334,6 +334,11 @@ export function creerApp({ cfg, db, oidc = null, journal = console }) {
       if (p === '/auth/connexion' && m === 'GET') return await connexion(req, res);
       if (p === '/auth/retour' && m === 'GET') return await retour(req, res, url);
       if (p === '/auth/deconnexion' && m === 'POST') return await deconnexion(req, res);
+      if (p === '/auth/deconnecte' && m === 'GET')
+        return page(res, 200, 'Déconnecté de REMCO', mode === 'oidc'
+          ? 'Votre session REMCO est terminée. Pour revenir, reconnectez-vous.'
+          : 'Vous avez quitté REMCO. Votre identité externe reste gérée par votre environnement de connexion.',
+          ['Se reconnecter', mode === 'oidc' ? 'connexion' : '../']);
       if (p === '/api/moi' && m === 'GET') return moi(req, res);
       if (p === '/api/moi/role' && m === 'POST') return await choisirRole(req, res);
       if (p === '/api/habilitations') return await habilitations(req, res, m, null);

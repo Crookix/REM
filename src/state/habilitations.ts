@@ -4,27 +4,11 @@
  * Sans serveur (démo), une copie est gardée dans le navigateur, construite à partir des profils de démo :
  * elle montre l'écran mais ne donne aucun accès.
  */
-import type { Role } from '../domain/types';
-import { dumOwner, EMP, grps, isDum, supervisorId, syncDumOwner, TEAM, TEAMS, USERS, user } from './model';
-import { connecte, session } from './session';
+import type { RoleHab, Habilitation, LigneJournal } from '../domain/types';
+export type { RoleHab, Habilitation, LigneJournal } from '../domain/types';
+import { dumOwner, EMP, grps, isDum, supervisorId, syncDumOwner, TEAM, TEAMS, USERS, user, S, save } from './model';
+import { connecte, session, DEMO_PUBLIQUE } from './session';
 
-/** Rôle d'une habilitation : ceux de l'application, plus admin (un profil RH qui gère aussi les droits). */
-export type RoleHab = Role | 'admin' | 'saisie';
-export interface Habilitation {
-  id: number;
-  nni: string;
-  nom: string | null;
-  role: RoleHab;
-  equipe: string | null;
-  maj_le?: string;
-  maj_par?: string | null;
-}
-export interface LigneJournal {
-  quand: string;
-  nni: string | null;
-  action: string;
-  detail: string | null;
-}
 export interface EtatHabilitations {
   habilitations: Habilitation[];
   historique: LigneJournal[];
@@ -90,7 +74,6 @@ export const perimetreConnu = (h: { role: RoleHab; equipe: string | null }) => {
 
 /* ---------- démo ---------- */
 
-const CLE_DEMO = 'rem-habilitations-demo';
 function demoInitiale(): EtatHabilitations {
   const t = new Date().toISOString();
   const habilitations = USERS.filter((u) => u.id !== 'srv').map((u, i): Habilitation => {
@@ -108,16 +91,21 @@ function demoInitiale(): EtatHabilitations {
   return { habilitations, historique: [], modifiable: true };
 }
 function lireDemo(): EtatHabilitations {
-  try {
-    const s = JSON.parse(localStorage.getItem(CLE_DEMO) || 'null');
-    if (s && Array.isArray(s.habilitations)) return { ...s, modifiable: !!user().admin };
-  } catch {
-    /* copie abîmée : on repart des profils */
-  }
-  return { ...demoInitiale(), modifiable: !!user().admin };
+  // La copie locale appartient au même état que les salariés. Les anciennes clés
+  // séparées ne sont jamais relues : impossible d'en garantir la provenance.
+  const e = S.habLocal || demoInitiale();
+  return { ...e, modifiable: !!user().admin };
 }
-const ecrireDemo = (e: EtatHabilitations) => localStorage.setItem(CLE_DEMO, JSON.stringify(e));
-export const reinitialiserDemo = () => localStorage.removeItem(CLE_DEMO);
+function ecrireDemo(e: EtatHabilitations) {
+  S.habLocal = { habilitations: e.habilitations, historique: e.historique };
+  save();
+}
+export const reinitialiserDemo = () => {
+  if (!connecte()) {
+    delete S.habLocal;
+    save();
+  }
+};
 
 /* ---------- accès ---------- */
 
@@ -164,8 +152,10 @@ function controler(s: Saisie, e: EtatHabilitations, id?: number) {
     throw new ErreurHab('Impossible de retirer le dernier administrateur.');
   const moi = session.k === 'connecte' ? session.moi.nni.toUpperCase() : null;
   if (moi && nni === moi) throw new ErreurHab('Vous ne pouvez pas modifier vos propres droits : demandez-le à un autre administrateur.');
-  // sans nom saisi : celui du fichier RH, sinon celui d'une autre habilitation de la même personne
-  const nom = s.nom.trim() || EMP[nni]?.nom || e.habilitations.find((h) => h.nni === nni && h.nom)?.nom || '';
+  // La démo publique ne permet d'habiliter que les identités fictives du jeu courant.
+  const connu = EMP[nni]?.nom || e.habilitations.find((h) => h.nni === nni && h.nom)?.nom || '';
+  if (DEMO_PUBLIQUE && !connu) throw new ErreurHab('Choisissez un salarié ou un profil fictif de la démonstration.');
+  const nom = DEMO_PUBLIQUE ? connu : s.nom.trim() || connu;
   if (!nom) throw new ErreurHab('Nom obligatoire : ce NNI n’est pas dans le fichier RH.');
   return { nni, nom, role, equipe };
 }
@@ -184,6 +174,7 @@ function syncCodir(h: { role: RoleHab; equipe: string | null; nom: string | null
 }
 
 export async function ajouter(s: Saisie, e: EtatHabilitations): Promise<void> {
+  if (!connecte() && !user().admin) throw new ErreurHab("Accès réservé à l’administrateur.");
   const h = controler(s, e);
   if (connecte()) return void (await api('POST', '', h));
   const id = Math.max(0, ...e.habilitations.map((x) => x.id)) + 1;
@@ -194,6 +185,7 @@ export async function ajouter(s: Saisie, e: EtatHabilitations): Promise<void> {
 }
 
 export async function modifier(id: number, s: Saisie, e: EtatHabilitations): Promise<void> {
+  if (!connecte() && !user().admin) throw new ErreurHab("Accès réservé à l’administrateur.");
   const h = controler(s, e, id);
   if (connecte()) return void (await api('PUT', '/' + id, { nom: h.nom ?? '', role: h.role, equipe: h.equipe }));
   const avant = e.habilitations.find((x) => x.id === id)!;
@@ -206,6 +198,7 @@ export async function modifier(id: number, s: Saisie, e: EtatHabilitations): Pro
 }
 
 export async function retirer(id: number, e: EtatHabilitations): Promise<void> {
+  if (!connecte() && !user().admin) throw new ErreurHab("Accès réservé à l’administrateur.");
   const avant = e.habilitations.find((x) => x.id === id);
   if (!avant) return;
   if (avant.role === 'admin' && e.habilitations.filter((h) => h.role === 'admin').length <= 1)

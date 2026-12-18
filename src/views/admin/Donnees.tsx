@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { TeamSelect } from '../../components/OrgSelects';
 import { grid } from '../../domain/grille';
 import { analyseFile } from '../../domain/importRH';
-import { bilanImport, canAdm, commitImport, libBilanImport, E, resetDemo, S, TEAM, TEAMS } from '../../state/model';
+import { bilanImport, canAdm, commitImport, libBilanImport, E, S, TEAM, TEAMS } from '../../state/model';
 import { DEMO_PUBLIQUE } from '../../state/session';
-import { emit, notify, openFiche, openModal, ui } from '../../state/ui';
+import { confirmDemoReset, emit, notify, openFiche, openModal, ui } from '../../state/ui';
 
 export async function importFile(f: File) {
+  if (DEMO_PUBLIQUE) return notify('L’import de fichiers RH est désactivé dans la démonstration publique.');
   ui.impMsg = `Lecture de ${f.name}…`;
   ui.impErr = false;
   emit();
@@ -104,7 +105,7 @@ function Moves() {
                     <button className="nm" onClick={() => openFiche(e.nni)}>
                       {e.nom}
                     </button>
-                    <span className="sub">
+                    <span className="text-note">
                       {e.nni}
                       {o[e.nni] ? ', changé d’équipe' : ''}
                     </span>
@@ -153,9 +154,9 @@ export function Donnees() {
               <>
                 <b>Données de démonstration</b>
                 <span className="mut" style={{ fontSize: 14 }}>
-                  {DEMO_PUBLIQUE
-                    ? `${E.length} salariés fictifs. L’import de fichiers est désactivé dans cette démonstration publique.`
-                    : `${E.length} salariés fictifs. Importez l’extraction « Outil Reconnaissance » pour travailler sur vos données.`}
+                  {E.length} salariés fictifs. {DEMO_PUBLIQUE
+                    ? "L’import de fichiers RH est désactivé dans cette démonstration publique."
+                    : "Importez l’extraction « Outil Reconnaissance » pour travailler sur vos données."}
                 </span>
               </>
             )}
@@ -168,11 +169,7 @@ export function Donnees() {
                   {d && (
                     <button
                       className="btn sm"
-                      onClick={() => {
-                        resetDemo();
-                        ui.drawer = null;
-                        notify('Démo réinitialisée.');
-                      }}
+                      onClick={confirmDemoReset}
                     >
                       Effacer les données importées
                     </button>

@@ -42,6 +42,7 @@ export function Orga() {
   const [edit, setEdit] = useState(false);
   const [pick, setPick] = useState<string[]>([]);
   const on = edit && adm;
+  const issues = adm ? orgDiagnostic() : [];
   const roots = tree(scopeTeams().map((id) => TEAM[id]));
   const dir = directorId();
 
@@ -114,20 +115,19 @@ export function Orga() {
           <p className="lede">{ENTITE} · {scopeEmps().length} salariés</p>
         </div>
       </div>
-      {adm && (() => { const issues = orgDiagnostic(); return issues.length ? (
+      {issues.length > 0 && (
         <div className="org-alert" role="status">
           <Icon n="alert" s={16} />
           <div>
             <b>Organisation à compléter</b>
             <ul>{issues.map((i, k) => <li key={k}>{i.label}</li>)}</ul>
           </div>
-          {!on && <button className="btn pri sm" onClick={() => setEdit(true)}>Corriger</button>}
         </div>
-      ) : null; })()}
+      )}
       {adm && (
         <div className="bar">
-          <button className={'btn' + (on ? ' pri' : '')} aria-pressed={on} onClick={() => setEdit(!on)}>
-            {on ? 'Terminer' : 'Modifier'}
+          <button className="btn pri" aria-pressed={on} onClick={() => setEdit(!on)}>
+            {on ? 'Terminer' : issues.length ? 'Corriger l’organigramme' : 'Modifier'}
           </button>
         </div>
       )}
@@ -168,7 +168,7 @@ export function Orga() {
                     <div>
                       <button className="nm" onClick={() => openFiche(e.nni)}>{e.nom}</button>
                       {e.nom === leaf.mgr && <span className="tag">manager</span>}
-                      <span className="sub">{e.ns ? 'Non statutaire' : `GF ${e.gf} · NR ${e.nr} · ${fAn(ancGF(e.nni)!)} dans le GF`}</span>
+                      <span className="text-note">{e.ns ? 'Non statutaire' : `GF ${e.gf} · NR ${e.nr} · ${fAn(ancGF(e.nni)!)} dans le GF`}</span>
                     </div>
                     {on && <TeamSelect e={e} />}
                   </li>

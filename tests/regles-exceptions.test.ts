@@ -155,3 +155,31 @@ describe('exceptions par salarié', () => {
     expect(M.excs(e.nni)).toHaveLength(0);
   });
 });
+
+describe('exceptions sur une campagne clôturée (recette A2)', () => {
+  it('refuse ajout, remplacement, retrait, lot et forfait sans changer les données', () => {
+    M.setUser('ig');
+    const nni = 'H80901';
+    const autre = 'H40218';
+    const id = M.camp().id;
+    const init = M.camp().statut;
+    expect(M.addExc({ nni, k: 'exclu', motif: 'Absence' }, noop)).toBe(true);
+    const x = M.excOf(nni, 'exclu')!;
+    M.setCampStatus(id, 'cloturee');
+    const avant = JSON.stringify(M.S);
+    const note = (msg: string) => expect(msg).toContain('clôturée');
+    expect(M.canEditExceptions()).toBe(false);
+    expect(M.addExc({ nni, k: 'exclu', motif: 'Autre motif' }, note)).toBe(false);
+    expect(M.addExc({ nni: autre, k: 'jdd', v: true, motif: 'Accord', perm: true }, note)).toBe(false);
+    expect(M.addExcs([nni, autre], { k: 'jdd', v: true, motif: 'Accord' }).n).toBe(0);
+    M.removeExc(x.id, note);
+    M.setForfait(autre, null, note);
+    M.setForfait(autre, false, note, 'Accord');
+    expect(JSON.stringify(M.S)).toBe(avant);
+    expect(M.exclu(nni)).toBe(true);
+    M.setCampStatus(id, init);
+    expect(M.canEditExceptions()).toBe(true);
+    M.removeExc(x.id, noop);
+    expect(M.exclu(nni)).toBe(false);
+  });
+});

@@ -90,3 +90,8 @@ Une personne sans habilitation voit une page « Votre accès à REM n’est pas 
 ## Limite actuelle
 
 Les données des campagnes (import RH, mesures, décisions) restent dans le navigateur de chaque personne, comme dans la démo. L’étape suivante les met dans la base du serveur, filtrées par périmètre côté serveur, pour que chacun ne reçoive que ce qu’il a le droit de voir.
+
+
+### Séparer la démonstration publique et l'environnement RH
+
+Déployer `npm run build:demo` uniquement sur une origine web dédiée à la démonstration publique. Celle-ci ouvre exclusivement `rem-public-demo-v1`, sans migration depuis `rem-demo-v1` ou `rem-habilitations-demo`, et refuse les imports RH. Le build standard est réservé à l'environnement de travail/entreprise séparé. Les anciennes données locales ne sont pas supprimées automatiquement. Un espace `localStorage` distinct par nom de clé n'est pas une barrière contre un autre script de la même origine ; ne jamais déployer la version publique sur l'origine de travail RH. La remise à zéro ne modifie aucun droit SQLite.

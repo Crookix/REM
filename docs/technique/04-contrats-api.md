@@ -11,6 +11,7 @@ Source : `server/app.mjs`. Toutes les réponses JSON sont en UTF-8 ; les pages d
 | GET | `/health` (ou `/sante`) | `200 {"statut":"ok"}` ; `503 {"statut":"base indisponible"}` | Contrôle de santé (ping SQLite). Sans authentification. |
 | GET | `/auth/connexion` | `302` vers Gardian | Crée la transaction (`state`, vérificateur PKCE, `nonce`, 10 min) et pose le cookie `rem_connexion`. Hors mode `oidc` : `302 ./`. |
 | GET | `/auth/retour?code=…&state=…` | `302 ../` + cookie `rem_session` | Vérifie `state` (cookie + base), échange le code, lit le NNI (`OIDC_CLAIM_NNI`). Erreurs en page HTML : 400 « Connexion expirée », 401 « Connexion refusée / impossible ». |
+| GET | `/auth/deconnecte` | Page HTML 200 | Page de sortie si aucune URL de fin de session SSO ; lien de reconnexion explicite. |
 | POST | `/auth/deconnexion` | `200 {"url": "<fin de session Gardian>" \| null}` ; `403 {"erreur":"requete_refusee"}` | Exige `X-Requested-With: fetch` et une origine du même site. Supprime la session et le cookie. |
 | GET | `/api/moi` | voir §1.1 | Identité et rôle actif. |
 | POST | `/api/moi/role` | voir §1.2 | Change le rôle actif (personne qui cumule plusieurs habilitations). |
@@ -266,3 +267,6 @@ Chaque route cible remplace une fonction de `src/state/model.ts` ; la vérificat
 | `commitImport`, `replaceGrid` | `/api/imports…`, `PUT /api/bareme` |
 | `bilanData`, `exportTxt`, `dash` | `…/bilan`, `…/exports/*`, `…/tableau-de-bord` |
 | `server/habilitations.mjs` (CLI) | Commande d'administration du backend Python (premier démarrage, secours) |
+
+
+**Garde de la démo publique (distincte de l'API d'entreprise)** : `POST /__demo/deconnexion` avec `X-Requested-With: fetch` et origine identique renvoie 200 `{"url":"/__demo"}`, expire le cookie `rem_demo` et désactive le cache. Une méthode autre que POST renvoie 405 ; une requête étrangère 403. Les données locales restent inchangées.

@@ -177,7 +177,7 @@ describe('rappels avant de valider un dossier', () => {
     const r = () => M.rappelsValidation('meca').find((x) => x.startsWith('Renvoyé'))!;
     expect(r()).toContain('« Revoir les primes »');
     expect(r()).toContain('Rien n’a changé');
-    M.submitTeam('meca', quiet);
+    M.submitTeam('meca', quiet, true);
     M.setUser('hm');
     expect(r()).toContain('Rien n’a changé');
     M.reviewTeam('meca', 'Toujours à revoir', quiet);
@@ -186,5 +186,47 @@ describe('rappels avant de valider un dossier', () => {
     M.setVal(m.nni, 'pp', +m.val + 100, quiet);
     expect(r()).toContain('« Toujours à revoir »');
     expect(r()).toContain('modifiées depuis');
+  });
+});
+
+describe('corrections après retour', () => {
+  beforeEach(() => {
+    M.setUser('kb');
+    M.submitTeam('meca', quiet);
+    M.setUser('hm');
+    M.reviewTeam('meca', 'Vérifier la prime', quiet);
+    M.setUser('kb');
+  });
+  const prime = () => Object.values(M.S.m).find(m => M.EMP[m.nni].team === 'meca' && m.t === 'pp' && m.val)!;
+
+  it('exige un accord explicite et trace un renvoi inchangé', () => {
+    M.submitTeam('meca', quiet);
+    expect(M.locked('meca')).toBe(false);
+    M.submitTeam('meca', quiet, true);
+    expect(M.pendingFor('meca')).toBe('hm');
+    expect(M.dossier('meca')?.history.at(-1)?.action).toContain('sans modification');
+  });
+  it('compare la prime à la valeur renvoyée et reconnaît une annulation', () => {
+    const m = prime(), val = +m.val;
+    M.setVal(m.nni, 'pp', val + 100, quiet);
+    const changes = M.bilanRetour('meca')!.changes;
+    expect(changes).toHaveLength(1);
+    expect(changes[0]).toContain(M.EMP[m.nni].nom);
+    expect(changes[0]).toContain(' → ');
+    M.setVal(m.nni, 'pp', val, quiet);
+    expect(M.bilanRetour('meca')!.changes).toEqual([]);
+  });
+  it('conserve le nom du salarié après retrait de sa prime', () => {
+    const m = prime();
+    M.setVal(m.nni, 'pp', 0, quiet);
+    expect(M.bilanRetour('meca')!.names).toContain(M.EMP[m.nni].nom);
+    expect(M.bilanRetour('meca')!.changes.join()).toContain('mesure retirée');
+  });
+  it('bloque une priorité manquante même après confirmation', () => {
+    const m = Object.values(M.S.m).find(x => M.EMP[x.nni].team === 'meca' && x.t === 'nr' && x.val)!;
+    delete m.pri;
+    expect(M.blocagesTransmission('meca').join()).toContain('Priorité');
+    M.submitTeam('meca', quiet, true);
+    expect(M.locked('meca')).toBe(false);
   });
 });

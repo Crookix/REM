@@ -185,7 +185,7 @@ function Preremplir({ t, ok }: { t: 'pp' | 'pe'; ok: boolean }) {
       {ok && (
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
           <button
-            className="btn sm pri"
+            className="btn sm"
             disabled={!n}
             onClick={() => {
               preremplir(t, notify);

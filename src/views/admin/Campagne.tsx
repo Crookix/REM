@@ -9,7 +9,9 @@ import {
   camp,
   campCount,
   campDatePhase,
+  clotureRestante,
   canAdm,
+  canCloseCamp,
   checkCampDate,
   checkNewCamp,
   createCamp,
@@ -75,7 +77,7 @@ function NewCampForm() {
         openModal({
           title: `Créer ${nom} ?`,
           text:
-            `Année d’effet ${Math.round(x.an)}. Saisie du ${fD(x.ouv)} au ${fD(x.trans)}, validation finale le ${fD(x.arb)}, clôture le ${fD(x.clo)}. ` +
+            `Année d’effet ${Math.round(x.an)}. Saisie du ${fD(x.ouv)} au ${fD(x.trans)}, validation finale le ${fD(x.arb)}, ${x.clo ? 'clôture indicative le ' + fD(x.clo) : 'clôture manuelle sans date indicative'}. ` +
             (x.copy
               ? `Paramétrage des mesures et enveloppes repris de ${camp().nom}. `
               : 'Paramétrage des mesures par défaut, sans enveloppes. ') +
@@ -112,7 +114,7 @@ function NewCampForm() {
           <input id="nc-arb" type="date" value={f.arb} onChange={upd('arb')} />
         </label>
         <label className="field" htmlFor="nc-clo">
-          Clôture
+          Clôture indicative (facultative)
           <input id="nc-clo" type="date" value={f.clo} onChange={upd('clo')} />
         </label>
       </div>
@@ -123,7 +125,7 @@ function NewCampForm() {
       <div className="err" role="alert">
         {err}
       </div>
-      <button className="btn pri">Créer la campagne</button>
+      <button className={camp().statut === 'preparation' ? 'btn' : 'btn pri'}>Créer la campagne</button>
     </form>
   );
 }
@@ -142,6 +144,7 @@ function Liste() {
                 <th>Campagne</th>
                 <th>Saisie</th>
                 <th>Validation finale</th>
+                <th>Clôture indicative</th>
                 <th>Statut</th>
                 <th className="r">Mesures</th>
                 <th className="r">Actions</th>
@@ -155,12 +158,13 @@ function Liste() {
                   <tr key={x.id}>
                     <td>
                       <b>{x.nom}</b>
-                      {x.id === S.cur && <span className="sub">Affichée actuellement</span>}
+                      {x.id === S.cur && <span className="text-note">Affichée actuellement</span>}
                     </td>
                     <td className="num">
                       {fD(x.ouv)} au {fD(x.trans)}
                     </td>
                     <td className="num">{fD(x.arb)}</td>
+                    <td className="num">{x.clo ? fD(x.clo) : "Non définie"}</td>
                     <td>
                       <span className={'pill ' + (x.statut === 'ouverte' ? 'tr' : x.statut === 'cloturee' ? 'va' : '')}>
                         {STATUTS[x.statut]}
@@ -180,9 +184,9 @@ function Liste() {
                             Afficher
                           </button>
                         )}
-                        {canAdm() && x.statut === 'preparation' && (
+                        {canAdm() && x.id !== S.cur && x.statut === 'preparation' && (
                           <button
-                            className="btn sm pri"
+                            className="btn sm"
                             onClick={() => {
                               openCamp(x.id);
                               emit();
@@ -214,21 +218,25 @@ function Liste() {
                             Supprimer
                           </button>
                         )}
-                        {canAdm() && x.statut === 'ouverte' && (
+                        {canCloseCamp() && x.statut === 'ouverte' && (
                           <button
                             className="btn sm"
-                            onClick={() =>
+                            onClick={() => {
+                              const reste = clotureRestante(x);
                               openModal({
                                 title: `Clôturer ${x.nom} ?`,
-                                text: 'Plus aucune mesure ne pourra être saisie ni modifiée. Les données restent consultables et exportables.',
+                                text: 'La clôture prend effet immédiatement, indépendamment de la date indicative. Plus aucune mesure ne pourra être saisie ni modifiée. Les données restent consultables et les dossiers en cours ne sont pas validés automatiquement.',
+                                items: reste.dossiers.length || reste.mesures ? [
+                                  `${reste.dossiers.length} dossier(s) non finalisé(s), ${reste.mesures} mesure(s) non validée(s).`,
+                                  ...reste.dossiers,
+                                ] : ['Tous les dossiers sont finalisés.'],
                                 noInput: true,
                                 ok: 'Clôturer la campagne',
                                 onOk: () => {
-                                  setCampStatus(x.id, 'cloturee');
-                                  notify(`${x.nom} clôturée.`, true);
+                                  if (setCampStatus(x.id, 'cloturee')) notify(`${x.nom} clôturée.`, true);
                                 },
-                              })
-                            }
+                              });
+                            }}
                           >
                             Clôturer
                           </button>
@@ -316,14 +324,14 @@ function Calendrier() {
       setJalon(id, patch);
       emit();
     });
-  const order = c.ouv < c.trans && c.trans < c.arb && c.arb <= c.clo;
+  const order = c.ouv < c.trans && c.trans < c.arb && (!c.clo || c.arb <= c.clo);
   const field = (f: keyof Campaign, v: string) => {
     setCampField(f, v, num);
     notify('Enregistré.', true);
     emit();
   };
   const commitDate = (f: CampDate, v: string) => {
-    if (!v) return;
+    if (!v && f !== 'clo') return;
     const err = checkCampDate(f, v);
     setDErr(err || '');
     if (err) return;
@@ -348,7 +356,7 @@ function Calendrier() {
             aria-label={`Nom de ${l}`}
             style={{ width: '100%', minWidth: 180, textAlign: 'left', fontWeight: 700 }}
             value={l}
-            disabled={!ok}
+            disabled={!ok || f === 'clo'}
             onCommit={(v) => {
               setEtape(f, { lib: v });
               emit();
@@ -366,7 +374,7 @@ function Calendrier() {
           />
         </td>
         <td>
-          <ActionSelect
+          {f === 'clo' ? <span className="mut">Manuelle par les RH</span> : <ActionSelect
             label={`Action de ${l}`}
             value={act}
             disabled={!ok}
@@ -376,9 +384,13 @@ function Calendrier() {
                 emit();
               })
             }
-          />
+          />}
         </td>
-        <td />
+        <td>
+          {f === 'clo' && ok && c.clo && (
+            <button type="button" className="btn sm" aria-label="Effacer la date indicative" onClick={() => commitDate('clo', '')}>Effacer</button>
+          )}
+        </td>
       </tr>
     );
   };
@@ -400,6 +412,7 @@ function Calendrier() {
         </div>
       </div>
       <h3 style={{ marginTop: 18 }}>Calendrier</h3>
+      <p className="mut">La date de clôture est facultative et indicative. Seuls les RH clôturent la campagne manuellement depuis la liste des campagnes.</p>
       {!order && (
         <div className="callout">
           <Icon n="alert" s={18} />
@@ -575,7 +588,7 @@ function SaisieDirections() {
                   </td>
                   <td>
                     <span className={'pill ' + (st.ouverte ? 'tr' : 'rv')}>{st.ouverte ? 'Ouverte' : 'Fermée'}</span>
-                    {!st.force && st.jalon && <span className="sub">{st.jalon.lib}</span>}
+                    {!st.force && st.jalon && <span className="text-note">{st.jalon.lib}</span>}
                   </td>
                   <td>
                     <select

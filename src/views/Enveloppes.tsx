@@ -14,6 +14,7 @@ export function Enveloppes() {
       <div className="head">
         <div>
           <h1>Suivi des enveloppes</h1>
+          <p className="lede">Comparez les montants proposés et validés aux dotations de chaque équipe. Cette vue est en lecture seule.</p>
         </div>
       </div>
       {(tids.length > 1 || selectedPath().length > 0) && <HomePath />}
@@ -60,7 +61,7 @@ export function Enveloppes() {
                         ) : (
                           <td>
                             <LevelName row={r.l} />
-                            {r.l.leaf && <span className="sub">{TEAM[r.l.ids[0]].mgr}</span>}
+                            {r.l.leaf && <span className="text-note">{TEAM[r.l.ids[0]].mgr}</span>}
                           </td>
                         )}
                         <td className="gcol">

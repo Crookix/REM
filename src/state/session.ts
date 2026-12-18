@@ -4,6 +4,8 @@
  * SSO a le rôle de son habilitation et ne peut plus changer de profil.
  */
 import type { Role, User } from '../domain/types';
+import { DEMO_PUBLIQUE } from './storage';
+export { DEMO_PUBLIQUE } from './storage';
 import { directorId, dumOwner, grps, S, save, supervisorId, surIdentite, TEAM, TEAMS, USERS } from './model';
 
 export interface Moi {
@@ -23,9 +25,6 @@ export type EtatSession =
   | { k: 'refuse'; nni: string; nom: string | null; contactRh?: string | null }
   | { k: 'redirection' }
   | { k: 'panne' };
-
-/** Démo publique (build Vercel) : bandeau « données fictives » et import de fichiers RH désactivé. */
-export const DEMO_PUBLIQUE = import.meta.env.VITE_DEMO_PUBLIQUE === '1';
 
 export let session: EtatSession = { k: 'demo' };
 export const connecte = () => session.k === 'connecte';
@@ -85,6 +84,7 @@ export function appliquerMoi(moi: Moi) {
 
 /** Interroge le serveur. Un 404 ou une page HTML veut dire : pas de serveur REM, on reste en démo. */
 export async function ouvrirSession(f: typeof fetch = fetch): Promise<EtatSession> {
+  if (DEMO_PUBLIQUE) return (session = { k: 'demo' });
   let r: Response;
   try {
     r = await f('api/moi', { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
@@ -108,10 +108,16 @@ export async function ouvrirSession(f: typeof fetch = fetch): Promise<EtatSessio
   return (session = { k: 'panne' });
 }
 
-export async function seDeconnecter() {
-  const r = await fetch('auth/deconnexion', { method: 'POST', headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' });
-  const corps = await r.json().catch(() => ({}));
-  location.assign(corps.url || './');
+/** Termine la session sans réinitialiser les données de travail du navigateur. */
+export async function seDeconnecter(f: typeof fetch = fetch) {
+  const publique = DEMO_PUBLIQUE && !connecte();
+  const r = await f(publique ? '/__demo/deconnexion' : 'auth/deconnexion', {
+    method: 'POST', headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin',
+  });
+  if (!r.ok || !(r.headers.get('content-type') || '').includes('application/json'))
+    throw new Error('Déconnexion impossible. Réessayez.');
+  const corps = await r.json();
+  location.replace(publique ? '/__demo' : corps.url || 'auth/deconnecte');
 }
 
 /** Change le rôle actif (personne qui cumule plusieurs habilitations), puis recharge l'application. */

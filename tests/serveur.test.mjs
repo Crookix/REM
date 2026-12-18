@@ -339,6 +339,9 @@ describe('connexion SSO Gardian (OIDC)', () => {
     const d = await get('/auth/deconnexion', { method: 'POST', headers: { cookie: session, 'X-Requested-With': 'fetch' } });
     expect(await d.json()).toEqual({ url: 'https://gardian.example/logout?id_token_hint=idt' });
     expect((await get('/api/moi', { headers: { cookie: session } })).status).toBe(401);
+    const fin = await get('/auth/deconnecte');
+    expect(fin.status).toBe(200);
+    expect(await fin.text()).toContain('Votre session REMCO est terminée');
   });
 
   it('refuse un retour dont l’état ne correspond pas à ce navigateur', async () => {

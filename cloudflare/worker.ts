@@ -28,6 +28,8 @@ export async function servir(req: Request, env: Env) {
   for (const [k, v] of Object.entries(ENTETES)) sortie.headers.set(k, v);
   if (new URL(req.url).pathname.startsWith('/assets/'))
     sortie.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  else if ((sortie.headers.get('Content-Type') || '').includes('text/html'))
+    sortie.headers.set('Cache-Control', 'no-store');
   return sortie;
 }
 

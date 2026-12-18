@@ -74,7 +74,7 @@ Le serveur ne connaît que le rôle et un périmètre texte. Le frontend en déd
 
 Si aucun profil ne correspond (libellé mal saisi), la personne reçoit un profil générique `srv` sans équipe : elle ne voit rien à valider. L'écran Droits signale un périmètre inconnu de l'organisation (`perimetreConnu`, `src/state/habilitations.ts`).
 
-Sans serveur (démonstration), l'écran Droits travaille sur une copie locale (`localStorage`, clé `rem-habilitations-demo`) construite à partir des profils de démo : elle montre l'écran mais ne donne aucun accès.
+Sans serveur (démonstration), l'écran Droits travaille sur la copie simulée `AppState.habLocal`, dans le même stockage que les salariés. Les anciens droits `rem-habilitations-demo` ne sont pas relus ; aucun droit serveur n'est migré. La copie est reconstruite lors d'un import/réimport et réinitialisée avec la démo. Le build public ne contacte pas `/api/moi` ni `/api/habilitations` ; il accepte seulement les identités fictives du jeu courant. Ces droits ne donnent aucun accès d'entreprise.
 
 ### 1.4 Autorisations
 
@@ -177,3 +177,8 @@ Les données renvoyées sont **filtrées** : NR stratégiques réservés aux RH 
 - Journal d'audit : connexions, refus d'accès (403), changements d'habilitation, exports SI RH, toutes les modifications métier.
 - Retirer une habilitation ferme les sessions ouvertes de la personne.
 - Les secrets (`OIDC_CLIENT_SECRET`, chaîne de connexion à la base) viennent de l'environnement ou d'un coffre (secret OpenShift), jamais du dépôt.
+
+
+## Déconnexion dans la démonstration publique
+
+La garde `demo/acces.ts` utilisée par Cloudflare et Vercel protège le site statique par mot de passe commun. Le cookie `rem_demo` est signé, HttpOnly et expire après sept jours. Le bouton « Se déconnecter » du menu effectue un POST de même origine à `/__demo/deconnexion`, expire le cookie du navigateur et revient à `/__demo`. Il ne supprime pas les données locales et n'invalide pas les cookies d'autres navigateurs. La démo locale sans garde n'a pas de session à fermer. Pour le serveur d'entreprise, le même bouton appelle `/auth/deconnexion` ; en l'absence d'URL de fin de session Gardian, la page `/auth/deconnecte` ne relance pas automatiquement le SSO. En mode proxy ou dev, l'identité externe n'est pas révoquée par REM.

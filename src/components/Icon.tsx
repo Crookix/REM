@@ -35,6 +35,7 @@ const ICON: Record<string, ReactNode> = {
       <path d="M8 11V8a4 4 0 0 1 8 0v3" />
     </>
   ),
+  logout: <path d="M10 4H5v16h5M9 12h11m-4-4 4 4-4 4" />,
   x: <path d="M6 6l12 12M18 6 6 18" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   info: (

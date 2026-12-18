@@ -10,6 +10,7 @@ import { pageMotDePasse } from './page.js';
 
 export const CHEMIN = '/__demo';
 export const COOKIE = 'rem_demo';
+export const DECONNEXION = CHEMIN + '/deconnexion';
 const DUREE_JOURS = 7;
 
 const enc = new TextEncoder();
@@ -84,6 +85,16 @@ export async function garder(
   const url = new URL(req.url);
   const motDePasse = typeof env.DEMO_MOT_DE_PASSE === 'string' ? env.DEMO_MOT_DE_PASSE : '';
   const securise = url.protocol === 'https:';
+
+  if (url.pathname === DECONNEXION) {
+    if (req.method !== 'POST')
+      return new Response(null, { status: 405, headers: { Allow: 'POST', 'Cache-Control': 'no-store' } });
+    const origin = req.headers.get('origin');
+    if (req.headers.get('x-requested-with') !== 'fetch' || (origin && origin !== url.origin))
+      return new Response(null, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+    const cookie = `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${securise ? '; Secure' : ''}`;
+    return Response.json({ url: CHEMIN }, { headers: { 'Set-Cookie': cookie, 'Cache-Control': 'no-store' } });
+  }
 
   if (url.pathname === CHEMIN) {
     const retour = retourSur(url.searchParams.get('retour'));
