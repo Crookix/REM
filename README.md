@@ -27,7 +27,7 @@ Node 22.13 ou plus récent.
 - `docs/AUDIT.md` et `docs/PARCOURS.md` : audit de décembre 2026 et parcours par profil.
 - `docs/technique/` : documentation technique (architecture, règles métier, contrats d’API et OpenAPI, diagrammes, authentification, modèle de données et DDL PostgreSQL, réimplémentation du backend en Python, points à valider). Point d’entrée : [docs/technique/README.md](docs/technique/README.md).
 
-La police Archivo (celle de Panorama) est empaquetée (`@fontsource-variable/archivo`) : aucun appel à un service externe. Le serveur (`server/app.mjs`) applique une politique de sécurité du contenu stricte ; `public/_headers` reprend la même pour un hébergement statique.
+L'interface suit la charte graphique EDF (février 2025) : logotype EDF (`src/components/EdfLogo.tsx`), couleurs de la charte (jetons en tête de `src/styles.css`) et police EDF 2020 lorsqu'elle est installée sur le poste, sinon Arial, police de secours de la charte. Aucune police n'est téléchargée depuis un service externe. Le serveur (`server/app.mjs`) applique une politique de sécurité du contenu stricte ; `public/_headers` reprend la même pour un hébergement statique.
 
 ## Spec Kit (développement guidé par les spécifications)
 

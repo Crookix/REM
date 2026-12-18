@@ -1,5 +1,14 @@
 # REM · Recette du lot 7
 
+## Charte graphique EDF — 18 décembre 2026
+
+Logo, couleurs et typographie de la charte EDF (février 2025), sans changement de mise en page ni de fonctionnalité.
+
+- `npm test` : 197 tests réussis, 25 fichiers. `npm run build`, `npm run build:demo`, `npm run build:recette` : réussis.
+- `tests/recette-lot7.py` : 10 contrôles réussis sur 12. Les deux échecs (`test_A6_historique_accessible`, `test_textes_secondaires_sans_filet`) existent à l'identique sur `main` (commit 0190a1e, rubriques de Paramètres repliables) et ne viennent pas de la charte.
+- Contrôle visuel dans Chromium, profil manager : menu déplié à 1600 et 1366 px, rail replié (Turbine seule), téléphone 390 px, thème sombre (logo blanc). Le nom « Suivi de la reconnaissance » tient sans être coupé à côté du logo.
+- Non vérifié : rendu avec la police EDF 2020 réelle (absente de l'environnement de test, Arial affichée à la place) ; autres profils que manager écran par écran.
+
 ## Avatar et navigation — 18 décembre 2026
 
 Le compte se trouve en haut à droite sur ordinateur et mobile. Son avatar présente le profil actif, l’aide et la déconnexion des sessions authentifiées. Le sélecteur de profil de démonstration reste accessible dans le bandeau. Accueil et Propositions se parcourent par défilement, sans sommaire de sections dans le menu latéral. La recette vérifie la position de l’avatar, l’aide, le clavier, la déconnexion et le défilement aux deux largeurs.

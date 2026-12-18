@@ -110,6 +110,7 @@ Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise �
 | Fonctionnalité | Origine | Décisions | Règles |
 |---|---|---|---|
 | Couleurs EDF (marine, bleu, orange), police Archivo | PR 10 | Adri (14 déc.) : piste A | — |
+| Charte graphique EDF (février 2025) : logotype EDF (Turbine seule dans le rail et en favicon), couleurs de la charte (bleus #001A70 et #1057C8, orange #FE5815, vert #307A10, gris #333333, #E0E0E0 et #F8F7F7), police EDF 2020 si installée sinon Arial, à la place d'Archivo | PR à venir | Adri (18 déc.) : intégrer le logo, les couleurs et la typographie de la charte sans rien changer au design ni aux fonctionnalités. *Choix par défaut* : logo vectoriel repris du PDF de la charte, tout en blanc en thème sombre (déclinaison « fond dense ») ; police EDF 2020 non empaquetée (fichiers non fournis), Arial étant la police de secours de la charte ; textes orange gardés plus foncés (#B23D0A) pour le contraste ; thème sombre inchangé hormis l'orange | — |
 | Menu à gauche façon Panorama, avec la campagne et les jalons, et un rail d'icônes entre 1024 et 1499 px | PR 15 | Adri (15 déc.) : la barre haute est rejetée | — |
 | Paramètres avant la refonte du 17 décembre : 11 rubriques, une adresse par rubrique, menu épinglable | PR 9, PR 31 | Adri (14 déc.) : menu Campagne · Mesures · Enveloppes · Exceptions · Alertes · Référentiels · Administration | — |
 | Téléphone : page à la largeur de l'écran, barre et frise corrigées | PR 11, PR 32 | — | — |
