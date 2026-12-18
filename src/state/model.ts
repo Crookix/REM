@@ -1848,7 +1848,53 @@ export function applyOrg() {
     if (u) u.nom = p.nom;
     else USERS.push({ id, nom: p.nom, role: p.role });
   }
+  fusionnerCodir();
 }
+/** Nom comparé sans accents, casse ni espaces superflus : une même personne sur plusieurs profils. */
+export const nomPersonne = (nom: string) =>
+  nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+/**
+ * Une même personne responsable de plusieurs directions n'a qu'un profil CODIR : celui de sa
+ * première direction (ordre alphabétique). Les autres directions pointent vers lui, y compris
+ * dans les dotations NR et les circuits de validation en cours.
+ */
+export function fusionnerCodir() {
+  const o = S?.org;
+  if (!o?.dumNom) return;
+  const canon = new Map<string, string>(), vers: Record<string, string> = {};
+  // profils CODIR déjà nommés (hors postes « dum: ») : une direction de plus leur revient
+  for (const u of USERS)
+    if (u.role === 'dir' && !u.id.startsWith('dum:') && u.id !== directorId() && nomPersonne(u.nom || '')) canon.set(nomPersonne(u.nom), u.id);
+  for (const g of Object.keys(o.dumNom).sort((a, b) => a.localeCompare(b))) {
+    const own = o.dum?.[g];
+    if (own && !own.startsWith('dum:')) continue; // responsable choisi autrement (profil existant)
+    const k = nomPersonne(o.dumNom[g] || '');
+    if (!k) continue;
+    const id = canon.get(k) || 'dum:' + g;
+    canon.set(k, id);
+    o.dum = { ...o.dum, [g]: id };
+    vers['dum:' + g] = id;
+  }
+  for (const [g, nom] of Object.entries(o.dumNom)) {
+    const u = USERS.find((x) => x.id === 'dum:' + g);
+    if (u) u.nom = o.dum?.[g] === 'dum:' + g ? nom : g;
+  }
+  for (const c of S.camps || []) {
+    for (const a of c.nrGroups || []) if (vers['dum:' + a.group] && a.owner?.startsWith('dum:')) a.owner = vers['dum:' + a.group];
+    for (const r of Object.values(c.reviews || {}))
+      if (r?.route) r.route = [...new Set(r.route.map((x: string) => (x.startsWith('dum:') && vers[x] ? vers[x] : x)))];
+  }
+}
+/** Tous les profils d'une même personne (même nom), hors profils de simulation et postes à affecter. */
+export function profilsDe(u: User): User[] {
+  const k = nomPersonne(u.nom || '');
+  if (!k || ['ig', 'md', 'ad', 'srv'].includes(u.id) || aAffecter(u)) return [u];
+  const l = USERS.filter((x) => !['ig', 'md', 'ad', 'srv'].includes(x.id) && !aAffecter(x) && nomPersonne(x.nom || '') === k);
+  return (l.includes(u) ? l : [u, ...l]).sort((a, b) => rangProfil(a) - rangProfil(b));
+}
+const rangProfil = (u: User) => (u.role === 'dir' ? (isDum(u) ? 1 : 0) : u.role === 'mdm' ? 2 : 3);
+/** Profil principal d'une personne : Direction, puis CODIR, chef de service, manager. */
+export const profilPrincipal = (u: User) => profilsDe(u)[0];
 export function restoreDemo(avecOrganisation = true) {
   E.length = 0;
   DEMO.E.forEach((e) => E.push({ ...e, hist: e.hist.map((h) => [...h]) as Employee['hist'] }));
@@ -2217,6 +2263,7 @@ export function setDumOwner(group: string, userId: string, notify: Notify) {
   o.dum = { ...o.dum, [group]: dumId };
   o.dumNom = { ...o.dumNom, [group]: mgr.nom };
   c.nrGroups?.filter(g => g.group === group).forEach(g => (g.owner = dumId));
+  fusionnerCodir();
   save();
   notify(`${mgr.nom} devient responsable de ${group}.`, true);
   return true;
@@ -3239,6 +3286,7 @@ export function appliquerOrganisation(rows: ResponsableImport[]): string[] {
     const id = personne('mdm', r.nni, nom), o = (S.org ??= {});
     o.tm = { ...o.tm, ...Object.fromEntries(teams.map((t) => [t, id])) };
   }
+  fusionnerCodir();
   nettoyerPersonnes();
   return pb;
 }
@@ -3485,7 +3533,9 @@ export function syncDumOwner(group: string, nom: string | null) {
   } else {
     if (o.dum?.[group] === id) delete o.dum[group];
     if (o.dumNom?.[group]) delete o.dumNom[group];
+    if (u) u.nom = group;
   }
+  fusionnerCodir();
   save();
 }
 

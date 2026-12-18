@@ -26,6 +26,8 @@ import {
   dirGroups,
   directorId,
   profilLibelle,
+  profilPrincipal,
+  profilsDe,
   roleLabel,
   S,
   scopeEmps,
@@ -347,6 +349,14 @@ function userDir(x: { role: string; id: string; team?: string; perim?: string })
   return '';
 }
 
+/** Rôle et périmètres de toutes les fonctions d'une personne : « Manager · COPM, Maintenance, Expatriés ». */
+function libellePersonne(x: (typeof USERS)[number]) {
+  const l = profilsDe(x).map(profilLibelle);
+  if (l.length < 2) return l[0];
+  const m = 'Manager · ';
+  return l.every((t) => t.startsWith(m)) ? m + [...new Set(l.flatMap((t) => t.slice(m.length).split(', ')))].join(', ') : l.join(' + ');
+}
+
 function DemoBar() {
   if (connecte()) return null;
   const dirs = grps();
@@ -355,23 +365,26 @@ function DemoBar() {
   byDir.set('', []);
   for (const x of USERS) {
     // profil provisoire d'une unité dont le poste est désormais tenu par un salarié nommé
-    if (aAffecter(x) && x.id !== S.user && (x.id === 'pa' ? directorId() !== 'pa' : x.id.startsWith('dum:') ? !dirGroups().includes(x.id.slice(4)) : x.role === 'mdm' && !TEAMS.some((t) => supervisorId(t.id) === x.id))) continue;
+    if (aAffecter(x) && x.id !== S.user && (x.id === 'pa' ? directorId() !== 'pa' : x.id.startsWith('dum:') ? !dirGroups().includes(x.id.slice(4)) || dumOwner(x.id.slice(4)) !== x.id : x.role === 'mdm' && !TEAMS.some((t) => supervisorId(t.id) === x.id))) continue;
+    // une personne à plusieurs périmètres n'apparaît qu'une fois, sous son profil principal
+    if (profilPrincipal(x) !== x) continue;
     const d = userDir(x);
     if (!byDir.has(d)) byDir.set(d, []);
     byDir.get(d)!.push(x);
   }
+  const actif = profilPrincipal(user()).id;
   return (
     <div className="demo-bar">
       <span className="demo-note">
         <b>Démonstration</b> · {S.imp ? "données importées" : "données fictives"} · saisies locales
       </span>
-      <select value={S.user} aria-label="Profil" onChange={(e) => switchUser(e.target.value)}>
+      <select value={actif} aria-label="Profil" onChange={(e) => switchUser(e.target.value)}>
         {dirs.map((d) => {
           const members = byDir.get(d)!;
           return members.length > 0 && (
             <optgroup key={d} label={d}>
               {members.map((x) => (
-                <option key={x.id} value={x.id}>{x.nom} · {profilLibelle(x)}</option>
+                <option key={x.id} value={x.id}>{x.nom} · {libellePersonne(x)}</option>
               ))}
             </optgroup>
           );
@@ -379,7 +392,7 @@ function DemoBar() {
         {(byDir.get('')?.length || 0) > 0 && (
           <optgroup label="Toute l’unité">
             {byDir.get('')!.map((x) => (
-              <option key={x.id} value={x.id}>{x.nom} · {profilLibelle(x)}</option>
+              <option key={x.id} value={x.id}>{x.nom} · {libellePersonne(x)}</option>
             ))}
           </optgroup>
         )}
@@ -411,6 +424,26 @@ function LogoutButton() {
   );
 }
 
+/**
+ * Habilitations de la personne connectée. Les lignes CODIR de plusieurs directions mènent au
+ * même profil : elles ne forment qu'un rôle, avec toutes ses directions.
+ */
+function rolesActifs() {
+  if (session.k !== "connecte") return [];
+  const out: { id: number; ids: number[]; lib: string; cle: string; eq: string[] }[] = [];
+  for (const r of session.moi.roles || []) {
+    const cle = r.role === "dir" && r.equipe ? "codir" : r.role + "|" + (r.equipe || "");
+    const o = out.find((x) => x.cle === cle);
+    if (o) {
+      o.ids.push(r.id);
+      if (r.equipe) o.eq.push(r.equipe);
+    } else out.push({ id: r.id, ids: [r.id], cle, lib: "", eq: r.equipe ? [r.equipe] : [] });
+  }
+  const roles = session.moi.roles || [];
+  for (const o of out) o.lib = habLibelle(roles.find((r) => r.id === o.id)!) + (o.eq.length ? " · " + o.eq.join(", ") : "");
+  return out;
+}
+
 function Ident() {
   const u = user();
   const roleTxt = roleLabel(u);
@@ -419,7 +452,7 @@ function Ident() {
   const box = useRef<HTMLDetailsElement>(null);
   const area =
     isDum(u)
-      ? (S.imp ? "" : groups.filter((g) => dumOwner(g) === u.id).join(", "))
+      ? (aAffecter(u) ? "" : groups.filter((g) => dumOwner(g) === u.id).join(", "))
       : u.role === "mdm"
         ? [...new Set(TEAMS.filter((t) => supervisorId(t.id) === u.id).map((t) => t.service || t.grp))].join(", ")
         : u.team && TEAM[u.team]
@@ -458,12 +491,22 @@ function Ident() {
             <span>{roleTxt}{area && <small className="active-area">{area}</small>}</span>
           </div>
         </div>
-        {session.k === "connecte" && (session.moi.roles?.length || 0) > 1 && (
+        {!connecte() && profilsDe(u).length > 1 && (
           <>
             <label className="profile-label" htmlFor="role-actif">Rôle actif</label>
-            <select id="role-actif" value={session.moi.actif} onChange={(e) => void choisirRole(Number(e.target.value))}>
-              {session.moi.roles!.map((r) => (
-                <option key={r.id} value={r.id}>{habLibelle(r)}{r.equipe ? " · " + r.equipe : ""}</option>
+            <select id="role-actif" value={u.id} onChange={(e) => switchUser(e.target.value)}>
+              {profilsDe(u).map((x) => (
+                <option key={x.id} value={x.id}>{profilLibelle(x).replace(/^Manager · /, "")}</option>
+              ))}
+            </select>
+          </>
+        )}
+        {session.k === "connecte" && rolesActifs().length > 1 && (
+          <>
+            <label className="profile-label" htmlFor="role-actif">Rôle actif</label>
+            <select id="role-actif" value={rolesActifs().find((r) => r.ids.includes(session.k === "connecte" ? session.moi.actif ?? -1 : -1))?.id} onChange={(e) => void choisirRole(Number(e.target.value))}>
+              {rolesActifs().map((r) => (
+                <option key={r.id} value={r.id}>{r.lib}</option>
               ))}
             </select>
           </>

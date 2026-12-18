@@ -28,8 +28,9 @@ describe('organigramme : un responsable par niveau', () => {
   });
   it(`change le responsable d’une direction, refusé si validation en cours`, () => {
     expect(M.setDumOwner('COPM', 'jl', noop)).toBe(true);
-    expect(M.dumOwner('COPM')).toBe('dum:COPM');
-    expect(M.reviewRoute('meca')).toContain('dum:COPM');
+    // déjà responsable d'Exploitation : la même personne garde un seul profil
+    expect(M.dumOwner('COPM')).toBe('jl');
+    expect(M.reviewRoute('meca')).toContain('jl');
     expect(M.setDumOwner('COPM', 'hm', noop)).toBe(true);
     expect(M.dumOwner('COPM')).toBe('dum:COPM');
     // Conduite et exploitation est en cours de validation

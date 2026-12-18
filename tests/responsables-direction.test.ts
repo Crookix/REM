@@ -105,6 +105,63 @@ describe('responsables choisis parmi tous les salariés', () => {
   });
 });
 
+describe('une personne, plusieurs périmètres', () => {
+  beforeEach(() => importer());
+  const codir = () => M.USERS.filter((u) => u.role === 'dir' && M.isDum(u) && M.nomPersonne(u.nom) === 'test fanny');
+
+  it('responsable de deux directions et manager d’une équipe : un seul profil CODIR, toutes ses fonctions liées', () => {
+    expect(M.setDumOwner('DIR NORD', M.NNI + 'T00006', noop)).toBe(true);
+    expect(M.setDumOwner('DIR SUD', M.NNI + 'T00006', noop)).toBe(true);
+    expect(codir()).toHaveLength(1);
+    const k = codir()[0];
+    expect(M.dumOwner('DIR NORD')).toBe(k.id);
+    expect(M.dumOwner('DIR SUD')).toBe(k.id);
+    expect(M.profilLibelle(k)).toBe('Manager · DIR NORD, DIR SUD');
+    // l'autre poste de direction redevient un poste vide, masqué
+    expect(M.USERS.filter((u) => u.id.startsWith('dum:') && !M.aAffecter(u))).toHaveLength(1);
+    // ses deux directions sont dans son périmètre de validation
+    M.setUser(k.id);
+    expect(M.allowedTeams().sort()).toEqual([team('Équipe A'), team('Équipe B'), team('Équipe C')].sort());
+    // elle manage aussi l'équipe C : même personne, profil principal CODIR
+    const fonctions = M.profilsDe(k);
+    expect(fonctions.map((u) => u.role).sort()).toEqual(['dir', 'manager']);
+    fonctions.forEach((u) => expect(M.profilPrincipal(u)).toBe(k));
+    M.hydrate();
+    expect(codir()).toHaveLength(1);
+  });
+
+  it('retirée d’une direction, elle garde l’autre', () => {
+    M.setDumOwner('DIR NORD', M.NNI + 'T00006', noop);
+    M.setDumOwner('DIR SUD', M.NNI + 'T00006', noop);
+    expect(M.setDumOwner('DIR NORD', M.NNI + 'T00002', noop)).toBe(true);
+    expect(M.dumOwnerName('DIR NORD')).toBe('Test Bruno');
+    expect(M.dumOwnerName('DIR SUD')).toBe('Test Fanny');
+    expect(codir()).toHaveLength(1);
+    expect(M.profilLibelle(codir()[0])).toBe('Manager · DIR SUD');
+  });
+
+  it('l’onglet Organisation qui la nomme sur deux directions ne crée qu’un profil', () => {
+    importer([
+      ['Périmètre', 'NNI', 'Nom'],
+      ['DIR NORD', 'T00006', null],
+      ['D2', 'T00006', null],
+    ]);
+    expect(codir()).toHaveLength(1);
+    expect(M.dumOwner('DIR NORD')).toBe(M.dumOwner('DIR SUD'));
+  });
+
+  it('Droits (démo) : un seul NNI, une habilitation par direction', async () => {
+    M.setDumOwner('DIR NORD', M.NNI + 'T00006', noop);
+    M.setDumOwner('DIR SUD', M.NNI + 'T00006', noop);
+    H.reinitialiserDemo();
+    const e = await H.charger();
+    const siennes = e.habilitations.filter((h) => h.nom === 'Test Fanny');
+    expect(new Set(siennes.map((h) => h.nni)).size).toBe(1);
+    expect(siennes.filter((h) => h.role === 'dir').map((h) => h.equipe).sort()).toEqual(['DIR NORD', 'DIR SUD']);
+    expect(siennes.some((h) => h.role === 'manager')).toBe(true);
+  });
+});
+
 describe('onglet « Organisation » du fichier RH', () => {
   const ORG = [
     ['Responsables de l’unité'],
