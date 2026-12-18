@@ -43,7 +43,7 @@ function Line({ e, list, own }: { e: Employee; list: string[]; own: boolean }) {
           <button className="nm" onClick={() => openFiche(n, list)}>
             {e.nom}
           </button>
-          <span className="sub">{e.poste}</span>
+          <span className="text-note">{e.poste}</span>
         </div>
       </div>
       <div>

@@ -1,5 +1,11 @@
 # REM · Recette du lot 7
 
+## Retouche UX du 18 décembre 2026 — filets parasites
+
+Adri signale de petits traits à gauche du montant journalier des JDD et de l'indication de temps de travail. Le sélecteur historique `.sub` sur `main` applique une bordure et un retrait de navigation à ces textes. Le lot 7 limitait déjà ce sélecteur au menu ; la séparation est renforcée sur toute l'application : `menu-subnav` / `menu-subnav-heading` pour la navigation, `text-note` pour les informations secondaires. Le filet du sous-menu reste volontairement visible.
+
+**Contrôles** — 181 tests du dépôt, 11 scénarios de navigateur, builds standard et autonome réussis. Vérification du tarif JDD et du temps de travail en thème clair et sombre, à 390 et 1 366 px, y compris avec simulation de l'ancienne règle globale. Contrôle du filet et du lien Historique du sous-menu. Sur 375 combinaisons profil-écran-largeur, 1 086 occurrences visibles de textes secondaires vérifiées sans bordure, marge ni retrait à gauche ; aucun ancien élément `.sub`. Cette retouche est isolée sur la branche de recette, pas fusionnée dans `main`.
+
 ## Décision métier du 18 décembre 2026 — clôture de campagne (PV-31)
 
 La date de clôture est facultative et indicative. Son échéance ne clôture pas la campagne et ne déclenche aucune action de fermeture de saisie. Seul le profil RH (distinct du profil administrateur) peut clôturer une campagne ouverte, avant ou après cette date. La confirmation liste les dossiers non finalisés et compte les mesures non validées ; elle n'entraîne aucune validation implicite. La fermeture est immédiate, journalisée et les données restent consultables.

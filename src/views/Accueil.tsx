@@ -172,7 +172,7 @@ function ManagerHome() {
                 <Todo key={id} ic="back" icls="w"
                   action={back.length > 1 && id !== back[0] && <button className="btn sm" onClick={() => inspect(id)}>Corriger</button>}>
                   <b>{TEAM[id].nom}</b> · Correction demandée
-                  <span className="sub">« {dossier(id)?.reason} »</span>
+                  <span className="text-note">« {dossier(id)?.reason} »</span>
                 </Todo>
               ))}
               {open && !back.length && !notExam.length && unsent.length > 0 && (
@@ -191,7 +191,7 @@ function ManagerHome() {
                   <b>
                     {notExam.length} salarié{s(notExam.length)} à examiner
                   </b>
-                  <span className="sub">
+                  <span className="text-note">
                     {notExam
                       .slice(0, 4)
                       .map((e) => e.nom)
@@ -227,7 +227,7 @@ function ManagerHome() {
                   <b>
                     Enveloppe NR dépassée de {nrE.prop - nrE.dot} NR
                   </b>
-                  <span className="sub">
+                  <span className="text-note">
                     Dépassement signalé à la direction.
                   </span>
                 </Todo>
@@ -346,7 +346,7 @@ function TeamsTable({ ids }: { ids: string[] }) {
                   >
                     {row.name}{!leaf && <span aria-hidden="true"> ›</span>}
                   </button>
-                  {leaf && <span className="sub">{TEAM[t].mgr}</span>}
+                  {leaf && <span className="text-note">{TEAM[t].mgr}</span>}
                 </td>
                 <td>
                   <Meter
@@ -411,7 +411,7 @@ function Attention({ ids, splitInHeader }: { ids: string[]; splitInHeader: boole
         <b>
           {al.length} mesure{s(al.length)} avec une alerte RH
         </b>
-        <span className="sub">
+        <span className="text-note">
           {[...new Set(al.map((m) => EMP[m.nni].nom))].slice(0, 4).join(', ')}
         </span>
       </Todo>,
@@ -431,7 +431,7 @@ function Attention({ ids, splitInHeader }: { ids: string[]; splitInHeader: boole
         <b>
           {md.length} proposition{s(md.length)} modifiée{s(md.length)} depuis l’envoi
         </b>
-        <span className="sub">{md.map((m: Measure) => `${EMP[m.nni].nom}, ${lc(TYPES[m.t].lib)}`).join(' ; ')}</span>
+        <span className="text-note">{md.map((m: Measure) => `${EMP[m.nni].nom}, ${lc(TYPES[m.t].lib)}`).join(' ; ')}</span>
       </Todo>,
     );
   if (canAdm()) {
@@ -440,7 +440,7 @@ function Attention({ ids, splitInHeader }: { ids: string[]; splitInHeader: boole
       items.push(
         <Todo key="org" ic="orga" icls="w" action={<button className="btn sm" onClick={() => go('orga')}>Organigramme</button>}>
           <b>{issues.length} point{s(issues.length)} à compléter dans l’organigramme</b>
-          <span className="sub">{issues.map(i => i.label).join(' ; ')}.</span>
+          <span className="text-note">{issues.map(i => i.label).join(' ; ')}.</span>
         </Todo>,
       );
   }
@@ -468,7 +468,7 @@ function Attention({ ids, splitInHeader }: { ids: string[]; splitInHeader: boole
         items.push(
           <Todo key={id + 'nr-team'} ic="alert" icls="o" action={!nr.toSplit && !nr.waiting.includes(gOf(id)) && <button className="btn sm" onClick={() => goAdmin('env')}>Ajuster</button>}>
             <b>{TEAM[id].nom}</b> : {lc(ENVS.nr.lib)} dépassée de {d.prop - d.dot} NR
-            <span className="sub">{gaugeLabel(d, 'nr')}.</span>
+            <span className="text-note">{gaugeLabel(d, 'nr')}.</span>
           </Todo>,
         );
     });
@@ -481,7 +481,7 @@ function Attention({ ids, splitInHeader }: { ids: string[]; splitInHeader: boole
           <Todo key={row.ids[0] + k} ic="alert" icls="o">
             <b>{row.name}</b> : {lc(ENVS[k].lib)} dépassée de{' '}
             {ENVS[k].u === 'nr' ? `${d.prop - d.dot} NR` : fE(d.prop - d.dot)}
-            <span className="sub">{gaugeLabel(d, ENVS[k].u)}.</span>
+            <span className="text-note">{gaugeLabel(d, ENVS[k].u)}.</span>
           </Todo>,
         );
     }),
@@ -494,7 +494,7 @@ function Attention({ ids, splitInHeader }: { ids: string[]; splitInHeader: boole
           <b>
             {none.length === 1 ? `Aucune équipe de ${none[0].name} n’a encore transmis sa saisie` : `${none.length} structures n’ont encore aucune équipe qui a transmis sa saisie`}
           </b>
-          <span className="sub">
+          <span className="text-note">
             {none.length > 1 ? none.map(row => row.name).join(', ') + '. ' : ''}Date limite : {fL(camp().trans)}.
           </span>
         </Todo>,
@@ -550,7 +550,7 @@ function Prep() {
           <li key={x.t} className={x.done ? 'done' : ''}>
             <div>
               <b>{x.t}</b>
-              <span className="sub">{x.sub}</span>
+              <span className="text-note">{x.sub}</span>
             </div>
             <button
               className="btn sm"

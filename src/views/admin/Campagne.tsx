@@ -158,7 +158,7 @@ function Liste() {
                   <tr key={x.id}>
                     <td>
                       <b>{x.nom}</b>
-                      {x.id === S.cur && <span className="sub">Affichée actuellement</span>}
+                      {x.id === S.cur && <span className="text-note">Affichée actuellement</span>}
                     </td>
                     <td className="num">
                       {fD(x.ouv)} au {fD(x.trans)}
@@ -588,7 +588,7 @@ function SaisieDirections() {
                   </td>
                   <td>
                     <span className={'pill ' + (st.ouverte ? 'tr' : 'rv')}>{st.ouverte ? 'Ouverte' : 'Fermée'}</span>
-                    {!st.force && st.jalon && <span className="sub">{st.jalon.lib}</span>}
+                    {!st.force && st.jalon && <span className="text-note">{st.jalon.lib}</span>}
                   </td>
                   <td>
                     <select

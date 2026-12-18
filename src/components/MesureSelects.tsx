@@ -108,14 +108,14 @@ export function PlageField({ n, id, sm }: { n: string; id: string; sm?: boolean 
           ))}
         </select>
       ) : (
-        cible && <span className="sub">Plage {lib(cible)}</span>
+        cible && <span className="text-note">Plage {lib(cible)}</span>
       )}
       {chg ? (
         <span className="hint w">
           {m.rhOk ? `Changement de plage ${chg.de.m3e} vers ${chg.a.m3e}, validé par les RH` : 'Changement de plage, à valider par RH'}
         </span>
       ) : (
-        cur && L.length > 1 && <span className="sub">reste en plage {cur.m3e}</span>
+        cur && L.length > 1 && <span className="text-note">reste en plage {cur.m3e}</span>
       )}
     </>
   );

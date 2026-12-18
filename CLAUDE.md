@@ -27,7 +27,7 @@ Dans les sessions cloud, le navigateur de `/qa` est le Chromium déjà présent 
 - Préserver les améliorations de l'[audit UX](docs/AUDIT.md) et les [parcours de référence](docs/PARCOURS.md). Avant d'ajouter un écran, une action ou un accès, vérifier si la fonctionnalité existe déjà.
 - Un seul CTA principal par écran, lorsque le parcours le nécessite, adapté au rôle, au statut du dossier et à l'étape de la campagne. Les actions secondaires restent accessibles sans concurrencer l'action principale.
 - Éviter les doublons, les onglets et les étapes sans valeur ajoutée. Conserver des libellés métier explicites et cohérents, des alignements réguliers et une hiérarchie visuelle lisible, en particulier sur les fiches et les tableaux de bord.
-- Respecter les composants, styles et conventions existants de REM. Vérifier la lisibilité, le contraste (thèmes clair et sombre), la navigation clavier, le focus et le comportement sur ordinateur et mobile.
+- Respecter les composants, styles et conventions existants de REM. Garder les classes de navigation (`menu-subnav`) distinctes des textes secondaires (`text-note`) : aucun filet ni retrait du menu sur les textes. Vérifier la lisibilité, le contraste (thèmes clair et sombre), la navigation clavier, le focus et le comportement sur ordinateur et mobile.
 
 ## Règles métier et habilitations
 

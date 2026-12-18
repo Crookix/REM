@@ -146,7 +146,7 @@ export function Search() {
                 ) : null}
                 <span>
                   {o.l}
-                  {o.sub && <span className="sub">{o.sub}</span>}
+                  {o.sub && <span className="text-note">{o.sub}</span>}
                 </span>
               </li>,
             ];

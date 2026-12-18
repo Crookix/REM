@@ -4,6 +4,8 @@ Audit de la version React portée depuis la maquette (PR 1), puis refonte. Donn�
 
 ## Suivi du 18 décembre 2026
 
+**Filets parasites :** les classes des sous-menus et des textes secondaires sont désormais distinctes (`menu-subnav` et `text-note`) dans toute l’application. Les filets du menu restent intentionnels ; les libellés de fiche, notamment le JDD et le temps de travail, n'héritent plus de leur bordure ni de leur retrait. Le sélecteur global historique `.sub` est encore présent sur `main` au moment de ce correctif ; la branche de recette avait déjà limité sa portée. Voir [RECETTE.md](RECETTE.md).
+
 Les six écarts A1 à A6 du lot 7 sont corrigés et vérifiés sur `ux/lot-7-recette`. Voir la [contre-recette](RECETTE.md). Les résultats de la recette initiale sont conservés ci-dessous. La règle de clôture PV-31 a été précisée le 18 décembre : date indicative facultative, clôture manuelle réservée aux RH, confirmation avec état des dossiers, sans validation implicite.
 
 ## Suivi du 17 décembre 2026

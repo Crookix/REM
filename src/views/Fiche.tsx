@@ -223,7 +223,7 @@ function A1({ n, t, pct }: { n: string; t: 'pp' | 'pe'; pct?: boolean }) {
   const a = primeA1(n, t),
     y = Y() - 1;
   return (
-    <span className="sub">
+    <span className="text-note">
       {a ? `${y} : ${pct ? fP(a.pct) : fE(a.eur)}` : `${y} : –`}
       {!pct && gm(n, t)?.def ? ' · pré-remplie par les RH, à ajuster' : ''}
     </span>
@@ -293,8 +293,8 @@ function PrimeCurseur({ e, t }: { e: Employee; t: 'pp' | 'pe' }) {
         <span>0 €</span>
         <span>{fE(b.max)}</span>
       </span>
-      {hors && <span className="sub">Au-delà du curseur : montant saisi dans le champ.</span>}
-      {gm(n, t)?.def && <span className="sub">Pré-remplie par les RH, à ajuster.</span>}
+      {hors && <span className="text-note">Au-delà du curseur : montant saisi dans le champ.</span>}
+      {gm(n, t)?.def && <span className="text-note">Pré-remplie par les RH, à ajuster.</span>}
     </div>
   );
 }
@@ -377,15 +377,15 @@ function JddField({ e }: { e: Employee }) {
             />
             <span className="unit">j</span>
           </span>
-          <span className="sub">
+          <span className="text-note">
             {v ? `${fE(jddEur(n, v))}, ` : ''}
             {excOf(n, 'montant', 'jd') && v ? 'montant forcé par les RH' : ok ? `${fE(Math.round(jddJour(n)))} le jour` : 'non éligible : à retirer'}
           </span>
         </>
       ) : (
-        <span className="sub">{xj ? 'Non éligible aux JDD (exception RH).' : 'Au forfait jours : pas de JDD.'}</span>
+        <span className="text-note">{xj ? 'Non éligible aux JDD (exception RH).' : 'Au forfait jours : pas de JDD.'}</span>
       )}
-      <span className="sub">
+      <span className="text-note">
         {xj
           ? `${xj.v ? 'Éligible' : 'Non éligible'} aux JDD (exception RH)`
           : fx
@@ -527,7 +527,7 @@ function Proposition({ e }: { e: Employee }) {
             <div className="pf">
               <label htmlFor="p-ai">{TYPES.ai.lib}</label>
               <EuroField e={e} t="ai" id="p-ai" label={TYPES.ai.lib} />
-              <span className="sub">{ai ? `+${fP(rate(n, ai))} du fixe, par an` : 'Montant annuel brut, hors grille'}</span>
+              <span className="text-note">{ai ? `+${fP(rate(n, ai))} du fixe, par an` : 'Montant annuel brut, hors grille'}</span>
             </div>
             <div className="pf">
               <label htmlFor="p-ai-t">Type</label>
@@ -536,7 +536,7 @@ function Proposition({ e }: { e: Employee }) {
             <div className="pf">
               <label htmlFor="p-ai-p">Priorité</label>
               <PriSelect n={n} t="ai" id="p-ai-p" label={`Priorité de la mesure pour ${e.nom}`} />
-              <span className="sub">{priNote(aiM)}</span>
+              <span className="text-note">{priNote(aiM)}</span>
             </div>
             <div className="pf">
               <label htmlFor="p-d-ai">Date d’effet</label>
@@ -548,7 +548,7 @@ function Proposition({ e }: { e: Employee }) {
                 mois={dateMois(aiM)}
                 disabled={!aiM || !canEdit(n, 'ai') || dateBloquee(aiM)}
               />
-              <span className="sub">{dateNote(aiM)}</span>
+              <span className="text-note">{dateNote(aiM)}</span>
             </div>
           </>
         ) : (
@@ -572,7 +572,7 @@ function Proposition({ e }: { e: Employee }) {
             <div className="pf">
               <label htmlFor="p-nr-p">Priorité</label>
               <PriSelect n={n} t="nr" id="p-nr-p" label={`Priorité de la mesure pour ${e.nom}`} />
-              <span className="sub">{priNote(nrM)}</span>
+              <span className="text-note">{priNote(nrM)}</span>
             </div>
             <div className="pf">
               <label htmlFor="p-d-nr">Date d’effet</label>
@@ -584,7 +584,7 @@ function Proposition({ e }: { e: Employee }) {
                 mois={dateMois(nrM)}
                 disabled={!nrM || !canEdit(n, 'nr') || dateBloquee(nrM)}
               />
-              <span className="sub">{dateNote(nrM)}</span>
+              <span className="text-note">{dateNote(nrM)}</span>
             </div>
             <div className="pf">
               <span>Changement de GF</span>
@@ -607,7 +607,7 @@ function Proposition({ e }: { e: Employee }) {
             <div className="pf">
               <label htmlFor="p-gf-p">Priorité</label>
               <PriSelect n={n} t="gf" id="p-gf-p" label={`Priorité de la mesure pour ${e.nom}`} />
-              <span className="sub">{priNote(gfM)}</span>
+              <span className="text-note">{priNote(gfM)}</span>
             </div>
             <div className="pf">
               <label htmlFor="p-d-gf">Date d’effet</label>
@@ -619,7 +619,7 @@ function Proposition({ e }: { e: Employee }) {
                 mois={!gfM || dateMois(gfM)}
                 disabled={!gfM || !canEdit(n, 'gf') || dateBloquee(gfM)}
               />
-              <span className="sub">{dateNote(gfM)}</span>
+              <span className="text-note">{dateNote(gfM)}</span>
             </div>
           </>
         )}
@@ -653,7 +653,7 @@ function Proposition({ e }: { e: Employee }) {
             value={prM ? prM.date : c.effetPrime}
             disabled={!prM || !(['pp', 'pe', 'jd'] as MType[]).some((t) => canEdit(n, t) && !dateBloquee(gm(n, t)))}
           />
-          {prM && (dateBloquee(prM) || dateMois(prM)) && <span className="sub">{dateNote(prM)}</span>}
+          {prM && (dateBloquee(prM) || dateMois(prM)) && <span className="text-note">{dateNote(prM)}</span>}
         </div>
       </div>
 
@@ -694,7 +694,7 @@ function Reserve({ e }: { e: Employee }) {
         <div className="pf">
           <label htmlFor="p-d-rs">Date d’effet</label>
           <DateField id="p-d-rs" n={n} types={['rs']} value={m ? m.date : camp().effet} disabled={!m || !m.val || !ok} />
-          <span className="sub">{m && m.val ? 'proratisée au jour dans l’année' : 'après une attribution'}</span>
+          <span className="text-note">{m && m.val ? 'proratisée au jour dans l’année' : 'après une attribution'}</span>
         </div>
       </div>
     </section>
@@ -1056,7 +1056,7 @@ function Foot({ e, onClose }: { e: Employee; onClose: () => void }) {
                 ? 'Examiné, sans mesure'
                 : `Examiné, ${liveMeasures(n).length} mesure${s(liveMeasures(n).length)}`}
           </b>
-          <span className="sub">
+          <span className="text-note">
             {p.exam === p.n ? 'Toute l’équipe est examinée' : `${p.exam} sur ${p.n} examinés dans l’équipe`}
           </span>
         </div>
@@ -1209,7 +1209,7 @@ function Exceptions({ e }: { e: Employee }) {
                 <b>{EXC_LIB[x.k]}</b> : {excVal(x)}
                 {!x.c && ' (permanente)'}
                 {rh && (
-                  <div className="sub">
+                  <div className="text-note">
                     {x.motif}
                     {x.by ? `, par ${x.by}` : ''}
                     {x.at ? ` le ${x.at}` : ''}

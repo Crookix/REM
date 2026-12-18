@@ -204,6 +204,37 @@ class Recette(unittest.TestCase):
         self.button("Continuer la revue").click()
         self.assertEqual(self.el(".fiche-step").first.evaluate("e=>getComputedStyle(e).color"), "rgb(143, 184, 255)")
 
+    def test_textes_secondaires_sans_filet(self):
+        self.start()
+        self.role("vr")
+        self.goto("saisie")
+        self.button("Camille Rey").click()
+        notes = self.el("#drawer .text-note")
+        expect(notes.filter(has_text="le jour")).to_be_visible()
+        expect(notes.filter(has_text="Temps de travail : hors forfait")).to_be_visible()
+        # L'ancien sélecteur partagé ne doit plus pouvoir toucher les textes,
+        # même s'il est réintroduit par une fusion ou une feuille de style ancienne.
+        self.p.add_style_tag(content=".sub { border-left: 2px solid red; margin-left: 19px; }")
+        for width in (1366, 390):
+            self.p.set_viewport_size({"width": width, "height": 900 if width == 1366 else 844})
+            for theme in ("light", "dark"):
+                self.p.emulate_media(color_scheme=theme)
+                self.assertEqual(self.el(".sub").count(), 0)
+                bad = self.el(".text-note:visible").evaluate_all("""els => els.filter(e => {
+                  const s = getComputedStyle(e);
+                  return s.borderLeftWidth !== '0px' || s.marginLeft !== '0px' || s.paddingLeft !== '0px';
+                }).map(e => e.textContent)""")
+                self.assertEqual(bad, [], (width, theme))
+        self.p.keyboard.press("Escape")
+        self.p.set_viewport_size({"width": 1366, "height": 900})
+        self.role("ig")
+        self.goto("admin/campagne")
+        nav = self.el(".menu .menu-subnav").first
+        expect(nav).to_be_visible()
+        self.assertEqual(nav.evaluate("e => getComputedStyle(e).borderLeftWidth"), "2px")
+        expect(nav.get_by_role("button", name="Historique", exact=True)).to_be_attached()
+        self.assertEqual(self.el(".sub").count(), 0)
+
     def test_A5_nom_accessible(self):
         self.start()
         link = self.el(".brand:visible").first

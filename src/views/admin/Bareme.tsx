@@ -62,7 +62,7 @@ export function Bareme() {
                 {ECH.map((x, i) => (
                   <th key={x} className="r" style={{ position: 'sticky', top: 0 }}>
                     Éch. {x}
-                    <span className="sub" style={{ fontWeight: 400 }}>
+                    <span className="text-note" style={{ fontWeight: 400 }}>
                       {ECHL[i]}
                     </span>
                   </th>

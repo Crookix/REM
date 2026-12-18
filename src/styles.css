@@ -469,30 +469,34 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* sommaire de la page ouverte : filet à gauche, la section lue en bleu */
-  :where(.menu) .sub {
+  /* Sommaire de navigation uniquement : classes dédiées, jamais appliquées aux textes secondaires. */
+  :where(.menu) .menu-subnav {
+    display: block;
+    font-size: var(--t-xs);
+    color: var(--mut);
+    font-weight: 400;
     list-style: none;
     min-width: 0;
     margin: 6px 0 8px 19px;
     padding: 0;
     border-left: 2px solid var(--line);
   }
-  :where(.menu) .sub ul {
+  :where(.menu) .menu-subnav ul {
     list-style: none;
     margin: 0;
     padding: 0;
   }
-  :where(.menu) .sub > div + div {
+  :where(.menu) .menu-subnav > div + div {
     margin-top: 8px;
   }
-  :where(.menu) .sub-h {
+  :where(.menu) .menu-subnav-heading {
     display: block;
     padding: 6px 6px 4px 14px;
     font-size: var(--t-sm);
     line-height: 1.3;
     text-wrap: balance;
   }
-  :where(.menu) .sub-h,
+  :where(.menu) .menu-subnav-heading,
   .atabs-sel optgroup {
     font-weight: 700;
     color: var(--blue-ink);
@@ -505,7 +509,7 @@
     font-weight: 400;
     color: var(--ink);
   }
-  :where(.menu) .sub button {
+  :where(.menu) .menu-subnav button {
     display: block;
     width: 100%;
     margin-left: -2px;
@@ -522,10 +526,10 @@
     overflow-wrap: anywhere;
     cursor: pointer;
   }
-  :where(.menu) .sub button:hover {
+  :where(.menu) .menu-subnav button:hover {
     color: var(--ink);
   }
-  :where(.menu) .sub button[aria-current] {
+  :where(.menu) .menu-subnav button[aria-current] {
     border-left-color: var(--blue-ink);
     color: var(--ink);
     font-weight: 600;
@@ -1187,7 +1191,8 @@
   .nm:hover {
     text-decoration-color: var(--act);
   }
-  .sub {
+  /* Texte secondaire : sans filet, indépendant du sommaire de navigation. */
+  .text-note {
     display: block;
     font-size: var(--t-xs);
     color: var(--mut);
@@ -1343,7 +1348,7 @@
     border: 1px dashed var(--edge);
     border-radius: var(--r-ctl);
   }
-  .exc-l li .sub {
+  .exc-l li .text-note {
     color: var(--mut);
     font-size: var(--t-xs);
   }
@@ -2213,7 +2218,7 @@
   .todo .tx b {
     font-weight: 600;
   }
-  .todo .tx .sub {
+  .todo .tx .text-note {
     white-space: normal;
     margin-top: 2px;
   }
@@ -2696,7 +2701,7 @@
   .pal-opt[aria-selected='true'] {
     background: var(--blue-w);
   }
-  .pal-opt .sub {
+  .pal-opt .text-note {
     white-space: normal;
   }
   .pal-opt .av {
@@ -2891,7 +2896,7 @@
     background: var(--ok-w);
     color: var(--ok);
   }
-  .steps .sub {
+  .steps .text-note {
     white-space: normal;
   }
 
@@ -3097,7 +3102,7 @@
   .ob-emps li:first-child {
     border-top: none;
   }
-  .ob-emps .sub {
+  .ob-emps .text-note {
     display: block;
     border: 0;
     padding: 0;
@@ -3341,7 +3346,7 @@
     align-items: center;
     gap: var(--s2);
   }
-  .inl .sub {
+  .inl .text-note {
     white-space: normal;
   }
   .envs.stick .env {
@@ -3379,7 +3384,7 @@
     min-width: 188px;
     gap: 8px;
   }
-  .sai .who2 .sub {
+  .sai .who2 .text-note {
     white-space: normal;
   }
   .sai .av {
@@ -3526,7 +3531,7 @@
     font-weight: 600;
     color: var(--mut);
   }
-  .pf .sub {
+  .pf .text-note {
     white-space: normal;
   }
   .chk.rev {
@@ -3765,7 +3770,7 @@
   .app:not(.pin) .side:not(:hover, :focus-within) {
     padding-inline: var(--s3);
   }
-  .app:not(.pin) .side:not(:hover, :focus-within) :is(.brand-name, .camp, .menu-h, .sub, .side-act kbd, .ident-short, .ident > summary > svg) {
+  .app:not(.pin) .side:not(:hover, :focus-within) :is(.brand-name, .camp, .menu-h, .menu-subnav, .side-act kbd, .ident-short, .ident > summary > svg) {
     display: none;
   }
   .app:not(.pin) .side:not(:hover, :focus-within) :is(.menu a > span:first-of-type, .side-act > span) {
@@ -4568,7 +4573,7 @@
 }
 
 @layer layout {
-  :where(.menu) .sub > ul + div {
+  :where(.menu) .menu-subnav > ul + div {
     margin-top: 10px;
   }
 }

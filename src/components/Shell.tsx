@@ -276,10 +276,10 @@ function SubNav({ id, secs, on }: { id: View; secs: Sec[]; on: string }) {
       </li>
     );
     return (
-      <div className="sub">
+      <div className="menu-subnav">
         {ADMIN_GROUPS.map((g) => (
           <div key={g.title} role="group" aria-label={g.title}>
-            <span className="sub-h">{g.title}</span>
+            <span className="menu-subnav-heading">{g.title}</span>
             <ul>{g.keys.map(item)}</ul>
           </div>
         ))}
@@ -289,7 +289,7 @@ function SubNav({ id, secs, on }: { id: View; secs: Sec[]; on: string }) {
   if (id === "bilan") return null;
   if (secs.length < 2) return null;
   return (
-    <ul className="sub">
+    <ul className="menu-subnav">
       {secs.map((s) => (
         <li key={s.id}>
           <button

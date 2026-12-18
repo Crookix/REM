@@ -103,7 +103,7 @@ function Moves() {
                     <button className="nm" onClick={() => openFiche(e.nni)}>
                       {e.nom}
                     </button>
-                    <span className="sub">
+                    <span className="text-note">
                       {e.nni}
                       {o[e.nni] ? ', changé d’équipe' : ''}
                     </span>

@@ -98,7 +98,7 @@ function NextLevel({ids}:{ids:string[]}) {
     const d=env(teams,'nr'),p=progress(teams),n=hierarchy(teams[0])[depth];
     return <button key={key} className="dcard" onClick={()=>changeScope([...path,key])}>
       <b>{n.name}</b>
-      <span className="sub">{p.exam} / {p.n} examinés · {d.prop} / {d.dot} NR</span>
+      <span className="text-note">{p.exam} / {p.n} examinés · {d.prop} / {d.dot} NR</span>
       <Gauge d={d} u="nr" sm />
     </button>;
   })}</div>;
@@ -142,7 +142,7 @@ function Who({ e, list, team }: { e: Employee; list: string[]; team: boolean }) 
           <button className="nm" onClick={() => openFiche(e.nni, list)}>
             {e.nom}
           </button>
-          <span className="sub">
+          <span className="text-note">
             {team ? TEAM[e.team].nom : e.poste}
           </span>
           <ExcBadge n={e.nni} />
@@ -185,7 +185,7 @@ function Carte({ e, list, team }: { e: Employee; list: string[]; team: boolean }
         </span>
         <div>
           <b>{e.nom}</b>
-          <span className="sub">{team ? TEAM[e.team].nom : e.poste}</span>
+          <span className="text-note">{team ? TEAM[e.team].nom : e.poste}</span>
           <ExcBadge n={e.nni} />
         </div>
       </div>
@@ -278,7 +278,7 @@ function Jdd({ e }: { e: Employee }) {
   const n = e.nni,
     v = +vv(n, 'jd') || 0;
   if (!jddOk(n) && !v) return <span className="mut" title="Au forfait jours : pas de JDD">Forfait jours</span>;
-  const eur = v ? <span className="sub">{fE(jddEur(n, v))}</span> : null;
+  const eur = v ? <span className="text-note">{fE(jddEur(n, v))}</span> : null;
   if (!typer(n))
     return (
       <>
@@ -330,14 +330,14 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
         <Who e={e} list={list} team={team} />
         <td colSpan={2}>
           <span className="tag">Non statutaire</span>
-          <span className="sub">hors grille</span>
+          <span className="text-note">hors grille</span>
         </td>
         <td className="r num">{fE(e.fixe)}</td>
         <td className="grp" colSpan={2}>
           <div className="inl">
             <Euro e={e} t="ai" label={TYPES.ai.lib} />
             {(ai > 0 || typer(n)) && (
-              <span className="sub">{ai ? `+${fP(rate(n, ai))} du fixe` : 'Augmentation en € par an'}</span>
+              <span className="text-note">{ai ? `+${fP(rate(n, ai))} du fixe` : 'Augmentation en € par an'}</span>
             )}
           </div>
           {ai > 0 &&
@@ -347,7 +347,7 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
                 <PriSelect sm n={n} t="ai" id={`c-${n}-ai-p`} label={`${e.nom}, priorité de l’augmentation`} />
               </div>
             ) : (
-              <span className="sub">{sub(gm(n, 'ai')!)}</span>
+              <span className="text-note">{sub(gm(n, 'ai')!)}</span>
             ))}
         </td>
         <td>
@@ -369,11 +369,11 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
       <Who e={e} list={list} team={team} />
       <td className="r num">
         {e.gf}
-        <span className="sub">{anc(ancGF(n)!)}</span>
+        <span className="text-note">{anc(ancGF(n)!)}</span>
       </td>
       <td className="r num">
         {e.nr}
-        <span className="sub">{anc(ancNR(n)!)}</span>
+        <span className="text-note">{anc(ancNR(n)!)}</span>
       </td>
       <td className="r num">{fE(e.fixe)}</td>
       <td className="grp">
@@ -408,7 +408,7 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
         ) : (
           <span className={'num' + (nr ? ' chg' : ' mut')}>{nr ? `+${nr} NR` : '–'}</span>
         )}
-        {!ed && nr > 0 && <span className="sub">{sub(gm(n, 'nr')!)}</span>}
+        {!ed && nr > 0 && <span className="text-note">{sub(gm(n, 'nr')!)}</span>}
       </td>
       <td>
         {ed ? (
@@ -449,7 +449,7 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
             </>
           ) : (
             <>
-              <span className="sub">{sub(gm(n, 'gf')!)}</span>
+              <span className="text-note">{sub(gm(n, 'gf')!)}</span>
               <PlageField sm n={n} id={`c-${n}-gf-pl`} />
             </>
           ))}
@@ -473,7 +473,7 @@ function A1({ n, t, pct }: { n: string; t: 'pp' | 'pe'; pct?: boolean }) {
     d = !pct && gm(n, t)?.def;
   if (!a && !d) return null;
   return (
-    <span className="sub">
+    <span className="text-note">
       {a ? `${Y() - 1} : ${pct ? fP(a.pct) : fE(a.eur)}` : ''}
       {d ? `${a ? ' · ' : ''}pré-remplie RH` : ''}
     </span>
@@ -787,14 +787,14 @@ export function Saisie() {
               <tr>
                 <th className="stk">Salarié</th>
                 <th className="r">
-                  Fixe<span className="sub">annuel brut</span>
+                  Fixe<span className="text-note">annuel brut</span>
                 </th>
                 <th className="grp r">{TYPES.pp.lib}</th>
                 <th className="r">Taux</th>
                 <th className="r">{TYPES.pe.lib}</th>
                 <th className="r">Taux</th>
                 <th className="grp r">
-                  JDD<span className="sub">jours, hors forfait</span>
+                  JDD<span className="text-note">jours, hors forfait</span>
                 </th>
                 <th>Versement</th>
                 <th className="grp">Où en est-il</th>
@@ -803,13 +803,13 @@ export function Saisie() {
               <tr>
                 <th className="stk">Salarié</th>
                 <th className="r">
-                  GF<span className="sub">ancienneté</span>
+                  GF<span className="text-note">ancienneté</span>
                 </th>
                 <th className="r">
-                  NR<span className="sub">ancienneté</span>
+                  NR<span className="text-note">ancienneté</span>
                 </th>
                 <th className="r">
-                  Fixe<span className="sub">annuel brut</span>
+                  Fixe<span className="text-note">annuel brut</span>
                 </th>
                 <th className="grp">NR individuels</th>
                 <th>Changement de GF</th>

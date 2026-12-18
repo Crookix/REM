@@ -168,7 +168,7 @@ export function Orga() {
                     <div>
                       <button className="nm" onClick={() => openFiche(e.nni)}>{e.nom}</button>
                       {e.nom === leaf.mgr && <span className="tag">manager</span>}
-                      <span className="sub">{e.ns ? 'Non statutaire' : `GF ${e.gf} · NR ${e.nr} · ${fAn(ancGF(e.nni)!)} dans le GF`}</span>
+                      <span className="text-note">{e.ns ? 'Non statutaire' : `GF ${e.gf} · NR ${e.nr} · ${fAn(ancGF(e.nni)!)} dans le GF`}</span>
                     </div>
                     {on && <TeamSelect e={e} />}
                   </li>

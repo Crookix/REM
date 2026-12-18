@@ -61,7 +61,7 @@ export function Enveloppes() {
                         ) : (
                           <td>
                             <LevelName row={r.l} />
-                            {r.l.leaf && <span className="sub">{TEAM[r.l.ids[0]].mgr}</span>}
+                            {r.l.leaf && <span className="text-note">{TEAM[r.l.ids[0]].mgr}</span>}
                           </td>
                         )}
                         <td className="gcol">
