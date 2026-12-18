@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { CommitInput } from '../../components/CommitInput';
 import { frDec, num } from '../../domain/format';
-import { readWorkbook } from '../../domain/importRH';
-import { libPrime, lireParametres } from '../../domain/referentiel';
+import { formatRefuse, raisonIllisible, readWorkbook } from '../../domain/importRH';
+import { ENTETES_PARAMETRES, libPrime, lireParametres, partieAttendue } from '../../domain/referentiel';
 import type { Campaign } from '../../domain/types';
 import {
   bilanParametres,
@@ -37,20 +37,32 @@ const ok1 = (b: boolean, msg = 'Enregistré.') => {
 };
 
 /** Lit le fichier Paramètre (onglet Data de l'outil Excel) et propose le bilan avant de remplacer le référentiel (RG-132). */
-export async function importParametres(f: File, setMsg: (m: string) => void) {
+export async function importParametres(f: File, setMsg: (m: string, err?: boolean) => void) {
   if (DEMO_PUBLIQUE) return notify('L’import du fichier Paramètre est désactivé dans la démonstration publique.');
+  const refus = formatRefuse(f.name, f.size, ['.xlsx', '.xlsm', '.xlsb', '.xls']);
+  if (refus) return setMsg(`${f.name} : ${refus}`, true);
   setMsg(`Lecture de ${f.name}…`);
   let found: { sheet: string; l: NonNullable<ReturnType<typeof lireParametres>> } | null = null;
+  let onglets: string[] = [];
   try {
-    for (const s of await readWorkbook(await f.arrayBuffer())) {
+    const sheets = await readWorkbook(await f.arrayBuffer());
+    onglets = sheets.map((s) => s.name);
+    for (const s of sheets) {
       const l = lireParametres(s.rows);
       if (l && (!found || l.lus.length > found.l.lus.length)) found = { sheet: s.name, l };
     }
-  } catch {
-    found = null;
+  } catch (e) {
+    return setMsg(`${f.name} : ${raisonIllisible(e)}`, true);
   }
   if (!found) {
-    setMsg('Fichier non reconnu : aucun tableau du fichier Paramètre (SNB, coefficients, taux des primes…) n’a été trouvé.');
+    const tables = Object.keys(ENTETES_PARAMETRES)
+      .slice(0, 5)
+      .map((k) => `${k} : ${ENTETES_PARAMETRES[k]}`)
+      .join(' ; ');
+    setMsg(
+      `${f.name} : aucun tableau du fichier Paramètre n’a été trouvé dans ${onglets.length > 1 ? 'les onglets' : 'l’onglet'} ${onglets.map((o) => `« ${o} »`).join(', ') || '(aucun onglet)'}. L’import cherche l’onglet Data de l’outil Reconnaissance, repéré par ses en-têtes, par exemple ${tables}. Vérifiez que ces en-têtes n’ont pas été renommés.`,
+      true,
+    );
     return;
   }
   setMsg('');
@@ -60,7 +72,7 @@ export async function importParametres(f: File, setMsg: (m: string) => void) {
     text: `${f.name} · feuille « ${sheet} ». Les salariés et les mesures saisies ne changent pas.`,
     items: [
       ...bilanParametres(l.ref),
-      ...(l.manquants.length ? [`Introuvable dans le fichier, inchangé : ${l.manquants.join(', ')}.`] : []),
+      ...l.manquants.map((m) => `Introuvable dans la feuille « ${sheet} », inchangé : ${partieAttendue(m)}.`),
     ],
     noInput: true,
     ok: 'Mettre à jour le référentiel',
@@ -71,7 +83,12 @@ export async function importParametres(f: File, setMsg: (m: string) => void) {
 }
 
 function ImportParametres({ ok }: { ok: boolean }) {
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg0] = useState('');
+  const [err, setErr] = useState(false);
+  const setMsg = (m: string, e = false) => {
+    setMsg0(m);
+    setErr(e);
+  };
   const r = refC();
   const src = r.src
     ? `Dernier import : ${r.src.file}, le ${new Date(r.src.at).toLocaleDateString('fr-FR')}.`
@@ -99,8 +116,11 @@ function ImportParametres({ ok }: { ok: boolean }) {
               if (f) void importParametres(f, setMsg);
             }}
           />
-          <span className="mut" style={{ fontSize: 14 }} role="status">
-            {msg}
+          <span className="mut" style={{ fontSize: 14 }} aria-live="polite">
+            {err ? '' : msg}
+          </span>
+          <span className="err" role="alert" style={{ marginTop: 0 }}>
+            {err ? msg : ''}
           </span>
         </div>
       )}

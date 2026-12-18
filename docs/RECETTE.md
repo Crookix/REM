@@ -240,3 +240,19 @@ Avec le profil RH à 1 366 px de large, cliquer sur « Paramètres ». La derni�
 2. Dans l’archive de preuves, conserver `retest.py` et `valide.xlsx` côte à côte. Avec Python et Playwright Chromium, lancer le script depuis la racine du dépôt. Le script sert uniquement le dossier local `dist` sur l’interface de bouclage. Il crée un contexte de navigation vierge par test.
 3. Sur cette révision, le témoin d’envoi depuis l’accueil passe. Les quatre contrôles complémentaires reproduisent A1 sur les deux formats, A2 et A3. Ces cinq contrôles sont indépendants des 177 tests du dépôt. Après correction, les cinq doivent passer.
 4. Rejouer les deux cycles, les contrôles de fermeture et d’annulation, puis les vérifications visuelles A4 à A6. Avant toute recette de déploiement, vérifier séparément l’intégration des changements propres à `main` et l’environnement d’authentification cible.
+
+## Messages d'échec des imports (18 décembre 2026)
+
+Build entreprise servi en local, profil RH, 1 440 px et 390 px, fichiers fictifs fabriqués pour l'occasion et fichier Paramètre réel (sans données personnelles). 22 contrôles sur 22 réussis, aucune erreur JavaScript.
+
+| Fichier | Fichier Paramètre (Référentiels) | Extraction RH (Imports) |
+|---|---|---|
+| Classeur protégé par mot de passe | « Fichier protégé… enregistrez une copie sans protection » | idem |
+| Classeur tronqué | « Fichier abîmé ou incomplet… » avec le détail technique | non rejoué (même fonction) |
+| PDF | « Format non pris en charge (.pdf) » | idem |
+| Fichier vide | « Le fichier est vide » | non rejoué (même fonction) |
+| Classeur sans tableau attendu (onglets Accueil, Mon_Equipe) | onglets parcourus et exemples d'en-têtes attendus | onglets parcourus |
+| Fichier Paramètre réel | bilan habituel, aucune partie introuvable | — |
+
+Captures : dossier de projet `recette-import-erreurs/`. Tests unitaires : `tests/import-erreurs.test.ts`.
+

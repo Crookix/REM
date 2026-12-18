@@ -1,19 +1,21 @@
 import { useState } from 'react';
 import { TeamSelect } from '../../components/OrgSelects';
 import { grid } from '../../domain/grille';
-import { analyseFile } from '../../domain/importRH';
+import { analyseFile, formatRefuse } from '../../domain/importRH';
 import { bilanImport, canAdm, commitImport, libBilanImport, E, S, TEAM, TEAMS } from '../../state/model';
 import { DEMO_PUBLIQUE } from '../../state/session';
 import { confirmDemoReset, emit, notify, openFiche, openModal, ui } from '../../state/ui';
 
 export async function importFile(f: File) {
   if (DEMO_PUBLIQUE) return notify('L’import de fichiers RH est désactivé dans la démonstration publique.');
-  ui.impMsg = `Lecture de ${f.name}…`;
-  ui.impErr = false;
+  const refus = formatRefuse(f.name, f.size, ['.xlsb', '.xlsx', '.xlsm', '.xls', '.csv']);
+  ui.impMsg = refus ? `${f.name} : ${refus}` : `Lecture de ${f.name}…`;
+  ui.impErr = !!refus;
   emit();
+  if (refus) return;
   const out = await analyseFile(await f.arrayBuffer(), (nr) => !!grid()[nr]);
   if (!out.ok) {
-    ui.impMsg = out.message;
+    ui.impMsg = `${f.name} : ${out.message}`;
     ui.impErr = true;
     emit();
     return;
