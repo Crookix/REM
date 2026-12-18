@@ -7,7 +7,7 @@ Une ligne par fonctionnalité : ce qu'elle fait, d'où elle vient (PR ou commit)
 - Une fonctionnalité qui a son propre dossier dans `specs/` y a son suivi détaillé.
 - Qui peut faire chaque fonctionnalité, et à quels endroits de l'application : [QUI-FAIT-QUOI.md](QUI-FAIT-QUOI.md).
 
-Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise à jour : 17 décembre 2026 (PR 44, 45, 47 et 48).
+Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise à jour : 18 décembre 2026 (intégration du lot 7 et des PR 47 à 50).
 
 ## Historique de `main` à connaître
 
@@ -33,7 +33,7 @@ Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise �
 | Fonctionnalité | Origine | Décisions | Règles |
 |---|---|---|---|
 | Campagnes en préparation, ouverte, clôturée ; créées et gérées par les RH | PR 1, PR 9 | Adri : les RH gèrent tout dans la campagne ; pas d'assistant de création | RG-01 à RG-08 |
-| Calendrier (ouverture, transmission, validation finale, clôture) et dates libres ajoutées | PR 9, PR 24 | Adri : nom, calendrier et statut seulement. Un calendrier incohérent est refusé, et la création comme la suppression d'une campagne en préparation sont confirmées | RG-01 à RG-08 |
+| Calendrier (ouverture, transmission, validation finale, clôture indicative facultative) et dates libres ajoutées | PR 9, PR 24 | Adri : nom, calendrier et statut seulement. Un calendrier incohérent est refusé, et la création comme la suppression d'une campagne en préparation sont confirmées | RG-01 à RG-08 |
 | Jalons avec action (« Fermer la saisie », « Rouvrir la saisie ») et saisie ouverte ou fermée par direction | PR 43, PR 44 | Adri (17 déc.) : un jalon « fin de saisie » bloque la saisie des managers ; les RH ouvrent ou ferment ensuite la saisie d'une direction. *Choix par défaut* : action automatique le jour du jalon ; le réglage par direction prime sur les jalons ; « Valider ma saisie » et les dossiers renvoyés restent possibles saisie fermée. Adri (17 déc.) : les quatre dates du calendrier ont aussi un nom modifiable et une action facultative (PR 44). Suivi : [002-jalons-actions](002-jalons-actions/feature.md) | RG-05a, RG-05b, RG-31 |
 | Tout reste modifiable après l'ouverture, avec un avertissement et un historique | PR 9 | Adri | RG-120 |
 | Annuler la dernière action | PR 1 | — | RG-120 |
@@ -111,11 +111,58 @@ Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise �
 |---|---|---|---|
 | Couleurs EDF (marine, bleu, orange), police Archivo | PR 10 | Adri (14 déc.) : piste A | — |
 | Menu à gauche façon Panorama, avec la campagne et les jalons, et un rail d'icônes entre 1024 et 1499 px | PR 15 | Adri (15 déc.) : la barre haute est rejetée | — |
-| Paramètres : 11 rubriques, une adresse par rubrique, menu épinglable | PR 9, PR 31 | Adri (14 déc.) : menu Campagne · Mesures · Enveloppes · Exceptions · Alertes · Référentiels · Administration | — |
+| Paramètres avant la refonte du 17 décembre : 11 rubriques, une adresse par rubrique, menu épinglable | PR 9, PR 31 | Adri (14 déc.) : menu Campagne · Mesures · Enveloppes · Exceptions · Alertes · Référentiels · Administration | — |
 | Téléphone : page à la largeur de l'écran, barre et frise corrigées | PR 11, PR 32 | — | — |
 | Accessibilité : tableaux défilants au clavier, boutons nommés, erreurs annoncées (0 défaut axe) | PR 30 | — | — |
 | Audit UX, lots P2 et P3 (textes, compteurs, accueils, écrans secondaires) | PR 24 à 34 | validé pendant l'audit UX | — |
 | Nom REMCO (titres et libellés visibles) ; page de mot de passe de la démo au style premium : vidéo de cyclistes en fond et effets 3D, peloton dessiné si la vidéo ne charge pas (`demo/page.ts`, `demo/relief.ts`, `demo/peloton.ts`, `public/connexion/`, indépendants de Vercel) | PR 48, PR 50, PR 51 | Adri (17 déc.) : l'outil s'appelle REMCO ; page de connexion premium et animée, avec des vélos du Tour de France en fond (PR 50, qui remplace le vélo 3D de la PR 48). *Choix par défaut* : renommage visible seulement (dépôt, projet d'hébergement et clés du navigateur inchangés) ; peloton dans un col au coucher du soleil, maillots jaune, vert et à pois sans logo officiel ; dessiné en code, sans bibliothèque ni image, image fixe si « réduire les animations ». Adri (17 déc.) : une vraie vidéo libre de droits derrière, avec des effets 3D (PR 51). Vidéo fournie par Adri (fichier Pexels n° 5790281 d'après son nom), ramenée à une boucle de 15,5 s en 1600×900, sans son (5,5 Mo). *Choix par défaut* : voile marine pour la lisibilité, carte qui s'incline vers la souris avec un reflet, parallaxe du fond et du titre, flottement lent sur téléphone, médias de `/connexion/` servis sans mot de passe | — |
+
+### Audit UX du 17 décembre 2026
+
+Les changements ci-dessous ont été cumulés jusqu’à `ux/lot-7-recette` puis intégrés dans `main`, en conservant les évolutions parallèles des PR 47 à 50. Les numéros des lots désignent les étapes de réalisation. Les priorités et les contrôles sont suivis dans [l’audit](../docs/AUDIT.md).
+
+| Fonctionnalité | Origine | Décision ou comportement | Règles |
+|---|---|---|---|
+| P4 · Paramètres | [ecde5178](https://github.com/Crookix/REM/commit/ecde51782da824e6bac94cbc287fd7ad7cc69240) | 12 rubriques en quatre catégories. Navigation latérale ou sélecteur selon la largeur et l’épinglage du menu. | Interface |
+| P1 · Lot 1 · Accueil | [45b15cf2](https://github.com/Crookix/REM/commit/45b15cf2f05137f8a4a294103b80ca625fc20018) | Une action principale selon le profil et l’avancement. Les accès permanents aux propositions et aux reportings restent dans le menu. Confirmation avant transmission. | Interface |
+| P1 · Lot 2 · Fiche salarié | [e83bf3c5](https://github.com/Crookix/REM/commit/e83bf3c53cb8383c81a606e6642b8e6118d8c030) | Regrouper les repères, la proposition et son impact. « Sans mesure » permet de marquer le salarié comme examiné. | Interface |
+| P1 · Lot 2 · Lisibilité | [3fce584d](https://github.com/Crookix/REM/commit/3fce584d217d97d67c8c6c1d1e75de3abf46d074) | Adri a demandé de retirer les onglets supérieurs et d’aligner les deux primes, montants, taux et curseurs compris. | Interface |
+| P1 · Textes secondaires | [76862ca9](https://github.com/Crookix/REM/commit/76862ca95ce4c73f7f6b08d5c964f939d42a85db) | Réserver la bordure et le retrait des sous-menus à la navigation pour supprimer les traits parasites dans REM. | Interface |
+| P1 · Parcours par rôle | [a06ad9b5](https://github.com/Crookix/REM/commit/a06ad9b59b0b3940d70ef928f31098ea1514f6d7) | Distinguer consultation et répartition des enveloppes, limiter les boutons concurrents, retirer les doublons et écarter les salariés exclus de la liste à examiner. | Interface |
+| P4 · Titres des catégories | [a299b9d7](https://github.com/Crookix/REM/commit/a299b9d75a93fd77148890df59dfa394cdbc69c6) | Adri a demandé de mieux distinguer les catégories. Titres bleus en gras dans le menu, catégorie active en blanc gras sur le bandeau marine. | Interface |
+
+### Priorité 2 · Sécuriser la validation
+
+| Fonctionnalité | Origine | Décision ou comportement | Règles |
+|---|---|---|---|
+| Comparaison par salarié au dernier retour | [78082e25](https://github.com/Crookix/REM/commit/78082e25e3b351bae62ec95ae404a968cdc2be0b) | Valeur, date, priorité, plage et type de mesure. Le type détaillé est comparé quand il est disponible dans les deux versions. | Dossier d’équipe |
+| Retransmission à l’identique | [78082e25](https://github.com/Crookix/REM/commit/78082e25e3b351bae62ec95ae404a968cdc2be0b) | Choix d’implémentation à confirmer en recette. Accord explicite du manager et inscription dans l’historique. | Transmission |
+| Contrôles et destinataire | [78082e25](https://github.com/Crookix/REM/commit/78082e25e3b351bae62ec95ae404a968cdc2be0b) | Les blocages sont vérifiés avant confirmation et à l’envoi. Les avertissements restent informatifs. La dernière étape est identifiée dans le circuit. | Validation |
+
+### Priorité 3 · Tableaux de bord
+
+| Fonctionnalité | Origine | Décision | Règles |
+|---|---|---|---|
+| Accueil manager | [1b5e8ce2](https://github.com/Crookix/REM/commit/1b5e8ce246b20b2ef9b54665df415e0afe2b3fee) | Tâches et alertes avant la revue. Les jauges regroupent les enveloppes, y compris les NR. Un seul récapitulatif de validation. | Interface |
+| Pilotage | [1b5e8ce2](https://github.com/Crookix/REM/commit/1b5e8ce246b20b2ef9b54665df415e0afe2b3fee) | Trois points d’attention visibles puis liste dépliable. Avancement, consommation des enveloppes et analyses détaillées à la demande. | Interface |
+
+### Priorité 5 · Vocabulaire
+
+| Fonctionnalité | Origine | Décision | Règles |
+|---|---|---|---|
+| Bilans et analyses | [a910f460](https://github.com/Crookix/REM/commit/a910f460a3db53599f3c4a752b13ab50886ce77c) | Le menu et la page partagent le même titre. La recherche reconnaît aussi « Reportings ». | Interface |
+| Circuit de validation | [a910f460](https://github.com/Crookix/REM/commit/a910f460a3db53599f3c4a752b13ab50886ce77c) | Le manager transmet ses propositions. Le valideur valide le dossier ou choisit « Demander une correction ». Les filtres indiquent « En validation » et « À corriger ». | Interface |
+| Annonces et alertes | [a910f460](https://github.com/Crookix/REM/commit/a910f460a3db53599f3c4a752b13ab50886ce77c) | « Marquer comme annoncée », « Annuler le marquage » et « Voir les alertes concernées » précisent les actions. | Interface |
+
+### Lot 7 · Recette des priorités 1 à 5
+
+**Isolation des données et des droits simulés (18 décembre)** : décision d'Adri de repartir d'une démo cohérente, sans anciens noms RH. Nouveau stockage public dédié, aucun import ou accès d'entreprise, habilitations et journal de simulation intégrés au même état que les salariés. Les imports locaux reconstruisent les droits simulés, la remise à zéro les réinitialise ; les droits réels du serveur restent inchangés. Anciennes clés conservées mais non migrées. [Règle RG-104](../docs/technique/02-regles-metier.md) et [recette](../docs/RECETTE.md).
+
+**Déconnexion (18 décembre)** : commande accessible à tous les profils en bas du menu. La version publique expire le cookie et revient à l'écran de connexion par mot de passe ; les données fictives ou importées conservées localement ne sont pas effacées. Dans la version d’entreprise, la commande termine la session REM et, si possible, la session SSO. Reprise de la garde de démo de `main` sur la branche de recette, sans fusion. [Recette et inventaire](../docs/RECETTE.md).
+
+**Lisibilité transversale (18 décembre) :** séparation complète des classes de navigation et de texte secondaire pour éliminer les petits filets et retraits parasites sur les fiches et les autres écrans. Les filets utiles du menu sont conservés. [Contrôles de non-régression](../docs/RECETTE.md).
+
+Le [compte rendu de recette](../docs/RECETTE.md) porte sur [ad86a8f3](https://github.com/Crookix/REM/commit/ad86a8f3799b14e5bd7b04483a7b5fc991bb99a2). Il répertorie les scénarios, les écarts et les critères de reprise. Les six écarts ont été corrigés le 18 décembre. L’envoi depuis la fiche restitue le focus, les exceptions de la campagne active clôturée sont en lecture seule, les deux commandes de remise à zéro exigent une confirmation, et les contrastes, le libellé du lien d’accueil et la navigation des paramètres ont été corrigés. PV-31 : clôture manuelle réservée au profil RH, date facultative sans déclenchement automatique ; confirmation avec récapitulatif des dossiers non finalisés. Les autres transitions restent à préciser.
 
 ## 9. Droits
 

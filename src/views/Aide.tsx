@@ -8,19 +8,19 @@ const ROLE_TXT: Record<Role, string[]> = {
   manager: [
     'Vous proposez les mesures de votre équipe : NR, changement de GF, primes, augmentations des non statutaires.',
     'Vous pouvez dépasser une enveloppe : le circuit de validation le verra.',
-    'La validation verrouille la saisie de l’équipe. Un retour motivé permet de la corriger.',
-    'Une fois le dossier validé par la Direction, vous préparez l’annonce à chaque salarié.',
+    '« Transmettre mes propositions » ouvre le récapitulatif. « Confirmer la transmission » verrouille la saisie. Une demande de correction la rouvre.',
+    'Après validation par la Direction, préparez chaque annonce. À la fin de l’entretien, choisissez « Marquer comme annoncée ».',
   ],
   mdm: [
     'Vous validez les dossiers reçus ou demandez une correction au manager.',
     'Vous voyez l’avancement de chaque équipe et pouvez relancer un manager.',
   ],
   dir: [
-    'Vous faites la validation finale des dossiers d’équipe : elle valide toutes leurs mesures. Vous pouvez aussi renvoyer un dossier au manager avec un motif, ou ajuster une proposition avant de valider.',
-    'Vous pouvez ajuster les enveloppes dans Administration.',
+    'Vous faites la validation finale des dossiers d’équipe : elle valide toutes leurs mesures. Vous pouvez ajuster une proposition ou demander une correction au manager en précisant le motif.',
+    'Vous pouvez ajuster les enveloppes dans Paramètres › Budget › Répartition des enveloppes.',
   ],
   lecteur: [
-    'Vous voyez les propositions, les fiches, les enveloppes et les reportings de votre périmètre, en lecture seule.',
+    'Vous consultez les propositions, les fiches et les enveloppes de votre périmètre. « Bilans et analyses » présente les résultats en lecture seule.',
   ],
   rh: [
     'Vous préparez la campagne : calendrier, enveloppes, barème, import des données, délégations.',
@@ -67,7 +67,7 @@ export function Aide({ onClose }: { onClose: () => void }) {
           <dt>Validation finale</dt>
           <dd>{fL(c.arb)}, dossiers validés par la Direction</dd>
           <dt>Clôture</dt>
-          <dd>{fL(c.clo)}, plus aucune modification</dd>
+          <dd>{c.clo ? `Date indicative : ${fL(c.clo)}. ` : "Date indicative non définie. "}Clôture manuelle par les RH, puis consultation seule.</dd>
         </dl>
 
         <h3>Les mots de la campagne</h3>

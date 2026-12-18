@@ -1,0 +1,79 @@
+.fiche-none button[aria-pressed=true] {
+  background: var(--act);
+  color: #fff;
+  border-color: var(--act);
+}
+.fiche-step {
+  margin: 0 0 var(--s3);
+  color: var(--blue-ink);
+  font-size: var(--t-md);
+}
+.fiche-history { margin-block: var(--s3) var(--s5); }
+.fiche-history summary {
+  cursor: pointer;
+  padding-block: 12px;
+  color: var(--blue-ink);
+  font-weight: 600;
+}
+.fiche-none {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  margin-bottom: var(--s4);
+}
+.fiche-none button { min-height: 44px; }
+.fiche-none span { flex: 1 1 170px; color: var(--mut); font-size: var(--t-sm); }
+.fiche-result {
+  background: var(--sunk);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: var(--s4);
+  margin: 0 0 var(--s5);
+}
+.fiche-result h3 { width: 100%; margin: 0 0 var(--s1); }
+
+.fiche-body .prop-g.avs-t {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.fiche-body .avs-t .pf > :first-child {
+  min-height: 2lh;
+  display: flex;
+  align-items: end;
+}
+.fiche-body .pf { min-width: 0; }
+.fiche-body .pf .row { flex-wrap: nowrap; }
+.fiche-body .pf .row .cell { min-width: 0; flex: 1; width: 0; }
+.fiche-body .pf .unit { flex: none; }
+.fiche-primes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3) var(--s5);
+}
+.fiche-prime {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  column-gap: var(--s3);
+}
+.fiche-prime h5 {
+  margin: 0;
+  grid-column: 1 / -1;
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.fiche-prime .curseur { grid-column: 1 / -1; min-width: 0; }
+.fiche-primes .cell.d { width: 100%; min-width: 0; }
+@media (max-width: 720px) {
+  .fiche-body .prop-g.avs-t { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fiche-primes { grid-template-columns: minmax(0, 1fr); }
+  .fiche-prime + .fiche-prime { border-top: 1px solid var(--line); padding-top: var(--s3); }
+  .fiche-body .avs-t .pf > :first-child { min-height: auto; }
+}
+@media (max-width: 520px) {
+  .fiche-body .prop-g.avs-t { grid-template-columns: minmax(0, 1fr); }
+  .fiche-body .pf .unit { flex-shrink: 1; }
+  .fiche-prime .pf .row .cell { min-width: 5ch; }
+}

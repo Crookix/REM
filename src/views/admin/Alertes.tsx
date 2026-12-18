@@ -74,7 +74,7 @@ function Seuils({ ok }: { ok: boolean }) {
   return (
     <section>
       <h2>Alertes sur les montants</h2>
-      <p className="sub">
+      <p className="text-note">
         En % du fixe pour une augmentation, de l’assiette de la prime pour une prime. Au-delà du seuil, le montant est signalé
         « à vérifier » au manager et rappelé quand il valide sa saisie. Au-delà du plafond, le montant est refusé. Vide : désactivé.
       </p>

@@ -17,14 +17,15 @@ import {
   type Saisie,
   sansPerimetre,
 } from '../../state/habilitations';
-import { E, EMP, TEAM, user } from '../../state/model';
-import { connecte, session } from '../../state/session';
+import { E, EMP, S, TEAM, user } from '../../state/model';
+import { connecte, DEMO_PUBLIQUE, session } from '../../state/session';
 import { notify } from '../../state/ui';
 
 /** Ce que permet chaque rôle (lecture seule : les contrôles sont dans l'application). */
 const MATRICE: [string, ...Profil[]][] = [
   ['Donner un rôle ou des droits à un salarié, les retirer', 'admin'],
-  ['Créer, ouvrir et clôturer une campagne', 'admin', 'rh'],
+  ['Créer et ouvrir une campagne', 'admin', 'rh'],
+  ['Clôturer manuellement une campagne', 'rh'],
   ['Paramétrer calendrier, mesures salariales, alertes et référentiels', 'admin', 'rh'],
   ['Importer le fichier RH, gérer l’organisation et les délégations', 'admin', 'rh'],
   ['Poser une exception sur un salarié', 'admin', 'rh'],
@@ -32,9 +33,9 @@ const MATRICE: [string, ...Profil[]][] = [
   ['Fixer les autres enveloppes', 'admin', 'rh', 'direction'],
   ['Répartir les NR de sa direction', 'manager'],
   ['Saisir et transmettre les propositions de son périmètre', 'manager', 'saisie'],
-  ['Valider ou renvoyer un dossier, en ajustant une proposition si besoin', 'direction', 'manager'],
+  ['Ajuster les propositions, valider le dossier ou demander une correction au manager', 'direction', 'manager'],
   ['Signaler une anomalie', 'admin', 'rh'],
-  ['Voir les propositions, fiches, enveloppes et reportings de son périmètre', 'admin', 'rh', 'direction', 'manager', 'saisie', 'lecteur'],
+  ['Consulter les propositions, fiches, enveloppes, bilans et analyses de son périmètre', 'admin', 'rh', 'direction', 'manager', 'saisie', 'lecteur'],
 ];
 const COLONNES: Profil[] = ['admin', 'rh', 'direction', 'manager', 'saisie', 'lecteur'];
 
@@ -94,7 +95,7 @@ function Formulaire({
               type="search"
               list="hb-sal-l"
               autoComplete="off"
-              placeholder="Nom ou NNI"
+              placeholder={DEMO_PUBLIQUE ? "Salarié fictif ou NNI de profil" : "Nom ou NNI"}
               value={sal}
               onChange={(e) => {
                 const v = e.target.value;
@@ -114,7 +115,7 @@ function Formulaire({
             </datalist>
           </label>
         )}
-        {(h || (/^(?=.*\d)[A-Za-z0-9._-]+$/.test(s.nni) && !EMP[s.nni] && !connu)) && (
+        {!DEMO_PUBLIQUE && (h || (/^(?=.*\d)[A-Za-z0-9._-]+$/.test(s.nni) && !EMP[s.nni] && !connu)) && (
           <label className="field" htmlFor="hb-nom">
             Nom
             <input
@@ -199,7 +200,7 @@ export function Droits() {
       .catch((e: unknown) => setErreur(e instanceof Error ? e.message : String(e)));
   useEffect(() => {
     void recharger();
-  }, []);
+  }, [user().id, S.imp, S.habLocal]);
 
   const nomDe = (nni: string) => (etat ? nomPersonne(etat, nni) : '');
   const lignes = useMemo(() => {
@@ -242,7 +243,9 @@ export function Droits() {
         {!connecte() && (
           <div className="callout b">
             <Icon n="info" s={18} />
-            <div>Démonstration : ces habilitations restent dans ce navigateur et ne donnent aucun accès. Sur le serveur, elles ouvrent REMCO par le SSO.</div>
+            <div>{DEMO_PUBLIQUE
+              ? "Démo publique : uniquement les identités fictives du scénario, sans accès d’entreprise. Les droits sont réinitialisés avec les autres données de démo."
+              : "Simulation locale : ces habilitations appartiennent au jeu de données courant et ne donnent aucun accès au serveur d’entreprise."}</div>
           </div>
         )}
         {erreur && (
@@ -302,7 +305,7 @@ export function Droits() {
                             {h.nni === moiNni ? null : aRetirer === h.id ? (
                               <>
                                 <button
-                                  className="btn sm pri"
+                                  className="btn sm"
                                   aria-label={`Confirmer le retrait du rôle ${habLibelle(h)} de ${h.nom || h.nni}`}
                                   onClick={() => void retrait(h.id)}
                                 >

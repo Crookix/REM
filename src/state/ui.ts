@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import { useSyncExternalStore } from 'react';
 import type { Role } from '../domain/types';
-import { canUndo, type Notify } from './model';
+import { canUndo, resetDemo, type Notify } from './model';
 
 export type View = 'accueil' | 'saisie' | 'annonces' | 'enveloppes' | 'bilan' | 'orga' | 'admin';
 export const VIEWS: View[] = ['accueil', 'saisie', 'annonces', 'enveloppes', 'bilan', 'orga', 'admin'];
@@ -19,6 +19,7 @@ export interface NavSection {
   items: NavItem[];
 }
 
+export const bilanLabel = 'Bilans et analyses';
 export const saisieLabel = (r: Role) => (r === 'manager' ? 'Mes propositions' : 'Propositions');
 
 /**
@@ -34,8 +35,8 @@ export function navFor(r: Role, dum = false): NavSection[] {
   if (dum) camp.push({ id: 'admin', l: 'Répartir les NR' });
   if (r === 'manager') camp.push({ id: 'annonces', l: 'Annonces' });
   const suivi: NavItem[] = [];
-  if (r !== 'manager') suivi.push({ id: 'enveloppes', l: 'Enveloppes' });
-  suivi.push({ id: 'bilan', l: 'Reportings' });
+  if (r !== 'manager') suivi.push({ id: 'enveloppes', l: 'Suivi des enveloppes' });
+  suivi.push({ id: 'bilan', l: bilanLabel });
   const ref: NavItem[] = [{ id: 'orga', l: 'Organigramme' }];
   if (['rh', 'dir'].includes(r) && !dum) ref.push({ id: 'admin', l: 'Paramètres' });
   return [
@@ -56,6 +57,7 @@ export interface ModalOpts {
   min?: number;
   err?: string;
   noInput?: boolean;
+  acknowledgement?: string;
   /** Texte plus long : zone de saisie haute. */
   tall?: boolean;
   /** Renvoie false pour garder la fenêtre ouverte. */
@@ -143,6 +145,23 @@ export const openModal = (o: ModalOpts) => {
   ui.modal = o;
   emit();
 };
+/** Confirme toute remise à zéro destructive de la démonstration. */
+export function confirmDemoReset() {
+  openModal({
+    title: 'Réinitialiser la démonstration ?',
+    text: 'Les données importées, les propositions, les commentaires, les habilitations simulées et leur historique, ainsi que le paramétrage local seront supprimés. Les droits du serveur d’entreprise et les fichiers Excel d’origine resteront intacts. Cette action est irréversible.',
+    noInput: true,
+    ok: 'Confirmer la réinitialisation',
+    onOk: () => {
+      resetDemo();
+      ui.sel.clear();
+      ui.drawer = null;
+      ui.ficheList = [];
+      go('accueil');
+      notify('Démonstration remise à zéro.');
+    },
+  });
+}
 export const closeModal = () => {
   ui.modal = null;
   emit();

@@ -10,5 +10,5 @@ declare const process: { env: Record<string, string | undefined> };
 export const config = { matcher: '/:path*' };
 
 export default function middleware(req: Request) {
-  return garder(req, process.env, () => next({ headers: { 'X-Robots-Tag': 'noindex' } }));
+  return garder(req, process.env, () => next({ headers: { 'X-Robots-Tag': 'noindex', ...((req.headers.get('accept') || '').includes('text/html') ? { 'Cache-Control': 'no-store' } : {}) } }));
 }

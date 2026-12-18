@@ -2,7 +2,43 @@
 
 Audit de la version React portée depuis la maquette (PR 1), puis refonte. Données de démonstration uniquement.
 
-## En bref
+## Suivi du 18 décembre 2026
+
+**Intégration dans main :** les lots UX cumulés et les correctifs de recette sont réunis avec les changements parallèles de REMCO (PR 47 à 50). Les 197 tests automatisés, les 14 contrôles navigateur et les trois builds passent. Voir [RECETTE.md](RECETTE.md) pour le périmètre et les limites de vérification.
+
+**Isolation démo/RH :** l'ancien stockage des droits simulés, indépendant des salariés, pouvait réafficher des noms d'un ancien import. Les habilitations simulées sont désormais incluses dans l'état métier et reconstruites lors d'un import ou d'une remise à zéro confirmée. La démo publique a un espace de stockage distinct et n'ouvre ni import ni session d'entreprise. Les anciennes clés ne sont pas effacées et les droits réels du serveur ne changent pas. Voir [RECETTE.md](RECETTE.md).
+
+**Filets parasites :** les classes des sous-menus et des textes secondaires sont désormais distinctes (`menu-subnav` et `text-note`) dans toute l’application. Les filets du menu restent intentionnels ; les libellés de fiche, notamment le JDD et le temps de travail, n'héritent plus de leur bordure ni de leur retrait. Le sélecteur global historique `.sub` est encore présent sur `main` au moment de ce correctif ; la branche de recette avait déjà limité sa portée. Voir [RECETTE.md](RECETTE.md).
+
+Les six écarts A1 à A6 du lot 7 sont corrigés et vérifiés sur `ux/lot-7-recette`. Voir la [contre-recette](RECETTE.md). Les résultats de la recette initiale sont conservés ci-dessous. La règle de clôture PV-31 a été précisée le 18 décembre : date indicative facultative, clôture manuelle réservée aux RH, confirmation avec état des dossiers, sans validation implicite.
+
+## Suivi du 17 décembre 2026
+
+Le [registre des fonctionnalités](../specs/FEATURES.md) relie les changements à leurs commits. La branche `ux/priorite-2-validation` reprend la priorité 1 et ajoute la sécurisation du circuit ([78082e25](https://github.com/Crookix/REM/commit/78082e25e3b351bae62ec95ae404a968cdc2be0b)). La branche `ux/priorite-3-tableaux-de-bord` ajoute la refonte des accueils ([1b5e8ce2](https://github.com/Crookix/REM/commit/1b5e8ce246b20b2ef9b54665df415e0afe2b3fee)). Les constats de l’audit initial sont conservés plus bas.
+
+| Priorité | État sur cette branche | Périmètre |
+|---|---|---|
+| 1 · Simplifier les parcours métier | Réalisée, lots 1 et 2 | Actions par profil, fiche salarié, suppression des doublons et distinction entre suivi et configuration. |
+| 2 · Sécuriser la validation | Réalisée, lot 3 | Comparaison avant/après, retransmission sans changement, identification des corrections, alertes et prochain destinataire. |
+| 3 · Alléger les tableaux de bord | Réalisée, lot 4 | Présenter les tâches et anomalies avant l’avancement, les enveloppes et les analyses. |
+| 4 · Réorganiser l’administration | Réalisée, périmètre du lot 5 | Quatre catégories, douze rubriques, accès adapté à la taille de l’écran et titres distincts. |
+| 5 · Harmoniser le vocabulaire | Réalisée, lot 6 | Bilans et analyses, demandes de correction, annonces, alertes et statuts de validation. |
+
+### Vérifications réalisées
+
+- P5 · La branche `ux/priorite-5-vocabulaire` reprend la priorité 3 et harmonise les libellés ([a910f460](https://github.com/Crookix/REM/commit/a910f460a3db53599f3c4a752b13ab50886ce77c)). Les 145 tests, le contrôle TypeScript et la compilation Vite passent. Sur données de démonstration à 390 et 1 366 px, Chromium a vérifié la recherche des bilans avec les deux intitulés, le filtre des alertes RH, la demande de correction, le marquage d’une annonce et son annulation.
+
+- P3 · 145 tests réussis, contrôle TypeScript et compilation Vite. Dans Chromium, 15 profils de démonstration vérifiés à 390, 768 et 1 366 px. Contrôles de l’ordre des sections, du dépliage des analyses et des débordements horizontaux. Navigation vers les enveloppes vérifiée sur ordinateur pour un manager et un profil RH.
+
+- P2 · 145 tests réussis, contrôle TypeScript et build Vite. Les tests de parcours vérifient le refus sans accord, la retransmission confirmée, les changements et retraits de prime et la priorité manquante. Sur données de démonstration à 390 et 1 366 px, Chromium a vérifié la case obligatoire, l’annulation, la comparaison et la transmission après correction. Les décisions des valideurs ont été simulées dans le modèle.
+
+- Les [tests d’accueil](../tests/actions-accueil.test.ts) couvrent les six états du manager et les actions des profils de pilotage. La suite compte 141 tests réussis après la retouche des catégories.
+- Lors de la finalisation de P1, Chromium a contrôlé 103 vues par largeur sur 12 profils de démonstration à 1 366 et 390 px. Aucune vue contrôlée ne présentait plusieurs boutons principaux. Les six états du manager ont également été vérifiés aux deux largeurs.
+- Après la retouche des paramètres, les titres ont été contrôlés en thème clair et sombre sur ordinateur et mobile.
+
+**Lot 7 · [Recette complète](RECETTE.md) exécutée sur ad86a8f3. Fusion déconseillée en l’état.** Les 177 tests existants et les 375 contrôles de vue passent. Les deux cycles de campagne se terminent après actualisation. L’envoi depuis la fiche bloque l’écran. Les exceptions peuvent encore modifier l’effectif après clôture et l’effacement d’un import ne demande aucune confirmation. Trois écarts de lisibilité et d’accès sont également documentés. À cette date, les correctifs restaient à réaliser et à vérifier (voir le suivi du 18 décembre).
+
+## En bref — audit initial
 
 L’outil faisait tout, mais il le montrait à tout le monde de la même façon : huit écrans identiques pour cinq profils, un tableau de saisie très dense, un « assistant » en forme de chat, et peu de repères sur ce qu’il restait à faire. La refonte garde toutes les fonctions et réorganise le travail autour de ce que chaque profil doit faire maintenant.
 

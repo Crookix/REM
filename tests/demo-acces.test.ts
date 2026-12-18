@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import worker from '../cloudflare/worker';
-import { CHEMIN, COOKIE, garder, jeton, jetonValide, retourSur } from '../demo/acces';
+import { CHEMIN, COOKIE, DECONNEXION, garder, jeton, jetonValide, retourSur } from '../demo/acces';
 
 /** La suite (fichiers du site) marque sa réponse pour qu'on voie qu'elle a été servie. */
 const g = (req: Request, env: Record<string, unknown>) => garder(req, env, () => new Response('site', { headers: { 'x-suite': '1' } }));
@@ -57,6 +57,25 @@ describe('démo publique : accès par mot de passe', () => {
     const valeur = c.split(';')[0];
     const suite = await g(new Request('https://demo.example/', { headers: { ...html, cookie: valeur } }), ENV);
     expect(enTete(suite, 'x-suite')).toBe('1');
+  });
+
+  it('déconnecte sur requête POST de même origine et efface le cookie HttpOnly', async () => {
+    const connexion = await g(post('secret-de-test'), ENV);
+    const cookie = enTete(connexion, 'set-cookie').split(';')[0];
+    const url = `https://demo.example${DECONNEXION}`;
+    expect((await g(new Request(url), ENV)).status).toBe(405);
+    expect((await g(new Request(url, { method: 'POST', headers: { cookie } }), ENV)).status).toBe(403);
+    expect((await g(new Request(url, { method: 'POST', headers: {
+      cookie, 'X-Requested-With': 'fetch', origin: 'https://evil.example',
+    } }), ENV)).status).toBe(403);
+    const r = await g(new Request(url, { method: 'POST', headers: {
+      cookie, 'X-Requested-With': 'fetch', origin: 'https://demo.example',
+    } }), ENV);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ url: CHEMIN });
+    expect(enTete(r, 'set-cookie')).toContain(`${COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax; Secure`);
+    expect(enTete(r, 'cache-control')).toBe('no-store');
+    expect((await g(new Request('https://demo.example/', { headers: html }), ENV)).status).toBe(302);
   });
 
   it('invalide le cookie quand le mot de passe change ou qu’il expire', async () => {

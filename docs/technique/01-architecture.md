@@ -6,7 +6,7 @@
 flowchart LR
   subgraph Poste["Poste de l'utilisateur"]
     B["Navigateur<br/>SPA React 19 + TypeScript"]
-    LS[("localStorage<br/>clé rem-demo-v1<br/>toutes les données de campagne")]
+    LS[("localStorage<br/>clés rem-demo-v1 / rem-public-demo-v1<br/>campagnes et droits simulés")]
     PP["Presse-papiers<br/>exports CSV / SI RH"]
     XL["Extraction RH<br/>.xlsb / .xlsx"]
     B <--> LS
@@ -39,7 +39,7 @@ Le serveur ne connaît que l'identité et le rôle. **Aucune donnée de campagne
 | Session | `src/state/session.ts` | Appelle `GET api/moi` au démarrage, place la personne connectée dans un profil, gère la déconnexion. |
 | Écrans | `src/views/*.tsx`, `src/views/admin/*.tsx` | Un fichier par écran ; 13 onglets de paramétrage. |
 | Composants | `src/components/` | Cadre et menu (`Shell.tsx`), jauges, tableau de bord, dossiers à valider (`ReviewFlow.tsx`, affiché sur l'Accueil et les Propositions), examen d'un salarié (`RevSelect.tsx`), actions RH (`Actions.tsx`), recherche. |
-| Persistance | `localStorage`, clé `rem-demo-v1` | État complet, version de schéma `v: 4`, migrations à la lecture (`load()`). |
+| Persistance | `localStorage`, `rem-demo-v1` (standard) ou `rem-public-demo-v1` (public) | État complet `v: 4` avec droits simulés `habLocal`, sans migration entre les deux espaces ; `load()` refuse un import en mode public. |
 | Import Excel | SheetJS (`xlsx` 0.18.5) | Lecture locale de l'extraction « Outil Reconnaissance ». |
 | Build | `npm run build` (`tsc -b && vite build`) ; `build:recette` produit un fichier unique (`vite-plugin-singlefile`) | Sortie dans `dist/`. |
 | Tests | Vitest (`tests/*.test.ts`), `tests/serveur.test.mjs` | Grille, import, enveloppes, parcours, JDD, règles et exceptions, SNB, session, serveur. |

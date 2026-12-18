@@ -16,6 +16,7 @@ import {
   USERS_DEMO,
 } from '../domain/demo';
 import { ANNEE_DONNEES as AD, today } from '../domain/calendar';
+import { CLE_ETAT, DEMO_PUBLIQUE } from './storage';
 import { fD, fE, fP, frDec, now, pd } from '../domain/format';
 import { echFromAge, echNextDemo, ECH_SEUILS, lvl, MOIS, sal, setGrid } from '../domain/grille';
 import { pretty } from '../domain/importRH';
@@ -746,6 +747,10 @@ export function excVal(x: Exception): string {
   return t;
 }
 export const excTxt = (x: Exception) => `${EXC_LIB[x.k]} : ${excVal(x)}`;
+/** Les RH peuvent gérer les exceptions tant que la campagne active n’est pas clôturée. */
+export const canEditExceptions = () => user().role === 'rh' && camp().statut !== 'cloturee';
+const EXC_CLOSED = 'Campagne clôturée : les exceptions sont en lecture seule.';
+
 /**
  * Pose une exception (RH seulement, motif obligatoire). Une exception du même genre sur la même mesure
  * est remplacée. Une date forcée s'applique tout de suite à la mesure, même validée.
@@ -756,6 +761,10 @@ export function addExc(
 ) {
   const motif = (x.motif || '').trim();
   if (user().role !== 'rh' || !EMP[x.nni]) return false;
+  if (!canEditExceptions()) {
+    notify(EXC_CLOSED);
+    return false;
+  }
   if (!motif) {
     notify('Indiquez le motif de l’exception.');
     return false;
@@ -817,6 +826,7 @@ export function addExcs(
   const refus: string[] = [];
   let n = 0;
   if (user().role !== 'rh') return { n, refus };
+  if (!canEditExceptions()) return { n, refus: [EXC_CLOSED] };
   snap();
   enLot = true;
   try {
@@ -831,6 +841,11 @@ export function addExcs(
 export function removeExc(id: string, notify: Notify) {
   const x = (S.exc || []).find((o) => o.id === id);
   if (user().role !== 'rh' || !x) return;
+  if (!canEditExceptions()) {
+    notify(EXC_CLOSED);
+    return;
+  }
+  if (x.c && x.c !== S.cur) return;
   snap();
   S.exc = (S.exc || []).filter((o) => o.id !== id);
   trace(`Exception retirée · ${EMP[x.nni]?.nom || x.nni} : ${excTxt(x)}`);
@@ -842,6 +857,10 @@ export function removeExc(id: string, notify: Notify) {
 /** Correction du forfait jours par les RH (null rétablit la valeur de l'extraction). Passe par une exception. */
 export function setForfait(nni: string, v: boolean | null, notify: Notify, motif = '') {
   if (user().role !== 'rh' || !EMP[nni]) return;
+  if (!canEditExceptions()) {
+    notify(EXC_CLOSED);
+    return;
+  }
   if (v == null) {
     const x = excOf(nni, 'fj');
     if (x) removeExc(x.id, notify);
@@ -1298,7 +1317,7 @@ export function stEmp(nni: string): Pill & { k: RowKey } {
   const ms = liveMeasures(nni);
   if (!ms.length && exclu(nni)) return { l: 'Exclu de la campagne', c: 'rev', k: 'none' };
   if (!ms.length) return isRev(nni) ? { l: 'Sans mesure', c: 'rev', k: 'none' } : { l: 'À examiner', c: '', k: 'todo' };
-  if (ms.some((m) => m.st === 'renvoyee')) return { l: 'Renvoyé', c: 'rv', k: 'back' };
+  if (ms.some((m) => m.st === 'renvoyee')) return { l: 'À corriger', c: 'rv', k: 'back' };
   // une mesure modifiée après envoi est aussi « transmise » : la tester d'abord, sinon l'état n'apparaît jamais
   if (ms.some(isMod)) return { l: 'Modifié après envoi', c: 'mo', k: 'mod' };
   if (ms.some((m) => m.st === 'transmise')) return { l: 'En validation', c: 'tr', k: 'sent' };
@@ -1311,7 +1330,7 @@ export const stM = (m: Measure): Pill =>
   m.st === 'validee'
     ? { l: 'Validée', c: 'va' }
     : m.st === 'renvoyee'
-      ? { l: 'Renvoyée', c: 'rv' }
+      ? { l: 'À corriger', c: 'rv' }
       : isMod(m)
         ? { l: 'Modifiée après envoi', c: 'mo' }
         : m.st === 'transmise'
@@ -1422,7 +1441,7 @@ function seed(): AppState {
   });
   m['H31586:nr'].log.push(
     L('4 déc. 11:20', 'Nicolas Morel', 'Renvoyée au manager', '', '', retour),
-    L('5 déc. 09:45', 'Bastien Leroux', 'Saisie validée par le manager', '', disp('nr', 1, 'H31586')),
+    L('5 déc. 09:45', 'Bastien Leroux', 'Propositions transmises par le manager', '', disp('nr', 1, 'H31586')),
   );
   const camp0 = structuredClone(CAMP0);
   camp0.reviews = {
@@ -1430,9 +1449,9 @@ function seed(): AppState {
       route: ['nm', 'jl', 'pa'],
       step: 1,
       history: [
-        { by: 'Bastien Leroux', at: '3 déc. 10:02', action: 'Saisie validée' },
-        { by: 'Nicolas Morel', at: '4 déc. 11:20', action: 'Retour au manager · ' + retour },
-        { by: 'Bastien Leroux', at: '5 déc. 09:45', action: 'Saisie validée' },
+        { by: 'Bastien Leroux', at: '3 déc. 10:02', action: 'Dossier transmis' },
+        { by: 'Nicolas Morel', at: '4 déc. 11:20', action: 'Correction demandée · ' + retour },
+        { by: 'Bastien Leroux', at: '5 déc. 09:45', action: 'Dossier transmis' },
         { by: 'Nicolas Morel', at: '8 déc. 09:30', action: 'Dossier validé' },
       ],
     },
@@ -1527,7 +1546,10 @@ export function applyImport() {
       : 'Unité importée';
   USERS.length = 0;
   TEAMS.forEach((t, i) => USERS.push({ id: 'm' + (i + 1), nom: t.mgr, role: 'manager', team: t.id }));
-  DEMO.U.filter(u=>u.role==='rh'||u.role==='lecteur'||!!u.perim).forEach(u=>USERS.push({...u}));
+  // Profils de simulation neutres hors de l'organigramme importé ; pas de noms ni de
+  // périmètres fictifs de l'ancien jeu de données. Le SSO remplace le profil actif.
+  USERS.push({id:'ig',nom:'RH (simulation)',role:'rh'}, {id:'md',nom:'RH 2 (simulation)',role:'rh'},
+    {id:'ad',nom:'Administrateur (simulation)',role:'rh',admin:true});
   USERS.push({id:'pa',nom:'Direction',role:'dir'});
   for(const group of grps()) USERS.push({id:'dum:'+group,nom:group,role:'dir'});
   const sections=new Set<string>();
@@ -1555,7 +1577,7 @@ export function applyOrg() {
     if (dum) dum.nom = o.dumNom![g];
   }
 }
-export function restoreDemo() {
+export function restoreDemo(avecOrganisation = true) {
   E.length = 0;
   DEMO.E.forEach((e) => E.push({ ...e, hist: e.hist.map((h) => [...h]) as Employee['hist'] }));
   TEAMS.length = 0;
@@ -1564,12 +1586,10 @@ export function restoreDemo() {
   DEMO.U.forEach((u) => USERS.push({ ...u }));
   reindex();
   ENTITE = DEMO.ENT;
-  applyOrg();
+  if (avecOrganisation) applyOrg();
 }
 
 /* ---------- persistance ---------- */
-
-const KEY = 'rem-demo-v1';
 
 /** Avec le serveur d'entreprise, la personne connectée reste sélectionnée après un import ou une remise à zéro. */
 let fixeIdentite: (() => void) | null = null;
@@ -1579,7 +1599,7 @@ export const surIdentite = (f: () => void) => {
 export const save = () => {
   repRev++;
   try {
-    localStorage.setItem(KEY, JSON.stringify(S));
+    localStorage.setItem(CLE_ETAT, JSON.stringify(S));
   } catch {
     /* stockage plein ou indisponible : on continue en mémoire */
   }
@@ -1599,10 +1619,12 @@ export function hydrate() {
 export function load() {
   let s: AppState | null = null;
   try {
-    s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    s = JSON.parse(localStorage.getItem(CLE_ETAT) || 'null');
   } catch {
     s = null;
   }
+  // Ni migration depuis les anciennes clés, ni ouverture d’un import dans un build public.
+  if (DEMO_PUBLIQUE && s?.imp) s = null;
   const legacy = s as unknown as { v?: number } | null;
   if (legacy && (legacy.v === 2 || legacy.v === 3)) {
     (s as AppState).v = 4;
@@ -1611,7 +1633,7 @@ export function load() {
   if (!(s && s.v === 4)) {
     // la démo s'appuie sur les référentiels fictifs
     setGrid(null);
-    restoreDemo();
+    restoreDemo(false);
     s = seed();
   }
   S = s;
@@ -1640,8 +1662,9 @@ export function load() {
 export function resetDemo() {
   selectPath([]);
   setGrid(null);
-  restoreDemo();
+  restoreDemo(false);
   S = seed();
+  clearUndo();
   hydrate();
   save();
 }
@@ -1872,11 +1895,44 @@ export function dossierValide(id: string) {
   return !!d && !d.reason && d.step === d.route.length;
 }
 const teamMeasures = (id: string) => Object.values(S.m).filter(m => m.t !== 'rs' && EMP[m.nni]?.team === id);
-/** Mesures qu'enverra « Valider ma saisie » : toutes les propositions non encore validées. */
+/** Mesures qu'enverra « Transmettre mes propositions » : toutes les propositions non encore validées. */
 export const aTransmettre = (id: string) => teamMeasures(id).filter((m) => m.val && m.st !== 'validee').length;
 /** Empreinte des mesures d'une équipe : change dès qu'une proposition est ajoutée, retirée ou modifiée. */
-const sigTeam = (id: string) =>
-  JSON.stringify(teamMeasures(id).filter((m) => m.val).map((m) => [m.nni, m.t, m.val, m.date, m.pri || '', m.plage || '']).sort());
+type LigneRetour = [string, MType, Measure['val'], string, string, string, string?];
+const lignesEquipe = (id: string): LigneRetour[] =>
+  teamMeasures(id).filter(m => m.val).map((m): LigneRetour =>
+    [m.nni, m.t, m.val, m.date, m.pri || '', m.plage || '', m.mot || '']).sort();
+const sigTeam = (id: string) => JSON.stringify(lignesEquipe(id));
+
+/** Les anciens dossiers ne mémorisaient pas le type détaillé de la mesure. */
+export function bilanRetour(id: string) {
+  const retour = dossier(id)?.retour;
+  if (!retour) return null;
+  const before = JSON.parse(retour.sig) as LigneRetour[];
+  const after = lignesEquipe(id);
+  const index = (rows: LigneRetour[]) => new Map(rows.map(row => [row[0] + ':' + row[1], row]));
+  const old = index(before), current = index(after);
+  const changes: string[] = [];
+  const names = new Set<string>();
+  for (const key of new Set([...old.keys(), ...current.keys()])) {
+    const a = old.get(key), b = current.get(key);
+    const [n, t] = (b ?? a)!;
+    if (EMP[n]?.team !== id) continue;
+    const name = EMP[n].nom;
+    if (a) names.add(name);
+    const fields: string[] = [];
+    if (!a || !b || a[2] !== b[2])
+      fields.push((a ? disp(t, a[2], n) : 'aucune mesure') + ' → ' + (b ? disp(t, b[2], n) : 'mesure retirée'));
+    if (a && b) {
+      ['Date', 'Priorité', 'Plage', 'Type'].forEach((label, i) => {
+        const x = a[i+3], y = b[i+3];
+        if (x !== undefined && x !== y) fields.push(label + ' ' + (x || '–') + ' → ' + (y || '–'));
+      });
+    }
+    if (fields.length) changes.push(name + ' · ' + TYPES[t].lib + ' · ' + fields.join(', '));
+  }
+  return { names: [...names], changes };
+}
 
 /**
  * Ce que doit rappeler une fenêtre de validation de dossier : dépassements d'enveloppe,
@@ -1895,24 +1951,39 @@ export function rappelsValidation(id: string): string[] {
       `${chk.length > 1 ? chk.length + ' montants à vérifier' : '1 montant à vérifier'} : ${chk.map((c) => `${EMP[c.nni].nom} (${TYPES[c.t].lib.toLowerCase()}, ${fP(Math.round(c.pct))})`).join(' ; ')}.`,
     );
   const r = dossier(id)?.retour;
-  if (r) l.push(`Renvoyé au manager pour : « ${r.reason.replace(/[.\s]+$/, '')} ». ${sigTeam(id) === r.sig ? 'Rien n’a changé depuis le renvoi.' : 'Des propositions ont été modifiées depuis.'}`);
+  if (r) {
+    const changes = bilanRetour(id)!.changes;
+    l.push(`Renvoyé au manager pour : « ${r.reason.replace(/[.\s]+$/, '')} ». ${!changes.length ? 'Rien n’a changé depuis le renvoi.' : 'Des propositions ont été modifiées depuis.'}`);
+    l.push(...changes);
+  }
   return l;
 }
-export function submitTeam(id: string, notify: Notify) {
-  if (camp().statut !== 'ouverte' || !myTeams(user()).includes(id) || locked(id)) return;
+export function blocagesTransmission(id: string): string[] {
+  const errors: string[] = [];
+  if (camp().statut !== 'ouverte' || !myTeams(user()).includes(id) || locked(id))
+    return ['Ce dossier ne peut plus être transmis.'];
   const route = reviewRoute(id);
-  if (!dumOwner(gOf(id))) return notify('La DRH doit affecter un responsable à cette direction dans les enveloppes.');
+  if (!dumOwner(gOf(id))) errors.push('La DRH doit affecter un responsable à cette direction dans les enveloppes.');
   if (!route.length || !USERS.some(u => u.role === 'dir' && u.id === route.at(-1)))
-    return notify('La DRH doit désigner la direction finale.');
+    errors.push('La DRH doit désigner la direction finale.');
   const ms = teamMeasures(id);
   const missing = ms.filter(m => m.val && m.st !== 'validee' && needsPri(m.t) && !m.pri);
-  if (missing.length) return notify('Priorité à choisir pour ' + [...new Set(missing.map(m => EMP[m.nni].nom))].join(', ') + '.');
+  if (missing.length) errors.push('Priorité à choisir pour ' + [...new Set(missing.map(m => EMP[m.nni].nom))].join(', ') + '.');
   const sansDate = ms.filter(m => m.st !== 'validee' && dateManque(m));
-  if (sansDate.length) return notify('Date d’effet à saisir pour ' + [...new Set(sansDate.map(m => EMP[m.nni].nom))].join(', ') + '.');
+  if (sansDate.length) errors.push('Date d’effet à saisir pour ' + [...new Set(sansDate.map(m => EMP[m.nni].nom))].join(', ') + '.');
+  return errors;
+}
+
+export function submitTeam(id: string, notify: Notify, confirmerSansChangement = false) {
+  const errors = blocagesTransmission(id);
+  if (errors.length) return notify(errors.join(' '));
+  const unchanged = dossier(id)?.reason && bilanRetour(id)?.changes.length === 0;
+  if (unchanged && !confirmerSansChangement) return notify('Confirmez la retransmission sans modification.');
+  const ms = teamMeasures(id), route = reviewRoute(id);
   clearUndo();
   const c = camp();
   const prev = dossier(id), history = prev?.history || [];
-  history.push({by:user().nom, at:now(), action:'Saisie validée'});
+  history.push({by:user().nom, at:now(), action:unchanged ? 'Retransmission sans modification' : 'Dossier transmis'});
   (c.reviews ??= {})[id] = {route, step:0, history, ...(prev?.retour ? { retour: prev.retour } : {})};
   for (const m of ms) {
     if (m.st === 'validee') continue;
@@ -1920,7 +1991,7 @@ export function submitTeam(id: string, notify: Notify) {
     m.st = 'transmise';
     m.sent = m.val;
     delete m.ret;
-    logM(m, 'Saisie validée par le manager', '', disp(m.t,m.val,m.nni));
+    logM(m, 'Propositions transmises par le manager', '', disp(m.t,m.val,m.nni));
   }
   save();
   notify('Saisie verrouillée. Notification envoyée · ' + reviewerName(route[0]) + '.');
@@ -1931,7 +2002,7 @@ function returnTeam(id:string, reason:string) {
   if (!d) return;
   d.reason = reason;
   d.retour = { reason, sig: sigTeam(id) };
-  d.history.push({by:user().nom, at:now(), action:'Retour au manager · ' + reason});
+  d.history.push({by:user().nom, at:now(), action:'Correction demandée · ' + reason});
   for (const m of teamMeasures(id)) {
     if (m.st === 'transmise') { m.st = 'renvoyee'; m.ret = reason; }
   }
@@ -2067,7 +2138,7 @@ export function setAnn(n: string, on: boolean, notify: Notify) {
   if (on) a[n] = now();
   else delete a[n];
   save();
-  notify(on ? `Annonce à ${EMP[n].nom} notée comme faite.` : `Annonce à ${EMP[n].nom} remise à faire.`, true);
+  notify(on ? `Annonce enregistrée pour ${EMP[n].nom}.` : `Annonce à préparer de nouveau pour ${EMP[n].nom}.`, true);
 }
 
 export interface Hint {
@@ -2296,6 +2367,8 @@ export const toSend = () => {
 /* ---------- campagnes ---------- */
 
 export const canAdm = () => user().role === 'rh';
+/** La clôture appartient au rôle RH actif, y compris dans une session multirôle. */
+export const canCloseCamp = () => canAdm() && !user().admin;
 export const canEnv = () => ['rh', 'dir'].includes(user().role);
 
 export function switchCamp(id: string) {
@@ -2361,8 +2434,8 @@ export function checkNewCamp(x: NewCampInput): string | null {
   const d = { ouv: x.ouv, trans: x.trans, arb: x.arb, clo: x.clo };
   if (!an || an < 2020 || an > 2100) return 'Indiquez une année valide, par exemple ' + (Y() + 1) + '.';
   if (S.camps.some((c) => c.annee === an)) return `Une campagne existe déjà pour ${an}. Choisissez une autre année.`;
-  if (Object.values(d).some((v) => !v)) return 'Renseignez les quatre dates du calendrier.';
-  if (!(d.ouv < d.trans && d.trans < d.arb && d.arb <= d.clo))
+  if ([d.ouv, d.trans, d.arb].some((v) => !v)) return 'Renseignez les dates d’ouverture, de transmission et de validation finale.';
+  if (!(d.ouv < d.trans && d.trans < d.arb && (!d.clo || d.arb <= d.clo)))
     return 'Les dates doivent se suivre : ouverture, transmission, validation finale puis clôture.';
   return null;
 }
@@ -2409,9 +2482,10 @@ const DATE_LIB: Record<CampDate, string> = {
  * validation finale <= clôture. Renvoie le message d'erreur, ou null.
  */
 export function checkCampDate(f: CampDate, v: string, c: Campaign = camp()): string | null {
+  if (f === 'clo' && !v) return null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return 'Date non enregistrée : saisissez une date complète.';
   const d = { ouv: c.ouv, trans: c.trans, arb: c.arb, clo: c.clo, [f]: v };
-  if (d.ouv < d.trans && d.trans < d.arb && d.arb <= d.clo) return null;
+  if (d.ouv < d.trans && d.trans < d.arb && (!d.clo || d.arb <= d.clo)) return null;
   const l = (k: CampDate) => `${DATE_LIB[k]} (${fD(c[k])})`;
   const r =
     f === 'ouv'
@@ -2419,7 +2493,7 @@ export function checkCampDate(f: CampDate, v: string, c: Campaign = camp()): str
       : f === 'trans'
         ? `doit tomber après ${l('ouv')} et avant ${l('arb')}`
         : f === 'arb'
-          ? `doit tomber après ${l('trans')}, au plus tard le jour de ${l('clo')}`
+          ? `doit tomber après ${l('trans')}${c.clo ? `, au plus tard le jour de ${l('clo')}` : ''}`
           : `doit tomber le jour de ${l('arb')} ou après`;
   return `Date non enregistrée : ${DATE_LIB[f]} ${r}.`;
 }
@@ -2443,16 +2517,35 @@ export const PHASE_LIB: Record<Phase, string> = {
   annonces: 'en annonces',
   cloturee: 'clôturée',
 };
+/** Récapitulatif des dossiers non validés, sans changer de campagne. */
+export function clotureRestante(c: Campaign) {
+  const dossiers = TEAMS.flatMap((t) => {
+    const d = c.reviews?.[t.id];
+    const concerne = E.some((e) => e.team === t.id && !(S.exc || []).some(
+      (x) => x.nni === e.nni && x.k === 'exclu' && (!x.c || x.c === c.id)
+    ));
+    if (d && !d.reason && d.step >= d.route.length) return [];
+    if (!d && !concerne) return [];
+    return [`${t.nom} · ${!d ? 'non transmis' : d.reason ? 'à corriger par le manager' : 'en attente de ' + reviewerName(d.route[d.step])}`];
+  });
+  const mesures = Object.values(c.id === S.cur ? S.m : S.store[c.id] || {}).filter((m) => m.val && m.st !== 'validee').length;
+  return { dossiers, mesures };
+}
 export function setCampStatus(id: string, st: CampStatus) {
+  const c = S.camps.find((c) => c.id === id);
+  if (!canAdm() || !c || c.statut === st) return false;
+  if (st === 'cloturee' && (!canCloseCamp() || c.statut !== 'ouverte')) return false;
+  if (c.statut === 'cloturee' && !canCloseCamp()) return false;
   snap();
-  const c = S.camps.find((c) => c.id === id)!;
   c.statut = st;
   S.jp = S.jp || [];
   S.jp.push({ c: id, at: now(), by: user().nom, txt: `Campagne · statut : ${STATUTS[st].toLowerCase()}` });
   save();
+  return true;
 }
 export function setCampField(f: keyof Campaign, raw: string, num: (v: unknown) => number) {
   const c = camp();
+  if (f === 'clo' && (!canAdm() || c.statut === 'cloturee' || checkCampDate('clo', raw, c))) return;
   snap();
   if (f === 'plafond' || f === 'delai' || f === 'annee') (c[f] as number) = num(raw);
   else if (f === 'moisMasse') c.moisMasse = Math.max(1, Math.min(12, Math.round(num(raw)) || 12));
@@ -2469,7 +2562,7 @@ const FIELD_LIB: Record<string, string> = {
   ouv: 'Campagne · ouverture de la saisie',
   trans: 'Campagne · limite de transmission',
   arb: 'Campagne · validation finale',
-  clo: 'Campagne · clôture',
+  clo: 'Campagne · date indicative de clôture',
   snb: 'Référentiels · revalorisation du SNB (%)',
   snbEffet: 'Référentiels · date d’effet du SNB',
   moisMasse: 'Référentiels · mois couverts par l’extraction',
@@ -2528,17 +2621,17 @@ const ETAPE_LIB: Record<CampDate, string> = {
   ouv: 'Ouverture de la saisie',
   trans: 'Limite de transmission',
   arb: 'Validation finale',
-  clo: 'Clôture',
+  clo: 'Clôture indicative',
 };
 /** Nom d'une des quatre dates du calendrier : celui donné par les RH, sinon le nom par défaut (ou celui passé). */
-export const etapeLib = (k: CampDate, c: Campaign = camp(), def: string = ETAPE_LIB[k]) => c.etapes?.[k]?.lib || def;
+export const etapeLib = (k: CampDate, c: Campaign = camp(), def: string = ETAPE_LIB[k]) => k === 'clo' ? ETAPE_LIB.clo : c.etapes?.[k]?.lib || def;
 /** Les quatre dates du calendrier vues comme des jalons (id = clé de la date). */
 export const etapesJalons = (c: Campaign = camp()): Jalon[] =>
-  ETAPES.map((k) => ({ id: k, lib: etapeLib(k, c), date: c[k], ...(c.etapes?.[k]?.action ? { action: c.etapes[k]!.action } : {}) }));
+  ETAPES.map((k) => ({ id: k, lib: etapeLib(k, c), date: c[k], ...(k !== 'clo' && c.etapes?.[k]?.action ? { action: c.etapes[k]!.action } : {}) }));
 /** Les RH renomment une des quatre dates ou changent son action (« » : aucune). */
 export function setEtape(k: CampDate, patch: { lib?: string; action?: JalonAction | '' }) {
   const c = camp();
-  if (!canAdm() || c.statut === 'cloturee' || !ETAPES.includes(k)) return false;
+  if (!canAdm() || c.statut === 'cloturee' || !ETAPES.includes(k) || k === 'clo') return false;
   snap();
   const e = { ...(c.etapes?.[k] || {}) };
   if (patch.lib !== undefined) {
@@ -2564,7 +2657,7 @@ export function setEtape(k: CampDate, patch: { lib?: string; action?: JalonActio
  */
 export function jalonActif(c: Campaign = camp(), t: string = today()) {
   let last: Jalon | null = null;
-  for (const j of [...etapesJalons(c), ...(c.jalons || [])]) if (j.action && j.date <= t && (!last || j.date >= last.date)) last = j;
+  for (const j of [...etapesJalons(c), ...(c.jalons || [])]) if (j.action && j.date && j.date <= t && (!last || j.date >= last.date)) last = j;
   return last;
 }
 /** État de la saisie d'une direction : ouverte ou fermée, et d'où il vient (réglage RH, jalon, ou rien). */
@@ -2730,6 +2823,7 @@ export function libBilanImport(b: ImportBilan): string[] {
   const n = (x: number, one: string, many: string) => `${x} ${x > 1 ? many : one}`;
   const l = [`${n(b.salaries, 'salarié', 'salariés')} répartis en ${n(b.equipes, 'équipe', 'équipes')}.`];
   if (b.ecartees) l.push(`${n(b.ecartees, 'ligne écartée', 'lignes écartées')} : le détail s'affichera dans cet écran après l'import.`);
+  l.push('Les habilitations de simulation sont reconstruites avec la nouvelle organisation ; les droits du serveur d’entreprise restent inchangés.');
   if (!b.reimport) {
     l.push('Les données de démonstration sont remplacées : mesures, commentaires et paramétrage des campagnes repartent de zéro.');
     return l;
@@ -2773,10 +2867,14 @@ function keepByNni<T>(o: Record<string, T> | undefined, keep: Set<string>) {
  * et délégations repartent de zéro, et les mesures transmises redeviennent des brouillons.
  */
 export function commitImport(file: string, sheet: string, res: ImportRes) {
+  if (DEMO_PUBLIQUE) throw new Error('L’import de fichiers RH est désactivé dans la démonstration publique.');
   const reimport = !!S.imp,
     keep = new Set(res.emps.map((e) => e.nni)),
     map = reimport ? teamMap(res) : {};
   snap();
+  // Les droits simulés sont reconstruits à partir du nouvel organigramme.
+  // Les véritables habilitations sont exclusivement gérées par le serveur.
+  delete S.habLocal;
   S.del = [];
   S.imp = {
     file,
@@ -2815,6 +2913,9 @@ export function commitImport(file: string, sheet: string, res: ImportRes) {
     S.store = {};
     S.rev = {};
     S.ann = {};
+    delete S.exc;
+    delete S.fj;
+    delete S.jp;
   }
   S.camps.forEach((c) => {
     delete c.reviews; delete c.supervisors; delete c.director;

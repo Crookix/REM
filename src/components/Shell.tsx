@@ -21,7 +21,6 @@ import {
   myTeams,
   pendingFor,
   phase,
-  resetDemo,
   roleLabel,
   S,
   scopeEmps,
@@ -40,7 +39,7 @@ import {
 } from "../state/model";
 import { choisirRole, connecte, DEMO_PUBLIQUE, seDeconnecter, session } from "../state/session";
 import { habLibelle } from "../state/habilitations";
-import { emit, goAdmin, navFor, notify, setMenuEpingle, ui, type AdminTab, type View } from "../state/ui";
+import { confirmDemoReset, emit, goAdmin, navFor, notify, setMenuEpingle, ui, type AdminTab, type View } from "../state/ui";
 import { ADMIN_GROUPS, ADMIN_LABEL } from "../views/Admin";
 import { Icon } from "./Icon";
 import { changeScope } from "./ScopePicker";
@@ -130,7 +129,7 @@ const STEPS: [CampDate, string][] = [
   ["ouv", "Ouverture de la saisie"],
   ["trans", "Transmission"],
   ["arb", "Validation finale"],
-  ["clo", "Clôture"],
+  ["clo", "Clôture indicative"],
 ];
 const shortD = (s: string) =>
   pd(s).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
@@ -142,13 +141,13 @@ function CampSteps({ c }: { c: Campaign }) {
   const t = today();
   const closed = c.statut === "cloturee",
     prep = c.statut === "preparation";
-  const next = closed ? -1 : STEPS.findIndex(([k]) => (c[k] as string) >= t);
+  const next = closed ? -1 : STEPS.findIndex(([k]) => k !== "clo" && (c[k] as string) >= t);
   return (
     <ol className="cal" aria-label={`Calendrier de ${c.nom}`}>
       {STEPS.map(([k, l], i) => {
         const d = c[k] as string;
         const st =
-          closed || (!prep && (next === -1 || i < next))
+          closed || (k !== "clo" && !prep && (next === -1 || i < next))
             ? "done"
             : i === next
               ? "next"
@@ -161,9 +160,9 @@ function CampSteps({ c }: { c: Campaign }) {
           >
             <i aria-hidden="true" />
             <span>{etapeLib(k, c, l)}</span>
-            <time dateTime={d}>
+            {d ? <time dateTime={d}>
               {st === "next" ? inDays(daysBetween(t, d)) : shortD(d)}
-            </time>
+            </time> : <span className="mut">À définir</span>}
           </li>
         );
       })}
@@ -262,12 +261,6 @@ function goSection(id: string) {
 function SubNav({ id, secs, on }: { id: View; secs: Sec[]; on: string }) {
   const u = user();
   if (id === "admin" && ["rh", "dir"].includes(u.role) && !isDum(u)) {
-    // un titre de catégorie n'apparaît que s'il apporte quelque chose : pas pour un item seul,
-    // ni quand il répète son premier item. Les items sans titre passent en tête.
-    const titled = (g: (typeof ADMIN_GROUPS)[number]) =>
-      g.keys.length > 1 && g.title !== ADMIN_LABEL[g.keys[0]];
-    const lead = ADMIN_GROUPS.filter((g) => !titled(g)).flatMap((g) => g.keys);
-    const groups = ADMIN_GROUPS.filter(titled);
     const item = (k: AdminTab) => (
       <li key={k}>
         <button
@@ -283,11 +276,10 @@ function SubNav({ id, secs, on }: { id: View; secs: Sec[]; on: string }) {
       </li>
     );
     return (
-      <div className="sub">
-        <ul>{lead.map(item)}</ul>
-        {groups.map((g) => (
+      <div className="menu-subnav">
+        {ADMIN_GROUPS.map((g) => (
           <div key={g.title} role="group" aria-label={g.title}>
-            <span className="sub-h">{g.title}</span>
+            <span className="menu-subnav-heading">{g.title}</span>
             <ul>{g.keys.map(item)}</ul>
           </div>
         ))}
@@ -297,7 +289,7 @@ function SubNav({ id, secs, on }: { id: View; secs: Sec[]; on: string }) {
   if (id === "bilan") return null;
   if (secs.length < 2) return null;
   return (
-    <ul className="sub">
+    <ul className="menu-subnav">
       {secs.map((s) => (
         <li key={s.id}>
           <button
@@ -360,11 +352,9 @@ export function DemoBar() {
   }
   return (
     <div className="demo-bar">
-      {DEMO_PUBLIQUE && (
-        <span className="demo-note">
-          <b>Démonstration</b> · données fictives · vos saisies restent dans ce navigateur
-        </span>
-      )}
+      <span className="demo-note">
+        <b>Démonstration</b> · {S.imp ? "données importées" : "données fictives"} · saisies locales
+      </span>
       <span className="av av-sm" aria-hidden="true">{ini(u.nom)}</span>
       <select value={S.user} aria-label="Profil" onChange={(e) => switchUser(e.target.value)}>
         {dirs.map((d) => {
@@ -385,10 +375,30 @@ export function DemoBar() {
           </optgroup>
         )}
       </select>
-      <button className="demo-raz" title="Réinitialiser la démo" onClick={() => { resetDemo(); ui.sel.clear(); if (ui.drawer) closeDrawer(); notify("Démonstration remise à zéro."); }}>
+      <button className="demo-raz" title="Réinitialiser la démo" onClick={confirmDemoReset}>
         ↺
       </button>
     </div>
+  );
+}
+
+function LogoutButton() {
+  const [busy, setBusy] = useState(false);
+  if (!connecte() && !DEMO_PUBLIQUE) return null;
+  return (
+    <button className="side-act" aria-label="Se déconnecter" type="button" disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          await seDeconnecter();
+        } catch {
+          setBusy(false);
+          notify("Déconnexion impossible. Réessayez.");
+        }
+      }}>
+      <Icon n="logout" s={17} />
+      <span>{busy ? "Déconnexion…" : "Se déconnecter"}</span>
+    </button>
   );
 }
 
@@ -467,8 +477,7 @@ function Ident() {
         )}
         <p>
           Connecté par le SSO de l’entreprise.{" "}
-          {S.imp ? `Données importées le ${S.imp.date}, gardées dans ce navigateur.` : "Données de démonstration."}{" "}
-          <button className="linkbtn" onClick={() => void seDeconnecter()}>Se déconnecter</button>
+          {S.imp ? `Données importées le ${S.imp.date}, gardées dans ce navigateur.` : "Données de démonstration."}
         </p>
       </div>
     </details>
@@ -486,13 +495,11 @@ function Brand() {
         changeScope([]);
         ui.nav = false;
       }}
-      aria-label="REMCO, accueil"
+      aria-label="EDF REMCO Suivi de la reconnaissance, accueil"
     >
-      <span className="logo" aria-hidden="true">
-        EDF
-      </span>
+      <span className="logo">EDF</span>{' '}
       <span className="brand-name">
-        <b>REMCO</b>
+        <b>REMCO</b>{' '}
         <span>Suivi de la reconnaissance</span>
       </span>
     </a>
@@ -515,69 +522,71 @@ export function Side() {
         id="side"
         aria-label="Menu"
       >
-        <div className="side-top">
-          <Brand />
-          <button
-            type="button"
-            className="side-x"
-            aria-label="Fermer le menu"
-            onClick={() => {
-              ui.nav = false;
-              emit();
-            }}
-          >
-            <Icon n="x" s={18} />
-          </button>
-        </div>
-        <section className="camp" aria-label="Campagne">
-          <CampSelect />
-          <span className={"camp-st " + ph}>{STATUTS[c.statut]}</span>
-          <CampSteps c={c} />
-        </section>
-        <nav className="menu" aria-label="Navigation principale">
-          {navFor(u.role, isDum(u)).map((s) => (
-            <div
-              className="menu-sec"
-              key={s.l}
-              role="group"
-              aria-labelledby={"mh-" + s.l}
+        <div className="side-scroll">
+          <div className="side-top">
+            <Brand />
+            <button
+              type="button"
+              className="side-x"
+              aria-label="Fermer le menu"
+              onClick={() => {
+                ui.nav = false;
+                emit();
+              }}
             >
-              <span className="menu-h" id={"mh-" + s.l}>
-                {s.l}
-              </span>
-              <ul>
-                {s.items.map(({ id, l }) => {
-                  const b = badge(id);
-                  const cur = ui.base === id;
-                  return (
-                    <li key={id} className={cur ? "on" : undefined}>
-                      <a
-                        href={"#" + id}
-                        onClick={() => {
-                          if (id === "accueil") changeScope([]);
-                          ui.nav = false;
-                        }}
-                        aria-current={cur ? "page" : undefined}
-                      >
-                        <Icon n={id} s={18} />
-                        <span>
-                          {l}
-                        </span>
-                        {b > 0 && (
-                          <span className="badge">
-                            {b}
-                            <span className="sr"> {badgeTxt(id, b)}</span>
+              <Icon n="x" s={18} />
+            </button>
+          </div>
+          <section className="camp" aria-label="Campagne">
+            <CampSelect />
+            <span className={"camp-st " + ph}>{STATUTS[c.statut]}</span>
+            <CampSteps c={c} />
+          </section>
+          <nav className="menu" aria-label="Navigation principale">
+            {navFor(u.role, isDum(u)).map((s) => (
+              <div
+                className="menu-sec"
+                key={s.l}
+                role="group"
+                aria-labelledby={"mh-" + s.l}
+              >
+                <span className="menu-h" id={"mh-" + s.l}>
+                  {s.l}
+                </span>
+                <ul>
+                  {s.items.map(({ id, l }) => {
+                    const b = badge(id);
+                    const cur = ui.base === id;
+                    return (
+                      <li key={id} className={cur ? "on" : undefined}>
+                        <a
+                          href={"#" + id}
+                          onClick={() => {
+                            if (id === "accueil") changeScope([]);
+                            ui.nav = false;
+                          }}
+                          aria-current={cur ? "page" : undefined}
+                        >
+                          <Icon n={id} s={18} />
+                          <span>
+                            {l}
                           </span>
-                        )}
-                      </a>
-                      {cur && <SubNav id={id} secs={secs} on={on} />}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-        </nav>
+                          {b > 0 && (
+                            <span className="badge">
+                              {b}
+                              <span className="sr"> {badgeTxt(id, b)}</span>
+                            </span>
+                          )}
+                        </a>
+                        {cur && <SubNav id={id} secs={secs} on={on} />}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        </div>
         <div className="side-foot">
           <button
             className="side-act"
@@ -600,6 +609,7 @@ export function Side() {
             <Icon n="panneau" s={17} />
             <span>{ui.pin ? "Replier le menu" : "Afficher les libellés"}</span>
           </button>
+          <LogoutButton />
           <Ident />
         </div>
       </aside>

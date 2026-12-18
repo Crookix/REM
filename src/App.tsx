@@ -92,12 +92,14 @@ function Drawer() {
 
 function ModalBox() {
   const o = ui.modal!;
+  const [accepted, setAccepted] = useState(false);
   const [v, setV] = useState(o.value || '');
   const [err, setErr] = useState('');
   const ta = useRef<HTMLTextAreaElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  useFocusTrap(box, true, o.noInput ? '.btn.pri' : 'textarea');
+  useFocusTrap(box, true, o.acknowledgement ? 'input[type="checkbox"]' : o.noInput ? '.btn.pri'  : 'textarea');
   const ok = () => {
+    if (o.acknowledgement && !accepted) return;
     const val = o.noInput ? '' : v.trim();
     if (o.min && val.length < o.min) {
       setErr(o.err || '');
@@ -136,6 +138,12 @@ function ModalBox() {
             />
           </>
         )}
+        {o.acknowledgement && (
+          <label className="acknowledgement">
+            <input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} />
+            {o.acknowledgement}
+          </label>
+        )}
         <div className="err" id="merr" role="alert">
           {err}
         </div>
@@ -143,7 +151,7 @@ function ModalBox() {
           <button className="btn" type="button" onClick={closeModal}>
             Annuler
           </button>
-          <button className="btn pri" type="button" onClick={ok}>
+          <button className="btn pri" type="button" disabled={!!o.acknowledgement && !accepted} onClick={ok}>
             {o.ok}
           </button>
         </div>

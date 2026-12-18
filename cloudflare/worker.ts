@@ -29,6 +29,7 @@ export async function servir(req: Request, env: Env) {
   const chemin = new URL(req.url).pathname;
   if (chemin.startsWith('/assets/')) sortie.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
   else if (chemin.startsWith('/connexion/')) sortie.headers.set('Cache-Control', 'public, max-age=86400');
+  else if ((sortie.headers.get('Content-Type') || '').includes('text/html')) sortie.headers.set('Cache-Control', 'no-store');
   return sortie;
 }
 
