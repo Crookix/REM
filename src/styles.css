@@ -539,7 +539,7 @@
     vertical-align: 2px;
   }
   :where(.menu) .menu-subnav-heading {
-    font-weight: 700;
+    font-weight: 400;
     color: var(--ink);
   }
   .atabs-sel optgroup {
@@ -578,6 +578,13 @@
     border-left-color: var(--blue-ink);
     color: var(--ink);
     font-weight: 600;
+  }
+  /* Paramètres : tout en poids normal, l'entrée sélectionnée est seulement soulignée. */
+  :where(.menu) .menu-subnav-group button[aria-current] {
+    border-left-color: transparent;
+    font-weight: 400;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   /* bas du menu */
