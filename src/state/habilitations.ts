@@ -6,7 +6,7 @@
  */
 import type { RoleHab, Habilitation, LigneJournal } from '../domain/types';
 export type { RoleHab, Habilitation, LigneJournal } from '../domain/types';
-import { dumOwner, EMP, grps, isDum, supervisorId, syncDumOwner, TEAM, TEAMS, USERS, user, S, save } from './model';
+import { dumOwner, EMP, equipesDeSection, grps, isDum, supervisorId, syncChef, syncDirection, syncDumOwner, TEAM, TEAMS, USERS, user, S, save } from './model';
 import { connecte, session, DEMO_PUBLIQUE } from './session';
 
 export interface EtatHabilitations {
@@ -168,9 +168,13 @@ const ligne = (action: string, detail: string): LigneJournal => ({
 });
 const txt = (h: { role: RoleHab; equipe: string | null }) => habLibelle(h) + (h.equipe ? ' / ' + h.equipe : '');
 
-function syncCodir(h: { role: RoleHab; equipe: string | null; nom: string | null }, retrait?: boolean) {
+/** Reporte dans l'organigramme simulé la Direction, un responsable de direction ou un chef de service. */
+function syncCodir(h: { nni: string; role: RoleHab; equipe: string | null; nom: string | null }, retrait?: boolean) {
+  const nom = retrait ? null : h.nom || null;
+  if (h.role === 'dir' && !h.equipe) return syncDirection(h.nni, nom);
+  if (h.role === 'mdm' && h.equipe && equipesDeSection(h.equipe).length) return syncChef(h.equipe, h.nni, nom);
   if (h.role !== 'dir' || !h.equipe || !grps().includes(h.equipe)) return;
-  syncDumOwner(h.equipe, retrait ? null : h.nom || null);
+  syncDumOwner(h.equipe, nom);
 }
 
 export async function ajouter(s: Saisie, e: EtatHabilitations): Promise<void> {
@@ -193,7 +197,7 @@ export async function modifier(id: number, s: Saisie, e: EtatHabilitations): Pro
     x.id === id ? { ...x, ...h, maj_le: new Date().toISOString(), maj_par: user().nom } : x.nni === h.nni ? { ...x, nom: h.nom } : x,
   );
   ecrireDemo({ ...e, habilitations: habs, historique: [ligne('habilitation', `${h.nni} : ${txt(avant)} → ${txt(h)}`), ...e.historique] });
-  if (avant.role === 'dir' && avant.equipe && avant.equipe !== h.equipe) syncCodir(avant, true);
+  if (avant.role !== h.role || avant.equipe !== h.equipe) syncCodir(avant, true);
   syncCodir(h);
 }
 

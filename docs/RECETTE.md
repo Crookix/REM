@@ -1,5 +1,15 @@
 # REM · Recette du lot 7
 
+## Responsables choisis parmi tous les salariés et onglet « Organisation » — 18 décembre 2026
+
+**Constat d'Adri :** après l'import de son fichier, impossible de nommer les membres de la direction ; la liste des profils montrait des noms d'équipes. Causes : le responsable d'une direction n'était choisi que parmi les managers d'équipes de cette direction, la Direction et les chefs de service seulement parmi des profils provisoires nommés d'après l'unité.
+
+- `npm test` : 224 tests réussis, dont 9 nouveaux (`tests/responsables-direction.test.ts`, données fictives). `npm run build` réussi.
+- Recette Playwright (build d'entreprise, 1 440 et 390 px, fichier XLSX fictif de 7 salariés) : après import, profils provisoires marqués « à affecter » ; dans l'Organigramme (Administrateur), Direction, responsable de DIR NORD et chef de service de SDUM NORD choisis par la recherche parmi des salariés non managers ; persistance après actualisation ; libellés « Manager · DIR NORD », « Direction » dans la liste des profils ; champ de recherche dans Paramètres › CODIR. Import avec onglet « Organisation » : bilan « 4 responsables à nommer », Direction, responsable de DIR SUD (par code DUM) et chef de service de SDUM SUD (NNI hors fichier avec Nom) nommés, ligne au périmètre inconnu signalée. Aucune erreur JavaScript.
+- `python3 tests/recette-lot7.py` : 10 sur 12 ; les deux échecs (A6, textes secondaires) sont ceux de `main`.
+- Onglet des managers (ajouté après le retour d'Adri) : 3 tests de plus (227 au total). Recette Playwright à 1 440 et 390 px avec un classeur fictif « Feuil1 » + « manager » : bilan « 6 cadres », Direction, responsable de CENTRE TEST, chefs de service (dont un rattachement « U-… »), manager d'équipe nommés ; adjoint ignoré ; aucun point à compléter ; liste des profils avec périmètre ; aucune erreur JavaScript.
+- Non vérifié : thème sombre du champ de recherche ; synchronisation avec le serveur d'entreprise (les habilitations réelles ne modifient pas l'organigramme, comme avant) ; navigation au clavier dans la liste de suggestions du navigateur.
+
 ## Profils de primes (spec 004, lot 2) — 18 décembre 2026
 
 - `npm test` : 210 tests réussis. Les tests des exceptions sont remplacés par ceux des profils (`admin-refonte`, `regles-profils`, `reimport`) ; tests de montants adaptés (profil donné par les RH à Marc Olivier, non statutaire sans profil dans la démo).

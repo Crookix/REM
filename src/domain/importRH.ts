@@ -1,7 +1,7 @@
 import { ANNEE_DONNEES } from './calendar';
 import { nrm } from './format';
 import { lireMajoration } from './referentiel';
-import type { ImportedEmployee } from './types';
+import type { ImportedEmployee, ManagerImport, ResponsableImport } from './types';
 
 /**
  * Lecture de l'extraction « Outil Reconnaissance » (onglet Feuil1, 68 colonnes).
@@ -117,7 +117,8 @@ export const xnum = (v: Cell): number | null => {
 /** « DUPONT - Jean » devient « Jean Dupont ». */
 export const pretty = (n: unknown) => {
   const t = String(n || '').trim();
-  const m = t.match(/^([^-]+?)\s*-\s*(.+)$/);
+  // « NOM - Prénom » : seul un tiret entouré d'espaces sépare ; « JEAN-BAPTISTE » reste un prénom composé
+  const m = t.match(/^(.+?)\s+-\s+(.+)$/);
   const raw = m ? m[2] + ' ' + m[1] : t;
   return raw.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (_a, b: string, c: string) => b + c.toUpperCase());
 };
@@ -128,6 +129,53 @@ export interface ParseResult {
   skipped: number;
   miss: string[];
   found: number;
+  /** Onglet « Organisation » : responsables de l'unité, des directions et des services. */
+  resp?: ResponsableImport[];
+  /** Onglet des managers (NNI, nom, emploi, rattachement) : rôles déduits de l'emploi. */
+  mgrs?: ManagerImport[];
+}
+
+/**
+ * Onglet des managers : colonnes « NNI », « Nom », « Prénom », « Emploi (libellé) », « DUM (libellé) »,
+ * « SDUM (libellé) », « FSDUM (libellé) » et leurs codes. Renvoie null sans « NNI » ni « Emploi (libellé) ».
+ */
+export function parseManagerSheet(rows: Cell[][]): ManagerImport[] | null {
+  const hi = rows.findIndex((r, i) => i < 15 && r.some((c) => nrm(c) === 'nni') && r.some((c) => nrm(c) === 'emploilibelle'));
+  if (hi < 0) return null;
+  const h = rows[hi].map(nrm), col = (...k: string[]) => h.findIndex((x) => k.includes(x));
+  const c = {
+    nni: col('nni'), nom: col('nom'), prenom: col('prenom'), emploi: col('emploilibelle'),
+    dum: col('dumlibelle'), dumCode: col('dumcode'), sdum: col('sdumlibelle'), sdumCode: col('sdumcode'), fsdum: col('fsdumlibelle'),
+  };
+  const out: ManagerImport[] = [];
+  rows.slice(hi + 1).forEach((r, k) => {
+    const txt = (i: number) => (i < 0 || r[i] == null ? '' : String(r[i]).trim());
+    const nni = txt(c.nni).toUpperCase();
+    if (!nni) return;
+    out.push({
+      ligne: hi + k + 2, nni, nom: pretty([txt(c.nom), txt(c.prenom)].filter(Boolean).join(' ')), emploi: txt(c.emploi),
+      dum: txt(c.dum), dumCode: txt(c.dumCode), sdum: txt(c.sdum), sdumCode: txt(c.sdumCode), fsdum: txt(c.fsdum),
+    });
+  });
+  return out;
+}
+
+/**
+ * Onglet « Organisation » : une ligne par responsable, colonnes « Périmètre » et « NNI », « Nom » facultatif.
+ * Renvoie null si l'onglet n'a pas ces en-têtes dans ses 15 premières lignes.
+ */
+export function parseOrgSheet(rows: Cell[][]): ResponsableImport[] | null {
+  const hi = rows.findIndex((r, i) => i < 15 && r.some((c) => nrm(c) === 'perimetre') && r.some((c) => nrm(c) === 'nni'));
+  if (hi < 0) return null;
+  const h = rows[hi].map(nrm), col = (k: string) => h.indexOf(k);
+  const ip = col('perimetre'), ii = col('nni'), io = h.findIndex((x) => x === 'nom' || x === 'nomprenom');
+  const out: ResponsableImport[] = [];
+  rows.slice(hi + 1).forEach((r, k) => {
+    const txt = (i: number) => (i < 0 || r[i] == null ? '' : String(r[i]).trim());
+    const perim = txt(ip), nni = txt(ii).toUpperCase(), nom = txt(io);
+    if (perim || nni) out.push({ ligne: hi + k + 2, perim, nni, nom });
+  });
+  return out;
 }
 
 /**
@@ -295,6 +343,13 @@ export async function analyseFile(
       ok: false,
       message: `Colonnes obligatoires introuvables dans l’onglet « ${bn} » : ${best.miss.join(', ')}.`,
     };
+  for (const { name, rows } of sheets) {
+    if (name === bn) continue;
+    const resp = parseOrgSheet(rows);
+    if (resp) best.resp = [...(best.resp || []), ...resp];
+    const mgrs = resp ? null : parseManagerSheet(rows);
+    if (mgrs) best.mgrs = [...(best.mgrs || []), ...mgrs];
+  }
   if (!best.emps.length)
     return {
       ok: false,

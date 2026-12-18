@@ -22,6 +22,10 @@ import {
   myTeams,
   pendingFor,
   phase,
+  aAffecter,
+  dirGroups,
+  directorId,
+  profilLibelle,
   roleLabel,
   S,
   scopeEmps,
@@ -350,6 +354,8 @@ function DemoBar() {
   for (const d of dirs) byDir.set(d, []);
   byDir.set('', []);
   for (const x of USERS) {
+    // profil provisoire d'une unité dont le poste est désormais tenu par un salarié nommé
+    if (aAffecter(x) && x.id !== S.user && (x.id === 'pa' ? directorId() !== 'pa' : x.id.startsWith('dum:') ? !dirGroups().includes(x.id.slice(4)) : x.role === 'mdm' && !TEAMS.some((t) => supervisorId(t.id) === x.id))) continue;
     const d = userDir(x);
     if (!byDir.has(d)) byDir.set(d, []);
     byDir.get(d)!.push(x);
@@ -365,7 +371,7 @@ function DemoBar() {
           return members.length > 0 && (
             <optgroup key={d} label={d}>
               {members.map((x) => (
-                <option key={x.id} value={x.id}>{x.nom} · {roleLabel(x)}</option>
+                <option key={x.id} value={x.id}>{x.nom} · {profilLibelle(x)}</option>
               ))}
             </optgroup>
           );
@@ -373,7 +379,7 @@ function DemoBar() {
         {(byDir.get('')?.length || 0) > 0 && (
           <optgroup label="Toute l’unité">
             {byDir.get('')!.map((x) => (
-              <option key={x.id} value={x.id}>{x.nom} · {roleLabel(x)}</option>
+              <option key={x.id} value={x.id}>{x.nom} · {profilLibelle(x)}</option>
             ))}
           </optgroup>
         )}

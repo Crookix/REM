@@ -1,5 +1,5 @@
 import type { Employee, Team } from '../domain/types';
-import { E, ENTITE, grps, orgSet, TEAMS } from '../state/model';
+import { E, EMP, ENTITE, grps, orgSet, TEAMS } from '../state/model';
 import { emit, notify } from '../state/ui';
 
 const set = (kind: 'mv' | 'tg' | 'tm' | 'mg', k: string, v: string) => {
@@ -60,5 +60,43 @@ export function TeamSelect({ e, cls = 'osel s' }: { e: Employee; cls?: string })
         </option>
       ))}
     </select>
+  );
+}
+
+/**
+ * Choix d'un salarié du fichier par son nom ou son NNI (Direction, responsable de direction, chef de service),
+ * qu'il manage une équipe ou non. Le choix part dès qu'un salarié de la liste est reconnu.
+ */
+export function PersonPicker({ label, current, onPick, cls = 'osel' }: { label: string; current?: string; onPick: (nni: string) => void; cls?: string }) {
+  return (
+    <span className="pp-wrap">
+      {current ? <b>{current}</b> : <i>À affecter</i>}
+      <input
+        type="search"
+        className={cls + ' pp'}
+        list="pp-salaries"
+        autoComplete="off"
+        aria-label={label}
+        placeholder={current ? 'Changer : nom ou NNI' : 'Nom ou NNI'}
+        onChange={(ev) => {
+          const v = ev.target.value.trim();
+          const nni = /\(([^()]+)\)\s*$/.exec(v)?.[1] || v.toUpperCase();
+          if (EMP[nni]) {
+            ev.target.value = '';
+            onPick(nni);
+          }
+        }}
+      />
+    </span>
+  );
+}
+/** Liste des salariés proposée par PersonPicker : à placer une fois par écran. */
+export function SalariesList() {
+  return (
+    <datalist id="pp-salaries">
+      {E.map((x) => (
+        <option key={x.nni} value={`${x.nom} (${x.nni})`} />
+      ))}
+    </datalist>
   );
 }
