@@ -1,5 +1,22 @@
 # REM · Recette du lot 7
 
+## Profils de primes (spec 004, lot 2) — 18 décembre 2026
+
+- `npm test` : 210 tests réussis. Les tests des exceptions sont remplacés par ceux des profils (`admin-refonte`, `regles-profils`, `reimport`) ; tests de montants adaptés (profil donné par les RH à Marc Olivier, non statutaire sans profil dans la démo).
+- `npm run build` et `npm run build:demo` réussis.
+- Recette Playwright (1 440 et 390 px, build entreprise et démo publique) : écran Primes et profils pour les RH, création d'un profil, plus aucun libellé « Prime de performance » ni « Prime exceptionnelle », ancienne adresse `#admin/exceptions` sans écran, alerte « sans profil » à l'accueil RH, « Hors profil » dans le tableau du manager, bloc « Profil de primes » dans la fiche sans sélecteur pour le manager, aucun bloc « Exceptions ». Aucune erreur JavaScript.
+- `python3 tests/recette-lot7.py` : A2 réécrit (la clôture fige les profils au lieu des exceptions), A3 crée un profil avant la saisie d'une RVI après import. 10 sur 12 ; les deux échecs (A6 et textes secondaires, menu Historique) sont ceux de `main`.
+- Non vérifié : thème sombre de l'écran Primes et profils.
+
+## Référentiel du fichier Paramètre (spec 003, lot 1) — 18 décembre 2026
+
+- `npm test` : 214 tests réussis (dont 12 nouveaux dans `tests/referentiel.test.ts`). `npm run build` et `npm run build:demo` réussis.
+- Lecture de `Paramètre.xlsx` (fichier de Clara, sans donnée personnelle) : 12 parties reconnues, aucune manquante.
+- Recette Playwright (build d'entreprise, 1 440 px et 390 px) : RH voit Référentiels, importe le fichier avec bilan, source « Dernier import » affichée, 263 unités ; plafond bas salaire → alerte à l'accueil RH ; filtres « Tranche d'âge » et « Signalement RH » ; tableau par tranche d'âge du bilan. Manager : ni filtre d'âge ni Référentiels. Aucune erreur JavaScript.
+- Démo publique (1 440 px et 390 px) : pas d'import du fichier, ni CSP ni liens d'aide.
+- `python3 tests/recette-lot7.py` : 10 sur 12 ; les deux échecs (A6, menu Historique) existent à l'identique sur `main` avant cette évolution.
+- Non vérifié : thème sombre de l'écran Référentiels, export SI RH ouvert dans un tableur.
+
 ## Retrait de la démo Vercel — 18 décembre 2026
 
 Décision d'Adri : la démo Vercel ne sert plus. Retirés : `vercel.json`, `middleware.ts` et la dépendance `@vercel/functions` ; mentions mises à jour dans le README, `demo/`, la documentation d'authentification et le registre. Cloudflare (`wrangler.jsonc`, `cloudflare/worker.ts`) et la garde commune `demo/acces.ts` sont inchangés, sauf `keep_vars: true` ajouté à `wrangler.jsonc` : Adri voyait la variable du mot de passe créée dans le tableau de bord Cloudflare disparaître à chaque déploiement.
@@ -223,3 +240,19 @@ Avec le profil RH à 1 366 px de large, cliquer sur « Paramètres ». La derni�
 2. Dans l’archive de preuves, conserver `retest.py` et `valide.xlsx` côte à côte. Avec Python et Playwright Chromium, lancer le script depuis la racine du dépôt. Le script sert uniquement le dossier local `dist` sur l’interface de bouclage. Il crée un contexte de navigation vierge par test.
 3. Sur cette révision, le témoin d’envoi depuis l’accueil passe. Les quatre contrôles complémentaires reproduisent A1 sur les deux formats, A2 et A3. Ces cinq contrôles sont indépendants des 177 tests du dépôt. Après correction, les cinq doivent passer.
 4. Rejouer les deux cycles, les contrôles de fermeture et d’annulation, puis les vérifications visuelles A4 à A6. Avant toute recette de déploiement, vérifier séparément l’intégration des changements propres à `main` et l’environnement d’authentification cible.
+
+## Messages d'échec des imports (18 décembre 2026)
+
+Build entreprise servi en local, profil RH, 1 440 px et 390 px, fichiers fictifs fabriqués pour l'occasion et fichier Paramètre réel (sans données personnelles). 22 contrôles sur 22 réussis, aucune erreur JavaScript.
+
+| Fichier | Fichier Paramètre (Référentiels) | Extraction RH (Imports) |
+|---|---|---|
+| Classeur protégé par mot de passe | « Fichier protégé… enregistrez une copie sans protection » | idem |
+| Classeur tronqué | « Fichier abîmé ou incomplet… » avec le détail technique | non rejoué (même fonction) |
+| PDF | « Format non pris en charge (.pdf) » | idem |
+| Fichier vide | « Le fichier est vide » | non rejoué (même fonction) |
+| Classeur sans tableau attendu (onglets Accueil, Mon_Equipe) | onglets parcourus et exemples d'en-têtes attendus | onglets parcourus |
+| Fichier Paramètre réel | bilan habituel, aucune partie introuvable | — |
+
+Captures : dossier de projet `recette-import-erreurs/`. Tests unitaires : `tests/import-erreurs.test.ts`.
+

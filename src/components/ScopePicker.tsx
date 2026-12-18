@@ -4,7 +4,7 @@ import { lc } from '../domain/format';
 
 export function changeScope(next:string[]) {
   selectPath(next);
-  ui.F={team:'',grp:'',gf:'',q:'',anc:'',al:'',st:''};
+  ui.F={team:'',grp:'',gf:'',q:'',anc:'',al:'',st:'',age:''};
   ui.AT2=ui.HP=ui.OF.t='';
   ui.SA=false;
   ui.keepY=window.scrollY;

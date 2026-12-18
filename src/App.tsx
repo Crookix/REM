@@ -95,18 +95,19 @@ function ModalBox() {
   const [accepted, setAccepted] = useState(false);
   const [v, setV] = useState(o.value || '');
   const [err, setErr] = useState('');
+  const [choice, setChoice] = useState('');
   const ta = useRef<HTMLTextAreaElement>(null);
   const box = useRef<HTMLDivElement>(null);
   useFocusTrap(box, true, o.acknowledgement ? 'input[type="checkbox"]' : o.noInput ? '.btn.pri'  : 'textarea');
   const ok = () => {
     if (o.acknowledgement && !accepted) return;
     const val = o.noInput ? '' : v.trim();
-    if (o.min && val.length < o.min) {
+    if (o.min && val.length < o.min && !choice) {
       setErr(o.err || '');
       ta.current?.focus();
       return;
     }
-    if (o.onOk(val) !== false && ui.modal === o) closeModal();
+    if (o.onOk(val, choice || undefined) !== false && ui.modal === o) closeModal();
   };
   return (
     <div className="modal" onMouseDown={(e) => e.target === e.currentTarget && closeModal()}>
@@ -123,6 +124,19 @@ function ModalBox() {
               </ul>
             )}
           </div>
+        )}
+        {!!o.choices?.length && (
+          <label className="field" htmlFor="mchoice" style={{ marginBottom: 10 }}>
+            {o.choiceLabel}
+            <select id="mchoice" value={choice} onChange={(e) => setChoice(e.target.value)}>
+              <option value="">Choisir…</option>
+              {o.choices.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
         {!o.noInput && (
           <>

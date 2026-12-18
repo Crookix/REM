@@ -150,10 +150,12 @@ describe('tableau de bord de l’accueil', () => {
     expect(d.st.dotNR).toBe(M.env(['auto'], 'nr').dot);
     expect(d.st.consNR).toBe(M.env(['auto'], 'nr').prop);
     expect(d.eg.f + d.eg.h).toBe(M.E.filter((e) => e.team === 'auto').length);
-    expect(d.rvi).toHaveLength(1);
+    expect(d.rvi.map((r) => r.k)).toEqual([...new Set(M.E.filter((e) => e.team === 'auto').map((e) => M.dispRVI(e.nni)).filter(Boolean))].sort());
     expect(d.masse.hausse).toBe(M.env(['auto'], 'gl').prop);
   });
-  it('découpe la RVI par dispositif quand l’extraction le donne', () => {
+  it('découpe la RVI par dispositif : celui de l’extraction quand il n’y a pas de profil', () => {
+    const pr = M.S.profils;
+    M.S.profils = [];
     const es = M.E.filter((e) => e.team === 'meca');
     es.forEach((e, i) => (e.rvid = i % 2 ? 'RPEM' : 'RPC'));
     const d = M.dash(['meca']);
@@ -161,6 +163,7 @@ describe('tableau de bord de l’accueil', () => {
     const rpc = d.rvi[0];
     expect(rpc.dot).toBe(Math.round((rpc.masse * 8) / 100));
     es.forEach((e) => delete e.rvid);
+    M.S.profils = pr;
   });
 });
 
@@ -169,6 +172,7 @@ describe('changement de plage', () => {
     M.setUser('kb');
     const e = M.EMP['H40218']; // GF 9 : plage G (7 à 9) dans la démo
     e.m3e = 'G';
+    e.nr = 200; // reste sous le NR maxi du GF 10 (240) après le changement de GF
     M.setVal(e.nni, 'gf', true, noop);
     expect(M.plagesCibles(e.nni).map((p) => p.m3e)).toEqual(['F', 'E']);
     expect(M.plageChg(e.nni)).toMatchObject({ de: { m3e: 'G' }, a: { m3e: 'F' } });

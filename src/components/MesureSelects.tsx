@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import type { MType } from '../domain/types';
 import {
   canEdit,
-  excs,
-  excTxt,
+  profilOf,
+  voitMotifs,
   gm,
   MOTIFS,
   motOf,
@@ -180,13 +180,12 @@ export function DateField({
   );
 }
 
-/** Repère des exceptions RH d'un salarié, avec leur détail au survol. */
-export function ExcBadge({ n }: { n: string }) {
-  const l = excs(n);
-  if (!l.length) return null;
+/** Repère pour les RH d'un salarié sans profil de primes (RG-143). */
+export function ProfilBadge({ n }: { n: string }) {
+  if (!voitMotifs() || profilOf(n)) return null;
   return (
-    <span className="exc-b" title={l.map((x) => `${excTxt(x)} (${x.motif})`).join('\n')}>
-      {l.length} exception{l.length > 1 ? 's' : ''} RH
+    <span className="exc-b" title="Aucun profil : aucune prime ne peut lui être proposée. Rattachez-le dans sa fiche.">
+      Sans profil
     </span>
   );
 }

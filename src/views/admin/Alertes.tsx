@@ -1,6 +1,6 @@
 import { CommitInput } from '../../components/CommitInput';
 import { frDec, num } from '../../domain/format';
-import { ALERTE_LIB, alerteCfg, ancGF, ancNR, camp, canAdm, E, exclu, MONTANTS, SEUIL_LIB, seuilCfg, setAlerte, setSeuil, vv, verifMontant } from '../../state/model';
+import { ALERTE_LIB, alerteCfg, ancGF, ancNR, camp, canAdm, E, MONTANTS, SEUIL_LIB, seuilCfg, setAlerte, setSeuil, vv, verifMontant } from '../../state/model';
 import type { SeuilKey } from '../../domain/types';
 import { emit, notify } from '../../state/ui';
 
@@ -9,7 +9,7 @@ export function Alertes() {
   const c = camp(),
     ok = canAdm() && c.statut !== 'cloturee',
     a = alerteCfg(),
-    st = E.filter((e) => !e.ns && !exclu(e.nni));
+    st = E.filter((e) => !e.ns);
   const nb = (k: 'sansNR' | 'tempsGF') =>
     a[k] ? st.filter((e) => ((k === 'sansNR' ? ancNR(e.nni) : ancGF(e.nni)) ?? 0) >= a[k]).length : 0;
   return (
@@ -62,7 +62,7 @@ export function Alertes() {
 function Seuils({ ok }: { ok: boolean }) {
   const s = seuilCfg();
   const nb = (k: SeuilKey) =>
-    E.filter((e) => !exclu(e.nni)).reduce(
+    E.reduce(
       (acc, e) =>
         acc +
         (k === 'plafond' ? MONTANTS : [k]).filter((t) => {

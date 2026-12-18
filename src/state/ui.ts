@@ -60,15 +60,18 @@ export interface ModalOpts {
   acknowledgement?: string;
   /** Texte plus long : zone de saisie haute. */
   tall?: boolean;
+  /** Liste de choix au-dessus du texte (motif) : un choix dispense du texte minimal. */
+  choices?: string[];
+  choiceLabel?: string;
   /** Renvoie false pour garder la fenêtre ouverte. */
-  onOk: (v: string) => boolean | void;
+  onOk: (v: string, choice?: string) => boolean | void;
 }
 
 export type AdminTab =
   | 'campagne'
   | 'mesures'
   | 'env'
-  | 'exceptions'
+  | 'profils'
   | 'alertes'
   | 'referentiels'
   | 'donnees'
@@ -79,12 +82,12 @@ export type AdminTab =
   | 'historique';
 export type SaisieTab = 'av' | 'pr';
 /** Filtre « Alertes » du tableau : toutes les situations, alerte RH à traiter, ancienneté à surveiller. */
-export type AlerteFiltre = '' | 'rh' | 'anc';
+export type AlerteFiltre = '' | 'rh' | 'anc' | 'motif';
 
 export const ui = {
   base: 'accueil' as View,
   /** Filtres du tableau de saisie, et niveau de descente (regroupement, équipe). */
-  F: { q: '', grp: '', team: '', gf: '', anc: '', st: '', al: '' as AlerteFiltre },
+  F: { q: '', grp: '', team: '', gf: '', anc: '', st: '', al: '' as AlerteFiltre, age: '' },
   /** Volet du tableau : avancements ou primes. */
   ST: 'av' as SaisieTab,
   /** Filtre de la liste des validations ('' = filtre par défaut du profil). */
@@ -181,7 +184,7 @@ export const ADMIN_SLUG: Record<AdminTab, string> = {
   campagne: 'campagne',
   mesures: 'mesures',
   env: 'enveloppes',
-  exceptions: 'exceptions',
+  profils: 'profils',
   alertes: 'alertes',
   referentiels: 'referentiels',
   donnees: 'imports',

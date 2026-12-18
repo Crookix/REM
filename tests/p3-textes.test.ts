@@ -22,6 +22,9 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   M.resetDemo();
+  // Marc Olivier, non statutaire, n'a pas de profil dans la démo : les RH lui donnent celui des cadres au forfait jours
+  M.setUser('ig');
+  M.setProfilEmp(['N70245'], 'p-fj');
   msgs = [];
 });
 

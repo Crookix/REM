@@ -132,7 +132,7 @@ Le menu latéral et la liste « Rubrique » donnent accès aux mêmes écrans. L
 | Campagne | Calendrier et statut | ✅ | ✅ | 👁️ | — |
 | Campagne | Mesures salariales | ✅ | ✅ | 👁️ | — |
 | Budget | Répartition des enveloppes | ✅ | ✅ | ✅ | CODIR : 🟡 sa direction, par « Répartir les NR » |
-| Budget | Exceptions salariés | ✅ | ✅ | 👁️ | — |
+| Budget | Primes et profils | ✅ | ✅ | 👁️ | — |
 | Campagne | Alertes | ✅ | ✅ | 👁️ | — |
 | Référentiels et traçabilité | Référentiels | ✅ | ✅ | 👁️ | — |
 | Organisation | Imports et organisation | ✅ | ✅ | 👁️ | — |
@@ -189,18 +189,20 @@ Le menu latéral et la liste « Rubrique » donnent accès aux mêmes écrans. L
 | Voir les mesures, brouillons compris | ✅ | ✅ | ✅ | ✅ | 🟡 | ✅ | ✅ | 🟡 | fiche salarié, bloc « Décisions » pour RH, Direction et CODIR ; bloc « Proposition » pour le manager et Saisie. N+1 et Vue ne voient un brouillon que s'il porte une alerte |
 | Montant à vérifier ou refusé (seuil, plafond) | — | — | 🟡 | 🟡 | 🟡 | ✅ | ✅ | — | contrôle à la saisie, dans Propositions et la fiche ; seuils réglés en Paramètres › Alertes |
 
-### 3.4 Règles, référentiels, exceptions
+### 3.4 Règles, référentiels, profils de primes
 
 | Fonctionnalité | Admin | RH | Dir. | CODIR | N+1 | Mgr | Saisie | Vue | Où et quand |
 |---|---|---|---|---|---|---|---|---|---|
 | Règles par type de mesure (date d'effet, saisie, enveloppe, éligibilité, taux par défaut) | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Mesures salariales ; sauf campagne clôturée |
 | Codes d'export des mesures | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Codes d'export |
 | Alertes (durée sans NR, temps dans le GF) et seuils des montants | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Alertes |
-| Grille IEG, SNB, plages M3E, taux RVI, assiette, valeur du JDD | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Référentiels |
-| Poser une exception (JDD, exclusion…) | ✅ | ✅ | — | — | — | — | — | — | **deux endroits** : Paramètres › Exceptions salariés (plusieurs salariés à la fois, avec les filtres) **et** fiche salarié, bloc « Exceptions » (un salarié) |
-| Retirer une exception | ✅ | ✅ | — | — | — | — | — | — | les deux mêmes endroits |
-| Voir les exceptions et leur motif | ✅ | ✅ | 🟡 | — | — | — | — | — | Paramètres › Exceptions salariés, avec le motif ; dans la fiche, la Direction voit l'exception **sans** le motif |
-| Voir l'effet d'une exception sur un salarié | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | fiche salarié, bloc « Exceptions », sans le motif ; badge dans Propositions |
+| Référentiel de l'année : import du fichier Paramètre, SNB et coefficients (barème), taux et taux maximum des primes, NR mini et maxi par GF, plages M3E, assiette, valeur du JDD | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Référentiels ; sauf campagne clôturée ; import désactivé dans la démo publique (RG-131, RG-132) |
+| Repères RH : pas NR moyen, plafond bas salaire, tranches d'âge, motifs, unités → CSP, liens d'aide | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Référentiels ; CSP et liens hors démo publique |
+| Voir les signalements (bas salaire, butée, champ manquant…), filtrer par tranche d'âge, bilan par tranche d'âge | ✅ | ✅ | — | — | — | — | — | — | Propositions, fiche, Bilans ; les managers ne voient pas les repères (RG-136 à RG-139) |
+| Catalogue des primes : créer une prime, modifier taux, taux maximum, rubrique | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Primes et profils ; sauf campagne clôturée (RG-140) |
+| Profils : créer, renommer, ordonner, supprimer, règle et primes cochées | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Primes et profils ; sauf campagne clôturée (RG-141) |
+| Changer le profil d'un salarié (ou « aucun profil ») | ✅ | ✅ | — | — | — | — | — | — | fiche salarié, bloc « Profil de primes » ; gardé au réimport (RG-142) |
+| Voir le profil d'un salarié et ses primes | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | fiche salarié ; le manager ne voit et ne saisit que les primes du profil (RG-143) ; « Sans profil » signalé aux RH seulement |
 
 ### 3.5 Enveloppes
 
@@ -283,7 +285,7 @@ flowchart LR
   F2([Transmettre mes propositions]) --> AM[Accueil manager]
   F2 --> SV[Bloc de validation dans Propositions]
   F2 --> FI
-  F3([Poser une exception]) --> PE[Paramètres › Exceptions]
+  F3([Changer le profil d'un salarié]) --> PE[Paramètres › Primes et profils]
   F3 --> FI
   F4([Changer l'équipe d'un salarié]) --> OR[Organigramme › Modifier]
   F4 --> PI[Paramètres › Imports et organisation]
@@ -324,7 +326,7 @@ Sur l’accueil d’équipe, les salariés à examiner et les corrections préc�
 | Saisie d'une équipe verrouillée | le manager ne modifie plus que les mesures renvoyées ; seul le valideur qui a le dossier ajuste | `canEdit`, `locked`, `pendingFor` |
 | Mesure validée | plus personne ne la modifie, sauf la réserve CODIR | `canEdit` |
 | Salarié exclu de la campagne | aucune mesure possible | `exclu` |
-| JDD | seulement pour un salarié éligible (hors forfait jours, ou exception RH) | `jddOk` |
+| JDD, RVI, PVPA | seulement si le profil du salarié les coche (RG-143) | `primeOk` |
 | Organisation pendant la validation | changement d'équipe, de N+1 ou de responsable refusé pour les équipes en validation | `orgSet`, `setSupervisor`, `setDumOwner`, `setDirector` |
 | Délégation | active seulement entre ses dates | `delAct` |
 
@@ -348,7 +350,7 @@ Classés du plus gênant au moins gênant. Rien n'est corrigé dans cette PR : c
 2. **La matrice de l'écran Droits n'est plus à jour.** Elle ne mentionne pas la répartition des primes par le CODIR (PR 39 et 40 : `REP_KEYS` couvre NR, RVI, PVPA, reconnaissance et enveloppe globale), ni la validation des changements de plage par les RH, ni la réserve CODIR (RH et Direction). « Valider ou renvoyer un dossier » est coché pour la colonne « Manager », qui mélange le manager d'équipe (qui ne valide pas) avec le chef de service et le CODIR (qui valident).
 3. **Deux tableaux de droits qui se contredisent.** Paramètres › Délégations affiche un tableau « Qui voit quoi » (`src/views/admin/Delegations.tsx`, `PROFILS`) en plus de la matrice de Paramètres › Droits. Il dit « Manager : Validation Non », alors que le chef de service et le CODIR, libellés « Manager », valident. Il ne connaît ni l'administrateur, ni Saisie, ni Vue. Un seul tableau suffirait, dans Droits.
 4. **Le CODIR voit les points nommés du nuage GF/NR, le chef de service non.** `anonPts` anonymise pour `manager`, `mdm` et `lecteur`, mais le CODIR a le rôle `dir` : il voit les noms (`src/state/model.ts`, `anonPts`). Le tableau « Qui voit quoi » dit seulement « points anonymes ou nommés » pour les managers. À trancher : le CODIR voit-il les noms ?
-5. **Le motif d'une exception : visible pour la Direction à un endroit, caché à l'autre.** Paramètres › Exceptions salariés affiche le motif à tous ceux qui ouvrent l'écran, Direction comprise (`src/views/admin/Exceptions.tsx`). La fiche salarié ne le montre qu'aux RH (`src/views/Fiche.tsx`, bloc `Exceptions`). La décision du 14 déc. dit « la direction voit ».
+5. ~~**Le motif d'une exception**~~ : sans objet depuis la suppression des exceptions (spec 004, 18 déc. 2026).
 6. **Les exports SI RH n'ont aucun contrôle de rôle.** Suivi › Reportings propose les fichiers Ariel ACR, EVIC et FG Non Stat à tous les rôles, manager et Vue compris, pour leur périmètre (`src/views/Bilan.tsx`). Ces fichiers sont destinés à la paie : ils devraient sans doute être réservés aux RH.
 7. **Le serveur ne contrôle que les habilitations.** Toutes les autres règles (qui saisit, qui valide, qui paramètre) sont vérifiées dans le navigateur, sur des données gardées dans le navigateur. C'est cohérent avec le mode actuel (les données ne quittent pas le poste), mais la matrice de l'écran Droits le dit en commentaire seulement. Le jour où les données de campagne passeront par le serveur, chaque ligne des tableaux du § 3 devra devenir un contrôle côté serveur.
 8. **Deux actions RH sans contrôle de rôle dans le modèle.** `rhOk` (valider un changement de plage) et `rhFlag` (signaler une anomalie) ne vérifient pas le rôle : seul l'écran cache les boutons aux autres (`src/components/Actions.tsx`). Les autres actions RH, comme `addExc` ou `orgSet`, vérifient le rôle dans le modèle.
@@ -370,6 +372,6 @@ Classés du plus gênant au moins gênant. Rien n'est corrigé dans cette PR : c
 ### Restes et petits écarts
 
 17. **Texte explicatif dans Paramètres › CODIR.** La phrase « Chaque direction doit avoir un responsable qui valide les propositions et répartit les NR. » (`src/views/admin/Codir.tsx`) va contre la règle « pas de textes explicatifs dans l'application ». Les descriptions des rubriques dans `TABS` (`src/views/Admin.tsx`) ne sont pas affichées.
-18. **Code mort.** `setComment` (commentaire sur un salarié) et `setForfait` (correction du forfait jours) ne sont appelées par aucun écran (`src/state/model.ts`). Le forfait jours se corrige maintenant par une exception.
+18. ~~**Code mort.**~~ `setForfait` est supprimée avec les exceptions (spec 004) ; `setComment` reste sans écran.
 19. **Relance des managers.** « Copier une relance » est proposé au chef de service et aux RH, pas au CODIR ni à la Direction, qui suivent pourtant l'avancement des mêmes équipes.
 20. **Libellé « Manager » pour trois rôles.** Le CODIR, le chef de service et le manager d'équipe s'affichent tous « Manager » (décision du commit local du 16 déc.). Dans les tableaux de droits, une seule colonne « Manager » ne permet donc pas de dire qui valide et qui saisit : d'où le point 2.

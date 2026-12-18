@@ -19,6 +19,18 @@ import { ANNEE_DONNEES as AD, today } from '../domain/calendar';
 import { CLE_ETAT, DEMO_PUBLIQUE } from './storage';
 import { fD, fE, fP, frDec, now, pd } from '../domain/format';
 import { echFromAge, echNextDemo, ECH_SEUILS, lvl, MOIS, sal, setGrid } from '../domain/grille';
+import {
+  gridFromRef,
+  envPrime,
+  libPrime,
+  MAJ0,
+  PVPA,
+  ref0,
+  trancheOf,
+  type LectureParametres,
+  type Referentiel,
+  type TrancheAge,
+} from '../domain/referentiel';
 import { pretty } from '../domain/importRH';
 import { buildTree, cascade, findNode, type Cascade, type RNode } from '../domain/repartition';
 import type {
@@ -29,8 +41,6 @@ import type {
   Employee,
   EnvKey,
   EnvTotals,
-  Exception,
-  ExcKind,
   ImportData,
   ImportedEmployee,
   Jalon,
@@ -43,7 +53,9 @@ import type {
   MontantType,
   SeuilKey,
   Plage,
+  Profil,
   Regle,
+  RegleProfil,
   Team,
   User,
 } from '../domain/types';
@@ -60,16 +72,16 @@ export const TEAM: Record<string, Team> = {};
 export const TYPES: Record<MType, { lib: string; env: EnvKey | null; code: string }> = {
   nr: { lib: 'NR individuel', env: 'nr', code: 'AVNR' },
   gf: { lib: 'Changement de GF', env: 'nr', code: 'CHGF' },
-  pp: { lib: 'Prime de performance', env: 'pp', code: 'PPERF' },
-  pe: { lib: 'Prime exceptionnelle', env: 'pe', code: 'PEXC' },
+  pp: { lib: 'RVI', env: 'pp', code: 'RVI' },
+  pe: { lib: 'PVPA', env: 'pe', code: 'PVPA' },
   ai: { lib: 'Augmentation individuelle', env: 'rc', code: 'AIREC' },
   rs: { lib: 'NR stratégique', env: 'rs', code: 'AVNR' },
   jd: { lib: 'JDD', env: 'pe', code: 'JDD' },
 };
 export const ENVS: Record<EnvKey, { lib: string; u: 'nr' | 'eur' }> = {
   nr: { lib: 'Enveloppe NR', u: 'nr' },
-  pp: { lib: 'Prime de performance', u: 'eur' },
-  pe: { lib: 'Prime exceptionnelle', u: 'eur' },
+  pp: { lib: 'RVI', u: 'eur' },
+  pe: { lib: 'PVPA', u: 'eur' },
   rc: { lib: RC_LIB, u: 'eur' },
   gl: { lib: GL_LIB, u: 'eur' },
   rs: { lib: RS_LIB, u: 'nr' },
@@ -119,7 +131,7 @@ export const REGLES0: Record<string, Regle> = {
   'AI Professionnalisation': { date: 'libre', saisie: false, env: true, code: 'AI PROF' },
   pp: { date: 'libre', saisie: false, env: true, code: '' },
   pe: { date: 'libre', saisie: false, env: true, code: '34F' },
-  jd: { date: 'libre', saisie: false, env: true, code: 'JDD', jdd: 'hf' },
+  jd: { date: 'libre', saisie: false, env: true, code: 'JDD' },
   rs: { date: 'libre', saisie: false, env: true, code: 'AVC' },
 };
 /** Les règles dans l'ordre de l'écran : clé, type de mesure, libellé. */
@@ -130,8 +142,8 @@ export const REGLE_KEYS: { k: string; t: MType; l: string }[] = [
   { k: 'GF mobilité', t: 'gf', l: 'Changement de GF (mobilité)' },
   { k: 'AI Reconnaissance', t: 'ai', l: 'Augmentation individuelle (reconnaissance)' },
   { k: 'AI Professionnalisation', t: 'ai', l: 'Augmentation individuelle (professionnalisation)' },
-  { k: 'pp', t: 'pp', l: 'Prime de performance' },
-  { k: 'pe', t: 'pe', l: 'Prime exceptionnelle' },
+  { k: 'pp', t: 'pp', l: 'RVI' },
+  { k: 'pe', t: 'pe', l: 'PVPA' },
   { k: 'jd', t: 'jd', l: 'JDD' },
   { k: 'rs', t: 'rs', l: 'NR stratégique' },
 ];
@@ -162,7 +174,7 @@ export function setRegle(k: string, patch: Partial<Regle>, notify: Notify) {
   else trace(`Mesures salariales · ${lib} : ${regleTxt(R, k)}`);
   let n = 0;
   Object.values(S.m).forEach((m) => {
-    if (regleKey(m) !== k || m.st === 'validee' || !m.val || dateForcee(m)) return;
+    if (regleKey(m) !== k || m.st === 'validee' || !m.val) return;
     let d = m.date;
     if (R.date === 'imposee') d = `${Y()}-${R.jour || '01-01'}`;
     else if (R.date === 'mois' && d) d = d.slice(0, 8) + '01';
@@ -194,7 +206,7 @@ export function regleTxt(r: Regle, k: string): string {
         ? `date à saisir par le manager${r.date === 'mois' ? ', un 1er du mois' : ''}`
         : `date proposée${j ? ` au ${j}` : ''}${r.date === 'mois' ? ', toujours un 1er du mois' : ', modifiable'}`;
   const e = TYPES[REGLE_KEYS.find((x) => x.k === k)?.t || 'nr'].env;
-  return d + (e ? (r.env ? ', compte dans l’enveloppe' : ', hors enveloppe') : '') + (k === 'jd' ? (r.jdd === 'tous' ? ', JDD ouverts à tous' : ', JDD pour les hors forfait jours') : '');
+  return d + (e ? (r.env ? ', compte dans l’enveloppe' : ', hors enveloppe') : '');
 }
 /** Mode de date d'une règle, tel que les RH le choisissent : un seul réglage au lieu de trois. */
 export type DateMode = 'defaut' | 'defautMois' | 'imposee' | 'saisie' | 'saisieMois';
@@ -228,19 +240,14 @@ export function regleDate(k: string): string {
 export const dateFixe = (m: { t: MType; mot?: string } | undefined) => !!(m && regle(m).date === 'imposee');
 /** La date d'effet est-elle toujours un 1er du mois (NR mobilité, GF) ? */
 export const dateMois = (m: { t: MType; mot?: string } | undefined) =>
-  !!(m && regle(m).date === 'mois' && !dateForcee(m as Measure));
+  !!(m && regle(m).date === 'mois');
 /** Le type demande une date saisie par le manager, sans valeur par défaut (NR mobilité, changement de GF) ? */
 export const dateVide = (m: { t: MType; mot?: string } | undefined) =>
   !!(m && regle(m).saisie && regle(m).date !== 'imposee');
-/** Date d'effet forcée par une exception RH, s'il y en a une. */
-export const dateForcee = (m: { nni?: string; t: MType } | undefined) =>
-  m && m.nni ? (excOf(m.nni, 'date', m.t)?.v as string | undefined) : undefined;
-/** Le manager ne peut pas changer la date : imposée par la règle ou forcée par les RH. */
-export const dateBloquee = (m: Measure | undefined) => !!m && (dateFixe(m) || !!dateForcee(m));
-/** Date d'effet d'une nouvelle mesure : forcée, imposée, à saisir, ou la date par défaut de la campagne. */
-export function dateDefaut(nni: string, t: MType, mot?: string): string {
-  const f = excOf(nni, 'date', t);
-  if (f) return String(f.v);
+/** Le manager ne peut pas changer la date : imposée par la règle. */
+export const dateBloquee = (m: Measure | undefined) => !!m && dateFixe(m);
+/** Date d'effet d'une nouvelle mesure : imposée, à saisir, ou la date par défaut de la campagne. */
+export function dateDefaut(_nni: string, t: MType, mot?: string): string {
   const r = regle({ t, mot });
   if (r.date === 'imposee') return `${Y()}-${r.jour || '01-01'}`;
   if (r.saisie) return '';
@@ -250,7 +257,6 @@ export function dateDefaut(nni: string, t: MType, mot?: string): string {
 /** Sous-titre du champ de date d'une mesure. */
 export function dateNote(m: Measure | undefined): string {
   if (!m) return 'après une proposition';
-  if (dateForcee(m)) return 'forcée par les RH (exception)';
   const r = regle(m);
   if (r.date === 'imposee') return `imposée au ${fD(`${Y()}-${r.jour || '01-01'}`)}`;
   if (r.date === 'mois') return r.saisie ? 'à saisir, toujours le 1er du mois' : 'toujours le 1er du mois';
@@ -330,8 +336,14 @@ const echOfImport = (e: { ech0?: number | null; age?: number | null }) =>
 /** Recalcule le fixe des statutaires sans masse salariale réelle (après changement de grille). */
 export const refix = () =>
   E.forEach((e) => {
-    if (!e.masse && !e.ns) e.fixe = Math.round(sal(e.nr, e.ech) * (e.coeff || 1));
+    if (!e.masse && !e.ns) e.fixe = Math.round(sal(e.nr, e.ech) * kSal(e));
   });
+/**
+ * Facteur à appliquer au barème pour un salarié : temps de travail × majoration résidentielle propre
+ * (colonne de l'extraction, sinon 25 % comme le barème). RG-133.
+ */
+export const kSal = (e: { coeff?: number; maj?: number | null }) =>
+  (e.coeff || 1) * (e.maj != null ? (1 + e.maj) / (1 + MAJ0) : 1);
 /** Coût annuel moyen d'un NR dans l'unité. */
 export const nrCost = () => {
   const v = E.filter((e) => !e.ns).map((e) => sal(lvl(e.nr, 1), e.ech) - sal(e.nr, e.ech));
@@ -351,7 +363,7 @@ function buildDemo(): { E: Employee[]; T: Team[]; U: User[]; ENT: string } {
       const m = t.match(/^\+(\d+) NR \(NR \d+ à (\d+)\)/);
       return m ? [y, `+${m[1]} NR (NR ${lvl(+m[2], -m[1])} à ${m[2]})`] : [y, t];
     });
-    if (!e.ns) e.fixe = Math.round(sal(e.nr, e.ech) * (e.coeff || 1));
+    if (!e.ns) e.fixe = Math.round(sal(e.nr, e.ech) * kSal(e));
   });
   return {
     E: emps,
@@ -534,6 +546,8 @@ export function resetRep(k: EnvKey, node = '*') {
 
 export function applyCamp() {
   const c = camp();
+  setGrid(gridFromRef(refC(c)));
+  refix();
   (['nr', 'pp', 'pe', 'rc', 'gl', 'rs'] as EnvKey[]).forEach((k) => (ENVS[k].lib = c.lib[k] || ENVS[k].lib));
   TYPES.pp.lib = c.lib.pp;
   TYPES.pe.lib = c.lib.pe;
@@ -678,10 +692,7 @@ export const rate = (nni: string, eur: number, t?: MType) => (eur / primeBase(nn
  * (démo), un GF de 12 ou plus vaut cadre ; un non statutaire est compté au forfait jours.
  */
 export function forfait(nni: string): boolean {
-  const x = excOf(nni, 'fj');
-  if (x) return !!x.v;
-  const o = S?.fj?.[nni];
-  return o != null ? o : forfaitBase(nni);
+  return forfaitBase(nni);
 }
 /** Forfait jours sans la correction des RH : colonne de l'extraction, sinon collège, sinon GF. */
 function forfaitBase(nni: string): boolean {
@@ -699,181 +710,15 @@ export function forfaitSrc(nni: string): string {
   return (forfaitBase(nni) ? 'forfait jours' : 'hors forfait') + src;
 }
 /** Les JDD ne concernent que les salariés qui ne sont pas au forfait jours, sauf si la règle des JDD les ouvre à tous. */
-export const jddOk = (nni: string) => {
-  const x = excOf(nni, 'jdd');
-  if (x) return !!x.v;
-  return regleOf('jd').jdd === 'tous' || !forfait(nni);
-};
+export const jddOk = (nni: string) => primeOk(nni, 'jd');
 /** Nombre de jours de la division du salaire mensuel pour valoriser un JDD. */
 export const jddDiv = () => (S?.camps?.length ? camp().jddDiv : 0) || 21.67;
 /** Valeur d'un JDD : salaire mensuel brut (fixe annuel ÷ 13) ÷ jddDiv(). */
 export const jddJour = (nni: string) => EMP[nni].fixe / MOIS / jddDiv();
-/** Montant en euros d'un nombre de JDD (ou le montant forcé par une exception RH). */
+/** Montant en euros d'un nombre de JDD. */
 export const jddEur = (nni: string, j: number) => {
-  const x = +j ? excOf(nni, 'montant', 'jd') : undefined;
-  return x ? Math.round(+(x.v as number) || 0) : Math.round(jddJour(nni) * (+j || 0));
+  return Math.round(jddJour(nni) * (+j || 0));
 };
-
-/* ---------- exceptions par salarié (RH) ---------- */
-
-export const EXC_LIB: Record<ExcKind, string> = {
-  jdd: 'Éligibilité aux JDD',
-  exclu: 'Exclu de la campagne',
-  fj: 'Forfait jours',
-  date: 'Date d’effet forcée',
-  montant: 'Montant forcé',
-  env: 'Hors enveloppe',
-};
-/** Genres d'exception que les RH peuvent poser aujourd'hui (les autres restent lus pour l'existant). */
-export const EXC_POSABLES: ExcKind[] = ['jdd', 'exclu'];
-/** Le salarié est-il exclu de la campagne en cours par une exception RH ? */
-export const exclu = (nni: string) => !!excOf(nni, 'exclu');
-/** Exceptions de la campagne en cours (le forfait jours vaut pour toutes les campagnes). */
-export const excs = (nni?: string): Exception[] =>
-  (S?.exc || []).filter((x) => (!x.c || x.c === S.cur) && (!nni || x.nni === nni) && !!EMP[x.nni]);
-export const excOf = (nni: string, k: ExcKind, t?: MType) =>
-  (S?.exc || []).find((x) => x.nni === nni && x.k === k && (!t || x.t === t) && (!x.c || x.c === S?.cur));
-/** Exceptions qui touchent une mesure (et le forfait jours pour les JDD). */
-export const excsOfM = (m: { nni: string; t: MType }) =>
-  excs(m.nni).filter((x) => x.t === m.t || (m.t === 'jd' && (x.k === 'fj' || x.k === 'jdd')));
-/** Libellé court de la valeur d'une exception. */
-export function excVal(x: Exception): string {
-  if (x.k === 'fj') return x.v ? 'au forfait jours' : 'hors forfait jours';
-  if (x.k === 'jdd') return x.v ? 'éligible' : 'non éligible';
-  if (x.k === 'exclu') return 'aucune mesure';
-  const t = x.t ? TYPES[x.t].lib : '';
-  if (x.k === 'date') return `${t} au ${fD(String(x.v))}`;
-  if (x.k === 'montant') return `${t} : ${fE(+(x.v as number) || 0)}${x.t === 'jd' ? ' versés' : ' par an'}`;
-  return t;
-}
-export const excTxt = (x: Exception) => `${EXC_LIB[x.k]} : ${excVal(x)}`;
-/** Les RH peuvent gérer les exceptions tant que la campagne active n’est pas clôturée. */
-export const canEditExceptions = () => user().role === 'rh' && camp().statut !== 'cloturee';
-const EXC_CLOSED = 'Campagne clôturée : les exceptions sont en lecture seule.';
-
-/**
- * Pose une exception (RH seulement, motif obligatoire). Une exception du même genre sur la même mesure
- * est remplacée. Une date forcée s'applique tout de suite à la mesure, même validée.
- */
-export function addExc(
-  x: { nni: string; k: ExcKind; t?: MType; v?: string | number | boolean; motif: string; perm?: boolean },
-  notify: Notify,
-) {
-  const motif = (x.motif || '').trim();
-  if (user().role !== 'rh' || !EMP[x.nni]) return false;
-  if (!canEditExceptions()) {
-    notify(EXC_CLOSED);
-    return false;
-  }
-  if (!motif) {
-    notify('Indiquez le motif de l’exception.');
-    return false;
-  }
-  const sansType = x.k === 'fj' || x.k === 'jdd' || x.k === 'exclu';
-  if (!sansType && !x.t) return false;
-  if (x.k === 'exclu') {
-    const n = Object.values(S.m).filter((m) => m.nni === x.nni && m.val && inCamp(m)).length;
-    if (n) {
-      notify(`${EMP[x.nni].nom} a déjà ${n > 1 ? n + ' mesures' : 'une mesure'} dans la campagne : retirez-les avant de l’exclure.`);
-      return false;
-    }
-  }
-  if (x.k === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(String(x.v || ''))) {
-    notify('Choisissez la date d’effet forcée.');
-    return false;
-  }
-  if (x.k === 'montant' && !(+(x.v as number) >= 0 && String(x.v ?? '') !== '')) {
-    notify('Indiquez le montant forcé.');
-    return false;
-  }
-  if (!enLot) snap();
-  S.exc = (S.exc || []).filter(
-    (o) => !(o.nni === x.nni && o.k === x.k && o.t === x.t && (!o.c || o.c === S.cur)),
-  );
-  const e: Exception = {
-    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    nni: x.nni,
-    k: x.k,
-    motif,
-    by: user().nom,
-    at: now(),
-  };
-  if (x.t && !sansType) e.t = x.t;
-  if (x.k === 'jdd') e.v = !!x.v;
-  else if (x.k !== 'env' && x.k !== 'exclu') e.v = x.k === 'montant' ? Math.round(+(x.v as number)) : x.v;
-  // le forfait jours vaut pour toutes les campagnes ; JDD et exclusion : pour la campagne, sauf si permanente
-  if (x.k !== 'fj' && !(sansType && x.perm)) e.c = S.cur;
-  S.exc.push(e);
-  trace(`Exception · ${EMP[x.nni].nom} : ${excTxt(e)}${e.c ? '' : ' (permanente)'}, motif « ${motif} »`);
-  if (x.k === 'fj' && S.fj) delete S.fj[x.nni];
-  const m = x.t ? gm(x.nni, x.t) : undefined;
-  if (m) {
-    if (x.k === 'date' && m.date !== e.v) {
-      logM(m, 'Date d’effet forcée par les RH', fD(m.date), fD(String(e.v)), motif);
-      m.date = String(e.v);
-    } else logM(m, 'Exception RH posée', '', excTxt(e), motif);
-  }
-  save();
-  notify('Exception enregistrée.', true);
-  return true;
-}
-let enLot = false;
-/** Pose la même exception sur plusieurs salariés, annulable d'un coup. Renvoie le nombre posé et les refus. */
-export function addExcs(
-  nnis: string[],
-  x: { k: ExcKind; v?: string | number | boolean; motif: string; perm?: boolean },
-): { n: number; refus: string[] } {
-  const refus: string[] = [];
-  let n = 0;
-  if (user().role !== 'rh') return { n, refus };
-  if (!canEditExceptions()) return { n, refus: [EXC_CLOSED] };
-  snap();
-  enLot = true;
-  try {
-    nnis.forEach((nni) => {
-      if (addExc({ nni, ...x }, (m) => m !== 'Exception enregistrée.' && refus.push(m))) n++;
-    });
-  } finally {
-    enLot = false;
-  }
-  return { n, refus };
-}
-export function removeExc(id: string, notify: Notify) {
-  const x = (S.exc || []).find((o) => o.id === id);
-  if (user().role !== 'rh' || !x) return;
-  if (!canEditExceptions()) {
-    notify(EXC_CLOSED);
-    return;
-  }
-  if (x.c && x.c !== S.cur) return;
-  snap();
-  S.exc = (S.exc || []).filter((o) => o.id !== id);
-  trace(`Exception retirée · ${EMP[x.nni]?.nom || x.nni} : ${excTxt(x)}`);
-  const m = x.t ? gm(x.nni, x.t) : undefined;
-  if (m) logM(m, 'Exception RH retirée', excTxt(x), '');
-  save();
-  notify('Exception retirée.', true);
-}
-/** Correction du forfait jours par les RH (null rétablit la valeur de l'extraction). Passe par une exception. */
-export function setForfait(nni: string, v: boolean | null, notify: Notify, motif = '') {
-  if (user().role !== 'rh' || !EMP[nni]) return;
-  if (!canEditExceptions()) {
-    notify(EXC_CLOSED);
-    return;
-  }
-  if (v == null) {
-    const x = excOf(nni, 'fj');
-    if (x) removeExc(x.id, notify);
-    else if (S.fj?.[nni] != null) {
-      snap();
-      delete S.fj[nni];
-      save();
-      notify('Temps de travail repris de l’extraction.', true);
-    }
-    return;
-  }
-  addExc({ nni, k: 'fj', v, motif }, notify);
-}
 
 export const isMod = (m: Measure) => m.st === 'transmise' && m.sent !== undefined && m.sent !== m.val;
 export function disp(t: MType, v: number | boolean | undefined, nni: string) {
@@ -908,8 +753,8 @@ export const scopeMeasures = () => {
   const t = scopeTeams();
   return Object.values(S.m).filter((m) => EMP[m.nni] && t.includes(EMP[m.nni].team) && visible(m));
 };
-/** La mesure compte-t-elle dans son enveloppe ? Non si la règle de son type ou une exception RH l'en sort. */
-export const compte = (m: Measure) => regle(m).env && !excOf(m.nni, 'env', m.t);
+/** La mesure compte-t-elle dans son enveloppe ? Non si la règle de son type l'en sort. */
+export const compte = (m: Measure) => regle(m).env;
 /** Dotation, proposé et validé d'un dispositif sur un ensemble d'équipes. */
 export function env(teamIds: string[], k: EnvKey): EnvTotals {
   let dot = 0,
@@ -951,10 +796,10 @@ export function canEdit(nni: string, t: MType) {
     m = gm(nni, t);
   if (camp().statut !== 'ouverte') return false;
   // la réserve CODIR est attribuée directement : elle reste modifiable par la Direction et les RH
-  if (t === 'rs') return canRes() && !EMP[nni].ns && !exclu(nni);
+  if (t === 'rs') return canRes() && !EMP[nni].ns;
   if (m && m.st === 'validee') return false;
-  if (exclu(nni)) return false;
-  if (t === 'jd' && !jddOk(nni) && !(m && m.val)) return false;
+  // primes : seules celles du profil ; une prime déjà saisie hors profil reste visible et peut être retirée
+  if ((t === 'pp' || t === 'pe' || t === 'jd') && !primeOk(nni, t) && !(m && m.val)) return false;
   if (u.role === 'manager')
     return (
       myTeams(u).includes(EMP[nni].team) &&
@@ -976,10 +821,8 @@ export const yearFrac = (d: string) => {
 /** Surcoût annuel brut en année pleine d'une mesure pérenne. */
 export const deltaFull = (m: Measure) => {
   const e = EMP[m.nni],
-    k = e.coeff || 1;
+    k = kSal(e);
   if (!inCamp(m)) return 0;
-  const f = m.val && m.t !== 'ai' ? excOf(m.nni, 'montant', m.t) : undefined;
-  if (f) return Math.round(+(f.v as number) || 0);
   if (m.t === 'ai') return Math.round(+m.val || 0);
   if (m.t === 'gf') return m.val ? Math.round((sal(lvl(e.nr, 2), e.ech) - sal(e.nr, e.ech)) * k) : 0;
   if (m.t === 'rs') {
@@ -1032,7 +875,7 @@ export interface Projection {
 export function projection(nni: string, valOnly = false): Projection {
   const e = EMP[nni],
     y = Y(),
-    k = e.coeff || 1,
+    k = kSal(e),
     K = 1 + snb() / 100,
     d0 = `${y}-01-01`;
   const pick = (t: MType) => {
@@ -1119,7 +962,7 @@ export function primeA1(nni: string, t: 'pp' | 'pe'): { eur: number; pct: number
       eur = eur0 ?? (b * pctOf(tx0 || 0)) / 100;
     return { eur: Math.round(eur), pct: tx0 != null ? pctOf(tx0) : b ? (eur / b) * 100 : 0 };
   }
-  const re = t === 'pp' ? /^Prime de performance ([\d\s\u202f\u00a0]+) €/ : /^Prime exceptionnelle ([\d\s\u202f\u00a0]+) €/;
+  const re = t === 'pp' ? /^(?:Prime de performance|RVI) ([\d\s\u202f\u00a0]+) €/ : /^(?:Prime exceptionnelle|PVPA) ([\d\s\u202f\u00a0]+) €/;
   const h = e.hist.find((x) => +x[0] === Y() - 1 && re.test(x[1]));
   if (!h) return null;
   const eur = +h[1].match(re)![1].replace(/\D/g, '');
@@ -1196,16 +1039,386 @@ export function setPlageCible(nni: string, m3e: string, notify: Notify) {
   notify(plageChg(nni) ? 'Changement de plage, à valider par les RH.' : 'Plage enregistrée.', true);
 }
 
-/** Taux d'enveloppe de RVI par dispositif, par défaut (repris de l'outil Excel actuel). */
-export const RVI_TAUX: Record<string, number> = { RPC: 8, RPM: 6, RPEM: 3.5, PAC: 4, PC2A: 5, ICH: 10 };
-export const rviTaux = (d: string) => camp().rvi?.[d] ?? RVI_TAUX[d] ?? 0;
-export function setRviTaux(d: string, v: number) {
-  snap();
+/* ---------- référentiel de l'année : onglet Data du fichier Paramètre (spec 003) ---------- */
+
+const REF_DEF = ref0();
+/** Référentiel d'une campagne : le sien s'il a été importé ou modifié, sinon les valeurs du fichier 2026. */
+export const refC = (c: Campaign | undefined = S ? camp() : undefined): Referentiel => c?.ref || REF_DEF;
+/** L'administrateur et les RH modifient le référentiel, campagne non clôturée (RG-131). */
+export const canRef = () => canAdm() && camp().statut !== 'cloturee';
+/** Référentiel modifiable de la campagne en cours (copie des valeurs par défaut au premier changement). */
+function refMut(): Referentiel {
   const c = camp();
-  c.rvi = { ...(c.rvi || {}), [d]: Math.max(0, Math.min(30, v)) };
-  trace(`Mesures salariales · taux de RVI ${d} : ${frDec(c.rvi[d])} %`);
-  save();
+  if (!c.ref) c.ref = structuredClone(REF_DEF);
+  return c.ref;
 }
+/** Applique un changement du référentiel : contrôle des droits, annulation, historique, barème recalculé. */
+function refSet(txt: string, f: (r: Referentiel) => void): boolean {
+  if (!canRef()) return false;
+  snap();
+  f(refMut());
+  trace(`Référentiels · ${txt}`);
+  applyCamp();
+  save();
+  return true;
+}
+const borne = (v: number, a: number, b: number) => Math.max(a, Math.min(b, isFinite(v) ? v : a));
+export const setRefSnb = (v: number) => refSet(`SNB de base : ${frDec(v)} €`, (r) => (r.snb = borne(v, 1, 10000)));
+export const setCoeffNR = (nr: number, v: number) =>
+  refSet(`coefficient du NR ${nr} : ${frDec(v)}`, (r) => (r.coeffNR[nr] = borne(v, 1, 10000)));
+export const setCoeffEch = (e: number, v: number) =>
+  refSet(`coefficient de l’échelon ${e} : ${frDec(v)}`, (r) => (r.coeffEch[e] = borne(v, 0.1, 10)));
+export const setNrGF = (gf: number, f: 'min' | 'max', v: number) =>
+  refSet(`GF ${gf}, NR ${f === 'min' ? 'mini' : 'maxi'} : ${Math.round(v)}`, (r) => {
+    r.nrGF[gf] = { ...(r.nrGF[gf] || { min: 0, max: 370 }), [f]: borne(Math.round(v), 0, 1000) };
+  });
+export const setDisp = (d: string, f: 'taux' | 'max' | 'rub', v: string | number) =>
+  refSet(`${d}, ${f === 'taux' ? 'taux' : f === 'max' ? 'taux maximum' : 'rubrique de paie'} : ${typeof v === 'number' ? frDec(v) : v}`, (r) => {
+    const x = (r.disp[d] = r.disp[d] || { taux: 0, max: 15, rub: '' });
+    if (f === 'rub') x.rub = String(v).trim();
+    else x[f] = borne(+v, 0, 100);
+    // le taux du référentiel remplace l'ancien réglage par campagne
+    if (f === 'taux' && camp().rvi) delete camp().rvi![d];
+  });
+export const setPasNR = (v: number) => refSet(`pas NR moyen : ${frDec(v)} %`, (r) => (r.pasNR = borne(v, 0, 100)));
+export const setBasSalaire = (v: number) =>
+  refSet(`plafond bas salaire : ${v > 0 ? fE(v) : 'non renseigné'}`, (r) => (r.basSalaire = borne(Math.round(v), 0, 1e7)));
+export const setAge = (code: string, f: 'min' | 'lib', v: string | number) =>
+  refSet(`tranche d’âge ${code} : ${v}`, (r) => {
+    const t = r.ages.find((a) => a.code === code);
+    if (!t) return;
+    if (f === 'lib') t.lib = String(v).trim() || t.lib;
+    else t.min = borne(Math.round(+v), 0, 100);
+  });
+export const setCsp = (k: 'em' | 'cadre', unite: string, v: string) =>
+  !DEMO_PUBLIQUE &&
+  refSet(`CSP ${k === 'em' ? 'exécution-maîtrise' : 'cadres'} de l’unité ${unite} : ${v.trim() || 'aucun'}`, (r) => {
+    r.csp = r.csp || { em: {}, cadre: {} };
+    if (v.trim()) r.csp[k][unite] = v.trim();
+    else delete r.csp[k][unite];
+  });
+export const setMotifs = (l: string[]) =>
+  refSet('motifs d’anomalie', (r) => (r.motifs = [...new Set(l.map((x) => x.trim()).filter(Boolean))]));
+export const setTuto = (i: number, f: 'lib' | 'url', v: string) =>
+  !DEMO_PUBLIQUE &&
+  !(f === 'url' && v.trim() && !/^https:\/\//i.test(v.trim())) &&
+  refSet(`lien d’aide ${i + 1}`, (r) => {
+    r.tutos = r.tutos || [];
+    const t = (r.tutos[i] = r.tutos[i] || { lib: '', url: '' });
+    t[f] = v.trim();
+    r.tutos = r.tutos.filter((x) => x.lib || x.url);
+  });
+
+/** Bilan d'un import du fichier Paramètre : une ligne par partie qui change, avant et après. */
+export function bilanParametres(l: LectureParametres): string[] {
+  const r = refC(),
+    out: string[] = [];
+  const nb = (o: object | undefined) => Object.keys(o || {}).length;
+  const diff = <T,>(a: Record<string, T>, b: Record<string, T>) =>
+    Object.keys({ ...a, ...b }).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).length;
+  if (l.snb != null)
+    out.push(l.snb === r.snb && l.annee === r.annee ? `SNB ${l.annee} : ${frDec(l.snb)} €, inchangé.` : `SNB : ${frDec(r.snb)} € (${r.annee}) devient ${frDec(l.snb)} € (${l.annee ?? r.annee}).`);
+  if (l.coeffNR) out.push(`Coefficients par NR : ${nb(l.coeffNR)} niveaux, ${diff(r.coeffNR, l.coeffNR)} modifié(s).`);
+  if (l.coeffEch) out.push(`Coefficients par échelon : ${nb(l.coeffEch)} échelons, ${diff(r.coeffEch, l.coeffEch)} modifié(s).`);
+  if (l.nrGF) out.push(`NR mini et maxi : ${nb(l.nrGF)} GF, ${diff(r.nrGF, l.nrGF)} modifié(s).`);
+  if (l.disp)
+    out.push(
+      `Taux des primes : ${Object.entries(l.disp)
+        .map(([d, x]) => `${d} ${frDec(x.taux)} % (max. ${frDec(x.max)} %)${r.disp[d] && r.disp[d].taux !== x.taux ? `, avant ${frDec(r.disp[d].taux)} %` : ''}`)
+        .join(' ; ')}.`,
+    );
+  if (l.plages) out.push(`Plages M3E : ${l.plages.length} positions, ${l.plages.filter((p) => !plages().some((q) => q.m3e === p.m3e && q.min === p.min && q.max === p.max)).length} modifiée(s).`);
+  if (l.pasNR != null) out.push(`Pas NR moyen : ${frDec(l.pasNR)} %.`);
+  if (l.basSalaire != null) out.push(`Plafond bas salaire : ${l.basSalaire > 0 ? fE(l.basSalaire) : 'non renseigné dans le fichier'}.`);
+  if (l.ages) out.push(`Tranches d’âge : ${l.ages.length}.`);
+  if (l.csp) out.push(`Unités et CSP : ${new Set([...Object.keys(l.csp.em), ...Object.keys(l.csp.cadre)]).size} unités.`);
+  if (l.motifs) out.push(`Motifs d’anomalie : ${l.motifs.length}.`);
+  if (l.tutos) out.push(`Liens d’aide : ${l.tutos.length}.`);
+  return out;
+}
+
+/** Remplace les parties lues du référentiel par celles du fichier (RG-132). Les salariés et les mesures ne changent pas. */
+export function commitParametres(file: string, l: LectureParametres): boolean {
+  if (DEMO_PUBLIQUE || !canRef()) return false;
+  snap();
+  const r = refMut(),
+    c = camp();
+  const { plages: pl, ...rest } = l;
+  Object.assign(r, structuredClone(rest));
+  if (pl) c.plages = pl;
+  // les taux du fichier font foi : les anciens réglages par campagne sont abandonnés
+  if (l.disp) delete c.rvi;
+  r.src = { file, at: now() };
+  trace(`Référentiels · fichier Paramètre importé (${file})`);
+  applyCamp();
+  save();
+  return true;
+}
+
+/** Dispositifs de RVI du référentiel (hors PVPA), complétés par ceux rencontrés dans l'extraction. */
+export const dispositifsRVI = () =>
+  [...new Set([...Object.keys(refC().disp).filter((d) => d !== PVPA), ...E.map((x) => x.rvid || '').filter(Boolean)])].sort();
+/** Taux d'enveloppe de RVI par dispositif : le taux réglementaire du référentiel. */
+export const RVI_TAUX: Record<string, number> = Object.fromEntries(
+  Object.entries(REF_DEF.disp).filter(([d]) => d !== PVPA).map(([d, x]) => [d, x.taux]),
+);
+export const rviTaux = (d: string) => camp().rvi?.[d] ?? refC().disp[d]?.taux ?? 0;
+export function setRviTaux(d: string, v: number) {
+  setDisp(d, 'taux', Math.max(0, Math.min(30, v)));
+}
+/** Taux maximum d'une prime pour un salarié : celui de son dispositif de RVI, ou celui de la PVPA (RG-135). */
+export function tauxMax(nni: string, t: MType): { max: number; d: string } | null {
+  const e = EMP[nni];
+  if (!e) return null;
+  const d = t === 'pp' ? dispRVI(nni) : t === 'pe' ? primePV(nni) || PVPA : '';
+  const x = d ? refC().disp[d] : undefined;
+  return x && x.max > 0 ? { max: x.max, d: libPrime(d) } : null;
+}
+
+/* ---------- profils de primes (spec 004) ---------- */
+
+/** Prime « JDD » des profils : les jours de déplacement, comptés dans l'enveloppe PVPA. */
+export const JDD = 'JDD';
+/** Profils fictifs de la démonstration (aucun profil n'est livré en entreprise). */
+export const PROFILS_DEMO = (): Profil[] => [
+  { id: 'p-fj', nom: 'Cadre au forfait jours', regle: { statut: 'st', fj: true }, primes: ['RPC', PVPA], demo: true },
+  { id: 'p-c99', nom: 'Cadre 99', regle: { statut: 'st', college: 'cadre', fj: false }, primes: ['RPEM', PVPA, JDD], demo: true },
+  { id: 'p-em', nom: 'Exécution-maîtrise', regle: { statut: 'st', fj: false }, primes: ['RPEM', PVPA, JDD], demo: true },
+];
+export const profils = (): Profil[] => S?.profils || [];
+const sansAccent = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+/** Le salarié répond-il à la règle d'un profil ? Chaque critère renseigné doit correspondre (RG-142). */
+export function regleOk(e: Employee, r: RegleProfil): boolean {
+  if (r.statut && (r.statut === 'ns') !== !!e.ns) return false;
+  if (r.fj != null && forfait(e.nni) !== r.fj) return false;
+  if (r.college) {
+    const c = e.college ? sansAccent(e.college).startsWith('cadre') : forfait(e.nni);
+    if ((r.college === 'cadre') !== c) return false;
+  }
+  if (r.rvid && sansAccent(e.rvid || '') !== sansAccent(r.rvid)) return false;
+  return true;
+}
+/** Profil d'un salarié : la correction des RH, sinon le premier profil dont la règle correspond (RG-142). */
+export function profilOf(nni: string): Profil | null {
+  const e = EMP[nni];
+  if (!e) return null;
+  const c = S?.profEmp?.[nni];
+  if (c != null) return profils().find((p) => p.id === c) || null;
+  return profils().find((p) => regleOk(e, p.regle)) || null;
+}
+/** Le profil du salarié vient-il d'une correction des RH ? */
+export const profilCorrige = (nni: string) => S?.profEmp?.[nni] != null;
+/** Primes du profil d'un salarié qui existent dans le catalogue (et « JDD »). */
+export const primesOf = (nni: string): string[] => {
+  const p = profilOf(nni),
+    D = refC().disp;
+  return p ? p.primes.filter((d) => d === JDD || D[d]) : [];
+};
+const primeEnv = (nni: string, env: 'rvi' | 'pvpa') =>
+  primesOf(nni).find((d) => d !== JDD && envPrime(d, refC().disp[d]) === env) || '';
+/** Prime de RVI du salarié selon son profil. */
+export const primeRVI = (nni: string) => primeEnv(nni, 'rvi');
+/** Prime de l'enveloppe PVPA du salarié selon son profil. */
+export const primePV = (nni: string) => primeEnv(nni, 'pvpa');
+/** Dispositif de RVI d'un salarié : celui de son profil, qui fait foi, sinon celui de l'extraction. */
+export const dispRVI = (nni: string) => (profilOf(nni) ? primeRVI(nni) : EMP[nni]?.rvid || '');
+/** Le manager peut-il proposer cette prime au salarié ? Seules les primes de son profil (RG-143). */
+export function primeOk(nni: string, t: MType): boolean {
+  if (t === 'pp') return !!primeRVI(nni);
+  if (t === 'pe') return !!primePV(nni);
+  if (t === 'jd') return primesOf(nni).includes(JDD);
+  return true;
+}
+/** Libellé de la prime d'un salarié : le dispositif (« RPC », « PVPA »), sinon l'enveloppe. */
+export function primeLib(nni: string, t: MType): string {
+  const d = t === 'pp' ? primeRVI(nni) || EMP[nni]?.rvid : t === 'pe' ? primePV(nni) : '';
+  return d ? libPrime(d) : TYPES[t].lib;
+}
+/** Les RH et l'administrateur gèrent les profils et les primes, campagne non clôturée (RG-141). */
+export const canProf = () => canRef();
+function profMut(txt: string, f: (l: Profil[]) => void): boolean {
+  if (!canProf()) return false;
+  snap();
+  S.profils = profils().map((p) => ({ ...p, regle: { ...p.regle }, primes: [...p.primes] }));
+  f(S.profils);
+  trace(`Profils · ${txt}`);
+  save();
+  return true;
+}
+export function addProfil(nom: string): string | null {
+  const n = nom.trim();
+  if (!n) return null;
+  const id = 'p-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  return profMut(`création du profil « ${n} »`, (l) => l.push({ id, nom: n, regle: {}, primes: [] })) ? id : null;
+}
+export const renameProfil = (id: string, nom: string) =>
+  !!nom.trim() && profMut(`profil renommé « ${nom.trim()} »`, (l) => l.forEach((p) => p.id === id && (p.nom = nom.trim())));
+export const setRegleProfil = <K extends keyof RegleProfil>(id: string, k: K, v: RegleProfil[K] | undefined) =>
+  profMut(`règle du profil « ${profils().find((p) => p.id === id)?.nom} »`, (l) => {
+    const p = l.find((x) => x.id === id);
+    if (!p) return;
+    if (v == null || v === '') delete p.regle[k];
+    else p.regle[k] = v;
+  });
+export const togglePrime = (id: string, d: string, on: boolean) =>
+  profMut(`profil « ${profils().find((p) => p.id === id)?.nom} » : ${libPrime(d)} ${on ? 'cochée' : 'décochée'}`, (l) => {
+    const p = l.find((x) => x.id === id);
+    if (!p) return;
+    p.primes = on ? [...new Set([...p.primes, d])] : p.primes.filter((x) => x !== d);
+  });
+export const moveProfil = (id: string, dir: -1 | 1) =>
+  profMut('ordre des profils', (l) => {
+    const i = l.findIndex((p) => p.id === id),
+      j = i + dir;
+    if (i < 0 || j < 0 || j >= l.length) return;
+    [l[i], l[j]] = [l[j], l[i]];
+  });
+export const delProfil = (id: string) =>
+  profMut(`suppression du profil « ${profils().find((p) => p.id === id)?.nom} »`, (l) => {
+    const i = l.findIndex((p) => p.id === id);
+    if (i >= 0) l.splice(i, 1);
+    if (S.profEmp) for (const n in S.profEmp) if (S.profEmp[n] === id) delete S.profEmp[n];
+  });
+/** Correction RH du profil d'un salarié (null : retour à la règle ; '' : aucun profil). Conservée au réimport. */
+export function setProfilEmp(nnis: string[], id: string | null): boolean {
+  const l = nnis.filter((n) => EMP[n]);
+  if (!l.length || (id && !profils().some((p) => p.id === id))) return false;
+  const nom = id == null ? 'selon la règle' : id ? `« ${profils().find((p) => p.id === id)!.nom} »` : 'aucun profil';
+  if (!canProf()) return false;
+  snap();
+  S.profEmp = S.profEmp || {};
+  l.forEach((n) => (id == null ? delete S.profEmp![n] : (S.profEmp![n] = id)));
+  trace(`Profils · ${l.length === 1 ? EMP[l[0]].nom : l.length + ' salariés'} : ${nom}`);
+  save();
+  return true;
+}
+/** Ajoute une prime au catalogue (RH) : enveloppe RVI ou PVPA, taux et taux maximum (RG-140). */
+export function addPrime(nom: string, env: 'rvi' | 'pvpa', taux: number, max: number, rub: string): boolean {
+  const d = nom.trim();
+  if (!d || d === JDD || refC().disp[d]) return false;
+  return refSet(`prime « ${d} » créée`, (r) => {
+    r.disp[d] = { taux: borne(taux, 0, 100), max: borne(max || 15, 0, 100), rub: rub.trim(), env, rh: true };
+  });
+}
+/** Retire une prime créée par les RH (les primes du fichier restent). */
+export function delPrime(d: string): boolean {
+  if (!refC().disp[d]?.rh) return false;
+  return refSet(`prime « ${d} » retirée`, (r) => {
+    delete r.disp[d];
+  });
+}
+/** Salariés sans profil, à rattacher par les RH (RG-143). */
+export const sansProfil = (ids?: string[]) => E.filter((e) => (!ids || ids.includes(e.team)) && !profilOf(e.nni));
+
+/**
+ * Bornes du NR par GF (RG-134) : refuse une mesure dont le NR obtenu dépasse le NR maxi du GF obtenu, ou dont le
+ * changement de GF laisse le NR sous le NR mini du nouveau GF. Renvoie le message de refus, ou null.
+ */
+export function horsBornes(nni: string, t: MType, v: number | boolean): string | null {
+  if (!v || (t !== 'nr' && t !== 'gf' && t !== 'rs')) return null;
+  const e = EMP[nni];
+  if (!e || e.ns) return null;
+  const val = (x: MType) => (x === t ? v : vc(nni, x));
+  const gfOn = !!val('gf'),
+    gfA = e.gf + (gfOn ? 1 : 0),
+    nrA = lvl(lvl(gfOn ? lvl(e.nr, 2) : e.nr, +val('nr') || 0), +val('rs') || 0),
+    b = refC().nrGF[gfA];
+  if (!b) return null;
+  if (nrA > b.max && nrA > e.nr) return `Mesure refusée : le NR ${nrA} dépasse le NR maxi du GF ${gfA} (${b.max}).`;
+  if (gfOn && nrA < b.min) return `Mesure refusée : le NR ${nrA} reste sous le NR mini du GF ${gfA} (${b.min}).`;
+  return null;
+}
+
+/** Tranche d'âge d'un salarié (RG-137). */
+export const trancheEmp = (nni: string): TrancheAge | null => (EMP[nni] ? trancheOf(refC().ages, age(nni)) : null);
+/** Salaire annuel calculé d'un statutaire (barème × 13, temps de travail et majoration compris). */
+export const salCalc = (e: Employee) => (e.ns ? e.fixe : Math.round(sal(e.nr, e.ech) * kSal(e)));
+/** Bas salaire : statutaire dont le salaire annuel calculé est sous le plafond des RH (RG-136). */
+export const basSalaire = (nni: string) => {
+  const e = EMP[nni],
+    p = refC().basSalaire;
+  return !!e && !e.ns && p > 0 && salCalc(e) < p;
+};
+/** CSP d'un salarié : selon son unité et son collège (cadre ou exécution-maîtrise). Null sans table (RG-138). */
+export function cspOf(nni: string): string | null {
+  const t = refC().csp,
+    e = EMP[nni];
+  if (!t || !e) return null;
+  const cadre = e.college ? /^cadre/i.test(e.college.normalize('NFD').replace(/[\u0300-\u036f]/g, '')) : forfaitBase(nni);
+  return (cadre ? t.cadre : t.em)[(e.uniteCode || '').toUpperCase()] || null;
+}
+/** Colonnes attendues pour le repérage « Champ manquant », avec leur libellé dans l'extraction. */
+const CHAMPS: [keyof Employee, string][] = [
+  ['rvid', 'Dispositif de RVI'],
+  ['college', 'Collège'],
+  ['age', 'Âge'],
+  ['uniteCode', 'Unité (Code)'],
+];
+let champsCache: { n: number; first: string; set: Set<string> } | null = null;
+/** Colonnes renseignées pour au moins un salarié : une colonne absente de l'extraction ne signale personne. */
+function champsPresents(): Set<string> {
+  if (!champsCache || champsCache.n !== E.length || champsCache.first !== E[0]?.nni) {
+    const set = new Set<string>();
+    CHAMPS.forEach(([k]) => E.some((e) => e[k] != null && e[k] !== '') && set.add(k as string));
+    champsCache = { n: E.length, first: E[0]?.nni || '', set };
+  }
+  return champsCache.set;
+}
+/**
+ * Motifs repérés seuls d'après l'extraction (RG-139), visibles des RH seulement : champ manquant, non statutaire,
+ * butée de plage, bas salaire, longue maladie.
+ */
+export function motifsRH(nni: string): string[] {
+  const e = EMP[nni];
+  if (!e) return [];
+  const out: string[] = [];
+  if (S.imp) {
+    const p = champsPresents(),
+      miss = CHAMPS.filter(([k]) => p.has(k as string) && (e[k] == null || e[k] === '')).map(([, l]) => l);
+    if (miss.length) out.push(`Champ manquant : ${miss.join(', ')}`);
+  }
+  if (e.ns) out.push('Non statutaire');
+  else {
+    const p = plageOf(nni);
+    if (p && e.gf >= p.max) out.push(`Butée de plage (GF ${e.gf}, plage ${p.m3e})`);
+    if (basSalaire(nni)) out.push('Bas salaire');
+  }
+  if (e.lmal) out.push(`Long malade (depuis le ${fD(e.lmal)})`);
+  // profils de primes (RG-143)
+  const p = profilOf(nni);
+  if (!p) out.push('Sans profil de primes');
+  else {
+    const d = primeRVI(nni);
+    if (d && e.rvid && sansAccent(e.rvid) !== sansAccent(d)) out.push(`Dispositif ${d} du profil, ${e.rvid} dans l’extraction`);
+  }
+  const hors = (['pp', 'pe', 'jd'] as MType[]).filter((t) => vc(nni, t) && !primeOk(nni, t));
+  if (hors.length) out.push(`Prime hors profil : ${hors.map((t) => (t === 'jd' ? 'JDD' : TYPES[t].lib)).join(', ')}`);
+  return out;
+}
+/** Les repérages sont réservés aux RH et à l'administrateur. */
+export const voitMotifs = () => canAdm();
+
+/** Mesures et bénéficiaires par tranche d'âge, sur le périmètre affiché (reporting RH). */
+export function parTranche(): { code: string; lib: string; n: number; ben: number; full: number; pr: number }[] {
+  const rows = refC()
+    .ages.slice()
+    .sort((a, b) => a.min - b.min)
+    .map((a) => ({ code: a.code, lib: a.lib, n: 0, ben: 0, full: 0, pr: 0 }));
+  const sans = { code: '', lib: 'Âge inconnu', n: 0, ben: 0, full: 0, pr: 0 };
+  scopeEmps().forEach((e) => {
+    const t = trancheEmp(e.nni),
+      row = rows.find((r) => r.code === t?.code) || sans;
+    row.n++;
+    const ms = measuresOf(e.nni).filter((m) => inCamp(m) && m.val);
+    if (ms.length) row.ben++;
+    ms.forEach((m) => {
+      if (m.t === 'pp' || m.t === 'pe' || m.t === 'jd') row.pr += amount(m);
+      else row.full += deltaFull(m);
+    });
+  });
+  return [...rows, ...(sans.n ? [sans] : [])].filter((r) => r.n);
+}
+
 /** F, H ou '' à partir de la colonne Sexe. */
 export const sexeOf = (e: Employee) => {
   const x = (e.sexe || '').trim().toLowerCase();
@@ -1237,14 +1450,14 @@ export function dash(ids: string[]): Dash {
     gl = env(ids, 'gl');
   const consEur = sum(ms.filter((m) => m.t === 'nr' || m.t === 'gf').map(deltaFull));
   // RVI : un bloc par dispositif présent, sinon l'enveloppe de prime telle que paramétrée
-  const disp = [...new Set(emps.map((e) => e.rvid || '').filter(Boolean))].sort();
+  const disp = [...new Set(emps.map((e) => dispRVI(e.nni)).filter(Boolean))].sort();
   const pp = ms.filter((m) => m.t === 'pp');
   const masse = sum(emps.map((e) => e.fixe)),
     masseRvi = sum(emps.map((e) => primeBase(e.nni, 'pp'))),
     massePv = sum(emps.map((e) => primeBase(e.nni, 'pe')));
   const rvi = disp.length
     ? disp.map((k) => {
-        const es = emps.filter((e) => e.rvid === k),
+        const es = emps.filter((e) => dispRVI(e.nni) === k),
           mk = sum(es.map((e) => primeBase(e.nni, 'pp'))),
           taux = rviTaux(k);
         return {
@@ -1253,7 +1466,7 @@ export function dash(ids: string[]): Dash {
           masse: mk,
           taux,
           dot: Math.round((mk * taux) / 100),
-          cons: sum(pp.filter((m) => EMP[m.nni].rvid === k).map((m) => +m.val)),
+          cons: sum(pp.filter((m) => dispRVI(m.nni) === k).map((m) => +m.val)),
         };
       })
     : [
@@ -1303,7 +1516,7 @@ export function newSit(nni: string): NewSit {
     gf: e.gf + (vc(nni, 'gf') ? 1 : 0),
     nr,
     u,
-    fixe: e.fixe + Math.round((sal(nr, e.ech) - sal(e.nr, e.ech)) * (e.coeff || 1)),
+    fixe: e.fixe + Math.round((sal(nr, e.ech) - sal(e.nr, e.ech)) * kSal(e)),
   };
 }
 export interface Pill {
@@ -1315,7 +1528,6 @@ export type RowKey = 'todo' | 'none' | 'draft' | 'sent' | 'back' | 'mod' | 'val'
 /** Où en est un salarié : à examiner, sans mesure, brouillon, en validation, renvoyé, validé. */
 export function stEmp(nni: string): Pill & { k: RowKey } {
   const ms = liveMeasures(nni);
-  if (!ms.length && exclu(nni)) return { l: 'Exclu de la campagne', c: 'rev', k: 'none' };
   if (!ms.length) return isRev(nni) ? { l: 'Sans mesure', c: 'rev', k: 'none' } : { l: 'À examiner', c: '', k: 'todo' };
   if (ms.some((m) => m.st === 'renvoyee')) return { l: 'À corriger', c: 'rv', k: 'back' };
   // une mesure modifiée après envoi est aussi « transmise » : la tester d'abord, sinon l'état n'apparaît jamais
@@ -1393,13 +1605,13 @@ function seed(): AppState {
   add('H28761', 'nr', 2, '2027-04-01', 'validee', { ok: 1 });
   add('H70533', 'pp', 1200, P, 'validee', { ok: 1 });
   add('H45190', 'nr', 1, '2027-07-01', 'transmise');
-  add('H45190', 'pe', 1500, P, 'transmise');
+  add('H45190', 'pe', 1000, P, 'transmise');
   add('H45190', 'pp', 1700, P, 'transmise');
   add('H39624', 'gf', true, J, 'transmise');
   add('H39624', 'pp', 1100, P, 'transmise');
   add('H58812', 'nr', 2, J, 'transmise');
   add('H58812', 'pp', 4800, P, 'transmise');
-  add('H58812', 'pe', 2000, P, 'transmise', { rh: 'Motif de la prime exceptionnelle non renseigné.' });
+  add('H58812', 'pe', 2000, P, 'transmise', { rh: 'Motif de la PVPA non renseigné.' });
   add('H41907', 'nr', 1, J, 'brouillon');
   add('H41907', 'pp', 1500, P, 'brouillon');
   add('H36254', 'pp', 3600, P, 'brouillon');
@@ -1465,6 +1677,7 @@ function seed(): AppState {
     store: {},
     del: [{ team: 'expl', a: 'sf', t: 'saisie', du: '2026-12-07', au: '2027-01-22', m: 'Congés de Bastien Leroux' }],
     m,
+    profils: PROFILS_DEMO(),
     com: {
       H40218: 'Pilote la révision des pompes du circuit secondaire. Très bons retours des équipes de quart.',
       H58812:
@@ -1534,7 +1747,7 @@ export function applyImport() {
       ech: echOfImport(x),
       fixe: 0,
     };
-    e.fixe = e.masse ? Math.round(e.masse) : Math.round(sal(e.nr, e.ech) * (e.coeff || 1));
+    e.fixe = e.masse ? Math.round(e.masse) : Math.round(sal(e.nr, e.ech) * kSal(e));
     E.push(e);
   });
   TEAMS.length = 0;
@@ -1607,7 +1820,9 @@ export const save = () => {
 
 /** Recharge les référentiels qui dépendent de S (import, grille, organisation). */
 export function hydrate() {
-  setGrid(S.grid);
+  // l'ancienne grille collée à la main n'est plus utilisée : le barème vient du référentiel de la campagne
+  S.grid = null;
+  setGrid(gridFromRef(refC(camp())));
   if (S.imp) applyImport();
   else restoreDemo();
   refix();
@@ -1637,15 +1852,14 @@ export function load() {
     s = seed();
   }
   S = s;
-  // corrections de forfait jours d'avant les exceptions : reprises comme exceptions RH
-  if (S.fj && Object.keys(S.fj).length) {
-    S.exc = S.exc || [];
-    Object.entries(S.fj).forEach(([nni, v]) => {
-      if (!S.exc!.some((x) => x.nni === nni && x.k === 'fj'))
-        S.exc!.push({ id: 'fj-' + nni, nni, k: 'fj', v, motif: 'Correction RH (reprise)', by: 'RH', at: '' });
-    });
-    delete S.fj;
-  }
+  // spec 004 : les exceptions et les corrections de forfait jours sont effacées, les profils les remplacent
+  delete S.exc;
+  delete S.fj;
+  if (!S.profils) S.profils = S.imp ? [] : PROFILS_DEMO();
+  S.camps.forEach((c) => {
+    if (c.lib?.pp === 'Prime de performance') c.lib.pp = 'RVI';
+    if (c.lib?.pe === 'Prime exceptionnelle') c.lib.pe = 'PVPA';
+  });
   hydrate();
   // un dossier validé jusqu'au bout valide toutes ses mesures (données d'avant ce fonctionnement)
   TEAMS.forEach((t) => {
@@ -1710,6 +1924,17 @@ export type Notify = (msg: string, undoable?: boolean) => void;
 /** Saisie d'une valeur dans le tableau. */
 export function setVal(nni: string, t: MType, v: number | boolean, notify: Notify) {
   if (!canEdit(nni,t)) return false;
+  // NR mini et maxi du GF (RG-134) : contrôle dans le modèle, pas seulement à l'écran
+  const hb = horsBornes(nni, t, v);
+  if (hb) {
+    notify(hb);
+    return false;
+  }
+  // prime hors du profil du salarié : on peut seulement la retirer (RG-143)
+  if (v && (t === 'pp' || t === 'pe' || t === 'jd') && !primeOk(nni, t)) {
+    notify(`${t === 'jd' ? 'JDD' : primeLib(nni, t)} hors du profil de ${EMP[nni].nom} : seule la suppression est possible.`);
+    return false;
+  }
   const k = nni + ':' + t;
   let m = S.m[k];
   const before = m ? m.val : t === 'gf' ? false : 0;
@@ -1723,7 +1948,7 @@ export function setVal(nni: string, t: MType, v: number | boolean, notify: Notif
       t,
       nni,
       val: v,
-      // selon la règle du type de mesure : imposée, à saisir (vide) ou date de la campagne ; forcée par une exception RH
+      // selon la règle du type de mesure : imposée, à saisir (vide) ou date de la campagne
       date: dateDefaut(nni, t),
       st: 'brouillon',
       log: [],
@@ -1788,9 +2013,7 @@ export function setMot(nni: string, t: MType, v: string, notify: Notify) {
   logM(m, 'Type de mesure modifié', b, o.l);
   const r = regle(m),
     d0 = m.date;
-  if (dateForcee(m)) {
-    // date forcée par les RH : le type n'y touche pas
-  } else if (r.date === 'imposee') m.date = `${Y()}-${r.jour || '01-01'}`;
+  if (r.date === 'imposee') m.date = `${Y()}-${r.jour || '01-01'}`;
   else if (r.saisie && m.date) m.date = ''; // pas de date par défaut, le manager la saisit
   else if (!m.date && !r.saisie) m.date = dateDefaut(nni, t, v);
   else if (r.date === 'mois' && m.date) m.date = m.date.slice(0, 8) + '01';
@@ -2115,7 +2338,7 @@ export interface Progress {
 }
 /** Avancement de la campagne sur un ensemble d'équipes. */
 export function progress(teamIds: string[]): Progress {
-  const es = E.filter((e) => teamIds.includes(e.team) && !exclu(e.nni));
+  const es = E.filter((e) => teamIds.includes(e.team));
   const p: Progress = { n: es.length, exam: 0, withM: 0, draft: 0, sent: 0, back: 0, val: 0 };
   es.forEach((e) => {
     const ms = liveMeasures(e.nni);
@@ -2168,7 +2391,8 @@ export function hints(n: string): Hint[] {
 export function tauxDefaut(nni: string, t: 'pp' | 'pe'): number {
   const d = camp().tauxDef || {},
     e = EMP[nni];
-  if (t === 'pp' && d.ppDisp && e?.rvid && rviTaux(e.rvid)) return rviTaux(e.rvid);
+  const dr = e ? dispRVI(e.nni) : '';
+  if (t === 'pp' && d.ppDisp && dr && rviTaux(dr)) return rviTaux(dr);
   return +(d[t] || 0);
 }
 export function setTauxDef(t: 'pp' | 'pe' | 'ppDisp', v: number | boolean) {
@@ -2183,9 +2407,9 @@ export function setTauxDef(t: 'pp' | 'pe' | 'ppDisp', v: number | boolean) {
   );
   save();
 }
-/** Salariés à qui le pré-remplissage d'une prime peut s'appliquer : sans cette prime, non exclus, équipe non verrouillée. */
+/** Salariés à qui le pré-remplissage d'une prime peut s'appliquer : prime de leur profil, pas encore saisie, équipe non verrouillée. */
 export const aPreremplir = (t: 'pp' | 'pe') =>
-  E.filter((e) => !gm(e.nni, t) && !exclu(e.nni) && !locked(e.team) && tauxDefaut(e.nni, t) > 0);
+  E.filter((e) => !gm(e.nni, t) && primeOk(e.nni, t) && !locked(e.team) && tauxDefaut(e.nni, t) > 0);
 /** Primes pré-remplies que le manager n'a pas encore ajustées. */
 export const preremplies = (t: 'pp' | 'pe') =>
   Object.values(S.m).filter((m) => m.t === t && m.def && m.st === 'brouillon' && EMP[m.nni]);
@@ -2266,12 +2490,16 @@ export interface VerifMontant {
   pct: number;
   /** Seuil franchi, en %. */
   seuil: number;
+  /** Refus au taux maximum d'un dispositif (RG-135) : son nom. */
+  dispositif?: string;
 }
 /** Contrôle un montant en euros par rapport aux seuils des RH. */
 export function verifMontant(nni: string, t: MontantType, eur: number): VerifMontant {
   const s = seuilCfg(),
     // sans fixe ni assiette connus (import incomplet), le montant ne peut pas être rapporté : pas de contrôle
     pct = eur > 0 && EMP[nni] && primeBase(nni, t) > 0 ? rate(nni, eur, t) : 0;
+  const mx = t === 'pp' || t === 'pe' ? tauxMax(nni, t) : null;
+  if (mx && pct > mx.max && (!s.plafond || mx.max <= s.plafond)) return { niveau: 'refuse', pct, seuil: mx.max, dispositif: mx.d };
   if (s.plafond && pct > s.plafond) return { niveau: 'refuse', pct, seuil: s.plafond };
   if (s[t] && pct > s[t]) return { niveau: 'verifier', pct, seuil: s[t] };
   return { niveau: 'ok', pct, seuil: 0 };
@@ -2287,7 +2515,8 @@ export function curseurPrime(nni: string, t: 'pp' | 'pe'): { max: number; a1: nu
   const b = EMP[nni] ? primeBase(nni, t) : 0;
   if (!(b > 0)) return null;
   const s = seuilCfg(),
-    pct = s[t] || s.plafond || 15,
+    mx = tauxMax(nni, t)?.max,
+    pct = Math.min(s[t] || s.plafond || 15, mx || Infinity),
     max = Math.max(PAS_CURSEUR, Math.floor((b * pct) / 100 / PAS_CURSEUR) * PAS_CURSEUR),
     a = primeA1(nni, t);
   return { max, a1: a && a.eur > 0 ? a.eur : null };
@@ -2321,7 +2550,11 @@ export function saisirMontant(nni: string, t: MontantType, raw: string, notify: 
   const eur = Math.round(pct ? (primeBase(nni, t) * x) / 100 : x),
     v = verifMontant(nni, t, eur);
   if (v.niveau === 'refuse') {
-    notify(`Montant refusé : ${fP(Math.round(v.pct))} ${baseLib(nni, t)}, au-delà du plafond de ${frDec(v.seuil)} % fixé par les RH.`);
+    notify(
+      v.dispositif
+        ? `Montant refusé : ${frDec(Math.round(v.pct * 10) / 10)} % ${baseLib(nni, t)}, au-delà du taux maximum de ${frDec(v.seuil)} % (${v.dispositif}).`
+        : `Montant refusé : ${fP(Math.round(v.pct))} ${baseLib(nni, t)}, au-delà du plafond de ${frDec(v.seuil)} % fixé par les RH.`,
+    );
     return false;
   }
   // un montant saisi avec des centimes (ou un pourcentage qui en donne) est arrondi à l'euro : le dire
@@ -2333,7 +2566,7 @@ export function saisirMontant(nni: string, t: MontantType, raw: string, notify: 
 /** Alertes d'un salarié statutaire : sans NR ou dans le même GF depuis au moins le seuil réglé. */
 export function empAlerts(n: string): string[] {
   const e = EMP[n];
-  if (!e || e.ns || exclu(n)) return [];
+  if (!e || e.ns) return [];
   const a = alerteCfg(),
     out: string[] = [],
     nr = ancNR(n),
@@ -2461,7 +2694,6 @@ export function deleteCamp(id: string, notify: Notify): boolean {
   if (S.jp) S.jp = S.jp.filter((x) => x.c !== id);
   if (S.rev) delete S.rev[id];
   if (S.ann) delete S.ann[id];
-  if (S.exc) S.exc = S.exc.filter((x) => x.c !== id);
   trace(`Campagne supprimée : ${c.nom}`);
   undo = u;
   save();
@@ -2521,9 +2753,7 @@ export const PHASE_LIB: Record<Phase, string> = {
 export function clotureRestante(c: Campaign) {
   const dossiers = TEAMS.flatMap((t) => {
     const d = c.reviews?.[t.id];
-    const concerne = E.some((e) => e.team === t.id && !(S.exc || []).some(
-      (x) => x.nni === e.nni && x.k === 'exclu' && (!x.c || x.c === c.id)
-    ));
+    const concerne = E.some((e) => e.team === t.id);
     if (d && !d.reason && d.step >= d.route.length) return [];
     if (!d && !concerne) return [];
     return [`${t.nom} · ${!d ? 'non transmis' : d.reason ? 'à corriger par le manager' : 'en attente de ' + reviewerName(d.route[d.step])}`];
@@ -2719,16 +2949,6 @@ export function setEnvParam(k: EnvKey, f: 'pct' | 'ratio', v: number) {
   trace(`Enveloppes · ${ENVS[k].lib} : ${frDec(Math.max(0, v))}${f === 'pct' ? ' % de la masse salariale' : ''}`);
   save();
 }
-/* ---------- barème ---------- */
-
-export function replaceGrid(g: AppState['grid']) {
-  snap();
-  S.grid = g;
-  setGrid(g);
-  refix();
-  save();
-}
-
 /* ---------- import ---------- */
 
 type ImportRes = { emps: ImportData['emps']; pb: string[]; found: number };
@@ -2862,7 +3082,7 @@ function keepByNni<T>(o: Record<string, T> | undefined, keep: Set<string>) {
 
 /**
  * Enregistre un fichier RH. Premier import (données de démonstration en place) : tout repart de zéro.
- * Réimport : les mesures, commentaires, examens, annonces et exceptions des salariés retrouvés sont gardés,
+ * Réimport : les mesures, commentaires, examens, annonces et profils corrigés des salariés retrouvés sont gardés,
  * ainsi que le paramétrage des campagnes et les enveloppes de chaque équipe retrouvée. Les dossiers de validation
  * et délégations repartent de zéro, et les mesures transmises redeviennent des brouillons.
  */
@@ -2905,18 +3125,19 @@ export function commitImport(file: string, sheet: string, res: ImportRes) {
     S.com = keepByNni(S.com, keep)!;
     for (const c in S.rev || {}) S.rev![c] = keepByNni(S.rev![c], keep)!;
     for (const c in S.ann || {}) S.ann![c] = keepByNni(S.ann![c], keep)!;
-    if (S.fj) S.fj = keepByNni(S.fj, keep);
-    if (S.exc) S.exc = S.exc.filter((x) => keep.has(x.nni));
+    // les corrections de profil des RH sont gardées pour les salariés retrouvés (RG-142)
+    if (S.profEmp) S.profEmp = keepByNni(S.profEmp, keep);
   } else {
     S.m = {};
     S.com = {};
     S.store = {};
     S.rev = {};
     S.ann = {};
-    delete S.exc;
-    delete S.fj;
+    delete S.profEmp;
     delete S.jp;
   }
+  // aucun profil n'est livré en entreprise : les profils fictifs de la démo partent au premier import
+  S.profils = profils().filter((p) => !p.demo);
   S.camps.forEach((c) => {
     delete c.reviews; delete c.supervisors; delete c.director;
     if (!reimport) { delete c.nrGroups; delete c.primeSplit; delete c.rep; }
@@ -3147,7 +3368,7 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
     .sort((a, b) => a.nni.localeCompare(b.nni));
   if (k === 'csv')
     return [
-      'NNI;Nom;DUM;SDUM;Service;Équipe;Mesure;Mesure à attribuer;Priorité;Valeur;Date d’effet;Statut;Alertes RH;Exception RH;Motif de l’exception',
+      'NNI;Nom;DUM;SDUM;Service;Équipe;Mesure;Mesure à attribuer;Priorité;Valeur;Date d’effet;Statut;Alertes RH;Profil',
       ...ms.map((m) => {
         const e = EMP[m.nni];
         return [
@@ -3164,14 +3385,15 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
           m.date,
           stM(m).l,
           alerts(m).join(' | '),
-          excsOfM(m).map(excTxt).join(' | '),
-          excsOfM(m).map((x) => x.motif.replace(/[;\n]/g, ' ')).join(' | '),
+          profilOf(m.nni)?.nom || '',
         ].join(';');
       }),
     ].join('\n');
   if (k === 'si') {
-    const v = ms.filter((m) => m.st === 'validee' && inCamp(m)),
-      by: Record<string, Measure[]> = {};
+    const D = refC().disp;
+    // les trois fichiers FG, pour un ensemble de mesures validées
+    const blocs = (v: Measure[]): string[] => {
+    const by: Record<string, Measure[]> = {};
     // une ligne par salarié et par date d'effet : NR et GF à des dates différentes donnent deux lignes
     v.filter((m) => m.t === 'nr' || m.t === 'gf' || m.t === 'rs').forEach((m) => {
       (by[m.nni] = by[m.nni] || []).push(m);
@@ -3191,7 +3413,6 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
         return row.join(';');
       });
     });
-    const RUB: Record<string, number> = { RPC: 312, RPM: 312, RPEM: 92, PAC: 460, PC2A: 460, ICH: 583 };
     const eom = (d: string) => {
       const x = pd(d);
       return new Date(x.getFullYear(), x.getMonth() + 1, 0).toLocaleDateString('sv-SE');
@@ -3206,7 +3427,7 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
           eom(m.date),
           m.date,
           // rubrique de la règle du type de mesure ; RVI sans rubrique réglée : selon le dispositif
-          regle(m).code || (m.t === 'pp' ? RUB[EMP[m.nni].rvid || ''] || 312 : m.t === 'pe' ? '34F' : 'JDD'),
+          regle(m).code || (m.t === 'pp' ? D[dispRVI(m.nni)]?.rub || '312' : m.t === 'pe' ? D[primePV(m.nni) || PVPA]?.rub || '34F' : 'JDD'),
           m.t === 'jd' ? jddEur(m.nni, +m.val) : m.val,
         ].join(';'),
       );
@@ -3236,16 +3457,19 @@ export function exportTxt(k: ExportKind, filter?: ReportFilter) {
       '# FG Non Stat (augmentations individuelles des non statutaires)',
       'NNI;Nom - Prénom;Motif;Salaire de base ETP au 31/12;Nouveau Salaire de base ETP;Date d’effet',
       ...nst,
-      '',
-      '# Exceptions RH (à contrôler avant intégration)',
-      'NNI;Nom - Prénom;Exception;Valeur;Motif;Posée par;Le',
-      ...excs()
-        .filter((x) => inScope(x.nni))
-        .sort((a, b) => a.nni.localeCompare(b.nni))
-        .map((x) =>
-          [x.nni, EMP[x.nni].nom, EXC_LIB[x.k], excVal(x), x.motif.replace(/[;\n]/g, ' '), x.by, x.at].join(';'),
-        ),
-    ].join('\n');
+    ];
+    };
+    const valid = ms.filter((m) => m.st === 'validee' && inCamp(m));
+    // exports de paie découpés par CSP quand le référentiel donne la table des unités (RG-138)
+    const parCsp = refC().csp
+      ? [...new Set(valid.map((m) => cspOf(m.nni) || 'CSP inconnu'))].sort().flatMap((c) => [
+          `## ${c}`,
+          '',
+          ...blocs(valid.filter((m) => (cspOf(m.nni) || 'CSP inconnu') === c)),
+          '',
+        ])
+      : [...blocs(valid), ''];
+    return parCsp.join('\n');
   }
   const b = bilanData('prop'),
     v = bilanData('val'),
@@ -3279,7 +3503,7 @@ export function hist5(n: string): HistRow[] {
   const est = (y: number) => 4 + ECH_SEUILS.filter((t) => age(n) - 23 - (AD - y) >= t).length,
     off = e.ech - est(AD),
     eA = (y: number) => Math.max(4, Math.min(12, est(y) + off)),
-    k = e.coeff || 1;
+    k = kSal(e);
   for (let y = AD; y >= AD - 4; y--) {
     const ev = e.hist.filter((h) => +h[0] === y).map((h) => h[1]),
       ech = eA(y);

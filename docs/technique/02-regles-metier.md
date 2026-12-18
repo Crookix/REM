@@ -57,10 +57,10 @@ Toutes les règles ci-dessous sont **[Existant]** : elles sont codées dans `src
 
 | Id | Règle | Code |
 |---|---|---|
-| RG-30 | On ne modifie une mesure que si la campagne est `ouverte`. Une mesure validée ne se modifie plus (sauf `rs`). Un salarié exclu ne reçoit aucune mesure. | `canEdit` |
+| RG-30 | On ne modifie une mesure que si la campagne est `ouverte`. Une mesure validée ne se modifie plus (sauf `rs`). | `canEdit` |
 | RG-31 | Un **manager** modifie les mesures de ses équipes (et délégations de saisie) tant que le dossier de l'équipe n'est pas verrouillé et que la saisie de sa direction n'est pas fermée (RG-05a, RG-05b) ; sinon, seulement les mesures renvoyées. Un dossier renvoyé reste corrigeable même saisie fermée. Saisie fermée, il peut encore « Valider ma saisie ». | `canEdit`, `locked`, `saisieBloquee` |
 | RG-32 | La personne qui a le dossier en main dans le circuit peut **ajuster une mesure transmise** avant de valider. La modification est journalisée « Modifiée pendant la validation du dossier » et la valeur transmise suit la nouvelle valeur. | `canEdit`, `setVal` |
-| RG-33 | Les JDD ne se proposent qu'aux salariés éligibles (RG-50), sauf pour retirer une valeur existante. | `canEdit` |
+| RG-33 | Les primes (RVI, PVPA) et les JDD ne se proposent que si le profil du salarié les coche (RG-143), sauf pour retirer une valeur existante. | `canEdit`, `setVal`, `primeOk` |
 | RG-34 | Créer une mesure demande une valeur non nulle ; elle naît en `brouillon` avec sa date par défaut et une entrée de journal. Remettre à zéro un brouillon jamais transmis le supprime. | `setVal` |
 | RG-35 | Modifier une valeur efface la décision « passer outre », le marqueur « pré-remplie » et la validation RH du changement de plage (`rhOk`). Si la mesure était transmise et que c'est le manager qui modifie, le journal note « Modifiée après transmission » (statut « Modifiée après envoi »). | `setVal`, `isMod` |
 | RG-36 | Une mesure garde un journal : date, auteur, action, avant, après, justification. | `logM`, `Measure.log` |
@@ -93,24 +93,26 @@ stateDiagram-v2
 | RG-45 | Statut du salarié, dans cet ordre : « Exclu de la campagne », « Sans mesure » (examiné), « À examiner », « Renvoyé », « En validation », « Modifié après envoi », « Brouillon », « Validé », sinon « n sur N validées ». | `stEmp` |
 | RG-46 | Alertes sur une mesure : NR individuel de 3 ou plus (justification attendue) ; changement de GF qui change de plage M3E et n'est pas encore validé par les RH ; anomalie signalée par les RH. | `alerts` |
 
-## 4. Exceptions RH, forfait jours et JDD
+## 4. Profils de primes, forfait jours et JDD (spec 004)
+
+Les exceptions RH (anciennes RG-50 à RG-57 : éligibilité forcée aux JDD, exclusion de la campagne, forfait, date, montant ou enveloppe forcés) sont supprimées le 18 déc. 2026 et effacées des données au chargement. Les profils les remplacent.
 
 | Id | Règle | Code |
 |---|---|---|
-| RG-50 | Éligibilité aux JDD : exception RH si elle existe ; sinon tous les salariés si la règle `jd` dit `tous` ; sinon les salariés **hors forfait jours**. | `jddOk` |
-| RG-51 | Forfait jours : exception RH (ancienne correction), sinon colonne de l'extraction, sinon collège (les cadres sont au forfait), sinon (démo) GF ≥ 12 ou non statutaire. | `forfait` |
+| RG-50 | Éligibilité aux JDD : le profil du salarié coche « JDD » (RG-143). | `jddOk`, `primeOk` |
+| RG-51 | Forfait jours : colonne de l'extraction, sinon collège (les cadres sont au forfait), sinon (démo) GF ≥ 12 ou non statutaire. Plus de correction RH. | `forfait` |
 | RG-52 | Valeur d'un JDD = fixe annuel ÷ 13 ÷ jours de la campagne (21,67 par défaut), arrondie à l'euro pour le total. | `jddJour`, `jddEur` |
-| RG-53 | Seules les RH posent ou retirent une exception, avec un **motif obligatoire**. Les RH ne posent plus que deux genres : `jdd` (éligibilité forcée oui/non) et `exclu` (exclusion de la campagne). Les genres `fj`, `date`, `montant` et `env` restent lus pour les données existantes. | `addExc`, `EXC_POSABLES`, `removeExc` |
-| RG-54 | Une exception vaut pour la campagne courante, sauf si elle est posée comme permanente (`jdd`, `exclu`) ; le forfait jours vaut pour toutes les campagnes. Une nouvelle exception remplace celle du même genre sur la même mesure. | `addExc`, `excOf` |
-| RG-55 | Exclure un salarié est refusé s'il a déjà une mesure retenue dans la campagne. Un salarié exclu sort des compteurs d'avancement et des alertes. | `addExc`, `progress`, `empAlerts` |
-| RG-56 | Une exception peut être posée en lot sur plusieurs salariés ; le résultat donne le nombre posé et les refus. | `addExcs` |
-| RG-57 | Effets des genres hérités : `date` force la date d'effet (même sur une mesure validée) ; `montant` remplace le surcoût annuel d'un NR/GF ou le montant des JDD ; `env` sort la mesure de son enveloppe. | `dateDefaut`, `deltaFull`, `jddEur`, `compte` |
+| RG-140 | Une prime du catalogue a un nom, une enveloppe (RVI ou PVPA), un taux, un taux maximum et une rubrique de paie. Celles du fichier Paramètre viennent de l'import (spec 003) ; les RH et l'administrateur peuvent en créer et retirer celles qu'ils ont créées. | `addPrime`, `delPrime`, `setDisp` |
+| RG-141 | Un profil a un nom, une règle (statut, collège, forfait jours, dispositif de RVI de l'extraction ; critère vide = indifférent) et des primes cochées (catalogue et JDD). Seuls l'administrateur et les RH le gèrent, campagne non clôturée, avec trace dans l'historique. | `canProf`, `addProfil`, `setRegleProfil`, `togglePrime`, `moveProfil`, `delProfil` |
+| RG-142 | Profil d'un salarié : la correction RH si elle existe (un profil ou « aucun »), sinon le premier profil, dans l'ordre de la liste, dont la règle correspond ; sinon aucun. Les corrections sont gardées au réimport pour les salariés retrouvés. Aucun profil n'est livré en entreprise ; les profils fictifs de la démo partent au premier import. | `profilOf`, `setProfilEmp`, `commitImport` |
+| RG-143 | Le manager ne propose que les primes du profil : RVI si le profil coche une prime de l'enveloppe RVI (son dispositif, qui fait foi sur celui de l'extraction), PVPA si une prime de l'enveloppe PVPA, JDD si « JDD ». Une prime déjà saisie hors profil est gardée, signalée aux RH, et ne peut plus qu'être retirée. Un salarié sans profil est signalé aux RH (accueil, fiche, liste). Les NR, GF et augmentations ne dépendent pas du profil. | `primeOk`, `canEdit`, `setVal`, `motifsRH`, `sansProfil` |
+| RG-144 | La RVI s'impute sur l'enveloppe RVI, la PVPA sur l'enveloppe PVPA ; les JDD restent comptés en euros dans l'enveloppe PVPA. Le tableau de bord détaille la RVI par dispositif du profil. | `env`, `dash` |
 
 ## 5. Calculs
 
 | Id | Règle | Code |
 |---|---|---|
-| RG-60 | Salaire annuel d'un statutaire : `mensuel(NR, échelon) × 13`, arrondi à l'euro, d'après la grille IEG 2027 (ou la grille importée). Monter de k NR = avancer de k lignes dans la grille. | `grille.ts` : `sal`, `lvl` |
+| RG-60 | Salaire annuel d'un statutaire : `mensuel(NR, échelon) × 13`, arrondi à l'euro, d'après le barème calculé à partir du référentiel (RG-133). Monter de k NR = avancer de k lignes dans le barème (NR 30 à 370). | `grille.ts` : `sal`, `lvl` ; `gridFromRef` |
 | RG-61 | Unités NR d'une mesure : `nr` et `rs` = valeur ; `gf` = 2 si oui. | `units` |
 | RG-62 | Surcoût annuel en année pleine : `ai` = montant ; `gf` = (salaire à NR+2 − salaire actuel) × coefficient ; `nr` = même calcul à partir du NR après GF éventuel ; `rs` = à partir du NR après GF et NR individuels. P2/P3 = 0. Arrondi à l'euro. | `deltaFull` |
 | RG-63 | Proratisation : part de l'année restant après la date d'effet, au jour, sur 365 jours ; 1 si la date précède l'année, 0 si elle la dépasse. | `yearFrac` |
@@ -128,7 +130,22 @@ stateDiagram-v2
 | RG-71 | Plage d'un salarié : sa position M3E si l'extraction la donne, sinon la plus basse qui contient son GF. Plage visée par un changement de GF : celle choisie par le manager quand le nouveau GF est à cheval, sinon la plage actuelle si elle le contient. | `plageOf`, `plageCible`, `setPlageCible` |
 | RG-72 | Un changement de GF qui change de plage doit être **validé par les RH** (seul contrôle RH sur une mesure). Choisir une autre plage ou modifier la valeur annule cette validation. | `plageChg`, `rhOk`, `alerts` |
 | RG-73 | Les RH peuvent signaler une anomalie sur une mesure non validée et non brouillon (texte libre). L'anomalie s'ajoute aux alertes de la mesure. Elle ne bloque pas la validation du dossier. | `rhFlag`, `Actions.tsx` |
-| RG-74 | Taux de RVI par dispositif (RPC 8 %, RPM 6 %, RPEM 3,5 %, PAC 4 %, PC2A 5 %, ICH 10 %), bornés de 0 à 30 %, modifiables par campagne. | `RVI_TAUX`, `setRviTaux` |
+| RG-74 | Taux d'enveloppe de RVI par dispositif : le taux réglementaire du catalogue des primes (fichier 2026 : RPC 8 %, RPM 6 %, RPEM 2,5 %, PAC 4 %, PC2A 5 %, ICH 10 % ; PVPA 1 %), modifiable dans Paramètres › Primes et profils. Le dispositif d'un salarié est celui de son profil (RG-143). | `rviTaux`, `setDisp`, `dispRVI` |
+
+## 6 bis. Référentiel de l'année (fichier Paramètre, spec 003)
+
+| Id | Règle | Code |
+|---|---|---|
+| RG-130 | Le référentiel d'une campagne contient : SNB de base et son année, coefficients par NR (30 à 370) et par échelon (1 à 12), NR mini et maxi par GF, plages M3E, taux réglementaire, taux maximum et rubrique de paie par dispositif (PVPA comprise), pas NR moyen, plafond bas salaire, tranches d'âge, unités → CSP, motifs d'anomalie, liens d'aide. Sans import ni modification : valeurs du fichier 2026. | `referentiel.ts`, `refC` |
+| RG-131 | Seuls l'administrateur et les RH importent ou modifient le référentiel, campagne non clôturée. Contrôle dans le modèle. | `canRef`, `refSet` |
+| RG-132 | L'import du fichier Paramètre remplace seulement les tableaux reconnus (repérés par leurs en-têtes), après confirmation d'un bilan. Il ne touche ni aux salariés ni aux mesures ; les montants sont recalculés. Le classeur entier peut être donné : l'onglet qui contient le plus de tableaux reconnus est lu. En cas d'échec, le message donne la cause (fichier vide ou d'un autre format, protégé, abîmé, illisible, ou onglets parcourus et en-têtes attendus) ; le bilan nomme les en-têtes attendus de chaque partie introuvable. Désactivé dans la démo publique. | `lireParametres`, `bilanParametres`, `commitParametres`, `formatRefuse`, `raisonIllisible` |
+| RG-133 | Mensuel d'un statutaire = SNB × Coeff_NR ÷ 100 × Coeff_Ech × 1,25, puis × temps de travail × (1 + majoration de l'extraction) ÷ 1,25 si l'extraction donne une majoration. La revalorisation annuelle du SNB (RG-65) s'applique ensuite. Avec le SNB 550,24 le barème retrouve la grille IEG 2027 au centime. | `gridFromRef`, `kSal` |
+| RG-134 | Une mesure NR, GF ou NR stratégique est refusée si le NR obtenu dépasse le NR maxi du GF obtenu (et le NR actuel), ou si un changement de GF laisse le NR sous le NR mini du nouveau GF. Un salarié déjà hors bornes n'est pas signalé. | `horsBornes`, `setVal` |
+| RG-135 | Une prime RVI ou PVPA dont le taux dépasse le taux maximum du dispositif est refusée ; le plafond général reste appliqué, la limite la plus basse l'emporte. Le curseur s'arrête au taux maximum. | `tauxMax`, `verifMontant`, `curseurPrime` |
+| RG-136 | Bas salaire : statutaire dont le salaire annuel calculé est sous le plafond saisi par les RH (0 = pas de repérage). Compté à l'accueil des RH, aucune enveloppe. | `basSalaire` |
+| RG-137 | Tranche d'âge d'après l'âge et les tranches du référentiel : filtre des propositions et tableau du bilan, RH et administrateur seulement. | `trancheEmp`, `parTranche` |
+| RG-138 | CSP d'un salarié : CSP cadres de son unité pour le collège cadre (à défaut, forfait jours), CSP exécution-maîtrise sinon. Quand la table existe, l'export SI RH est découpé par CSP (« CSP inconnu » sinon). Table absente de la démo publique. | `cspOf`, `exportTxt('si')` |
+| RG-139 | Motifs repérés seuls (RH et administrateur) : champ manquant (colonne présente dans l'extraction mais vide), non statutaire, butée de plage, bas salaire, longue maladie. Les RH choisissent un motif de la liste du référentiel en signalant une anomalie. | `motifsRH`, `askFlag` |
 
 ## 7. Pré-remplissage des primes et alertes salarié
 

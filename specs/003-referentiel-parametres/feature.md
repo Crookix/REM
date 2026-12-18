@@ -2,7 +2,7 @@
 
 **Dossier** : `specs/003-referentiel-parametres`
 **Créée le** : 18 décembre 2026
-**Statut** : spec validée (PR 55) et points tranchés le 18 déc. (PR 57) ; rien n'est codé
+**Statut** : spec validée (PR 55), points tranchés (PR 57), codée le 18 déc. (lot 1, PR à valider)
 **Demande de Clara (18 déc. 2026)** : « J'ai besoin d'intégrer tout un onglet data dans l'outil, comment peut-on faire ? » Fichier fourni : `Paramètre.xlsx`, copie de l'onglet « Data » de l'outil Excel Reconnaissance.
 
 Ce fichier garde tout ce qui est décidé et fait pour cette fonctionnalité. Il est mis à jour à chaque étape. Les mentions *[Existant]*, *[Décidé]* et *[À valider]* distinguent ce que fait le code, ce que Clara a tranché et les hypothèses.
@@ -100,6 +100,16 @@ Barèmes seulement : SNB, coefficients, NR par GF, plages, taux de RVI, tranches
 ## Documents à mettre à jour avec le code
 
 `specs/FEATURES.md`, `specs/QUI-FAIT-QUOI.md`, `docs/technique/02-regles-metier.md` (RG-60, RG-74 et RG-130 à RG-139), `docs/technique/10-points-a-valider.md`, `docs/PARCOURS.md`, `docs/RECETTE.md`.
+
+## Réalisé (lot 1, 18 déc.)
+
+- Référentiel par campagne (`src/domain/referentiel.ts`, `refC`) avec les valeurs du fichier 2026 par défaut ; barème calculé (`gridFromRef`), la grille IEG 2027 n'est plus utilisée que dans les tests.
+- Paramètres › Référentiels : import du fichier Paramètre avec bilan, SNB et coefficients, barème, taux des primes (PVPA comprise), NR par GF, plages, repères RH, tranches d'âge, motifs, unités → CSP et liens d'aide (ces deux derniers hors démo publique). L'ancien collage de grille est retiré.
+- Refus à la saisie : NR hors bornes, prime au-delà du taux maximum. Les taux de RVI de « Mesures salariales » renvoient vers Référentiels.
+- RH : alerte « bas salaire » à l'accueil, filtre « Tranche d'âge » et « Signalement RH » dans Propositions, tableau par tranche d'âge dans le bilan, repères RH dans la fiche, motif à choisir en signalant une anomalie.
+- Export SI RH découpé par CSP quand la table existe ; rubriques lues dans le référentiel (PVPA : 34F).
+- Lecture vérifiée sur `Paramètre.xlsx` : les 12 parties sont reconnues (263 unités, 12 motifs, 2 liens).
+- Démo : montant PVPA de Nadia Kerbrat ramené à 1 000 € (2,4 %), l'ancien montant dépassait le maximum de 2,5 %.
 
 ## Tests prévus
 
