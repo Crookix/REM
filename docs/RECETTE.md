@@ -1,5 +1,12 @@
 # REM · Recette du lot 7
 
+## Retrait de la démo Vercel — 18 décembre 2026
+
+Décision d'Adri : la démo Vercel ne sert plus. Retirés : `vercel.json`, `middleware.ts` et la dépendance `@vercel/functions` ; mentions mises à jour dans le README, `demo/`, la documentation d'authentification et le registre. Cloudflare (`wrangler.jsonc`, `cloudflare/worker.ts`) et la garde commune `demo/acces.ts` sont inchangés.
+
+- `npm test` : 200 tests réussis ; `npm run build`, `npm run build:demo` et `wrangler deploy --dry-run` réussis ; `tests/recette-deconnexion.py` : 3 contrôles réussis.
+- Le projet Vercel `rem-demo` lui-même se supprime dans le tableau de bord Vercel.
+
 ## Session de la démo mémorisée sur la page de mot de passe — 18 décembre 2026
 
 **Constat d'Adri :** sur Cloudflare (`rem.….workers.dev/__demo?retour=%2F`), le mot de passe était redemandé à chaque visite. Cause : l'adresse `/__demo` mémorisée par le navigateur affichait toujours le formulaire, même avec un cookie de session valide (7 jours). Correctif : un visiteur déjà connecté qui ouvre `/__demo` est renvoyé directement vers la page demandée.

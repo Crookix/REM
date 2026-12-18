@@ -1,7 +1,7 @@
 /*
  * Page de mot de passe de la démo REMCO : vidéo de cyclistes en fond (public/connexion/), effets 3D
  * (demo/relief.ts), et peloton dessiné (demo/peloton.ts) si la vidéo ne se charge pas.
- * Indépendante de l'hébergeur : le middleware Vercel l'utilise, un Worker Cloudflare peut faire de même.
+ * Indépendante de l'hébergeur : utilisée par le Worker Cloudflare (cloudflare/worker.ts).
  */
 import { peloton } from './peloton.js';
 import { relief } from './relief.js';
