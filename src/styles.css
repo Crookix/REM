@@ -539,7 +539,7 @@
     vertical-align: 2px;
   }
   :where(.menu) .menu-subnav-heading {
-    font-weight: 700;
+    font-weight: 400;
     color: var(--ink);
   }
   .atabs-sel optgroup {
@@ -578,6 +578,13 @@
     border-left-color: var(--blue-ink);
     color: var(--ink);
     font-weight: 600;
+  }
+  /* Paramètres : tout en poids normal, l'entrée sélectionnée est seulement soulignée. */
+  :where(.menu) .menu-subnav-group button[aria-current] {
+    border-left-color: transparent;
+    font-weight: 400;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   /* bas du menu */
@@ -4562,10 +4569,12 @@
     font-size: var(--t-md);
     font-weight: 600;
   }
+  /* Bilans : montants lisibles sans être criards (demande d'Adri, 18 déc.) */
   .sheet .ifig {
-    font-size: clamp(34px, 3.4vw, 46px);
-    font-weight: 800;
-    color: light-dark(#001a70, #e8ecf6);
+    font-size: clamp(28px, 2.6vw, 36px);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink);
     font-variant-numeric: tabular-nums;
   }
 

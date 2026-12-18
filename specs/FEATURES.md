@@ -134,6 +134,8 @@ Les changements ci-dessous ont été cumulés jusqu’à `ux/lot-7-recette` puis
 | P1 · Textes secondaires | [76862ca9](https://github.com/Crookix/REM/commit/76862ca95ce4c73f7f6b08d5c964f939d42a85db) | Réserver la bordure et le retrait des sous-menus à la navigation pour supprimer les traits parasites dans REM. | Interface |
 | P1 · Parcours par rôle | [a06ad9b5](https://github.com/Crookix/REM/commit/a06ad9b59b0b3940d70ef928f31098ea1514f6d7) | Distinguer consultation et répartition des enveloppes, limiter les boutons concurrents, retirer les doublons et écarter les salariés exclus de la liste à examiner. | Interface |
 | P4 · Titres des catégories | [a299b9d7](https://github.com/Crookix/REM/commit/a299b9d75a93fd77148890df59dfa394cdbc69c6) | Adri a demandé de mieux distinguer les catégories. Titres bleus en gras dans le menu, catégorie active en blanc gras sur le bandeau marine. | Interface |
+| P4 · Menu des Paramètres sans gras | PR 62 (18 déc.) | Adri a demandé de retirer le gras des Paramètres : catégories et rubriques en poids normal dans le menu latéral, rubrique sélectionnée seulement soulignée (sans filet bleu). | Interface |
+| P4 · Montants des Bilans plus doux | PR 62 (18 déc.) | Adri trouvait les montants de Bilans et analyses trop agressifs (bleu foncé). Chiffres de synthèse en couleur de texte, demi-gras et un peu plus petits ; les filets de couleur des cartes restent. | Interface |
 
 ### Priorité 2 · Sécuriser la validation
 
