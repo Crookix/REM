@@ -417,7 +417,7 @@ function baseDot(t: string, k: EnvKey) {
     ? Math.round((((k === 'rc' ? masseNS(t) : masse(t)) * (c.pct || 0)) / 100 / 100)) * 100
     : +c.v[t] || 0;
 }
-export const PRIME_KEYS: EnvKey[] = ['pp', 'pe', 'rc', 'gl'];
+export const PRIME_KEYS: EnvKey[] = ['pe', 'rc', 'gl'];
 const groupTeams = (group: string) => TEAMS.filter(t => gOf(t.id) === group).map(t => t.id).sort();
 /** Total d'une enveloppe de primes pour une direction, selon le paramétrage RH. */
 export const dirPrimeTotal = (k: EnvKey, group: string) => groupTeams(group).reduce((a, id) => a + baseDot(id, k), 0);
@@ -427,7 +427,23 @@ function primeSplitOf(k: EnvKey, group: string) {
   if (!s || JSON.stringify(Object.keys(s.v).sort()) !== JSON.stringify(groupTeams(group))) return undefined;
   return s;
 }
+/**
+ * Dotation RVI d'une équipe pour un dispositif : la masse RVI de ses salariés du dispositif au taux du dispositif,
+ * arrondie à l'euro (RG-149).
+ */
+export function dotRviDisp(t: string, d: string): number {
+  const m = E.filter((e) => e.team === t && dispRVI(e.nni) === d).reduce((a, e) => a + primeBase(e.nni, 'pp'), 0);
+  return Math.round((m * rviTaux(d)) / 100);
+}
+/** Les salariés ont-ils des dispositifs de RVI ? Sinon, l'enveloppe RVI reste celle réglée à l'ancienne. */
+const rviParPrimes = () => E.some((e) => dispRVI(e.nni));
 export function dotOf(t: string, k: EnvKey): number {
+  // RVI : somme des primes de l'équipe, chacune à son taux réglé par les RH (RG-149)
+  if (k === 'pp' && TEAM[t] && rviParPrimes())
+    return [...new Set(E.filter((e) => e.team === t).map((e) => dispRVI(e.nni)).filter(Boolean))].reduce(
+      (a, d) => a + dotRviDisp(t, d),
+      0,
+    );
   if (camp().rep?.[k] && TEAM[t]) return repState(k).c.v[teamKey(t)] ?? 0;
   if (PRIME_KEYS.includes(k) && TEAM[t]) {
     const g = gOf(t), s = primeSplitOf(k, g);
@@ -442,7 +458,8 @@ export function dotOf(t: string, k: EnvKey): number {
 /* ---------- répartition automatique depuis l'unité ---------- */
 
 /** Enveloppes réparties automatiquement depuis l'unité. */
-export const REP_KEYS: EnvKey[] = ['nr', 'pp', 'pe', 'rc', 'gl'];
+/** La RVI n'est plus répartie : elle est la somme des primes réglées par les RH (RG-149). */
+export const REP_KEYS: EnvKey[] = ['nr', 'pe', 'rc', 'gl'];
 /** Pas d'arrondi : 1 NR, 100 €. */
 export const repStep = (k: EnvKey) => (k === 'nr' ? 1 : 100);
 /** Base du prorata d'une équipe : effectif statutaire pour les NR, masse salariale pour les primes. */
@@ -1446,9 +1463,9 @@ export interface RviPart extends EnvTotals {
   masse: number;
 }
 /**
- * RVI par dispositif (RG-148) : la RPC, la RPEM… sont des éléments de la RVI. Dotation d'un dispositif : la masse RVI
- * de ses salariés au taux du dispositif (RG-74) ; proposé et validé : les RVI de ses salariés. Sans aucun dispositif,
- * une seule part, l'enveloppe RVI.
+ * RVI par dispositif (RG-148) : la RPC, la RPEM… sont des éléments de la RVI, dont la dotation est leur somme
+ * (RG-149). Dotation d'un dispositif : la masse RVI de ses salariés au taux du dispositif, équipe par équipe ;
+ * proposé et validé : les RVI de ses salariés. Sans aucun dispositif, une seule part, l'enveloppe RVI.
  */
 export function rviParts(ids: string[]): RviPart[] {
   const tot = env(ids, 'pp'),
@@ -1473,7 +1490,7 @@ export function rviParts(ids: string[]): RviPart[] {
   });
   // dotation du dispositif : sa masse RVI au taux du dispositif (RG-74) ; une seule part sans dispositif : l'enveloppe RVI
   if (parts.length === 1 && !parts[0].d) parts[0].dot = tot.dot;
-  else parts.forEach((p) => (p.dot = p.d ? Math.round((p.masse * rviTaux(p.d)) / 100) : 0));
+  else parts.forEach((p) => (p.dot = p.d ? ids.reduce((a, t) => a + (TEAM[t] ? dotRviDisp(t, p.d) : 0), 0) : 0));
   return parts;
 }
 /** Libellé d'une mesure pour un salarié : son dispositif pour la RVI (« RPC »), sinon le type. */

@@ -209,7 +209,7 @@ Le menu latéral et la liste « Rubrique » donnent accès aux mêmes écrans. L
 
 | Fonctionnalité | Admin | RH | Dir. | CODIR | N+1 | Mgr | Saisie | Vue | Où et quand |
 |---|---|---|---|---|---|---|---|---|---|
-| Fixer le total ou le taux cible de l'unité (NR, RVI, PVPA, reconnaissance, globale) | ✅ | ✅ | ✅ | — | — | — | — | — | Paramètres › Budget › Répartition des enveloppes ou « Répartir les enveloppes » sur l’accueil lorsque cette action est proposée |
+| Fixer le total ou le taux cible de l'unité (NR, PVPA, reconnaissance, globale ; la RVI est la somme des primes, RG-149) | ✅ | ✅ | ✅ | — | — | — | — | — | Paramètres › Budget › Répartition des enveloppes ou « Répartir les enveloppes » sur l’accueil lorsque cette action est proposée |
 | Ajuster la part d'une direction | ✅ | ✅ | ✅ | — | — | — | — | — | Paramètres › Budget › Répartition des enveloppes, arbre direction › service › équipe |
 | Ajuster la part d'un service ou d'une équipe | ✅ | ✅ | ✅ | 🟡 | — | — | — | — | même arbre. CODIR : seulement sous sa direction, par le menu « Répartir les NR », le bouton d'accueil « Répartir les NR », ou les points d'attention « Répartir » et « Ajuster » |
 | Remettre au prorata | ✅ | ✅ | ✅ | 🟡 | — | — | — | — | même arbre, bouton à côté d'une valeur saisie à la main |

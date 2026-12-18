@@ -285,4 +285,13 @@ Build entreprise servi en local, données de démonstration fictives, profil RH.
 - Suivi des enveloppes à 1 366 et 390 px, thèmes clair et sombre : tableaux « RVI · RPC » et « RVI · RPEM » sous la RVI, par direction, avec total ; aucune erreur JavaScript, pas de défilement horizontal.
 - Bandeau d'enveloppes des propositions : cases « RVI · RPC » et « RVI · RPEM » après la RVI, filet pointillé ; sur téléphone, grille sur deux colonnes.
 - Tests unitaires : `tests/rvi-dispositifs.test.ts` (dotation au taux du dispositif, RVI d'un salarié RPEM comptée en RPEM, somme des proposés = RVI, libellé « RPC »).
-- Constat : sur la démo, RVI 52 500 € de dotation, contre 13 401 € (RPC) + 30 034 € (RPEM) au taux des dispositifs. Écart soumis à Adri.
+- Constat : sur la démo, RVI 52 500 € de dotation, contre 13 401 € (RPC) + 30 034 € (RPEM) au taux des dispositifs. Tranché par Adri : la RVI devient la somme des primes (voir ci-dessous).
+
+## RVI = somme des primes (18 décembre 2026)
+
+Build entreprise servi en local, données de démonstration fictives.
+
+- RH, 1 366 et 390 px : Paramètres › Répartition des enveloppes n'a plus de répartition RVI ; tableau RVI en lecture seule (RPC 8 % : 13 401 €, RPEM 2,5 % : 30 034 €, total 43 435 €) ; « Régler les taux des primes » ouvre Primes et profils. Suivi des enveloppes : RVI 43 435 €, égale à RPC + RPEM.
+- CODIR (Camille Laurent) : plus de RVI à répartir ; suivi de sa direction : 30 068 € de RVI.
+- Aucune erreur JavaScript, pas de défilement horizontal.
+- Tests unitaires : `tests/rvi-dispositifs.test.ts` (somme par équipe, RVI hors répartition, changement de taux), `tests/model.test.ts` (dotation RVI de la démo : 43 435 €).
