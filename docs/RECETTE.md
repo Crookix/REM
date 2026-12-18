@@ -1,5 +1,16 @@
 # REM · Recette du lot 7
 
+## Vidéo et effets 3D de la page de connexion (PR 51) — 18 décembre 2026
+
+La page de mot de passe de la démo affiche une vidéo de cyclistes en boucle (`public/connexion/`, servie sans mot de passe en GET/HEAD seulement), un voile marine, une carte qui s'incline vers la souris et une parallaxe. Si la vidéo ne charge pas, le peloton dessiné de la PR 50 s'affiche ; si « réduire les animations » est activé, la vidéo reste en pause sur son image fixe.
+
+- `npm test` : 199 tests réussis, dont l'accès aux médias et la balise vidéo.
+- `npm run build` et `npm run build:demo` : réussis, vidéo copiée dans `dist/connexion/`.
+- `tests/recette-lot7.py` : 12 contrôles navigateur réussis ; `tests/recette-deconnexion.py` : 3 contrôles réussis, après mise à jour avec `main` (PR 53).
+- Rendu vérifié dans Chromium (1440×900 et 390×844) : vidéo lue, pause en mode animations réduites, repli sur le peloton dessiné sans vidéo.
+
+Contrôle non réalisé : le build Cloudflare « Workers Builds » échoue aussi sur `main`, et son journal n'est visible que dans le tableau de bord Cloudflare.
+
 ## Avatar et navigation — 18 décembre 2026
 
 Le compte se trouve en haut à droite sur ordinateur et mobile. Son avatar présente le profil actif, l’aide et la déconnexion des sessions authentifiées. Le sélecteur de profil de démonstration reste accessible dans le bandeau. Accueil et Propositions se parcourent par défilement, sans sommaire de sections dans le menu latéral. La recette vérifie la position de l’avatar, l’aide, le clavier, la déconnexion et le défilement aux deux largeurs.
