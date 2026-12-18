@@ -26,14 +26,21 @@ export async function importFile(f: File) {
   openModal({
     title: 'Remplacer les données par ce fichier ?',
     text: `${f.name} · feuille « ${out.sheet} »`,
-    items: libBilanImport(bilanImport(res)),
+    items: [
+      ...libBilanImport(bilanImport(res)),
+      ...(res.resp?.length ? [`Onglet « Organisation » : ${res.resp.length} responsable${res.resp.length > 1 ? 's' : ''} à nommer (Direction, directions, services).`] : []),
+    ],
     noInput: true,
     ok: 'Remplacer les données',
     onOk: () => {
-      commitImport(f.name, out.sheet, res);
+      const ignorees = commitImport(f.name, out.sheet, res);
       ui.F.team = '';
       ui.F.grp = '';
-      notify(`${res.emps.length} salariés importés depuis « ${out.sheet} ».`, true);
+      notify(
+        `${res.emps.length} salariés importés depuis « ${out.sheet} ».` +
+          (ignorees.length ? ` Onglet « Organisation » : ${ignorees.length} ligne${ignorees.length > 1 ? 's' : ''} ignorée${ignorees.length > 1 ? 's' : ''}. ${ignorees.slice(0, 3).join(' ')}` : ''),
+        !ignorees.length,
+      );
     },
   });
 }

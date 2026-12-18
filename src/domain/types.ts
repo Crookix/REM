@@ -296,6 +296,19 @@ export interface OrgOverrides {
   dum?: Record<string, string>;
   /** direction -> nom du responsable (texte libre) */
   dumNom?: Record<string, string>;
+  /**
+   * Salariés nommés Direction ou chef de service, qu'ils managent une équipe ou non :
+   * id du profil ('dir:NNI' ou 'mdm:NNI') -> nom et rôle.
+   */
+  pers?: Record<string, { nom: string; role: 'dir' | 'mdm' }>;
+}
+
+/** Ligne de l'onglet « Organisation » du fichier RH : responsable d'un périmètre. */
+export interface ResponsableImport {
+  ligne: number;
+  perim: string;
+  nni: string;
+  nom: string;
 }
 
 export type Measures = Record<string, Measure>;

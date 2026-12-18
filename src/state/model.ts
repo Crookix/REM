@@ -17,7 +17,7 @@ import {
 } from '../domain/demo';
 import { ANNEE_DONNEES as AD, today } from '../domain/calendar';
 import { CLE_ETAT, DEMO_PUBLIQUE } from './storage';
-import { fD, fE, fP, frDec, now, pd } from '../domain/format';
+import { fD, fE, fP, frDec, now, nrm, pd } from '../domain/format';
 import { echFromAge, echNextDemo, ECH_SEUILS, lvl, MOIS, sal, setGrid } from '../domain/grille';
 import {
   gridFromRef,
@@ -42,6 +42,7 @@ import type {
   EnvKey,
   EnvTotals,
   ImportData,
+  ResponsableImport,
   ImportedEmployee,
   Jalon,
   JalonAction,
@@ -1789,6 +1790,11 @@ export function applyOrg() {
     const dum = USERS.find(u => u.id === 'dum:' + g);
     if (dum) dum.nom = o.dumNom![g];
   }
+  for (const [id, p] of Object.entries(o.pers || {})) {
+    const u = USERS.find((x) => x.id === id);
+    if (u) u.nom = p.nom;
+    else USERS.push({ id, nom: p.nom, role: p.role });
+  }
 }
 export function restoreDemo(avecOrganisation = true) {
   E.length = 0;
@@ -2065,23 +2071,89 @@ export function reviewRoute(id: string) {
   const first = supervisorId(id), last = directorId(), owner = dumOwner(gOf(id));
   return [...new Set([first, owner, last].filter((x): x is string => !!x))];
 }
-/** Direction de l'entité : valide en dernier tous les dossiers. */
+/* ---------- salariés nommés responsables ---------- */
+
+/** Valeur d'un choix de salarié dans l'organigramme : « nni:XXXX ». */
+export const NNI = 'nni:';
+const nniDe = (value: string) => (value.startsWith(NNI) ? value.slice(NNI.length).trim().toUpperCase() : '');
+/** Nom d'un salarié choisi par son NNI, ou d'un profil existant. */
+const nomChoisi = (value: string) => {
+  const n = nniDe(value);
+  return n ? EMP[n]?.nom || '' : USERS.find((u) => u.id === value)?.nom || '';
+};
+/**
+ * Profil d'un salarié nommé Direction ou chef de service, créé au besoin.
+ * Il vit dans S.org.pers pour suivre les annulations, imports et remises à zéro.
+ */
+export function personne(role: 'dir' | 'mdm', nni: string, nom: string) {
+  const id = role + ':' + nni.trim().toUpperCase();
+  const o = (S.org ??= {});
+  o.pers = { ...o.pers, [id]: { nom, role } };
+  const u = USERS.find((x) => x.id === id);
+  if (u) u.nom = nom;
+  else USERS.push({ id, nom, role });
+  return id;
+}
+/** Retire les profils de salariés qui ne sont plus ni Direction ni chef de service d'une équipe. */
+function nettoyerPersonnes() {
+  const o = S.org;
+  if (!o?.pers) return;
+  const utiles = new Set<string>([...S.camps.map((c) => c.director || ''), ...Object.values(o.tm || {})]);
+  for (const id of Object.keys(o.pers))
+    if (!utiles.has(id)) {
+      delete o.pers[id];
+      const i = USERS.findIndex((u) => u.id === id);
+      if (i >= 0) USERS.splice(i, 1);
+    }
+  if (S.user && !USERS.some((u) => u.id === S.user)) S.user = 'ig';
+}
+/** Profil provisoire créé à l'import pour une unité sans responsable connu (nommé d'après l'unité). */
+export function aAffecter(u: User) {
+  if (!S.imp) return false;
+  if (u.id === 'pa') return true;
+  if (u.id.startsWith('dum:')) return u.nom === u.id.slice(4);
+  return u.role === 'mdm' && u.id.startsWith('sdum:');
+}
+/** Libellé d'un profil dans la liste de simulation : rôle et périmètre, ou « à affecter ». */
+export function profilLibelle(u: User) {
+  if (u.role === 'dir' && u.id === directorId()) return aAffecter(u) ? 'Direction à affecter' : 'Direction';
+  if (u.role === 'dir') {
+    const g = grps().filter((x) => dumOwner(x) === u.id);
+    return aAffecter(u) ? 'responsable à affecter' : g.length ? `Manager · ${g.join(', ')}` : roleLabel(u);
+  }
+  if (u.role === 'mdm') {
+    if (aAffecter(u)) return 'chef de service à affecter';
+    const l = [...new Set(TEAMS.filter((t) => supervisorId(t.id) === u.id).map((t) => t.sdum || t.service || t.nom))];
+    return l.length ? `Manager · ${l.join(', ')}` : roleLabel(u);
+  }
+  return roleLabel(u);
+}
+
+/** Direction de l'entité : valide en dernier tous les dossiers. Valeur : profil de direction ou « nni:XXXX ». */
 export function setDirector(value: string, notify: Notify) {
-  if (!canAdm() || camp().statut === 'cloturee' || value === directorId()) return false;
-  if (!USERS.some(u => u.id === value && u.role === 'dir')) return false;
-  if (grps().some(g => dumOwner(g) === value)) { notify(`${reviewerName(value)} est déjà manager d’une direction.`); return false; }
+  const nni = nniDe(value), id = nni ? 'dir:' + nni : value, nom = nomChoisi(value);
+  if (!canAdm() || camp().statut === 'cloturee' || id === directorId() || !nom) return false;
+  if (!nni && !USERS.some(u => u.id === value && u.role === 'dir')) return false;
+  if (grps().some(g => dumOwner(g) === id || (!!nni && dumOwnerName(g) === nom))) { notify(`${nom} est déjà manager d’une direction.`); return false; }
   if (TEAMS.some(t => locked(t.id))) { notify('Changement impossible : des dossiers sont en cours de validation.'); return false; }
   snap();
-  camp().director = value;
+  if (nni) personne('dir', nni, nom);
+  camp().director = id;
+  nettoyerPersonnes();
   save();
-  notify(`${reviewerName(value)} prend la Direction.`, true);
+  notify(`${nom} prend la Direction.`, true);
   return true;
 }
-/** Responsable d'une direction : on choisit un utilisateur existant. */
+/** Responsable d'une direction : n'importe quel salarié (« nni:XXXX ») ou un profil existant. */
 export function setDumOwner(group: string, userId: string, notify: Notify) {
   const c = camp(), teams = TEAMS.filter(t => gOf(t.id) === group).map(t => t.id);
-  const mgr = USERS.find(u => u.id === userId);
+  const mgr = nomChoisi(userId) ? { nom: nomChoisi(userId) } : undefined;
   if (!canAdm() || c.statut === 'cloturee' || !mgr) return false;
+  const dir = USERS.find(u => u.id === directorId());
+  if (dir && !aAffecter(dir) && dir.nom === mgr.nom) {
+    notify(`${mgr.nom} est déjà à la Direction.`);
+    return false;
+  }
   if (teams.some(locked)) { notify('Changement impossible pendant la validation de cette direction.'); return false; }
   snap();
   const dumId = 'dum:' + group;
@@ -2097,12 +2169,16 @@ export function setDumOwner(group: string, userId: string, notify: Notify) {
 }
 /** Chef de service (N+1) des équipes d'une sous-direction, d'un service ou d'une équipe. */
 export function setSupervisor(teams: string[], value: string, notify: Notify) {
-  if (!canAdm() || camp().statut === 'cloturee' || !orgMdms().some(u => u.id === value)) return false;
+  const nni = nniDe(value);
+  if (!canAdm() || camp().statut === 'cloturee') return false;
+  if (nni ? !EMP[nni] : !orgMdms().some(u => u.id === value)) return false;
   const free = teams.filter(t => TEAM[t] && !locked(t)), busy = teams.length - free.length;
   if (!free.length) { notify('Changement impossible pendant la validation de ces équipes.'); return false; }
   snap();
+  if (nni) value = personne('mdm', nni, EMP[nni].nom);
   const o = (S.org ??= {});
   o.tm = { ...o.tm, ...Object.fromEntries(free.map(t => [t, value])) };
+  nettoyerPersonnes();
   save();
   notify(`${reviewerName(value)} devient chef de service de ${free.length > 1 ? free.length + ' équipes' : TEAM[free[0]].nom}` +
     (busy ? ` ; ${busy} équipe${busy > 1 ? 's' : ''} en cours de validation inchangée${busy > 1 ? 's' : ''}.` : '.'), !busy);
@@ -2951,7 +3027,7 @@ export function setEnvParam(k: EnvKey, f: 'pct' | 'ratio', v: number) {
 }
 /* ---------- import ---------- */
 
-type ImportRes = { emps: ImportData['emps']; pb: string[]; found: number };
+type ImportRes = { emps: ImportData['emps']; pb: string[]; found: number; resp?: ResponsableImport[] };
 
 /** Toutes les mesures, campagne courante comprise : [campagne, mesures]. */
 const allMeasures = (): [string, Measures][] => [[S.cur, S.m], ...Object.entries(S.store)];
@@ -3072,6 +3148,47 @@ export function libBilanImport(b: ImportBilan): string[] {
   return l;
 }
 
+/**
+ * Onglet « Organisation » du fichier RH : nomme la Direction (périmètre « Unité », « Direction » ou le nom de l'unité),
+ * le responsable de chaque direction (libellé ou code DUM) et le chef de chaque sous-direction ou service
+ * (libellé ou code SDUM/FSDUM). Le rôle se déduit du niveau du périmètre. Renvoie les lignes ignorées.
+ */
+export function appliquerOrganisation(rows: ResponsableImport[]): string[] {
+  const pb: string[] = [], emps = S.imp?.emps || [];
+  const eq = (a?: string, b?: string) => !!a && !!b && nrm(a) === nrm(b);
+  for (const r of rows) {
+    const l = `Organisation, ligne ${r.ligne}`;
+    if (!r.perim || !r.nni) { pb.push(`${l} : périmètre ou NNI manquant, ligne ignorée.`); continue; }
+    if (!/^[A-Z0-9._-]{1,64}$/.test(r.nni)) { pb.push(`${l} : NNI « ${r.nni} » illisible, ligne ignorée.`); continue; }
+    const nom = EMP[r.nni]?.nom || pretty(r.nom);
+    if (!nom) { pb.push(`${l} : ${r.nni} n’est pas dans le fichier, ajoutez son nom dans la colonne « Nom ».`); continue; }
+    const p = r.perim;
+    if (['unite', 'direction', 'directiondunite'].includes(nrm(p)) || eq(p, ENTITE) || emps.some((e) => eq(e.unite, p) || eq(e.uniteCode, p))) {
+      const id = personne('dir', r.nni, nom);
+      S.camps.forEach((c) => (c.director = id));
+      continue;
+    }
+    const g = grps().find((x) => eq(x, p)) || emps.find((e) => eq(e.dumCode, p))?.dum;
+    if (g && grps().includes(g)) {
+      const o = (S.org ??= {});
+      o.dum = { ...o.dum, [g]: 'dum:' + g };
+      o.dumNom = { ...o.dumNom, [g]: nom };
+      const u = USERS.find((x) => x.id === 'dum:' + g);
+      if (u) u.nom = nom;
+      continue;
+    }
+    const e = emps.find((x) => eq(x.sdumCode, p) || eq(x.fsdumCode, p));
+    const section = e ? (eq(e.sdumCode, p) ? e.sdum : e.fsdum) : p;
+    const label = TEAMS.flatMap((t) => [t.sdum, t.service, t.leaf === 'SDUM' || t.leaf === 'FSDUM' ? t.nom : undefined]).find((x) => eq(x, section));
+    const teams = label ? equipesDeSection(label) : [];
+    if (!teams.length) { pb.push(`${l} : périmètre « ${p} » introuvable dans le fichier, ligne ignorée.`); continue; }
+    const id = personne('mdm', r.nni, nom), o = (S.org ??= {});
+    o.tm = { ...o.tm, ...Object.fromEntries(teams.map((t) => [t, id])) };
+  }
+  nettoyerPersonnes();
+  return pb;
+}
+
 /** Garde, pour les salariés encore présents, ce qui est rattaché à leur NNI. */
 function keepByNni<T>(o: Record<string, T> | undefined, keep: Set<string>) {
   if (!o) return o;
@@ -3176,10 +3293,13 @@ export function commitImport(file: string, sheet: string, res: ImportRes) {
     };
   });
   applyImport();
+  const pbOrg = appliquerOrganisation(res.resp || []);
+  if (pbOrg.length) S.imp.pb = [...S.imp.pb, ...pbOrg];
   applyCamp();
   S.user = 'ig';
   fixeIdentite?.();
   save();
+  return pbOrg;
 }
 
 /* ---------- organisation et délégations ---------- */
@@ -3189,14 +3309,6 @@ export const dumOwnerName = (group: string) => {
   const oid = dumOwner(group);
   const u = oid ? USERS.find(x => x.id === oid) : undefined;
   return u && u.nom !== group ? u.nom : '';
-};
-export const dumCandidates = (group: string) => {
-  const seen = new Set<string>();
-  return USERS.filter(u => {
-    if (u.role !== 'manager' || !u.team || gOf(u.team) !== group || seen.has(u.nom)) return false;
-    seen.add(u.nom);
-    return true;
-  });
 };
 export const dirGroups = () => grps().filter(g => g !== 'DIRECTION' && g !== ENTITE);
 export const grps = () => [...new Set(TEAMS.map((t) => t.grp || ENTITE))].sort((a, b) => a.localeCompare(b));
@@ -3247,6 +3359,32 @@ export function syncDumOwner(group: string, nom: string | null) {
     if (o.dum?.[group] === id) delete o.dum[group];
     if (o.dumNom?.[group]) delete o.dumNom[group];
   }
+  save();
+}
+
+/** Équipes dont un service ou une sous-direction (libellé) est le périmètre. */
+export const equipesDeSection = (section: string) =>
+  TEAMS.filter((t) => [t.sdum, t.service].includes(section) || (t.nom === section && (t.leaf === 'SDUM' || t.leaf === 'FSDUM'))).map((t) => t.id);
+
+/** Synchronise la Direction depuis les habilitations (rôle Direction ajouté ou retiré dans Droits). */
+export function syncDirection(nni: string, nom: string | null) {
+  const id = 'dir:' + nni.trim().toUpperCase();
+  if (nom) {
+    personne('dir', nni, nom);
+    camp().director = id;
+  } else if (camp().director === id) delete camp().director;
+  nettoyerPersonnes();
+  save();
+}
+/** Synchronise le chef de service depuis les habilitations (Manager d'un service ajouté ou retiré dans Droits). */
+export function syncChef(section: string, nni: string, nom: string | null) {
+  const id = 'mdm:' + nni.trim().toUpperCase(), o = (S.org ??= {});
+  const teams = equipesDeSection(section).filter((t) => !locked(t));
+  if (nom) {
+    personne('mdm', nni, nom);
+    o.tm = { ...o.tm, ...Object.fromEntries(teams.map((t) => [t, id])) };
+  } else if (o.tm) for (const t of teams) if (o.tm[t] === id) delete o.tm[t];
+  nettoyerPersonnes();
   save();
 }
 

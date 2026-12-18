@@ -1,7 +1,7 @@
 import { ANNEE_DONNEES } from './calendar';
 import { nrm } from './format';
 import { lireMajoration } from './referentiel';
-import type { ImportedEmployee } from './types';
+import type { ImportedEmployee, ResponsableImport } from './types';
 
 /**
  * Lecture de l'extraction « Outil Reconnaissance » (onglet Feuil1, 68 colonnes).
@@ -128,6 +128,26 @@ export interface ParseResult {
   skipped: number;
   miss: string[];
   found: number;
+  /** Onglet « Organisation » : responsables de l'unité, des directions et des services. */
+  resp?: ResponsableImport[];
+}
+
+/**
+ * Onglet « Organisation » : une ligne par responsable, colonnes « Périmètre » et « NNI », « Nom » facultatif.
+ * Renvoie null si l'onglet n'a pas ces en-têtes dans ses 15 premières lignes.
+ */
+export function parseOrgSheet(rows: Cell[][]): ResponsableImport[] | null {
+  const hi = rows.findIndex((r, i) => i < 15 && r.some((c) => nrm(c) === 'perimetre') && r.some((c) => nrm(c) === 'nni'));
+  if (hi < 0) return null;
+  const h = rows[hi].map(nrm), col = (k: string) => h.indexOf(k);
+  const ip = col('perimetre'), ii = col('nni'), io = h.findIndex((x) => x === 'nom' || x === 'nomprenom');
+  const out: ResponsableImport[] = [];
+  rows.slice(hi + 1).forEach((r, k) => {
+    const txt = (i: number) => (i < 0 || r[i] == null ? '' : String(r[i]).trim());
+    const perim = txt(ip), nni = txt(ii).toUpperCase(), nom = txt(io);
+    if (perim || nni) out.push({ ligne: hi + k + 2, perim, nni, nom });
+  });
+  return out;
 }
 
 /**
@@ -295,6 +315,12 @@ export async function analyseFile(
       ok: false,
       message: `Colonnes obligatoires introuvables dans l’onglet « ${bn} » : ${best.miss.join(', ')}.`,
     };
+  for (const { name, rows } of sheets) {
+    const resp = name === bn ? null : parseOrgSheet(rows);
+    if (resp) {
+      best.resp = [...(best.resp || []), ...resp];
+    }
+  }
   if (!best.emps.length)
     return {
       ok: false,

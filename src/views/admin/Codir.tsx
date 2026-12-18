@@ -1,10 +1,9 @@
-import { canAdm, dirGroups, dumCandidates, dumOwnerName, gOf, setDumOwner, supervisorId, TEAMS, USERS } from '../../state/model';
+import { PersonPicker, SalariesList } from '../../components/OrgSelects';
+import { aAffecter, canAdm, dirGroups, dumOwnerName, gOf, NNI, setDumOwner, supervisorId, TEAMS, USERS } from '../../state/model';
 import { emit, notify } from '../../state/ui';
 
 function DirCard({ group, adm }: { group: string; adm: boolean }) {
   const current = dumOwnerName(group);
-  const managers = dumCandidates(group);
-  const currentId = current ? (managers.find(m => m.nom === current)?.id || '') : '';
 
   const teams = TEAMS.filter((t) => gOf(t.id) === group);
   const subs = new Map<string, typeof teams>();
@@ -22,16 +21,7 @@ function DirCard({ group, adm }: { group: string; adm: boolean }) {
       <div className="codir-head">
         <b>{group}</b>
         {adm ? (
-          <select
-            className="osel"
-            value={currentId}
-            onChange={(e) => { setDumOwner(group, e.target.value, notify); emit(); }}
-          >
-            <option value="" disabled>{'À affecter…'}</option>
-            {managers.map((u) => (
-              <option key={u.id} value={u.id}>{u.nom}</option>
-            ))}
-          </select>
+          <PersonPicker label={`Responsable de ${group}`} current={current} onPick={(nni) => { setDumOwner(group, NNI + nni, notify); emit(); }} />
         ) : (
           <span className={current ? 'codir-name' : 'codir-empty'}>
             {current || 'À affecter'}
@@ -41,7 +31,7 @@ function DirCard({ group, adm }: { group: string; adm: boolean }) {
       <div className="codir-tree">
         {[...subs.entries()].map(([sub, ts]) => {
           const supId = supervisorId(ts[0].id);
-          const sup = supId ? USERS.find((x) => x.id === supId) : undefined;
+          const sup = supId ? USERS.find((x) => x.id === supId && !aAffecter(x)) : undefined;
           const supName = sup && !shown.has(sup.nom) ? sup.nom : null;
           if (supName) shown.add(supName);
 
@@ -85,6 +75,7 @@ export function Codir() {
       <p style={{ color: 'var(--mut)', fontSize: 14, margin: '0 0 16px' }}>
         {`Chaque direction doit avoir un responsable qui valide les propositions et répartit les NR.`}
       </p>
+      {adm && <SalariesList />}
       <div className="codir-grid">
         {groups.map((g) => <DirCard key={g} group={g} adm={adm} />)}
       </div>

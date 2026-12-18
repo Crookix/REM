@@ -4774,3 +4774,8 @@ button.rep-unpin:hover{background:var(--sunk);color:var(--ink)}
   .mobile-tools { display: contents; }
   .mbar .demo-bar { order: 1; flex-basis: 100%; padding-bottom: 4px; }
 }
+
+/* Choix d'un salarié responsable (organigramme, CODIR) : titulaire actuel puis recherche */
+.pp-wrap { display: grid; gap: 4px; min-width: 0; }
+.pp-wrap > i { color: var(--mut); }
+.pp-wrap > .pp { width: 100%; }

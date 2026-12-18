@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { MgrSelect, TeamSelect } from '../components/OrgSelects';
+import { MgrSelect, PersonPicker, SalariesList, TeamSelect } from '../components/OrgSelects';
 import { fAn } from '../domain/format';
 import type { Team } from '../domain/types';
 import {
-  ancGF, camp, canAdm, directorId, dumCandidates, dumOwnerName, E, ENTITE, hierarchy, orgDiagnostic, orgMdms, scopeEmps, scopeTeams,
+  aAffecter, ancGF, camp, canAdm, directorId, dumOwnerName, E, ENTITE, hierarchy, NNI, orgDiagnostic, scopeEmps, scopeTeams,
   setDirector, setDumOwner, setSupervisor, supervisorId, TEAM, USERS,
 } from '../state/model';
 import { Icon } from '../components/Icon';
@@ -34,7 +34,7 @@ const sup = (ts: Team[]) => {
 };
 const nom = (id?: string) => {
   const u = USERS.find((x) => x.id === id);
-  return u?.nom;
+  return u && !aAffecter(u) ? u.nom : undefined;
 };
 
 export function Orga() {
@@ -60,11 +60,8 @@ export function Orga() {
   const leaf = rows[rows.length - 1].sel?.leaf;
 
   const supSelect = (ids: string[], value: string | undefined, name: string) => (
-    <select className="osel" value={value && nom(value) ? value : ''} aria-label={`Manager de ${name}`}
-      onChange={(e) => (setSupervisor(ids, e.target.value, notify), emit())}>
-      <option value="" disabled>{value ? 'À affecter' : 'Plusieurs'}</option>
-      {orgMdms().map((u) => <option key={u.id} value={u.id}>{u.nom}</option>)}
-    </select>
+    <PersonPicker label={`Chef de service de ${name}`} current={value ? nom(value) : 'Plusieurs'}
+      onPick={(nni) => (setSupervisor(ids, NNI + nni, notify), emit())} />
   );
   const person = (label: string, id: string | undefined, input?: ReactNode) => (
     <div className="ob-who">
@@ -76,16 +73,11 @@ export function Orga() {
   function who(n: Node, parentSup?: string): ReactNode {
     if (n.kind === 'DUM') {
       const name = dumOwnerName(n.name);
-      const mgrs = dumCandidates(n.name);
-      const matchId = name ? (mgrs.find(m => m.nom === name)?.id || '') : '';
       return (
         <div className="ob-mgr">
           {on ? (
-            <select className="osel" value={matchId} aria-label={`Responsable de ${n.name}`}
-              onChange={(e) => (setDumOwner(n.name, e.target.value, notify), emit())}>
-              <option value="" disabled>{'À affecter'}</option>
-              {mgrs.map((u) => <option key={u.id} value={u.id}>{u.nom}</option>)}
-            </select>
+            <PersonPicker label={`Responsable de ${n.name}`} current={name}
+              onPick={(nni) => (setDumOwner(n.name, NNI + nni, notify), emit())} />
           ) : name ? <b>{name}</b> : <i>{'À affecter'}</i>}
         </div>
       );
@@ -131,14 +123,13 @@ export function Orga() {
           </button>
         </div>
       )}
+      {on && <SalariesList />}
       <div className="obt">
         <div className="ob-row">
           <div className="ob ob-root">
             <div className="ob-h"><span className="ob-name">{ENTITE}</span></div>
             {person('Direction', dir,
-              <select className="osel" value={dir || ''} aria-label="Direction" onChange={(e) => (setDirector(e.target.value, notify), emit())}>
-                {USERS.filter((u) => u.role === 'dir').map((u) => <option key={u.id} value={u.id}>{u.nom}</option>)}
-              </select>)}
+              <PersonPicker label="Direction" current={nom(dir)} onPick={(nni) => (setDirector(NNI + nni, notify), emit())} />)}
             <div className="ob-k">{scopeEmps().length} salariés</div>
           </div>
         </div>

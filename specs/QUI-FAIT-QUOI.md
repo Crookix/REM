@@ -168,9 +168,9 @@ Le menu latéral et la liste « Rubrique » donnent accès aux mêmes écrans. L
 | Voir l'organigramme | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Référentiel › Organigramme, limité au périmètre de la personne |
 | Changer l'équipe d'un salarié | ✅ | ✅ | — | — | — | — | — | — | **deux endroits** : Organigramme › Modifier (boîte de l'équipe) **et** Paramètres › Imports et organisation, tableau « Équipe de chaque salarié » ; refusé pendant la validation de l'équipe |
 | Changer le manager d'une équipe | ✅ | ✅ | — | — | — | — | — | — | Organigramme › Modifier |
-| Changer le chef de service (N+1) | ✅ | ✅ | — | — | — | — | — | — | Organigramme › Modifier ; refusé pour les équipes en validation |
-| Changer le responsable d'une direction (CODIR) | ✅ | ✅ | — | — | — | — | — | — | **trois endroits** : Organigramme › Modifier, Paramètres › CODIR, et Paramètres › Droits (une habilitation « Manager » sur une direction le désigne aussi) |
-| Désigner la Direction (validation finale) | ✅ | ✅ | — | — | — | — | — | — | Organigramme › Modifier ; refusé si un dossier est en validation |
+| Changer le chef de service (N+1) | ✅ | ✅ | — | — | — | — | — | — | Organigramme › Modifier, n'importe quel salarié du fichier (nom ou NNI) ; aussi onglet « Organisation » du fichier RH et, en simulation, Droits (« Manager » sur un service) ; refusé pour les équipes en validation |
+| Changer le responsable d'une direction (CODIR) | ✅ | ✅ | — | — | — | — | — | — | **quatre endroits** : Organigramme › Modifier, Paramètres › CODIR, Paramètres › Droits (une habilitation « Manager » sur une direction le désigne aussi) et l'onglet « Organisation » du fichier RH à l'import. N'importe quel salarié du fichier |
+| Désigner la Direction (validation finale) | ✅ | ✅ | — | — | — | — | — | — | Organigramme › Modifier (n'importe quel salarié du fichier), onglet « Organisation » du fichier RH, ou en simulation Droits (rôle Direction) ; refusé si un dossier est en validation |
 | Corriger les points à compléter de l'organisation | ✅ | ✅ | — | — | — | — | — | — | Accueil RH, « N points à compléter dans l'organigramme » ; Organigramme, bandeau et bouton « Corriger » |
 | Choisir le périmètre affiché (direction › service › équipe) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | sélecteur de périmètre, commun à tous les écrans ; la liste proposée dépend du périmètre de la personne |
 | Délégation d'un manager à un autre (saisie ou lecture) | ✅ | ✅ | 👁️ | — | — | 🟡 | 🟡 | — | Paramètres › Délégations. Le manager délégataire reçoit les équipes déléguées dans son périmètre |
