@@ -3,6 +3,7 @@
  * son calendrier, le sommaire des écrans et, sous l'écran ouvert, le sommaire de sa page.
  * Sur un écran étroit, le menu devient un panneau qui s'ouvre depuis une barre haute.
  */
+import { EdfWord, Turbine } from "./EdfLogo";
 import { useEffect, useRef, useState } from "react";
 import { daysBetween, today } from "../domain/calendar";
 import { ini, pd } from "../domain/format";
@@ -493,7 +494,10 @@ function Brand() {
       }}
       aria-label="EDF REMCO Suivi de la reconnaissance, accueil"
     >
-      <span className="logo">EDF</span>{' '}
+      <span className="logo">
+        <Turbine />
+        <EdfWord />
+      </span>{' '}
       <span className="brand-name">
         <b>REMCO</b>{' '}
         <span>Suivi de la reconnaissance</span>

@@ -6,7 +6,9 @@
  * COULEUR  Marine #001A70 = action principale et bandeau. Bleu EDF #1057C8 = validé.
  *          Bleu clair = proposé, en attente.
  *          Orange = au-delà de la dotation, et rien d'autre. Ocre = alerte RH.
- * TEXTE    Archivo partout (comme Panorama) ; chiffres tabulaires dans les colonnes seulement.
+ * CHARTE   Charte graphique EDF (février 2025) : logotype EDF, bleus #001A70 / #1057C8, orange #FE5815,
+ *          vert #307A10, gris #333333 (texte), #E0E0E0 (filets) et #F8F7F7 (fonds).
+ * TEXTE    EDF 2020 si installée, sinon Arial ; chiffres tabulaires dans les colonnes seulement.
  * VOIX     Outil de travail calme et chaleureux : français simple, phrases courtes, chiffres d'abord.
  */
 
@@ -17,32 +19,32 @@
   :root {
     color-scheme: light dark;
     /* surfaces */
-    --alu: light-dark(#f4f6fb, #0a1022);
+    --alu: light-dark(#f8f7f7, #0a1022);
     --sheet: light-dark(#ffffff, #111a33);
-    --sunk: light-dark(#f1f4f9, #18223f);
-    --hover: light-dark(#f4f6fb, #17213d);
+    --sunk: light-dark(#f8f7f7, #18223f);
+    --hover: light-dark(#f8f7f7, #17213d);
     /* encre */
-    --ink: light-dark(#0b1533, #e7ebf6);
-    --mut: light-dark(#566079, #9aa4c1);
-    --line: light-dark(#e3e7f0, #1e2949);
+    --ink: light-dark(#333333, #e7ebf6);
+    --mut: light-dark(#5f5f5f, #9aa4c1);
+    --line: light-dark(#e0e0e0, #1e2949);
     /* contour des champs et commandes : 3:1 au moins sur la feuille */
-    --edge: light-dark(#878d9f, #6f7a99);
+    --edge: light-dark(#8a8a8a, #6f7a99);
     /* action principale (texte blanc dessus) */
     --act: light-dark(#001a70, #1057c8);
     --act-hover: light-dark(#1057c8, #2a6be0);
     /* marques des jauges : validé, proposé en attente, piste */
     --val: light-dark(#1057c8, #6aa3ff);
     --prop: light-dark(#8fb0ea, #3d5fa8);
-    --track: light-dark(#eef1f7, #18223f);
+    --track: light-dark(#f0f0f0, #18223f);
     /* teintes du bleu pour le texte et les fonds */
     --blue-ink: light-dark(#1057c8, #8fb8ff);
     --blue-w: light-dark(#e7eefa, #16244a);
     /* dépassement de dotation, uniquement */
-    --org: light-dark(#fe5716, #fe6a2e);
+    --org: light-dark(#fe5815, #fe6a2e);
     --org-ink: light-dark(#b23d0a, #ffa57a);
     --org-w: light-dark(#fff1ea, #3a2219);
     /* états */
-    --ok: light-dark(#1e7a3c, #5fd394);
+    --ok: light-dark(#307a10, #5fd394);
     --ok-w: light-dark(#e8f5ee, #183226);
     --warn: light-dark(#8a4b00, #ffc27a);
     --warn-w: light-dark(#fff1e0, #3a2510);
@@ -60,7 +62,8 @@
     --s9: 56px;
 
     /* typographie */
-    --font: 'Archivo Variable', Archivo, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+    /* EDF 2020 (police de la charte) si elle est installée sur le poste, sinon Arial, police de secours de la charte */
+    --font: 'EDF 2020', EDF2020, Arial, 'Helvetica Neue', Helvetica, sans-serif;
     --t-xs: 12.5px;
     --t-sm: 14px;
     --t-md: 15px;
@@ -268,21 +271,30 @@
     flex: none;
     border-radius: var(--r-ctl);
   }
+  /* logotype EDF de la charte : Turbine orange et lettres bleues ; tout en blanc sur fond dense (thème sombre) */
   .logo {
-    width: 34px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
     height: 34px;
-    border-radius: 8px;
-    background: light-dark(#001a70, #1057c8);
-    color: #fff;
-    display: grid;
-    place-items: center;
-    font: 900 12px 'Arial Black', Arial, sans-serif;
-    letter-spacing: -0.03em;
     flex: none;
+  }
+  .logo svg {
+    display: block;
+    height: 28px;
+    width: auto;
+  }
+  .logo-turbine {
+    fill: light-dark(#fe5815, #ffffff);
+  }
+  .logo-word {
+    fill: light-dark(#09357a, #ffffff);
   }
   .brand-name {
     display: flex;
     flex-direction: column;
+    padding-left: 10px;
+    border-left: 1px solid var(--line);
   }
   .brand-name b {
     font-size: 17px;
@@ -3810,7 +3822,7 @@
   .app:not(.pin) .side:not(:hover, :focus-within) {
     padding-inline: var(--s3);
   }
-  .app:not(.pin) .side:not(:hover, :focus-within) :is(.brand-name, .camp, .menu-h, .menu-subnav, .side-act kbd, .ident-short, .ident > summary > svg) {
+  .app:not(.pin) .side:not(:hover, :focus-within) :is(.brand-name, .logo-word, .camp, .menu-h, .menu-subnav, .side-act kbd, .ident-short, .ident > summary > svg) {
     display: none;
   }
   .app:not(.pin) .side:not(:hover, :focus-within) :is(.menu a > span:first-of-type, .side-act > span) {
@@ -4328,7 +4340,7 @@
     box-shadow: 0 14px 30px -14px rgb(0 26 112 / 0.7);
   }
   .kpi.k-main::before {
-    background: linear-gradient(90deg, #fe5716, #ff8a4d);
+    background: linear-gradient(90deg, #fe5815, #ff861d);
   }
   .kpi.k-main .kpi-h h3,
   .kpi.k-main .kpi-s,
@@ -4355,7 +4367,7 @@
     fill: #fff;
   }
   .kpi.k-main .ring.over .ring-v {
-    stroke: #ff8a4d;
+    stroke: #ff861d;
   }
 
   /* cartes du détail : relief et repère de couleur */
@@ -4585,7 +4597,7 @@
 
 @layer views {
   .dfig.over {
-    color: var(--over, #fe5716);
+    color: var(--over, #fe5815);
   }
 }
 

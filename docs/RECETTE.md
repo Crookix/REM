@@ -1,5 +1,14 @@
 # REM · Recette du lot 7
 
+## Charte graphique EDF — 18 décembre 2026
+
+Logo, couleurs et typographie de la charte EDF (février 2025), sans changement de mise en page ni de fonctionnalité.
+
+- `npm test` (après intégration de la PR 51) : 199 tests réussis, 25 fichiers. `npm run build`, `npm run build:demo`, `npm run build:recette` : réussis.
+- `tests/recette-lot7.py` : 10 contrôles réussis sur 12. Les deux échecs (`test_A6_historique_accessible`, `test_textes_secondaires_sans_filet`) existent à l'identique sur `main` (commit 0190a1e, rubriques de Paramètres repliables) et ne viennent pas de la charte.
+- Contrôle visuel dans Chromium, profil manager : menu déplié à 1600 et 1366 px, rail replié (Turbine seule), téléphone 390 px, thème sombre (logo blanc). Le nom « Suivi de la reconnaissance » tient sans être coupé à côté du logo.
+- Non vérifié : rendu avec la police EDF 2020 réelle (absente de l'environnement de test, Arial affichée à la place) ; autres profils que manager écran par écran.
+
 ## Vidéo et effets 3D de la page de connexion (PR 51) — 18 décembre 2026
 
 La page de mot de passe de la démo affiche une vidéo de cyclistes en boucle (`public/connexion/`, servie sans mot de passe en GET/HEAD seulement), un voile marine, une carte qui s'incline vers la souris et une parallaxe. Si la vidéo ne charge pas, le peloton dessiné de la PR 50 s'affiche ; si « réduire les animations » est activé, la vidéo reste en pause sur son image fixe.
