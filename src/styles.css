@@ -4659,3 +4659,47 @@ button.rep-unpin:hover{background:var(--sunk);color:var(--ink)}
     margin-bottom: var(--s3);
   }
 }
+
+/* Barre de compte commune au mobile et au bureau. */
+.mbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 48px;
+  padding: 2px 12px;
+  background: var(--sheet);
+  border-bottom: 1px solid var(--line);
+}
+.mobile-tools { display: none; }
+.mbar .demo-bar {
+  position: static;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.mbar .ident > summary {
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+}
+.mbar .ident > summary .av { border-radius: 50%; }
+.mbar .ident-pop {
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto auto;
+  width: min(300px, calc(100vw - 24px));
+  max-height: calc(100dvh - 60px);
+  overflow-y: auto;
+}
+@media (max-width: 1023px) {
+  .mbar { flex-wrap: wrap; gap: 0 6px; }
+  .mobile-tools { display: contents; }
+  .mbar .demo-bar { order: 1; flex-basis: 100%; padding-bottom: 4px; }
+}

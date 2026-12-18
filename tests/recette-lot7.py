@@ -68,6 +68,29 @@ class Recette(unittest.TestCase):
         self.button("Suivre ma validation").click()
         expect(self.el("#main h1")).to_have_text("Mes propositions")
 
+    def test_compte_et_navigation(self):
+        for width in (390, 1366):
+            with self.subTest(width=width):
+                self.start(width)
+                avatar = self.el(".mbar .ident > summary")
+                bounds = avatar.bounding_box()
+                self.assertGreater(bounds["x"], width - 90)
+                self.assertLess(bounds["y"], 15)
+                avatar.click()
+                expect(self.el(".ident-pop").get_by_text("Profil", exact=True)).to_be_visible()
+                self.button("Aide").click()
+                expect(self.el("#drawer")).to_be_visible()
+                self.p.keyboard.press("Escape")
+                expect(self.el("#drawer")).not_to_be_visible()
+                for view in ("accueil", "saisie"):
+                    self.goto(view)
+                    expect(self.el(f'.menu a[href="#{view}"]')).to_have_attribute("aria-current", "page")
+                    expect(self.el(".menu li.on .menu-subnav")).to_have_count(0)
+                    expect(self.el("#main h1")).to_be_visible()
+                    self.p.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+                    self.p.wait_for_function("window.scrollY > 0 || document.documentElement.scrollHeight <= innerHeight")
+                self.assertLessEqual(self.p.evaluate("document.documentElement.scrollWidth"), width)
+
     def test_A1_fiche_ordinateur(self):
         self.send(1366, True)
 

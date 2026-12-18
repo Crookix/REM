@@ -186,10 +186,11 @@ const slug = (s: string) =>
     .slice(0, 40);
 
 /** Lit les titres de section (h2) de la page et suit celui qu'on est en train de lire. */
-function usePageSections(): [Sec[], string] {
+function usePageSections(view: View): [Sec[], string] {
   const [secs, setSecs] = useState<Sec[]>([]);
   const [on, setOn] = useState("");
   useEffect(() => {
+    if (view === "accueil" || view === "saisie") return;
     const main = document.getElementById("main");
     if (!main) return;
     let raf = 0;
@@ -242,7 +243,7 @@ function usePageSections(): [Sec[], string] {
       cancelAnimationFrame(raf);
       removeEventListener("scroll", spy);
     };
-  }, []);
+  }, [view]);
   return [secs, on];
 }
 
@@ -286,7 +287,7 @@ function SubNav({ id, secs, on }: { id: View; secs: Sec[]; on: string }) {
       </div>
     );
   }
-  if (id === "bilan") return null;
+  if (id === "accueil" || id === "saisie" || id === "bilan") return null;
   if (secs.length < 2) return null;
   return (
     <ul className="menu-subnav">
@@ -338,9 +339,8 @@ function userDir(x: { role: string; id: string; team?: string; perim?: string })
   return '';
 }
 
-export function DemoBar() {
+function DemoBar() {
   if (connecte()) return null;
-  const u = user();
   const dirs = grps();
   const byDir = new Map<string, typeof USERS>();
   for (const d of dirs) byDir.set(d, []);
@@ -355,7 +355,6 @@ export function DemoBar() {
       <span className="demo-note">
         <b>Démonstration</b> · {S.imp ? "données importées" : "données fictives"} · saisies locales
       </span>
-      <span className="av av-sm" aria-hidden="true">{ini(u.nom)}</span>
       <select value={S.user} aria-label="Profil" onChange={(e) => switchUser(e.target.value)}>
         {dirs.map((d) => {
           const members = byDir.get(d)!;
@@ -406,18 +405,6 @@ function Ident() {
   const u = user();
   const roleTxt = roleLabel(u);
 
-  if (!connecte()) {
-    return (
-      <div className="ident ident-static">
-        <span className="av" aria-hidden="true">{ini(u.nom)}</span>
-        <span className="ident-short">
-          <b>{u.nom}</b>
-          <span>{roleTxt}</span>
-        </span>
-      </div>
-    );
-  }
-
   const groups = grps();
   const box = useRef<HTMLDetailsElement>(null);
   const area =
@@ -449,15 +436,11 @@ function Ident() {
   }, []);
   return (
     <details className="ident" ref={box}>
-      <summary aria-label={`${u.nom}, ${roleTxt}. Profil et session`}>
+      <summary aria-label={`Menu du compte de ${u.nom}`} title="Mon compte">
         <span className="av" aria-hidden="true">{ini(u.nom)}</span>
-        <span className="ident-short">
-          <b>{u.nom}</b>
-          <span>{roleTxt}</span>
-        </span>
-        <Icon n="chev" s={14} />
       </summary>
       <div className="ident-pop">
+        <b className="profile-label">Profil</b>
         <div className="ident-who">
           <span className="av" aria-hidden="true">{ini(u.nom)}</span>
           <div>
@@ -475,10 +458,20 @@ function Ident() {
             </select>
           </>
         )}
-        <p>
+        {connecte() && <p>
           Connecté par le SSO de l’entreprise.{" "}
           {S.imp ? `Données importées le ${S.imp.date}, gardées dans ce navigateur.` : "Données de démonstration."}
-        </p>
+        </p>}
+        <button type="button" className="side-act" onClick={() => {
+          if (box.current) {
+            box.current.open = false;
+            box.current.querySelector("summary")?.focus();
+          }
+          openHelp();
+        }}>
+          <Icon n="help" s={17} /><span>Aide</span>
+        </button>
+        <LogoutButton />
       </div>
     </details>
   );
@@ -509,7 +502,7 @@ function Brand() {
 export function Side() {
   const u = user(),
     c = camp();
-  const [secs, on] = usePageSections();
+  const [secs, on] = usePageSections(ui.base);
   const ph = phase(c);
   // l'écran ouvert reste visible dans le menu, même quand celui-ci défile
   useEffect(() => {
@@ -597,10 +590,6 @@ export function Side() {
             <span>Rechercher</span>
             <kbd aria-hidden="true">{mac ? "⌘ K" : "Ctrl K"}</kbd>
           </button>
-          <button className="side-act" onClick={openHelp}>
-            <Icon n="help" s={17} />
-            <span>Aide</span>
-          </button>
           <button
             className="side-act side-pin"
             title={ui.pin ? "Replier le menu" : "Afficher les libellés"}
@@ -609,8 +598,6 @@ export function Side() {
             <Icon n="panneau" s={17} />
             <span>{ui.pin ? "Replier le menu" : "Afficher les libellés"}</span>
           </button>
-          <LogoutButton />
-          <Ident />
         </div>
       </aside>
       {ui.nav && (
@@ -627,7 +614,7 @@ export function Side() {
 }
 
 /** Écran étroit : barre haute avec le bouton du menu, la marque et la recherche. */
-export function MobileBar() {
+export function AccountBar() {
   const cur = navFor(user().role, isDum(user()))
     .flatMap((s) => s.items)
     .find((i) => i.id === ui.base);
@@ -636,46 +623,50 @@ export function MobileBar() {
     .reduce((n, i) => n + badge(i.id), 0);
   return (
     <header className="mbar">
-      <button
-        type="button"
-        className="mbar-menu"
-        aria-expanded={ui.nav}
-        aria-controls="side"
-        onClick={() => {
-          ui.nav = true;
-          emit();
-          setTimeout(
-            () =>
-              document
-                .querySelector<HTMLElement>('#side .menu [aria-current="page"]')
-                ?.focus(),
-            50,
-          );
-        }}
-      >
-        <span className="burger" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-        <span className="sr">Ouvrir le menu</span>
-        {b > 0 && (
-          <span className="badge dot">
-            {b}
-            <span className="sr"> {b > 1 ? "éléments à traiter" : "élément à traiter"}</span>
+      <div className="mobile-tools">
+        <button
+          type="button"
+          className="mbar-menu"
+          aria-expanded={ui.nav}
+          aria-controls="side"
+          onClick={() => {
+            ui.nav = true;
+            emit();
+            setTimeout(
+              () =>
+                document
+                  .querySelector<HTMLElement>('#side .menu [aria-current="page"]')
+                  ?.focus(),
+              50,
+            );
+          }}
+        >
+          <span className="burger" aria-hidden="true">
+            <i />
+            <i />
+            <i />
           </span>
-        )}
-      </button>
-      <Brand />
-      <span className="mbar-cur">{cur?.l}</span>
-      <button
-        type="button"
-        className="mbar-btn"
-        onClick={search}
-        aria-label="Rechercher"
-      >
-        <Icon n="search" s={18} />
-      </button>
+          <span className="sr">Ouvrir le menu</span>
+          {b > 0 && (
+            <span className="badge dot">
+              {b}
+              <span className="sr"> {b > 1 ? "éléments à traiter" : "élément à traiter"}</span>
+            </span>
+          )}
+        </button>
+        <Brand />
+        <span className="mbar-cur">{cur?.l}</span>
+        <button
+          type="button"
+          className="mbar-btn"
+          onClick={search}
+          aria-label="Rechercher"
+        >
+          <Icon n="search" s={18} />
+        </button>
+      </div>
+      <DemoBar />
+      <Ident />
     </header>
   );
 }

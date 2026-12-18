@@ -1,5 +1,9 @@
 # REM · Recette du lot 7
 
+## Avatar et navigation — 18 décembre 2026
+
+Le compte se trouve en haut à droite sur ordinateur et mobile. Son avatar présente le profil actif, l’aide et la déconnexion des sessions authentifiées. Le sélecteur de profil de démonstration reste accessible dans le bandeau. Accueil et Propositions se parcourent par défilement, sans sommaire de sections dans le menu latéral. La recette vérifie la position de l’avatar, l’aide, le clavier, la déconnexion et le défilement aux deux largeurs.
+
 ## Vérification d’intégration dans main — 18 décembre 2026
 
 Le lot 7 cumule les lots précédents. L’intégration conserve le nom REMCO, la page de connexion animée et la garde d’accès Vercel/Cloudflare des PR 47 à 50. La PR 51 (vidéo), encore ouverte, est indépendante de cette fusion.
