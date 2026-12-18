@@ -519,12 +519,12 @@ function Attention({ ids, splitInHeader }: { ids: string[]; splitInHeader: boole
 function Prep() {
   const c = camp(),
     tot = (k: EnvKey) => scopeTeams().reduce((a, t) => a + env([t], k).dot, 0);
-  const order = c.ouv < c.trans && c.trans < c.arb && c.arb <= c.clo;
+  const order = c.ouv < c.trans && c.trans < c.arb && (!c.clo || c.arb <= c.clo);
   const steps: { done: boolean; t: string; sub: string; tab: string }[] = [
     {
       done: order,
       t: 'Calendrier',
-      sub: order ? `Du ${fL(c.ouv)} au ${fL(c.clo)}.` : 'Les dates ne se suivent pas encore.',
+      sub: order ? `Ouverture le ${fL(c.ouv)}. ${c.clo ? "Clôture indicative le " + fL(c.clo) + "." : "Clôture manuelle, date à définir."}` : 'Les dates ne se suivent pas encore.',
       tab: 'campagne',
     },
     {

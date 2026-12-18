@@ -4,7 +4,7 @@ Audit de la version React portée depuis la maquette (PR 1), puis refonte. Donn�
 
 ## Suivi du 18 décembre 2026
 
-Les six écarts A1 à A6 du lot 7 sont corrigés et vérifiés sur `ux/lot-7-recette`. Voir la [contre-recette](RECETTE.md). Les résultats de la recette initiale sont conservés ci-dessous. PV-31 reste à arbitrer avant une validation métier de la clôture.
+Les six écarts A1 à A6 du lot 7 sont corrigés et vérifiés sur `ux/lot-7-recette`. Voir la [contre-recette](RECETTE.md). Les résultats de la recette initiale sont conservés ci-dessous. La règle de clôture PV-31 a été précisée le 18 décembre : date indicative facultative, clôture manuelle réservée aux RH, confirmation avec état des dossiers, sans validation implicite.
 
 ## Suivi du 17 décembre 2026
 

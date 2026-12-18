@@ -89,3 +89,50 @@ describe('journal de la campagne créée', () => {
     expect((M.S.jp || []).some((x) => x.c === c.id)).toBe(false);
   });
 });
+
+describe('clôture manuelle réservée aux RH (PV-31)', () => {
+  it('accepte une date indicative vide et ignore toute ancienne action de clôture', () => {
+    M.setUser('ig');
+    const an = Math.max(...M.S.camps.map(c => c.annee)) + 1;
+    const x = { nom: '', an, ouv: `${an - 1}-12-01`, trans: `${an}-01-21`, arb: `${an}-02-11`, clo: '', copy: false };
+    expect(M.checkNewCamp(x)).toBeNull();
+    const cur = M.S.cur;
+    M.createCamp(x, noop);
+    const created = M.S.camps.find(c => c.annee === an)!;
+    expect(created.clo).toBe('');
+    M.switchCamp(cur);
+    M.deleteCamp(created.id, noop);
+    expect(M.checkCampDate('clo', '')).toBeNull();
+    const c = { ...M.camp(), ...base, statut: 'ouverte' as const, clo: '2000-01-01',
+      jalons: [], saisieDir: undefined, etapes: { clo: { action: 'fermer' as const } } };
+    expect(M.campDatePhase('clo', '', c)).toBeNull();
+    expect(M.phase(c)).not.toBe('cloturee');
+    expect(M.jalonActif(c, '2999-01-01')).toBeNull();
+    expect(M.setEtape('clo', { action: 'fermer' })).toBe(false);
+  });
+  it('la Direction, le manager et l’administrateur ne peuvent pas clôturer', () => {
+    const c = M.camp();
+    c.statut = 'ouverte';
+    for (const role of ['pa', 'kb', 'ad']) {
+      M.setUser(role);
+      expect(M.canCloseCamp()).toBe(false);
+      expect(M.setCampStatus(c.id, 'cloturee')).toBe(false);
+      expect(c.statut).toBe('ouverte');
+    }
+    M.setUser('ig');
+  });
+  it('les RH clôturent avant la date indicative, sans valider les dossiers en cours', () => {
+    M.setUser('ig');
+    const c = M.camp();
+    c.statut = 'ouverte';
+    c.clo = '2099-12-31';
+    const reviews = JSON.stringify(c.reviews);
+    expect(M.clotureRestante(c).dossiers.length).toBeGreaterThan(0);
+    expect(M.setCampStatus(c.id, 'cloturee')).toBe(true);
+    expect(M.phase(c)).toBe('cloturee');
+    expect(JSON.stringify(c.reviews)).toBe(reviews);
+    expect(M.journal()[0].txt).toContain('clôturée');
+    expect(M.setCampStatus(c.id, 'ouverte')).toBe(true);
+    c.clo = base.clo;
+  });
+});

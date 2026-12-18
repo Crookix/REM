@@ -24,7 +24,8 @@ import { notify } from '../../state/ui';
 /** Ce que permet chaque rôle (lecture seule : les contrôles sont dans l'application). */
 const MATRICE: [string, ...Profil[]][] = [
   ['Donner un rôle ou des droits à un salarié, les retirer', 'admin'],
-  ['Créer, ouvrir et clôturer une campagne', 'admin', 'rh'],
+  ['Créer et ouvrir une campagne', 'admin', 'rh'],
+  ['Clôturer manuellement une campagne', 'rh'],
   ['Paramétrer calendrier, mesures salariales, alertes et référentiels', 'admin', 'rh'],
   ['Importer le fichier RH, gérer l’organisation et les délégations', 'admin', 'rh'],
   ['Poser une exception sur un salarié', 'admin', 'rh'],

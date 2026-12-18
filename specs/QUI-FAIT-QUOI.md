@@ -151,7 +151,7 @@ Le menu latéral et la liste « Rubrique » donnent accès aux mêmes écrans. L
 | Créer une campagne | ✅ | ✅ | — | — | — | — | — | — | Paramètres › Campagne, « Créer une campagne » |
 | Supprimer une campagne en préparation | ✅ | ✅ | — | — | — | — | — | — | Paramètres › Campagne, liste des campagnes ; s'il en reste une autre |
 | Ouvrir la saisie | ✅ | ✅ | — | — | — | — | — | — | Paramètres › Campagne, liste des campagnes ; **et** bandeau « Ouvrir la saisie » en haut de toutes les rubriques de Paramètres |
-| Clôturer une campagne | ✅ | ✅ | — | — | — | — | — | — | Paramètres › Campagne, liste des campagnes |
+| Clôturer une campagne | — | ✅ | — | — | — | — | — | — | Paramètres › Campagne, liste des campagnes ; action manuelle du profil RH, confirmation avec dossiers non finalisés, indépendamment de la date indicative facultative. |
 | Nom, calendrier et jalons libres | ✅ | ✅ | 👁️ | 👁️ | 👁️ | 👁️ | 👁️ | 👁️ | Saisie : Paramètres › Campagne, sauf campagne clôturée. Lecture : calendrier du menu de gauche pour tous |
 | Action d'un jalon (fermer ou rouvrir la saisie) et saisie par direction | ✅ | ✅ | — | — | — | 👁️ | 👁️ | — | Paramètres › Campagne, colonne « Action » du calendrier (quatre dates comprises, dont le nom se modifie aussi) et section « Saisie par direction ». Le manager (et la délégation de saisie) voit « Saisie fermée » en tête de Mes propositions, champs grisés |
 | Préparer la campagne (liste de contrôle) | ✅ | ✅ | — | — | — | — | — | — | Accueil RH, bloc « Préparer … » quand la campagne est en préparation ; chaque ligne ouvre une rubrique de Paramètres |

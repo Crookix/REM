@@ -2363,6 +2363,8 @@ export const toSend = () => {
 /* ---------- campagnes ---------- */
 
 export const canAdm = () => user().role === 'rh';
+/** La clôture appartient au rôle RH actif, y compris dans une session multirôle. */
+export const canCloseCamp = () => canAdm() && !user().admin;
 export const canEnv = () => ['rh', 'dir'].includes(user().role);
 
 export function switchCamp(id: string) {
@@ -2428,8 +2430,8 @@ export function checkNewCamp(x: NewCampInput): string | null {
   const d = { ouv: x.ouv, trans: x.trans, arb: x.arb, clo: x.clo };
   if (!an || an < 2020 || an > 2100) return 'Indiquez une année valide, par exemple ' + (Y() + 1) + '.';
   if (S.camps.some((c) => c.annee === an)) return `Une campagne existe déjà pour ${an}. Choisissez une autre année.`;
-  if (Object.values(d).some((v) => !v)) return 'Renseignez les quatre dates du calendrier.';
-  if (!(d.ouv < d.trans && d.trans < d.arb && d.arb <= d.clo))
+  if ([d.ouv, d.trans, d.arb].some((v) => !v)) return 'Renseignez les dates d’ouverture, de transmission et de validation finale.';
+  if (!(d.ouv < d.trans && d.trans < d.arb && (!d.clo || d.arb <= d.clo)))
     return 'Les dates doivent se suivre : ouverture, transmission, validation finale puis clôture.';
   return null;
 }
@@ -2476,9 +2478,10 @@ const DATE_LIB: Record<CampDate, string> = {
  * validation finale <= clôture. Renvoie le message d'erreur, ou null.
  */
 export function checkCampDate(f: CampDate, v: string, c: Campaign = camp()): string | null {
+  if (f === 'clo' && !v) return null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return 'Date non enregistrée : saisissez une date complète.';
   const d = { ouv: c.ouv, trans: c.trans, arb: c.arb, clo: c.clo, [f]: v };
-  if (d.ouv < d.trans && d.trans < d.arb && d.arb <= d.clo) return null;
+  if (d.ouv < d.trans && d.trans < d.arb && (!d.clo || d.arb <= d.clo)) return null;
   const l = (k: CampDate) => `${DATE_LIB[k]} (${fD(c[k])})`;
   const r =
     f === 'ouv'
@@ -2486,7 +2489,7 @@ export function checkCampDate(f: CampDate, v: string, c: Campaign = camp()): str
       : f === 'trans'
         ? `doit tomber après ${l('ouv')} et avant ${l('arb')}`
         : f === 'arb'
-          ? `doit tomber après ${l('trans')}, au plus tard le jour de ${l('clo')}`
+          ? `doit tomber après ${l('trans')}${c.clo ? `, au plus tard le jour de ${l('clo')}` : ''}`
           : `doit tomber le jour de ${l('arb')} ou après`;
   return `Date non enregistrée : ${DATE_LIB[f]} ${r}.`;
 }
@@ -2510,16 +2513,35 @@ export const PHASE_LIB: Record<Phase, string> = {
   annonces: 'en annonces',
   cloturee: 'clôturée',
 };
+/** Récapitulatif des dossiers non validés, sans changer de campagne. */
+export function clotureRestante(c: Campaign) {
+  const dossiers = TEAMS.flatMap((t) => {
+    const d = c.reviews?.[t.id];
+    const concerne = E.some((e) => e.team === t.id && !(S.exc || []).some(
+      (x) => x.nni === e.nni && x.k === 'exclu' && (!x.c || x.c === c.id)
+    ));
+    if (d && !d.reason && d.step >= d.route.length) return [];
+    if (!d && !concerne) return [];
+    return [`${t.nom} · ${!d ? 'non transmis' : d.reason ? 'à corriger par le manager' : 'en attente de ' + reviewerName(d.route[d.step])}`];
+  });
+  const mesures = Object.values(c.id === S.cur ? S.m : S.store[c.id] || {}).filter((m) => m.val && m.st !== 'validee').length;
+  return { dossiers, mesures };
+}
 export function setCampStatus(id: string, st: CampStatus) {
+  const c = S.camps.find((c) => c.id === id);
+  if (!canAdm() || !c || c.statut === st) return false;
+  if (st === 'cloturee' && (!canCloseCamp() || c.statut !== 'ouverte')) return false;
+  if (c.statut === 'cloturee' && !canCloseCamp()) return false;
   snap();
-  const c = S.camps.find((c) => c.id === id)!;
   c.statut = st;
   S.jp = S.jp || [];
   S.jp.push({ c: id, at: now(), by: user().nom, txt: `Campagne · statut : ${STATUTS[st].toLowerCase()}` });
   save();
+  return true;
 }
 export function setCampField(f: keyof Campaign, raw: string, num: (v: unknown) => number) {
   const c = camp();
+  if (f === 'clo' && (!canAdm() || c.statut === 'cloturee' || checkCampDate('clo', raw, c))) return;
   snap();
   if (f === 'plafond' || f === 'delai' || f === 'annee') (c[f] as number) = num(raw);
   else if (f === 'moisMasse') c.moisMasse = Math.max(1, Math.min(12, Math.round(num(raw)) || 12));
@@ -2536,7 +2558,7 @@ const FIELD_LIB: Record<string, string> = {
   ouv: 'Campagne · ouverture de la saisie',
   trans: 'Campagne · limite de transmission',
   arb: 'Campagne · validation finale',
-  clo: 'Campagne · clôture',
+  clo: 'Campagne · date indicative de clôture',
   snb: 'Référentiels · revalorisation du SNB (%)',
   snbEffet: 'Référentiels · date d’effet du SNB',
   moisMasse: 'Référentiels · mois couverts par l’extraction',
@@ -2595,17 +2617,17 @@ const ETAPE_LIB: Record<CampDate, string> = {
   ouv: 'Ouverture de la saisie',
   trans: 'Limite de transmission',
   arb: 'Validation finale',
-  clo: 'Clôture',
+  clo: 'Clôture indicative',
 };
 /** Nom d'une des quatre dates du calendrier : celui donné par les RH, sinon le nom par défaut (ou celui passé). */
-export const etapeLib = (k: CampDate, c: Campaign = camp(), def: string = ETAPE_LIB[k]) => c.etapes?.[k]?.lib || def;
+export const etapeLib = (k: CampDate, c: Campaign = camp(), def: string = ETAPE_LIB[k]) => k === 'clo' ? ETAPE_LIB.clo : c.etapes?.[k]?.lib || def;
 /** Les quatre dates du calendrier vues comme des jalons (id = clé de la date). */
 export const etapesJalons = (c: Campaign = camp()): Jalon[] =>
-  ETAPES.map((k) => ({ id: k, lib: etapeLib(k, c), date: c[k], ...(c.etapes?.[k]?.action ? { action: c.etapes[k]!.action } : {}) }));
+  ETAPES.map((k) => ({ id: k, lib: etapeLib(k, c), date: c[k], ...(k !== 'clo' && c.etapes?.[k]?.action ? { action: c.etapes[k]!.action } : {}) }));
 /** Les RH renomment une des quatre dates ou changent son action (« » : aucune). */
 export function setEtape(k: CampDate, patch: { lib?: string; action?: JalonAction | '' }) {
   const c = camp();
-  if (!canAdm() || c.statut === 'cloturee' || !ETAPES.includes(k)) return false;
+  if (!canAdm() || c.statut === 'cloturee' || !ETAPES.includes(k) || k === 'clo') return false;
   snap();
   const e = { ...(c.etapes?.[k] || {}) };
   if (patch.lib !== undefined) {
@@ -2631,7 +2653,7 @@ export function setEtape(k: CampDate, patch: { lib?: string; action?: JalonActio
  */
 export function jalonActif(c: Campaign = camp(), t: string = today()) {
   let last: Jalon | null = null;
-  for (const j of [...etapesJalons(c), ...(c.jalons || [])]) if (j.action && j.date <= t && (!last || j.date >= last.date)) last = j;
+  for (const j of [...etapesJalons(c), ...(c.jalons || [])]) if (j.action && j.date && j.date <= t && (!last || j.date >= last.date)) last = j;
   return last;
 }
 /** État de la saisie d'une direction : ouverte ou fermée, et d'où il vient (réglage RH, jalon, ou rien). */

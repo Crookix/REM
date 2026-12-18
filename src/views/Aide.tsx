@@ -67,7 +67,7 @@ export function Aide({ onClose }: { onClose: () => void }) {
           <dt>Validation finale</dt>
           <dd>{fL(c.arb)}, dossiers validés par la Direction</dd>
           <dt>Clôture</dt>
-          <dd>{fL(c.clo)}, plus aucune modification</dd>
+          <dd>{c.clo ? `Date indicative : ${fL(c.clo)}. ` : "Date indicative non définie. "}Clôture manuelle par les RH, puis consultation seule.</dd>
         </dl>
 
         <h3>Les mots de la campagne</h3>

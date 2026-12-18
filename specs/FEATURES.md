@@ -31,7 +31,7 @@ Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise �
 | Fonctionnalité | Origine | Décisions | Règles |
 |---|---|---|---|
 | Campagnes en préparation, ouverte, clôturée ; créées et gérées par les RH | PR 1, PR 9 | Adri : les RH gèrent tout dans la campagne ; pas d'assistant de création | RG-01 à RG-08 |
-| Calendrier (ouverture, transmission, validation finale, clôture) et dates libres ajoutées | PR 9, PR 24 | Adri : nom, calendrier et statut seulement. Un calendrier incohérent est refusé, et la création comme la suppression d'une campagne en préparation sont confirmées | RG-01 à RG-08 |
+| Calendrier (ouverture, transmission, validation finale, clôture indicative facultative) et dates libres ajoutées | PR 9, PR 24 | Adri : nom, calendrier et statut seulement. Un calendrier incohérent est refusé, et la création comme la suppression d'une campagne en préparation sont confirmées | RG-01 à RG-08 |
 | Jalons avec action (« Fermer la saisie », « Rouvrir la saisie ») et saisie ouverte ou fermée par direction | PR 43, PR 44 | Adri (17 déc.) : un jalon « fin de saisie » bloque la saisie des managers ; les RH ouvrent ou ferment ensuite la saisie d'une direction. *Choix par défaut* : action automatique le jour du jalon ; le réglage par direction prime sur les jalons ; « Valider ma saisie » et les dossiers renvoyés restent possibles saisie fermée. Adri (17 déc.) : les quatre dates du calendrier ont aussi un nom modifiable et une action facultative (PR 44). Suivi : [002-jalons-actions](002-jalons-actions/feature.md) | RG-05a, RG-05b, RG-31 |
 | Tout reste modifiable après l'ouverture, avec un avertissement et un historique | PR 9 | Adri | RG-120 |
 | Annuler la dernière action | PR 1 | — | RG-120 |
@@ -153,7 +153,7 @@ Les changements ci-dessous sont cumulés sur `ux/priorite-1-parcours-metier`. Le
 
 ### Lot 7 · Recette des priorités 1 à 5
 
-Le [compte rendu de recette](../docs/RECETTE.md) porte sur [ad86a8f3](https://github.com/Crookix/REM/commit/ad86a8f3799b14e5bd7b04483a7b5fc991bb99a2). Il répertorie les scénarios, les écarts et les critères de reprise. Les six écarts ont été corrigés le 18 décembre. L’envoi depuis la fiche restitue le focus, les exceptions de la campagne active clôturée sont en lecture seule, les deux commandes de remise à zéro exigent une confirmation, et les contrastes, le libellé du lien d’accueil et la navigation des paramètres ont été corrigés. PV-31 reste une décision métier ouverte.
+Le [compte rendu de recette](../docs/RECETTE.md) porte sur [ad86a8f3](https://github.com/Crookix/REM/commit/ad86a8f3799b14e5bd7b04483a7b5fc991bb99a2). Il répertorie les scénarios, les écarts et les critères de reprise. Les six écarts ont été corrigés le 18 décembre. L’envoi depuis la fiche restitue le focus, les exceptions de la campagne active clôturée sont en lecture seule, les deux commandes de remise à zéro exigent une confirmation, et les contrastes, le libellé du lien d’accueil et la navigation des paramètres ont été corrigés. PV-31 : clôture manuelle réservée au profil RH, date facultative sans déclenchement automatique ; confirmation avec récapitulatif des dossiers non finalisés. Les autres transitions restent à préciser.
 
 ## 9. Droits
 

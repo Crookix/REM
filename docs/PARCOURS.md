@@ -1,6 +1,8 @@
 # Parcours par profil
 
-Chaque profil arrive sur un accueil qui lui dit où en est la campagne et quelle est sa prochaine action. La frise de campagne (ouverture, transmission, validation finale, clôture) reste visible en haut de chaque écran.
+Chaque profil arrive sur un accueil qui lui dit où en est la campagne et quelle est sa prochaine action. La frise de campagne (ouverture, transmission, validation finale, clôture indicative facultative) reste visible en haut de chaque écran.
+
+> **Clôture de campagne :** les RH déclenchent la clôture depuis Paramètres › Campagne, après confirmation. La date indicative ne déclenche rien. Les dossiers non finalisés sont signalés et ne sont pas validés automatiquement.
 
 > **[Lot 7 corrigé](RECETTE.md).** La transmission fonctionne depuis la dernière fiche ou l’accueil. Les exceptions de la campagne clôturée restent consultables en lecture seule. La remise à zéro de la démonstration et l’effacement d’un import demandent une confirmation explicite, qui précise les données locales supprimées.
 

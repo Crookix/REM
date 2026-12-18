@@ -204,7 +204,7 @@ export function Annonces() {
           <Icon n="check" s={20} />
           <div>
             <b>Toutes vos annonces sont faites{done > 1 ? `, ${done} entretiens` : ''}.</b>
-            <p>Merci. La campagne se clôture le {fL(c.clo)}.</p>
+            <p>Merci. {c.statut === "cloturee" ? "La campagne est clôturée." : "Les RH clôtureront la campagne manuellement."}{c.statut !== "cloturee" && c.clo && ` Date indicative : ${fL(c.clo)}.`}</p>
           </div>
         </div>
       )}

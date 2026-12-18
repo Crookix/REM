@@ -129,7 +129,7 @@ const STEPS: [CampDate, string][] = [
   ["ouv", "Ouverture de la saisie"],
   ["trans", "Transmission"],
   ["arb", "Validation finale"],
-  ["clo", "Clôture"],
+  ["clo", "Clôture indicative"],
 ];
 const shortD = (s: string) =>
   pd(s).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
@@ -141,13 +141,13 @@ function CampSteps({ c }: { c: Campaign }) {
   const t = today();
   const closed = c.statut === "cloturee",
     prep = c.statut === "preparation";
-  const next = closed ? -1 : STEPS.findIndex(([k]) => (c[k] as string) >= t);
+  const next = closed ? -1 : STEPS.findIndex(([k]) => k !== "clo" && (c[k] as string) >= t);
   return (
     <ol className="cal" aria-label={`Calendrier de ${c.nom}`}>
       {STEPS.map(([k, l], i) => {
         const d = c[k] as string;
         const st =
-          closed || (!prep && (next === -1 || i < next))
+          closed || (k !== "clo" && !prep && (next === -1 || i < next))
             ? "done"
             : i === next
               ? "next"
@@ -160,9 +160,9 @@ function CampSteps({ c }: { c: Campaign }) {
           >
             <i aria-hidden="true" />
             <span>{etapeLib(k, c, l)}</span>
-            <time dateTime={d}>
+            {d ? <time dateTime={d}>
               {st === "next" ? inDays(daysBetween(t, d)) : shortD(d)}
-            </time>
+            </time> : <span className="mut">À définir</span>}
           </li>
         );
       })}

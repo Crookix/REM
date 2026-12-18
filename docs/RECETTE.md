@@ -1,5 +1,11 @@
 # REM · Recette du lot 7
 
+## Décision métier du 18 décembre 2026 — clôture de campagne (PV-31)
+
+La date de clôture est facultative et indicative. Son échéance ne clôture pas la campagne et ne déclenche aucune action de fermeture de saisie. Seul le profil RH (distinct du profil administrateur) peut clôturer une campagne ouverte, avant ou après cette date. La confirmation liste les dossiers non finalisés et compte les mesures non validées ; elle n'entraîne aucune validation implicite. La fermeture est immédiate, journalisée et les données restent consultables.
+
+**Contrôles** — 181 tests du dépôt et 10 scénarios de navigateur réussis : création sans date autorisée par le modèle, ancienne action de jalon ignorée, date effaçable et conservée après rechargement, absence de commande de clôture pour l’administrateur, avertissement RH, annulation et confirmation sans validation du dossier restant. Les autres transitions ne sont pas arbitrées ici.
+
 ## Contre-recette du 18 décembre 2026
 
 **Les six anomalies A1 à A6 sont corrigées sur la branche `ux/lot-7-recette`.** Les résultats du 17 décembre ci-dessous restent comme preuve de la recette initiale.
@@ -28,7 +34,7 @@ python3 tests/recette-lot7.py
 
 Le script embarque son jeu CSV fictif. La variable `CHROMIUM_PATH` permet d’utiliser un Chromium installé sur le poste. Les nouveaux tests du modèle sont dans [regles-exceptions.test.ts](../tests/regles-exceptions.test.ts).
 
-**Limites** — La décision PV-31 (clôture avec des dossiers en attente) reste à arbitrer. Les exceptions permanentes restent transversales aux campagnes ; le verrou concerne la campagne active clôturée et les exceptions propres à celle-ci. Une photographie historique de l’ensemble du référentiel nécessiterait un chantier distinct. Le SSO réel, les appareils physiques et l’intégration des changements propres à `main` restent à vérifier. Aucune fusion n’a été effectuée.
+**Limites** — La règle de clôture PV-31 est précisée ci-dessus ; les autres transitions restent à arbitrer. Les exceptions permanentes restent transversales aux campagnes ; le verrou concerne la campagne active clôturée et les exceptions propres à celle-ci. Une photographie historique de l’ensemble du référentiel nécessiterait un chantier distinct. Le SSO réel, les appareils physiques et l’intégration des changements propres à `main` restent à vérifier. Aucune fusion n’a été effectuée.
 
 ## Recette initiale du 17 décembre 2026
 
@@ -126,7 +132,7 @@ Avec le profil RH à 1 366 px de large, cliquer sur « Paramètres ». La derni�
 
 ## Décision métier distincte des anomalies
 
-[PV-31](technique/10-points-a-valider.md) reste ouvert. REM permet de clôturer la campagne 2027 alors que le dossier « Conduite et exploitation » attend encore la décision du CODIR. La fenêtre demande confirmation sans récapituler les dossiers en cours. Voir `D1-cloture.png`. Décider si la clôture doit être empêchée ou si le nombre et la liste des dossiers doivent accompagner une confirmation explicite.
+À la date de la recette initiale, [PV-31](technique/10-points-a-valider.md) restait ouvert. REM permet de clôturer la campagne 2027 alors que le dossier « Conduite et exploitation » attend encore la décision du CODIR. La fenêtre demande confirmation sans récapituler les dossiers en cours. Voir `D1-cloture.png`. Décider si la clôture doit être empêchée ou si le nombre et la liste des dossiers doivent accompagner une confirmation explicite.
 
 ## Rejouer après correction
 

@@ -125,6 +125,38 @@ class Recette(unittest.TestCase):
         self.goto("saisie")
         expect(self.el(".lede").first).to_contain_text("1 salarié concerné par la campagne (2 dans le périmètre, dont 1 exclu")
 
+    def test_cloture_manuelle_RH(self):
+        self.start()
+        self.role("ad")
+        self.goto("admin/campagne")
+        expect(self.button("Clôturer")).to_have_count(0)
+        self.role("ig")
+        self.goto("admin/campagne")
+        date = self.el('input[type="date"][aria-label="Clôture indicative"]')
+        expect(date).to_be_visible()
+        self.button("Effacer la date indicative").click()
+        expect(date).to_have_value("")
+        self.p.reload()
+        expect(date).to_have_value("")
+        self.assertTrue(self.p.evaluate("""() => {
+            const s=JSON.parse(localStorage.getItem('rem-demo-v1'))
+            return s.camps.find(c=>c.id===s.cur).statut==='ouverte'
+        }"""))
+        self.button("Clôturer").click()
+        expect(self.el(".mbox")).to_contain_text("dossier(s) non finalisé(s)")
+        expect(self.el(".mbox")).to_contain_text("Conduite et exploitation")
+        self.button("Annuler").click()
+        expect(self.button("Clôturer")).to_be_visible()
+        self.button("Clôturer").click()
+        self.button("Clôturer la campagne").click()
+        self.p.reload()
+        expect(self.button("Clôturer")).to_have_count(0)
+        self.assertTrue(self.p.evaluate("""() => {
+            const s=JSON.parse(localStorage.getItem('rem-demo-v1'))
+            const c=s.camps.find(c=>c.id===s.cur)
+            return c.statut==='cloturee' && c.reviews.expl.step===1
+        }"""))
+
     def test_A3_effacement_exige_confirmation(self):
         self.start()
         self.role("ig")

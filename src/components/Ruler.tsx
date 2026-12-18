@@ -7,7 +7,7 @@ const MS: [CampDate, string][] = [
   ['ouv', 'Ouverture'],
   ['trans', 'Transmission'],
   ['arb', 'Validation finale'],
-  ['clo', 'Clôture'],
+  ['clo', 'Clôture indicative'],
 ];
 
 const short = (s: string) => pd(s).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
@@ -24,7 +24,7 @@ export function phaseText(c: Campaign): string {
     case 'validation':
       return `Validation des dossiers en cours, validation finale avant le ${fL(c.arb)}, ${days(daysBetween(t, c.arb))}.`;
     case 'annonces':
-      return `Validation terminée. Annonces aux salariés avant la clôture du ${fL(c.clo)}.`;
+      return `Période des annonces. Clôture manuelle par les RH${c.clo ? ' (date indicative : ' + fL(c.clo) + ')' : ''}.`;
     default:
       return 'Campagne clôturée : consultation et exports seulement.';
   }
@@ -32,7 +32,7 @@ export function phaseText(c: Campaign): string {
 
 function span(c: Campaign) {
   const a = pd(c.ouv).getTime(),
-    b = pd(c.clo).getTime(),
+    b = pd(c.clo || c.arb).getTime(),
     pc = (iso: string) => Math.max(0, Math.min(100, ((pd(iso).getTime() - a) / (b - a || 1)) * 100));
   return { a, b, pc };
 }
@@ -47,8 +47,9 @@ export function Ruler({ c }: { c: Campaign }) {
     now = pc(t),
     weeks: number[] = [];
   for (let d = a + 7 * 864e5; d < b; d += 7 * 864e5) weeks.push(((d - a) / (b - a)) * 100);
+  const markers = MS.filter(([k]) => !!c[k]);
   const label = `Calendrier de ${c.nom} : ${[
-    ...MS.map(([k, l]) => `${etapeLib(k, c, l)} le ${fL(c[k] as string)}`),
+    ...MS.map(([k, l]) => `${etapeLib(k, c, l)}${c[k] ? " le " + fL(c[k]) : " à définir"}`),
     ...(c.jalons || []).map((j) => `${j.lib} le ${fL(j.date)}`),
   ].join(', ')}. Aujourd’hui : ${fL(t)}.`;
   return (
@@ -64,11 +65,11 @@ export function Ruler({ c }: { c: Campaign }) {
         {(c.jalons || []).map((j) => (
           <i key={j.id} className="ruler-jl" style={{ left: pc(j.date) + '%' }} title={`${j.lib}, ${fL(j.date)}`} />
         ))}
-        {MS.map(([k, l], i) => (
+        {markers.map(([k, l], i) => (
           <span
             key={k}
-            className={'ruler-ms' + (i === MS.length - 1 ? ' end' : '')}
-            style={{ left: (i === MS.length - 1 ? 100 : pc(c[k] as string)) + '%' }}
+            className={'ruler-ms' + (i === markers.length - 1 ? ' end' : '')}
+            style={{ left: (i === markers.length - 1 ? 100 : pc(c[k] as string)) + '%' }}
           >
             <b>{etapeLib(k, c, l)}</b>
             {short(c[k] as string)}
