@@ -7,7 +7,7 @@ import { EnvStrip, Gauge } from '../components/Gauge';
 import { Icon } from '../components/Icon';
 import { DateField, ProfilBadge, MotSelect, PlageField, PriSelect } from '../components/MesureSelects';
 import { Stepper } from '../components/Stepper';
-import { fD, fE, fL, fP, frDec, ini, num, plural as s } from '../domain/format';
+import { fD, fE, fL, fP, frDec, ini, lc, num, plural as s } from '../domain/format';
 import type { Employee, Measure, MontantType, MType } from '../domain/types';
 import {
   alerteATraiter,
@@ -59,6 +59,7 @@ import {
   stEmp,
   TEAM,
   TYPES,
+  libMesure,
   user,
   vv,
 } from '../state/model';
@@ -175,7 +176,7 @@ function resume(n: string): string {
   const ms = liveMeasures(n);
   if (!ms.length) return 'Aucune mesure';
   return ms
-    .map((m) => (['nr', 'rs', 'gf', 'jd'].includes(m.t) ? disp(m.t, m.val, n) : `${TYPES[m.t].lib} ${disp(m.t, m.val, n)}`))
+    .map((m) => (['nr', 'rs', 'gf', 'jd'].includes(m.t) ? disp(m.t, m.val, n) : `${libMesure(n, m.t)} ${disp(m.t, m.val, n)}`))
     .join(' · ');
 }
 
@@ -525,11 +526,12 @@ function RowPr({ e, list, team }: { e: Employee; list: string[]; team: boolean }
       <Who e={e} list={list} team={team} />
       <td className="r num">{fE(e.fixe)}</td>
       <td className="grp r">
-        <Euro e={e} t="pp" label={TYPES.pp.lib} />
+        <Euro e={e} t="pp" label={libMesure(n, 'pp')} />
+        {libMesure(n, 'pp') !== TYPES.pp.lib && <span className="text-note">{libMesure(n, 'pp')}</span>}
         <A1 n={n} t="pp" />
       </td>
       <td className="r">
-        <Pct e={e} t="pp" label={`taux de ${TYPES.pp.lib.toLowerCase()}`} />
+        <Pct e={e} t="pp" label={`taux de ${lc(libMesure(n, 'pp'))}`} />
         <A1 n={n} t="pp" pct />
       </td>
       <td className="r">

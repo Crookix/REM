@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { fE } from '../domain/format';
 import type { EnvKey, EnvTotals } from '../domain/types';
-import { canRes, env, envKeys, ENVS } from '../state/model';
+import { canRes, env, envKeys, ENVS, rviParts } from '../state/model';
 import { Icon } from './Icon';
 
 const fmt = (u: 'nr' | 'eur', x: number) => (u === 'nr' ? `${x} NR` : fE(x));
@@ -79,14 +79,14 @@ export function StatLine({ d, u }: { d: EnvTotals; u: 'nr' | 'eur' }) {
 }
 
 /** Une enveloppe en format compact : chiffre, état, jauge. */
-export function EnvCell({ k, ids }: { k: EnvKey; ids: string[] }) {
-  const d = env(ids, k),
+export function EnvCell({ k, ids, part }: { k: EnvKey; ids: string[]; part?: { lib: string; d: EnvTotals } }) {
+  const d = part ? part.d : env(ids, k),
     u = ENVS[k].u,
     over = d.prop > d.dot;
   return (
-    <div className={'env' + (k === 'gl' ? ' gl' : k === 'rs' ? ' rs' : '')}>
+    <div className={'env' + (k === 'gl' ? ' gl' : k === 'rs' ? ' rs' : '') + (part ? ' part' : '')}>
       <div className="env-l">
-        <span>{ENVS[k].lib}</span>
+        <span>{part ? `${ENVS[k].lib} · ${part.lib}` : ENVS[k].lib}</span>
       </div>
       <div className="env-f">
         {u === 'nr' ? d.prop : fE(d.prop)}
@@ -122,12 +122,17 @@ export function EnvStrip({
 }) {
   const ks: EnvKey[] = noGl ? envKeys(ids) : ['gl', ...envKeys(ids)];
   if (res && canRes()) ks.push('rs');
-  const cells = ks.map((k) => <EnvCell key={k} k={k} ids={ids} />);
+  // la RVI est suivie de ses parts par dispositif (RPC, RPEM…) quand il y en a plusieurs (RG-148)
+  const parts = ks.includes('pp') ? rviParts(ids) : [];
+  const cells = ks.flatMap((k) => [
+    <EnvCell key={k} k={k} ids={ids} />,
+    ...(k === 'pp' && parts.length > 1 ? parts.map((p) => <EnvCell key={'pp-' + p.d} k="pp" ids={ids} part={{ lib: p.lib, d: p }} />) : []),
+  ]);
   // en colonne, la bande vit dans une section déjà titrée : pas de second repère
   return col ? (
     <div className="envs col">{cells}</div>
   ) : (
-    <section className={'envs' + (sticky ? ' stick' : '') + (ks.length > 5 ? ' many' : '')} aria-label={label}>
+    <section className={'envs' + (sticky ? ' stick' : '') + (cells.length > 5 ? ' many' : '')} aria-label={label}>
       {cells}
     </section>
   );

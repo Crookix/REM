@@ -52,6 +52,7 @@ import {
   stM,
   TEAM,
   TYPES,
+  libMesure,
   user,
   vv,
   Y,
@@ -293,7 +294,7 @@ function PrimeCurseur({ e, t }: { e: Employee; t: 'pp' | 'pe' }) {
         step={PAS_CURSEUR}
         value={Math.min(v, b.max)}
         disabled={off}
-        aria-label={`${TYPES[t].lib} pour ${e.nom}, curseur en euros`}
+        aria-label={`${libMesure(e.nni, t)} pour ${e.nom}, curseur en euros`}
         aria-valuetext={`${fE(v)}, ${fP(rate(n, v, t))} ${baseLib(n, t)}${b.a1 ? `, ${y} : ${fE(b.a1)}` : ''}`}
         onChange={(ev) => {
           ui.curseur = { n, t, v: +ev.target.value };
@@ -329,7 +330,7 @@ function PctField({ e, t, id }: { e: Employee; t: MontantType; id: string }) {
         value={v ? frDec(Math.round(rate(n, v, t) * 100) / 100) : ''}
         disabled={!canEdit(n, t)}
         inputMode="decimal"
-        aria-label={`Taux de ${lc(TYPES[t].lib)} pour ${e.nom}, en pourcentage ${baseLib(n, t)}`}
+        aria-label={`Taux de ${lc(libMesure(n, t))} pour ${e.nom}, en pourcentage ${baseLib(n, t)}`}
         onCommit={(x) => {
           saisirMontant(n, t as MontantType, x, notify, true);
           emit();
@@ -958,7 +959,7 @@ function Journal({ e }: { e: Employee }) {
       <h3 id="h-log">Journal</h3>
       {groupes.map((g) => (
         <div key={g.t}>
-          <h4 className="tl-h">{TYPES[g.t].lib}</h4>
+          <h4 className="tl-h">{libMesure(e.nni, g.t)}</h4>
           <ul className="tl">
             {g.logs.map((l, i) => (
               <li className="cur" key={i}>

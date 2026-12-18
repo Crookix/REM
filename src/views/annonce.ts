@@ -1,5 +1,5 @@
 import { fLong, fE, frDec, pd, lc } from '../domain/format';
-import { camp, deltaFull, EMP, jddEur, liveMeasures, TYPES } from '../state/model';
+import { camp, deltaFull, EMP, jddEur, libMesure, liveMeasures, TYPES } from '../state/model';
 import { copy } from '../state/clipboard';
 import { openModal } from '../state/ui';
 
@@ -20,7 +20,9 @@ export function annonceText(n: string) {
           ? `- une augmentation individuelle de ${fE(+m.val)} brut par an, à compter du ${fLong(m.date)}`
           : m.t === 'jd'
             ? `- le versement de ${frDec(+m.val)} JDD, soit ${fE(jddEur(n, +m.val))} brut, en ${pd(m.date).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}`
-            : `- une ${lc(TYPES[m.t].lib)} de ${fE(+m.val)}, versée en ${pd(m.date).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}`,
+            : m.t === 'pp' && libMesure(n, 'pp') !== TYPES.pp.lib
+              ? `- une rémunération variable individuelle (${libMesure(n, 'pp')}) de ${fE(+m.val)}, versée en ${pd(m.date).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}`
+              : `- une ${lc(TYPES[m.t].lib)} de ${fE(+m.val)}, versée en ${pd(m.date).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}`,
   );
   const perenne = ok.some((m) => m.t === 'nr' || m.t === 'gf' || m.t === 'ai');
   const gain = ok.reduce((a, m) => a + deltaFull(m), 0);
