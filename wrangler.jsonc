@@ -1,7 +1,8 @@
 {
   // Démo publique REMCO sur Cloudflare Workers (voir README, « Démo publique »).
   // Workers Builds : commande de build « npm run build:demo », commande de déploiement « npx wrangler deploy ».
-  // Le mot de passe est le secret DEMO_MOT_DE_PASSE du Worker (Settings > Variables and Secrets).
+  // Le mot de passe est le secret DEMO_MOT_DE_PASSE du Worker (Settings > Variables and Secrets, type « Secret »).
+  // keep_vars : sans lui, chaque « wrangler deploy » efface les variables créées dans le tableau de bord.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "rem",
   "main": "cloudflare/worker.ts",
@@ -11,5 +12,6 @@
     "binding": "ASSETS",
     "run_worker_first": true
   },
+  "keep_vars": true,
   "observability": { "enabled": true }
 }

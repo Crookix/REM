@@ -62,14 +62,13 @@ npm run habilitations -- ajouter A12345 manager "Mécanique" Karim Benali
 
 Installation pas à pas, Windows et DEVCO : [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).
 
-## Démo publique (Cloudflare et Vercel)
+## Démo publique (Cloudflare)
 
-La démonstration est le site statique seul, sans le serveur d’entreprise : salariés fictifs, sélecteur de profil, saisies gardées dans le navigateur de chaque testeur. Elle se redéploie à chaque fusion dans `main`, sur deux hébergeurs au choix :
+La démonstration est le site statique seul, sans le serveur d’entreprise : salariés fictifs, sélecteur de profil, saisies gardées dans le navigateur de chaque testeur. Elle se redéploie à chaque fusion dans `main` :
 
-- **Cloudflare** : Worker `rem` (`wrangler.jsonc`, `cloudflare/worker.ts`) relié au dépôt par Workers Builds. Commande de build `npm run build:demo`, commande de déploiement `npx wrangler deploy`. Le mot de passe est le secret `DEMO_MOT_DE_PASSE` du Worker.
-- **Vercel** : projet `rem-demo` (`vercel.json`, `middleware.ts`). Le mot de passe est la variable d’environnement `DEMO_MOT_DE_PASSE` du projet.
+- **Cloudflare** : Worker `rem` (`wrangler.jsonc`, `cloudflare/worker.ts`) relié au dépôt par Workers Builds. Commande de build `npm run build:demo`, commande de déploiement `npx wrangler deploy`. Le mot de passe est le secret `DEMO_MOT_DE_PASSE` du Worker, à créer en type « Secret » dans Settings > Variables and Secrets (pas dans les variables de build). `keep_vars` dans `wrangler.jsonc` empêche chaque déploiement d’effacer les variables du tableau de bord.
 
-Communs aux deux :
+Fonctionnement :
 
 - La garde d’accès est dans `demo/acces.ts` et la page de mot de passe dans `demo/page.ts`. Sans `DEMO_MOT_DE_PASSE`, le site reste fermé. L’accès dure 7 jours ; changer le mot de passe déconnecte tout le monde. « Se déconnecter » dans le menu expire le cookie du navigateur et revient à la page de connexion, sans effacer les saisies locales.
 - `npm run build:demo` pose `VITE_DEMO_PUBLIQUE=1` : bandeau indiquant la source fictive et import RH désactivé, dans l’interface et le modèle. Le build public n'interroge pas les API d’entreprise.

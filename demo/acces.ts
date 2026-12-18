@@ -1,10 +1,10 @@
 /*
  * Démo publique : tout le site est derrière un mot de passe commun, quel que soit l'hébergeur.
- * Le mot de passe est dans la variable DEMO_MOT_DE_PASSE (Vercel : variable d'environnement ; Cloudflare :
- * secret du Worker) ; sans elle, le site reste fermé. Une fois le mot de passe saisi, un cookie signé
+ * Le mot de passe est dans la variable DEMO_MOT_DE_PASSE (secret du Worker
+ * Cloudflare) ; sans elle, le site reste fermé. Une fois le mot de passe saisi, un cookie signé
  * (HMAC-SHA-256, clé dérivée du mot de passe) ouvre l'accès pour DUREE_JOURS : changer le mot de passe
  * déconnecte tout le monde. La page elle-même est dans demo/page.ts.
- * Utilisé par middleware.ts (Vercel) et cloudflare/worker.ts ; le serveur d'entreprise (server/) l'ignore.
+ * Utilisé par cloudflare/worker.ts ; le serveur d'entreprise (server/) l'ignore.
  */
 import { MEDIAS, pageMotDePasse } from './page.js';
 
@@ -75,7 +75,7 @@ function page(code: number, retour: string, message = '') {
 
 /**
  * Garde d'accès commune aux hébergeurs. `suite` sert la requête une fois le visiteur reconnu
- * (Vercel : next() ; Cloudflare : les fichiers statiques du Worker).
+ * (Cloudflare : les fichiers statiques du Worker).
  */
 export async function garder(
   req: Request,
