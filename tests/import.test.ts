@@ -20,6 +20,16 @@ describe('import « Outil Reconnaissance »', () => {
     expect(r.emps[1]).toMatchObject({ gf: 0, nr: 0, ns: true, masse: 52000 });
     expect(r.pb).toHaveLength(2);
   });
+  it('lit la colonne « Commentaire 1 », affichée dans la fiche', () => {
+    const rows = [
+      ['Nom-Prénom - NNI', 'GF', 'NR', 'Commentaire 1'],
+      ['DUPONT Jean - A12345', 9, 200, 'Retour de congé parental en mars'],
+      ['MARTIN Léa - B23456', 8, 150, null],
+    ];
+    const r = parseSheet(rows, inGrid)!;
+    expect(r.emps[0].com).toBe('Retour de congé parental en mars');
+    expect(r.emps[1].com).toBeFalsy();
+  });
   it('renvoie null sans en-tête NNI', () => {
     expect(parseSheet([['a', 'b'], [1, 2]], inGrid)).toBeNull();
   });
