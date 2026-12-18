@@ -101,6 +101,7 @@ La DRH saisit 40 NR pour l'unité. Chaque direction, sous-direction, service et 
 
 ## Journal
 
+- **18 déc. 2026** : la RVI sort de la répartition automatique. Adri : « Les RH règlent chaque prime individuellement, ce n'est plus la RVI qui est saisie. » Sa dotation est la somme des primes (RPC, RPEM…) au taux de chacune (RG-149).
 - **17 déc. 2026** : diagnostic, réintégration des PR 38 et 39, questions posées à Adri, première version de la répartition automatique (NR, RVI, PVPA, reconnaissance, enveloppe globale).
 - **17 déc. 2026** : Adri confirme le taux cible NR en NR pour 100 statutaires (déjà le fonctionnement de la PR 40).
 - **17 déc. 2026** : Adri demande un taux aussi sur les NR, arrondi à l'entier du dessous. Total de l'unité tiré du taux cible arrondi vers le bas (et non plus au plus proche), colonne Taux saisissable sur chaque ligne. La somme des équipes reste égale au total de l'unité (les parts au prorata restent réparties par les plus forts restes).

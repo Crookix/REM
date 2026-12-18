@@ -39,6 +39,19 @@ describe('RVI détaillée par dispositif (RG-148)', () => {
     expect(apres.reduce((a, p) => a + p.prop, 0)).toBe(M.env(ids, 'pp').prop);
     delete M.S.m[e.nni + ':pp'];
   });
+  it('fait de la RVI la somme des primes, sans répartition propre (RG-149)', () => {
+    const ids = M.TEAMS.map((t) => t.id);
+    expect(M.REP_KEYS).not.toContain('pp');
+    for (const t of ids)
+      expect(M.dotOf(t, 'pp')).toBe(M.rviParts([t]).reduce((a, p) => a + p.dot, 0));
+    // changer le taux d'une prime change la RVI
+    const avant = M.env(ids, 'pp').dot;
+    M.setUser('ig');
+    const c = M.camp();
+    c.rvi = { ...(c.rvi || {}), RPC: M.rviTaux('RPC') + 1 };
+    expect(M.env(ids, 'pp').dot).toBeGreaterThan(avant);
+    delete c.rvi!.RPC;
+  });
   it('nomme la mesure de RVI par le dispositif du salarié', () => {
     const e = M.E.find((x) => M.dispRVI(x.nni) === 'RPC')!;
     expect(M.libMesure(e.nni, 'pp')).toBe('RPC');
