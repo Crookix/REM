@@ -164,7 +164,7 @@ Le menu latéral et la liste « Rubrique » donnent accès aux mêmes écrans. L
 | Fonctionnalité | Admin | RH | Dir. | CODIR | N+1 | Mgr | Saisie | Vue | Où et quand |
 |---|---|---|---|---|---|---|---|---|---|
 | Importer l'extraction « Outil Reconnaissance » | ✅ | ✅ | — | — | — | — | — | — | Paramètres › Imports et organisation, « Import du fichier RH » ; confirmation avec bilan |
-| Revenir aux données de démonstration | ✅ | ✅ | — | — | — | — | — | — | Paramètres › Imports et organisation |
+| Revenir aux données de démonstration | ✅ | ✅ | — | — | — | — | — | — | Paramètres › Imports et organisation (version standard) ou bouton de réinitialisation de la barre de démonstration, après confirmation. Réinitialise aussi les droits simulés et leur journal ; droits du serveur inchangés. |
 | Voir l'organigramme | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Référentiel › Organigramme, limité au périmètre de la personne |
 | Changer l'équipe d'un salarié | ✅ | ✅ | — | — | — | — | — | — | **deux endroits** : Organigramme › Modifier (boîte de l'équipe) **et** Paramètres › Imports et organisation, tableau « Équipe de chaque salarié » ; refusé pendant la validation de l'équipe |
 | Changer le manager d'une équipe | ✅ | ✅ | — | — | — | — | — | — | Organigramme › Modifier |

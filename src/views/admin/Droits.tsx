@@ -17,8 +17,8 @@ import {
   type Saisie,
   sansPerimetre,
 } from '../../state/habilitations';
-import { E, EMP, TEAM, user } from '../../state/model';
-import { connecte, session } from '../../state/session';
+import { E, EMP, S, TEAM, user } from '../../state/model';
+import { connecte, DEMO_PUBLIQUE, session } from '../../state/session';
 import { notify } from '../../state/ui';
 
 /** Ce que permet chaque rôle (lecture seule : les contrôles sont dans l'application). */
@@ -95,7 +95,7 @@ function Formulaire({
               type="search"
               list="hb-sal-l"
               autoComplete="off"
-              placeholder="Nom ou NNI"
+              placeholder={DEMO_PUBLIQUE ? "Salarié fictif ou NNI de profil" : "Nom ou NNI"}
               value={sal}
               onChange={(e) => {
                 const v = e.target.value;
@@ -115,7 +115,7 @@ function Formulaire({
             </datalist>
           </label>
         )}
-        {(h || (/^(?=.*\d)[A-Za-z0-9._-]+$/.test(s.nni) && !EMP[s.nni] && !connu)) && (
+        {!DEMO_PUBLIQUE && (h || (/^(?=.*\d)[A-Za-z0-9._-]+$/.test(s.nni) && !EMP[s.nni] && !connu)) && (
           <label className="field" htmlFor="hb-nom">
             Nom
             <input
@@ -200,7 +200,7 @@ export function Droits() {
       .catch((e: unknown) => setErreur(e instanceof Error ? e.message : String(e)));
   useEffect(() => {
     void recharger();
-  }, []);
+  }, [user().id, S.imp, S.habLocal]);
 
   const nomDe = (nni: string) => (etat ? nomPersonne(etat, nni) : '');
   const lignes = useMemo(() => {
@@ -243,7 +243,9 @@ export function Droits() {
         {!connecte() && (
           <div className="callout b">
             <Icon n="info" s={18} />
-            <div>Démonstration : ces habilitations restent dans ce navigateur et ne donnent aucun accès. Sur le serveur, elles ouvrent REM par le SSO.</div>
+            <div>{DEMO_PUBLIQUE
+              ? "Démo publique : uniquement les identités fictives du scénario, sans accès d’entreprise. Les droits sont réinitialisés avec les autres données de démo."
+              : "Simulation locale : ces habilitations appartiennent au jeu de données courant et ne donnent aucun accès au serveur d’entreprise."}</div>
           </div>
         )}
         {erreur && (

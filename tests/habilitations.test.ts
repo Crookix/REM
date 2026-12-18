@@ -1,7 +1,8 @@
 /* Écran Droits en démonstration : habilitations gardées dans le navigateur, mêmes règles qu'au serveur. */
+import { parseSheet } from "../src/domain/importRH";
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ajouter, charger, habLibelle, modifier, perimetreConnu, perimetres, perimetresGroupes, reinitialiserDemo, retirer } from '../src/state/habilitations';
-import { allowedTeams, canAdm, canEdit, E, fixedPath, grps, hierarchy, load, orgDiagnostic, resetDemo, selectedPath, setUser, TEAM, TEAMS } from '../src/state/model';
+import { allowedTeams, canAdm, canEdit, commitImport, E, fixedPath, grps, hierarchy, load, orgDiagnostic, resetDemo, restoreUndo, S, selectedPath, setUser, TEAM, TEAMS } from '../src/state/model';
 import { perimetreFixe } from '../src/components/ScopePicker';
 
 const memoire = new Map<string, string>();
@@ -66,6 +67,43 @@ describe('habilitations (démo)', () => {
     await ajouter({ nni: sal.nni, nom: '', profil: 'rh', equipe: '' }, e);
     e = await charger();
     expect(e.habilitations.find((h) => h.nni === sal.nni)?.nom).toBe(sal.nom);
+  });
+
+  it('réinitialise les habilitations et le journal avec les salariés, sans lire l’ancienne clé', async () => {
+    localStorage.setItem('rem-habilitations-demo', JSON.stringify({ habilitations: [{ nni: 'LEGACY', nom: 'Ancien test' }], historique: [] }));
+    const e = await charger();
+    await ajouter({ nni: E[0].nni, nom: '', profil: 'rh', equipe: '' }, e);
+    expect(S.habLocal?.habilitations).toHaveLength(16);
+    load();
+    expect((await charger()).historique).toHaveLength(1);
+    resetDemo();
+    setUser('ad');
+    const neuf = await charger();
+    expect(neuf.habilitations).toHaveLength(15);
+    expect(neuf.historique).toEqual([]);
+    expect(neuf.habilitations.every(h => h.nni.startsWith('DEMO'))).toBe(true);
+    expect(localStorage.getItem('rem-habilitations-demo')).toContain('LEGACY');
+  });
+
+  it('reconstruit les droits simulés à chaque import et restaure le précédent avec Annuler', async () => {
+    const avant = await charger();
+    await ajouter({ nni: E[0].nni, nom: '', profil: 'rh', equipe: '' }, avant);
+    const res = parseSheet([['Nom-Prénom - NNI','GF','NR','Manager','DUM','FSDUM (Libellé)'],
+      ['Salarié Test - A12345',9,200,'Manager Test','DIRTEST','Équipe Test']], nr => nr >= 60 && nr <= 370)!;
+    commitImport('test.xlsx', 'Feuil1', res);
+    setUser('ad');
+    let e = await charger();
+    expect(e.historique).toEqual([]);
+    expect(e.habilitations.every(perimetreConnu)).toBe(true);
+    expect(e.habilitations.some(h => h.nom === 'Administrateur (simulation)')).toBe(true);
+    expect(e.habilitations.some(h => h.nom === 'Nora Robert')).toBe(false);
+    await ajouter({ nni: 'A12345', nom: '', profil: 'rh', equipe: '' }, e);
+    commitImport('test2.xlsx', 'Feuil1', res);
+    e = await charger();
+    expect(e.habilitations.some(h => h.nni === 'A12345')).toBe(false);
+    expect(e.historique).toEqual([]);
+    expect(restoreUndo()).toBe(true);
+    expect((await charger()).habilitations.some(h => h.nni === 'A12345')).toBe(true);
   });
 
   it('range les périmètres par niveau, sans doublon (F-18)', () => {

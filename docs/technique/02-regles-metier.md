@@ -183,8 +183,9 @@ flowchart LR
 |---|---|---|
 | RG-100 | L'extraction « Outil Reconnaissance » (.xlsb ou .xlsx) est lue dans le navigateur ; colonnes reconnues par leur libellé (NNI, nom, GF, NR, échelon, âge, coefficient, masse, anciennetés, Manager, DUM/SDUM/FSDUM et leurs codes, Équipe, unité, M3E, collège, forfait jours, dispositif et montants RVI, PVPA, masses RVI et PVPA, date du prochain échelon, mesure à attribuer, commentaires, absences, sexe…). Les lignes en anomalie sont listées. | `importRH.ts` |
 | RG-101 | Appliquer un import **remplace tout** : délégations, mesures de toutes les campagnes, commentaires, examens, annonces, surcharges d'organisation, dossiers, rattachements, attributions de NR ; libellés et enveloppes remis aux valeurs d'import (RVI 8 %, PVPA 1 %, `rc` 2,5 %, `gl` 3 %, NR par équipe vide, réserve 0). **[À valider PV-14]** | `commitImport` |
-| RG-102 | Après import, les profils sont générés : un manager par équipe (`m1`, `m2`…), RH de la démo, une Direction `pa`, un membre du CODIR par DUM (`dum:<DUM>`), un chef de service par SDUM (`sdum:[...]`). | `applyImport` |
+| RG-102 | Après import, les profils sont générés : un manager par équipe (`m1`, `m2`…), profils RH et administrateur de simulation aux libellés neutres, sans périmètre fictif hérité, une Direction `pa`, un membre du CODIR par DUM (`dum:<DUM>`), un chef de service par SDUM (`sdum:[...]`). | `applyImport` |
 | RG-103 | Le barème (grille NR × échelon) peut être remplacé par un collage ; les fixes calculés sont alors recalculés. | `replaceGrid`, `parseGrid` |
+| RG-104 | La démo publique utilise un stockage dédié et refuse tout import RH. Les droits simulés sont conservés dans le même état que les salariés ; ils sont reconstruits lors d'un import/réimport confirmé ou d'une réinitialisation confirmée, sans toucher aux habilitations serveur. | `storage`, `commitImport`, `resetDemo`, `habLocal` |
 
 ## 11. Annonces, reportings et exports
 

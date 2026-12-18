@@ -149,7 +149,7 @@ export const openModal = (o: ModalOpts) => {
 export function confirmDemoReset() {
   openModal({
     title: 'Réinitialiser la démonstration ?',
-    text: 'Les données importées, les propositions, les commentaires et le paramétrage local seront supprimés. Les fichiers Excel d’origine resteront intacts. Cette action est irréversible.',
+    text: 'Les données importées, les propositions, les commentaires, les habilitations simulées et leur historique, ainsi que le paramétrage local seront supprimés. Les droits du serveur d’entreprise et les fichiers Excel d’origine resteront intacts. Cette action est irréversible.',
     noInput: true,
     ok: 'Confirmer la réinitialisation',
     onOk: () => {

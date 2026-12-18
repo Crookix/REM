@@ -31,6 +31,8 @@ Dans les sessions cloud, le navigateur de `/qa` est le Chromium déjà présent 
 
 ## Règles métier et habilitations
 
+- La démo publique (`VITE_DEMO_PUBLIQUE=1`) utilise uniquement `rem-public-demo-v1`. Ne jamais migrer ni lire les données RH de `rem-demo-v1` ou les anciens droits `rem-habilitations-demo` dans ce build ; garder les imports RH et l’API d’entreprise hors de la démo publique. Les habilitations de simulation appartiennent à `AppState.habLocal` et suivent le jeu lors des imports, annulations et remises à zéro confirmées. Ne jamais modifier les droits réels du serveur lors de ces opérations. Déployer l’entreprise et le public sur des origines distinctes.
+
 - Avant toute modification métier, consulter [les règles RG](docs/technique/02-regles-metier.md), [la matrice des droits](specs/QUI-FAIT-QUOI.md) et [les points à valider](docs/technique/10-points-a-valider.md). Ne pas arbitrer seul une règle métier encore ouverte.
 - Contrôler les droits dans la logique métier, pas uniquement en masquant les boutons. Respecter les périmètres, les statuts, le circuit de validation et la lecture seule.
 - Règle de clôture : date indicative facultative, aucun déclenchement automatique ; seul le profil RH clôture manuellement une campagne ouverte, après confirmation et récapitulatif des dossiers non finalisés. Aucune validation implicite. Ne pas confondre clôture de campagne et fermeture de la saisie.

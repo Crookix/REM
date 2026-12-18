@@ -72,7 +72,10 @@ La démonstration est le site statique seul, sans le serveur d’entreprise : sa
 Communs aux deux :
 
 - La garde d’accès est dans `demo/acces.ts` et la page de mot de passe dans `demo/page.ts`. Sans `DEMO_MOT_DE_PASSE`, le site reste fermé. L’accès dure 7 jours ; changer le mot de passe déconnecte tout le monde. « Se déconnecter » dans le menu expire le cookie du navigateur et revient à la page de connexion, sans effacer les saisies locales.
-- `npm run build:demo` pose `VITE_DEMO_PUBLIQUE=1` : bandeau indiquant la source des données et import de fichiers RH désactivé. Les anciens imports, s’il en existe dans ce navigateur, ne sont pas supprimés automatiquement.
+- `npm run build:demo` pose `VITE_DEMO_PUBLIQUE=1` : bandeau indiquant la source fictive et import RH désactivé, dans l’interface et le modèle. Le build public n'interroge pas les API d’entreprise.
+- Le stockage public `rem-public-demo-v1` est indépendant de `rem-demo-v1` (version standard). Les habilitations simulées et leur journal appartiennent à `AppState.habLocal`, dans le même état que les salariés. Les anciennes données de travail et l’ancienne clé `rem-habilitations-demo` ne sont pas reprises ni effacées automatiquement. Au sein du jeu courant, une remise à zéro confirmée restaure aussi les droits fictifs ; un import/réimport dans la version standard les reconstruit.
+- Déployer la démo publique sur une **origine web distincte** de l’environnement RH : des noms de clés `localStorage` différents ne sont pas une frontière de sécurité si les deux applications partagent une origine. Ne jamais déposer d’extraction réelle ni saisir de données personnelles dans la démo publique. Les véritables habilitations SQLite ne sont jamais modifiées par la remise à zéro locale.
+- Recette d’isolation : `npm test`, puis `npm run build:demo && python3 tests/recette-deconnexion.py` (Playwright et Chromium requis). Voir [le rapport de recette](docs/RECETTE.md).
 
 ## Suite prévue
 

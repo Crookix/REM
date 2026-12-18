@@ -16,6 +16,7 @@ import {
   USERS_DEMO,
 } from '../domain/demo';
 import { ANNEE_DONNEES as AD, today } from '../domain/calendar';
+import { CLE_ETAT, DEMO_PUBLIQUE } from './storage';
 import { fD, fE, fP, frDec, now, pd } from '../domain/format';
 import { echFromAge, echNextDemo, ECH_SEUILS, lvl, MOIS, sal, setGrid } from '../domain/grille';
 import { pretty } from '../domain/importRH';
@@ -1545,7 +1546,10 @@ export function applyImport() {
       : 'Unité importée';
   USERS.length = 0;
   TEAMS.forEach((t, i) => USERS.push({ id: 'm' + (i + 1), nom: t.mgr, role: 'manager', team: t.id }));
-  DEMO.U.filter(u=>u.role==='rh'||u.role==='lecteur'||!!u.perim).forEach(u=>USERS.push({...u}));
+  // Profils de simulation neutres hors de l'organigramme importé ; pas de noms ni de
+  // périmètres fictifs de l'ancien jeu de données. Le SSO remplace le profil actif.
+  USERS.push({id:'ig',nom:'RH (simulation)',role:'rh'}, {id:'md',nom:'RH 2 (simulation)',role:'rh'},
+    {id:'ad',nom:'Administrateur (simulation)',role:'rh',admin:true});
   USERS.push({id:'pa',nom:'Direction',role:'dir'});
   for(const group of grps()) USERS.push({id:'dum:'+group,nom:group,role:'dir'});
   const sections=new Set<string>();
@@ -1573,7 +1577,7 @@ export function applyOrg() {
     if (dum) dum.nom = o.dumNom![g];
   }
 }
-export function restoreDemo() {
+export function restoreDemo(avecOrganisation = true) {
   E.length = 0;
   DEMO.E.forEach((e) => E.push({ ...e, hist: e.hist.map((h) => [...h]) as Employee['hist'] }));
   TEAMS.length = 0;
@@ -1582,12 +1586,10 @@ export function restoreDemo() {
   DEMO.U.forEach((u) => USERS.push({ ...u }));
   reindex();
   ENTITE = DEMO.ENT;
-  applyOrg();
+  if (avecOrganisation) applyOrg();
 }
 
 /* ---------- persistance ---------- */
-
-const KEY = 'rem-demo-v1';
 
 /** Avec le serveur d'entreprise, la personne connectée reste sélectionnée après un import ou une remise à zéro. */
 let fixeIdentite: (() => void) | null = null;
@@ -1597,7 +1599,7 @@ export const surIdentite = (f: () => void) => {
 export const save = () => {
   repRev++;
   try {
-    localStorage.setItem(KEY, JSON.stringify(S));
+    localStorage.setItem(CLE_ETAT, JSON.stringify(S));
   } catch {
     /* stockage plein ou indisponible : on continue en mémoire */
   }
@@ -1617,10 +1619,12 @@ export function hydrate() {
 export function load() {
   let s: AppState | null = null;
   try {
-    s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    s = JSON.parse(localStorage.getItem(CLE_ETAT) || 'null');
   } catch {
     s = null;
   }
+  // Ni migration depuis les anciennes clés, ni ouverture d’un import dans un build public.
+  if (DEMO_PUBLIQUE && s?.imp) s = null;
   const legacy = s as unknown as { v?: number } | null;
   if (legacy && (legacy.v === 2 || legacy.v === 3)) {
     (s as AppState).v = 4;
@@ -1629,7 +1633,7 @@ export function load() {
   if (!(s && s.v === 4)) {
     // la démo s'appuie sur les référentiels fictifs
     setGrid(null);
-    restoreDemo();
+    restoreDemo(false);
     s = seed();
   }
   S = s;
@@ -1658,7 +1662,7 @@ export function load() {
 export function resetDemo() {
   selectPath([]);
   setGrid(null);
-  restoreDemo();
+  restoreDemo(false);
   S = seed();
   clearUndo();
   hydrate();
@@ -2819,6 +2823,7 @@ export function libBilanImport(b: ImportBilan): string[] {
   const n = (x: number, one: string, many: string) => `${x} ${x > 1 ? many : one}`;
   const l = [`${n(b.salaries, 'salarié', 'salariés')} répartis en ${n(b.equipes, 'équipe', 'équipes')}.`];
   if (b.ecartees) l.push(`${n(b.ecartees, 'ligne écartée', 'lignes écartées')} : le détail s'affichera dans cet écran après l'import.`);
+  l.push('Les habilitations de simulation sont reconstruites avec la nouvelle organisation ; les droits du serveur d’entreprise restent inchangés.');
   if (!b.reimport) {
     l.push('Les données de démonstration sont remplacées : mesures, commentaires et paramétrage des campagnes repartent de zéro.');
     return l;
@@ -2862,10 +2867,14 @@ function keepByNni<T>(o: Record<string, T> | undefined, keep: Set<string>) {
  * et délégations repartent de zéro, et les mesures transmises redeviennent des brouillons.
  */
 export function commitImport(file: string, sheet: string, res: ImportRes) {
+  if (DEMO_PUBLIQUE) throw new Error('L’import de fichiers RH est désactivé dans la démonstration publique.');
   const reimport = !!S.imp,
     keep = new Set(res.emps.map((e) => e.nni)),
     map = reimport ? teamMap(res) : {};
   snap();
+  // Les droits simulés sont reconstruits à partir du nouvel organigramme.
+  // Les véritables habilitations sont exclusivement gérées par le serveur.
+  delete S.habLocal;
   S.del = [];
   S.imp = {
     file,
@@ -2904,6 +2913,9 @@ export function commitImport(file: string, sheet: string, res: ImportRes) {
     S.store = {};
     S.rev = {};
     S.ann = {};
+    delete S.exc;
+    delete S.fj;
+    delete S.jp;
   }
   S.camps.forEach((c) => {
     delete c.reviews; delete c.supervisors; delete c.director;

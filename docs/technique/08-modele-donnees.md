@@ -2,9 +2,15 @@
 
 ## 1. Stockages actuels [Existant]
 
-### 1.1 Navigateur : `localStorage`, clé `rem-demo-v1`
+### 1.1 Navigateur : `localStorage`, clés selon le build
 
-**Démo neuve (contrôle du 18/12/2026)** : 29 salariés fictifs dont 3 non statutaires, 4 équipes, 15 profils, campagne 2027 ouverte, 44 mesures (32 brouillons, 10 transmises, 2 validées), 3 commentaires, une délégation. Le jeu initial est fourni par `src/domain/demo.ts` et `seed()` dans `src/state/model.ts`. Les essais, imports et changements d'organisation restent dans ce navigateur ; les habilitations de démonstration utilisent `rem-habilitations-demo`. Une déconnexion ne remet pas les données à zéro. Le serveur ne contient aucun salarié, salaire, proposition ou campagne métier persistés par REM.
+- `rem-demo-v1` : version standard / environnement de travail, éventuellement import RH.
+- `rem-public-demo-v1` : build public `VITE_DEMO_PUBLIQUE=1`, scénario fictif séparé, sans migration depuis la version standard.
+- `rem-habilitations-demo` : ancienne clé indépendante ; laissée intacte mais jamais relue. Les droits de simulation sont maintenant dans `habLocal` de l'état courant. Un import ou réimport confirmé invalide les droits simulés précédents et les reconstruit ; la remise à zéro les efface avec leur journal. Les habilitations serveur ne sont jamais concernées.
+
+Ne pas confondre séparation des clés et isolation de sécurité des origines web : déployer le public sur une origine différente de l'entreprise. Aucun import RH en démo publique.
+
+**Démo neuve (contrôle du 18/12/2026)** : 29 salariés fictifs dont 3 non statutaires, 4 équipes, 15 profils, campagne 2027 ouverte, 44 mesures (32 brouillons, 10 transmises, 2 validées), 3 commentaires, une délégation. Le jeu initial est fourni par `src/domain/demo.ts` et `seed()` dans `src/state/model.ts`. Les essais, imports et changements d'organisation restent dans ce navigateur ; les habilitations de démonstration partagent la clé de l’état courant. Une déconnexion ne remet pas les données à zéro. Le serveur ne contient aucun salarié, salaire, proposition ou campagne métier persistés par REM.
 
 Tout l'état métier (`AppState`, version `v: 4`) est sérialisé en JSON à chaque action (`save()`). Au chargement (`load()`) :
 
@@ -27,6 +33,7 @@ Tout l'état métier (`AppState`, version `v: 4`) est sérialisé en JSON à cha
 | `ann` | Annonces faites, par campagne puis NNI (date) | Par campagne |
 | `exc[]` | Exceptions RH (`c` = campagne, absente = permanente) | Mixte |
 | `jp[]` | Historique du paramétrage (`c`, `at`, `by`, `txt`) | Par campagne |
+| `habLocal` | Habilitations et journal simulés (optionnel), liés au jeu de données courant ; ne contient jamais les droits de connexion du serveur. | Globale |
 | `imp` | Import RH : nom du fichier, feuille, date, **tous les salariés importés**, anomalies | Globale |
 | `org` | Surcharges d'organisation : `mv` (NNI → équipe), `tg` (équipe → regroupement), `tm` (équipe → N+1), `mg` (équipe → nom du manager) | Globale |
 

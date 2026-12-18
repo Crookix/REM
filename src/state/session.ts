@@ -4,6 +4,8 @@
  * SSO a le rôle de son habilitation et ne peut plus changer de profil.
  */
 import type { Role, User } from '../domain/types';
+import { DEMO_PUBLIQUE } from './storage';
+export { DEMO_PUBLIQUE } from './storage';
 import { directorId, dumOwner, grps, S, save, supervisorId, surIdentite, TEAM, TEAMS, USERS } from './model';
 
 export interface Moi {
@@ -23,8 +25,6 @@ export type EtatSession =
   | { k: 'refuse'; nni: string; nom: string | null; contactRh?: string | null }
   | { k: 'redirection' }
   | { k: 'panne' };
-
-export const DEMO_PUBLIQUE = import.meta.env.VITE_DEMO_PUBLIQUE === '1';
 
 export let session: EtatSession = { k: 'demo' };
 export const connecte = () => session.k === 'connecte';
@@ -84,6 +84,7 @@ export function appliquerMoi(moi: Moi) {
 
 /** Interroge le serveur. Un 404 ou une page HTML veut dire : pas de serveur REM, on reste en démo. */
 export async function ouvrirSession(f: typeof fetch = fetch): Promise<EtatSession> {
+  if (DEMO_PUBLIQUE) return (session = { k: 'demo' });
   let r: Response;
   try {
     r = await f('api/moi', { headers: { Accept: 'application/json' }, credentials: 'same-origin' });

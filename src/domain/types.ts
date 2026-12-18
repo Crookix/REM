@@ -292,6 +292,28 @@ export interface OrgOverrides {
 
 export type Measures = Record<string, Measure>;
 
+/** Habilitations de simulation uniquement, jamais celles du serveur. */
+export type RoleHab = Role | 'admin' | 'saisie';
+export interface Habilitation {
+  id: number;
+  nni: string;
+  nom: string | null;
+  role: RoleHab;
+  equipe: string | null;
+  maj_le?: string;
+  maj_par?: string | null;
+}
+export interface LigneJournal {
+  quand: string;
+  nni: string | null;
+  action: string;
+  detail: string | null;
+}
+export interface HabilitationsLocales {
+  habilitations: Habilitation[];
+  historique: LigneJournal[];
+}
+
 export interface AppState {
   v: 4;
   grid: Grid | null;
@@ -303,6 +325,8 @@ export interface AppState {
   m: Measures;
   com: Record<string, string>;
   imp?: ImportData;
+  /** Simulation des droits, rattachée au même jeu de données et au même historique d’annulation. */
+  habLocal?: HabilitationsLocales;
   org?: OrgOverrides;
   /** Par campagne : salariés examinés par leur manager sans mesure proposée (NNI -> date). */
   rev?: Record<string, Record<string, string>>;

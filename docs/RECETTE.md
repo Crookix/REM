@@ -1,6 +1,24 @@
 # REM · Recette du lot 7
 
-## Déconnexion et inventaire des données — 18 décembre 2026
+## Isolation de la démonstration et cohérence des habilitations — 18 décembre 2026
+
+**Constat d'Adri :** après retour aux salariés fictifs, des noms DOAAT restaient visibles dans Paramètres › Droits. Les anciennes habilitations simulées étaient conservées dans une clé indépendante, `rem-habilitations-demo`.
+
+| Environnement | Données métier du navigateur | Habilitations |
+|---|---|---|
+| Démo publique (`npm run build:demo`) | `rem-public-demo-v1`, scénario fictif uniquement | `AppState.habLocal` dans cette même clé ; aucun appel à l'API d'entreprise |
+| Version de travail / import local | `rem-demo-v1`, import éventuel | `AppState.habLocal` dans cette même clé si simulation |
+| Serveur d'entreprise | Données métier encore locales (version standard) | API `/api/habilitations` et SQLite `rem.sqlite`, indépendantes et inchangées |
+
+- Pas de migration automatique des données ni des anciens droits vers la démo publique. La clé historique `rem-habilitations-demo` n'est plus lue, mais reste intacte ; aucun effacement de données historiques n'est réalisé au déploiement.
+- À la première ouverture du nouveau build public, la démo repart du jeu fictif de référence. Tout import RH est refusé dans le modèle et l'interface, même en cas d'appel direct à la fonction ; la présence d'un import dans l'état public invalide cet état au chargement. Les droits publics ne peuvent nommer que les salariés/profils fictifs déjà connus.
+- Les droits et leur journal simulés appartiennent à l'état du jeu courant. Un import ou réimport confirmé les reconstruit avec l'organisation importée (profils RH et administrateur de simulation neutres, aucun ancien périmètre fictif). Les mesures et enveloppes suivent toujours les règles existantes de réimport ; l'annulation de l'import restaure aussi la copie des droits du jeu précédent, tant que l'annulation est disponible.
+- Réinitialisation confirmée : salariés, propositions, commentaires, réglages, droits simulés et leur journal reviennent au scénario de référence ; annulation de la confirmation = aucun changement. Déconnexion = aucune réinitialisation. Aucun appel de suppression à l'API d'entreprise.
+- **Limite de sécurité :** les clés séparées assurent l'isolation applicative, pas une frontière de sécurité entre deux scripts d'une même origine web. Déployer la version publique et la version RH sur des origines distinctes ; ne jamais placer d'extraction réelle sur le domaine public ni saisir de données personnelles en texte libre. Les anciens stockages présents dans un navigateur restent à assainir à part, après validation.
+
+**Résultats** — 197 tests automatiques, 11 parcours de non-régression du lot 7, 3 parcours sur le Worker public local réussis. Vérification avec injection de deux anciennes clés fictives, absence de leurs données affichées, tentative d'habilitation d'une personne externe refusée, ajout d'un droit et persistance, annulation puis confirmation de la réinitialisation (15 profils retrouvés), stockage historique intact. Vérification du réimport, de son annulation et du refus d'import public au niveau modèle. Builds standard, public et autonome réussis. Rejouer : `npm test` ; `npm run build && python3 tests/recette-lot7.py` ; `npm run build:demo && python3 tests/recette-deconnexion.py` (Playwright et Chromium requis). Aucun déploiement ni test sur les données réelles.
+
+## Déconnexion et inventaire des données — 18 décembre 2026 (avant isolation)
 
 La branche de recette reprend la garde par mot de passe, la page de connexion et les adaptateurs de déploiement Cloudflare/Vercel déjà présents sur `main`, sans fusionner les branches. Le menu latéral affiche « Se déconnecter » pour une session SSO ou une démo publique protégée ; la démo locale sans authentification n'a pas de session à fermer. Déconnexion publique : POST de même origine, expiration du cookie HttpOnly, retour à la page de mot de passe. Les données locales restent intactes. L'interface signale si les données sont fictives ou importées et désactive les nouveaux imports RH en démo publique. En SSO, si aucune URL Gardian n'est disponible, une page de sortie permet la reconnexion explicite.
 

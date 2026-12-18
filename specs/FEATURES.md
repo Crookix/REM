@@ -153,6 +153,8 @@ Les changements ci-dessous sont cumulés sur `ux/priorite-1-parcours-metier`. Le
 
 ### Lot 7 · Recette des priorités 1 à 5
 
+**Isolation des données et des droits simulés (18 décembre)** : décision d'Adri de repartir d'une démo cohérente, sans anciens noms RH. Nouveau stockage public dédié, aucun import ou accès d'entreprise, habilitations et journal de simulation intégrés au même état que les salariés. Les imports locaux reconstruisent les droits simulés, la remise à zéro les réinitialise ; les droits réels du serveur restent inchangés. Anciennes clés conservées mais non migrées. [Règle RG-104](../docs/technique/02-regles-metier.md) et [recette](../docs/RECETTE.md).
+
 **Déconnexion (18 décembre)** : commande accessible à tous les profils en bas du menu. La version publique expire le cookie et revient à l'écran de connexion par mot de passe ; les données fictives ou importées conservées localement ne sont pas effacées. Dans la version d’entreprise, la commande termine la session REM et, si possible, la session SSO. Reprise de la garde de démo de `main` sur la branche de recette, sans fusion. [Recette et inventaire](../docs/RECETTE.md).
 
 **Lisibilité transversale (18 décembre) :** séparation complète des classes de navigation et de texte secondaire pour éliminer les petits filets et retraits parasites sur les fiches et les autres écrans. Les filets utiles du menu sont conservés. [Contrôles de non-régression](../docs/RECETTE.md).
