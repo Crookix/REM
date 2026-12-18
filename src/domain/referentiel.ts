@@ -195,6 +195,26 @@ export interface ResultatLecture {
   manquants: string[];
 }
 
+/** Pour chaque partie du fichier Paramètre, les en-têtes qui permettent de la repérer (messages d'erreur). */
+export const ENTETES_PARAMETRES: Record<string, string> = {
+  'SNB et année': '« Année » et « SNB aaaa »',
+  'Coefficients par NR': '« NR » … « Coeff_NR »',
+  'Coefficients par échelon': '« Echelon » « Coeff_Ech »',
+  'NR mini et maxi par GF': '« GF » « NR mini » « NR maxi »',
+  'Taux de RVI et de PVPA': '« Dispositif RVI » « Taux règlementaire » « Taux max » « Rubrique de Paie »',
+  'Plages M3E': '« Plage M3E » « Plage GF » « Butée M3E »',
+  'Pas NR moyen': '« Pas_NR_moyen »',
+  'Plafond bas salaire': '« Plafond Bas Salaire »',
+  'Tranches d’âge': '« Âge » « Tranche d’âge » « Code »',
+  'Unités et CSP': '« Unité (code) » « Unité (libellé) » « CSP EM » ou « CSP Cadre »',
+  'Motifs d’anomalie': 'une colonne contenant « Champ manquant »',
+  'Liens des tutoriels': '« Lien tuto … » suivi d’un lien https',
+};
+
+/** « Partie (en-têtes attendus : …) », pour dire à l'utilisateur ce qui manque dans son fichier. */
+export const partieAttendue = (lib: string) =>
+  ENTETES_PARAMETRES[lib] ? `${lib} (en-têtes attendus : ${ENTETES_PARAMETRES[lib]})` : lib;
+
 /**
  * Lit l'onglet Data d'un fichier Paramètre. Les tableaux sont repérés par leurs en-têtes, pas par leur position.
  * Renvoie null si aucun tableau n'est reconnu.

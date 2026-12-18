@@ -227,6 +227,26 @@ export function parseSheet(rows: Cell[][], inGrid: (nr: number) => boolean): Par
   return { emps, pb, skipped, miss, found: Object.keys(ix).filter((k) => ix[k] >= 0).length };
 }
 
+/** Refuse un fichier vide ou d'un format non pris en charge, avant toute lecture. */
+export function formatRefuse(nom: string, taille: number, formats: string[]): string | null {
+  if (!taille) return 'Le fichier est vide (0 octet) : vérifiez qu’il a bien été enregistré, puis réessayez.';
+  const ext = nom.toLowerCase().match(/\.[a-z0-9]+$/)?.[0] ?? '';
+  if (!formats.includes(ext))
+    return `Format non pris en charge (${ext || 'fichier sans extension'}) : choisissez un fichier ${formats.join(', ')}.`;
+  return null;
+}
+
+/** Explique pourquoi un classeur n'a pas pu être ouvert, d'après l'erreur du lecteur Excel. */
+export function raisonIllisible(e: unknown): string {
+  const m = String((e as Error)?.message ?? e ?? '').trim();
+  if (/password|encrypt/i.test(m))
+    return 'Fichier protégé (mot de passe ou étiquette de confidentialité) : enregistrez une copie sans protection, puis importez cette copie.';
+  const detail = m ? ` Détail technique : ${m}.` : '';
+  if (/compress|zip|corrupt|crc|central directory|signature|unexpected end/i.test(m))
+    return `Fichier abîmé ou incomplet : ouvrez-le dans Excel, enregistrez-le de nouveau, puis importez cette copie.${detail}`;
+  return `Ce fichier n’a pas pu être lu comme un classeur Excel : vérifiez qu’il s’ouvre dans Excel, puis enregistrez-le en .xlsx.${detail}`;
+}
+
 export type SheetReader = (buf: ArrayBuffer) => Promise<{ name: string; rows: Cell[][] }[]>;
 
 /** Lecteur Excel par défaut : SheetJS, chargé à la demande pour alléger la page. */
@@ -252,12 +272,8 @@ export async function analyseFile(
   let sheets;
   try {
     sheets = await read(buf);
-  } catch {
-    return {
-      ok: false,
-      message:
-        'Ce fichier n’a pas pu être lu. S’il est protégé par une étiquette de confidentialité, enregistrez une copie sans protection.',
-    };
+  } catch (e) {
+    return { ok: false, message: raisonIllisible(e) };
   }
   let best: ParseResult | null = null,
     bn = '';
@@ -272,7 +288,7 @@ export async function analyseFile(
     return {
       ok: false,
       message:
-        'Aucun onglet ne contient de colonne « Nom-Prénom - NNI » ou « NNI ». Vérifiez que la première ligne de l’onglet porte les en-têtes de l’extraction.',
+        `Aucun onglet ne contient de colonne « Nom-Prénom - NNI » ou « NNI » (onglet${sheets.length > 1 ? 's' : ''} parcouru${sheets.length > 1 ? 's' : ''} : ${sheets.map((x) => `« ${x.name} »`).join(', ') || 'aucun'}). Vérifiez que la première ligne de l’onglet porte les en-têtes de l’extraction.`,
     };
   if (best.miss.length)
     return {
