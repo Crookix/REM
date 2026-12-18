@@ -1,6 +1,6 @@
 import type { Measure } from '../domain/types';
 import { lc } from '../domain/format';
-import { EMP, plageChg, rhFlag, rhOk, TYPES, user } from '../state/model';
+import { EMP, plageChg, refC, rhFlag, rhOk, TYPES, user } from '../state/model';
 import { emit, notify, openModal } from '../state/ui';
 
 /** Seuls gestes restant sur une mesure isolée : les RH valident un changement de plage ou signalent une anomalie. */
@@ -15,12 +15,14 @@ export function askFlag(k: string, m: Measure) {
   openModal({
     title: 'Signaler une anomalie',
     text: `${EMP[m.nni].nom}, ${lc(TYPES[m.t].lib)}. Le circuit de validation et le manager verront l’anomalie sur la mesure.`,
-    label: 'Anomalie constatée',
+    choices: refC().motifs,
+    choiceLabel: 'Motif',
+    label: 'Précision',
     ok: 'Signaler',
     min: 5,
-    err: 'Décrivez l’anomalie en quelques mots.',
-    onOk: (v) => {
-      rhFlag(k, v, notify);
+    err: 'Choisissez un motif ou décrivez l’anomalie en quelques mots.',
+    onOk: (v, motif) => {
+      rhFlag(k, motif ? (v ? `${motif} : ${v}` : motif) : v, notify);
       emit();
     },
   });

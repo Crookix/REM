@@ -110,7 +110,7 @@ stateDiagram-v2
 
 | Id | Règle | Code |
 |---|---|---|
-| RG-60 | Salaire annuel d'un statutaire : `mensuel(NR, échelon) × 13`, arrondi à l'euro, d'après la grille IEG 2027 (ou la grille importée). Monter de k NR = avancer de k lignes dans la grille. | `grille.ts` : `sal`, `lvl` |
+| RG-60 | Salaire annuel d'un statutaire : `mensuel(NR, échelon) × 13`, arrondi à l'euro, d'après le barème calculé à partir du référentiel (RG-133). Monter de k NR = avancer de k lignes dans le barème (NR 30 à 370). | `grille.ts` : `sal`, `lvl` ; `gridFromRef` |
 | RG-61 | Unités NR d'une mesure : `nr` et `rs` = valeur ; `gf` = 2 si oui. | `units` |
 | RG-62 | Surcoût annuel en année pleine : `ai` = montant ; `gf` = (salaire à NR+2 − salaire actuel) × coefficient ; `nr` = même calcul à partir du NR après GF éventuel ; `rs` = à partir du NR après GF et NR individuels. P2/P3 = 0. Arrondi à l'euro. | `deltaFull` |
 | RG-63 | Proratisation : part de l'année restant après la date d'effet, au jour, sur 365 jours ; 1 si la date précède l'année, 0 si elle la dépasse. | `yearFrac` |
@@ -128,7 +128,22 @@ stateDiagram-v2
 | RG-71 | Plage d'un salarié : sa position M3E si l'extraction la donne, sinon la plus basse qui contient son GF. Plage visée par un changement de GF : celle choisie par le manager quand le nouveau GF est à cheval, sinon la plage actuelle si elle le contient. | `plageOf`, `plageCible`, `setPlageCible` |
 | RG-72 | Un changement de GF qui change de plage doit être **validé par les RH** (seul contrôle RH sur une mesure). Choisir une autre plage ou modifier la valeur annule cette validation. | `plageChg`, `rhOk`, `alerts` |
 | RG-73 | Les RH peuvent signaler une anomalie sur une mesure non validée et non brouillon (texte libre). L'anomalie s'ajoute aux alertes de la mesure. Elle ne bloque pas la validation du dossier. | `rhFlag`, `Actions.tsx` |
-| RG-74 | Taux de RVI par dispositif (RPC 8 %, RPM 6 %, RPEM 3,5 %, PAC 4 %, PC2A 5 %, ICH 10 %), bornés de 0 à 30 %, modifiables par campagne. | `RVI_TAUX`, `setRviTaux` |
+| RG-74 | Taux d'enveloppe de RVI par dispositif : le taux réglementaire du référentiel (fichier 2026 : RPC 8 %, RPM 6 %, RPEM 2,5 %, PAC 4 %, PC2A 5 %, ICH 10 % ; PVPA 1 %), modifiable dans Paramètres › Référentiels. | `rviTaux`, `setDisp` |
+
+## 6 bis. Référentiel de l'année (fichier Paramètre, spec 003)
+
+| Id | Règle | Code |
+|---|---|---|
+| RG-130 | Le référentiel d'une campagne contient : SNB de base et son année, coefficients par NR (30 à 370) et par échelon (1 à 12), NR mini et maxi par GF, plages M3E, taux réglementaire, taux maximum et rubrique de paie par dispositif (PVPA comprise), pas NR moyen, plafond bas salaire, tranches d'âge, unités → CSP, motifs d'anomalie, liens d'aide. Sans import ni modification : valeurs du fichier 2026. | `referentiel.ts`, `refC` |
+| RG-131 | Seuls l'administrateur et les RH importent ou modifient le référentiel, campagne non clôturée. Contrôle dans le modèle. | `canRef`, `refSet` |
+| RG-132 | L'import du fichier Paramètre remplace seulement les tableaux reconnus (repérés par leurs en-têtes), après confirmation d'un bilan. Il ne touche ni aux salariés ni aux mesures ; les montants sont recalculés. Désactivé dans la démo publique. | `lireParametres`, `bilanParametres`, `commitParametres` |
+| RG-133 | Mensuel d'un statutaire = SNB × Coeff_NR ÷ 100 × Coeff_Ech × 1,25, puis × temps de travail × (1 + majoration de l'extraction) ÷ 1,25 si l'extraction donne une majoration. La revalorisation annuelle du SNB (RG-65) s'applique ensuite. Avec le SNB 550,24 le barème retrouve la grille IEG 2027 au centime. | `gridFromRef`, `kSal` |
+| RG-134 | Une mesure NR, GF ou NR stratégique est refusée si le NR obtenu dépasse le NR maxi du GF obtenu (et le NR actuel), ou si un changement de GF laisse le NR sous le NR mini du nouveau GF. Un salarié déjà hors bornes n'est pas signalé. | `horsBornes`, `setVal` |
+| RG-135 | Une prime RVI ou PVPA dont le taux dépasse le taux maximum du dispositif est refusée ; le plafond général reste appliqué, la limite la plus basse l'emporte. Le curseur s'arrête au taux maximum. | `tauxMax`, `verifMontant`, `curseurPrime` |
+| RG-136 | Bas salaire : statutaire dont le salaire annuel calculé est sous le plafond saisi par les RH (0 = pas de repérage). Compté à l'accueil des RH, aucune enveloppe. | `basSalaire` |
+| RG-137 | Tranche d'âge d'après l'âge et les tranches du référentiel : filtre des propositions et tableau du bilan, RH et administrateur seulement. | `trancheEmp`, `parTranche` |
+| RG-138 | CSP d'un salarié : CSP cadres de son unité pour le collège cadre (à défaut, forfait jours), CSP exécution-maîtrise sinon. Quand la table existe, l'export SI RH est découpé par CSP (« CSP inconnu » sinon). Table absente de la démo publique. | `cspOf`, `exportTxt('si')` |
+| RG-139 | Motifs repérés seuls (RH et administrateur) : champ manquant (colonne présente dans l'extraction mais vide), non statutaire, butée de plage, bas salaire, longue maladie. Les RH choisissent un motif de la liste du référentiel en signalant une anomalie. | `motifsRH`, `askFlag` |
 
 ## 7. Pré-remplissage des primes et alertes salarié
 

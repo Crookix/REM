@@ -196,7 +196,9 @@ Le menu latéral et la liste « Rubrique » donnent accès aux mêmes écrans. L
 | Règles par type de mesure (date d'effet, saisie, enveloppe, éligibilité, taux par défaut) | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Mesures salariales ; sauf campagne clôturée |
 | Codes d'export des mesures | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Codes d'export |
 | Alertes (durée sans NR, temps dans le GF) et seuils des montants | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Alertes |
-| Grille IEG, SNB, plages M3E, taux RVI, assiette, valeur du JDD | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Référentiels |
+| Référentiel de l'année : import du fichier Paramètre, SNB et coefficients (barème), taux et taux maximum des primes, NR mini et maxi par GF, plages M3E, assiette, valeur du JDD | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Référentiels ; sauf campagne clôturée ; import désactivé dans la démo publique (RG-131, RG-132) |
+| Repères RH : pas NR moyen, plafond bas salaire, tranches d'âge, motifs, unités → CSP, liens d'aide | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Référentiels ; CSP et liens hors démo publique |
+| Voir les signalements (bas salaire, butée, champ manquant…), filtrer par tranche d'âge, bilan par tranche d'âge | ✅ | ✅ | — | — | — | — | — | — | Propositions, fiche, Bilans ; les managers ne voient pas les repères (RG-136 à RG-139) |
 | Poser une exception (JDD, exclusion…) | ✅ | ✅ | — | — | — | — | — | — | **deux endroits** : Paramètres › Exceptions salariés (plusieurs salariés à la fois, avec les filtres) **et** fiche salarié, bloc « Exceptions » (un salarié) |
 | Retirer une exception | ✅ | ✅ | — | — | — | — | — | — | les deux mêmes endroits |
 | Voir les exceptions et leur motif | ✅ | ✅ | 🟡 | — | — | — | — | — | Paramètres › Exceptions salariés, avec le motif ; dans la fiche, la Direction voit l'exception **sans** le motif |

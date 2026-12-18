@@ -1,57 +1,20 @@
-import { useState } from 'react';
-import { num } from '../../domain/format';
-import { ECH, ECHL, grid, gridLevels, parseGrid } from '../../domain/grille';
-import { canAdm, E, replaceGrid, S } from '../../state/model';
-import { notify } from '../../state/ui';
+import { frDec } from '../../domain/format';
+import { ECH, ECHL, grid, gridLevels } from '../../domain/grille';
+import { E, refC } from '../../state/model';
 
+/** Barème mensuel calculé à partir du référentiel : SNB × coefficients du fichier Paramètre (RG-133). */
 export function Bareme() {
-  const own = !!S.grid,
-    ok = canAdm(),
+  const r = refC(),
     G = grid(),
     used = new Set(E.filter((e) => !e.ns).map((e) => e.nr));
-  const [txt, setTxt] = useState('');
-  const [err, setErr] = useState('');
-  const apply = () => {
-    const { grid: g, count: n, bad } = parseGrid(txt, num);
-    if (n < 2) {
-      setErr(
-        'Collez au moins deux lignes : le NR puis les 9 montants mensuels (échelons 4 à 12), séparés par des tabulations ou des points-virgules.',
-      );
-      return;
-    }
-    replaceGrid(g);
-    setTxt('');
-    setErr('');
-    notify(
-      `Grille remplacée : ${n} niveaux de NR${bad ? `, ${bad} ligne${bad > 1 ? 's' : ''} ignorée${bad > 1 ? 's' : ''}` : ''}. Salaires recalculés.`,
-      true,
-    );
-  };
   return (
     <>
       <section>
-        <div className="head" style={{ marginBottom: 12 }}>
-          <div>
-            <h2 style={{ margin: '0 0 4px' }}>Grille des rémunérations brutes mensuelles</h2>
-            <p className="lede">
-              {own
-                ? 'Grille importée manuellement.'
-                : 'Grille IEG au 1er janvier 2027 (35 h, majoration résidentielle 25 %, salaire national de base 550,24 €), fichier « CFE janv 27 ».'}{' '}
-              Annuel = mensuel × 13. Les NR en gras sont ceux des salariés de l’unité.
-            </p>
-          </div>
-          {own && (
-            <button
-              className="btn sm"
-              onClick={() => {
-                replaceGrid(null);
-                notify('Grille IEG du 1er janvier 2027 rétablie.', true);
-              }}
-            >
-              Revenir à la grille IEG 2027
-            </button>
-          )}
-        </div>
+        <h2 style={{ margin: '0 0 4px' }}>Barème des rémunérations brutes mensuelles</h2>
+        <p className="lede">
+          Calculé avec le SNB {r.annee} de {frDec(r.snb)} € et les coefficients ci-dessus (35 h, majoration résidentielle
+          25 %). Annuel = mensuel × 13. Les NR en gras sont ceux des salariés de l’unité.
+        </p>
         <div className="scroll" style={{ maxHeight: 520, overflowY: 'auto' }}>
           <table>
             <thead>
@@ -84,28 +47,6 @@ export function Bareme() {
           </table>
         </div>
       </section>
-      {ok && (
-        <section className="sec">
-          <h2>Importer une nouvelle grille</h2>
-          <label className="field" htmlFor="gridtxt" style={{ marginBottom: 6 }}>
-            Une ligne par NR : le NR puis les 9 montants mensuels des échelons 4 à 12. Un copier-coller depuis Excel
-            fonctionne.
-          </label>
-          <textarea
-            id="gridtxt"
-            style={{ minHeight: 160, fontVariantNumeric: 'tabular-nums' }}
-            placeholder={'NR\tÉch. 4\t…\tÉch. 12\n120\t2 507,00\t…\t3 059,00'}
-            value={txt}
-            onChange={(e) => setTxt(e.target.value)}
-          />
-          <div className="err" role="alert">
-            {err}
-          </div>
-          <button className="btn pri" onClick={apply}>
-            Remplacer la grille
-          </button>
-        </section>
-      )}
     </>
   );
 }

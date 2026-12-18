@@ -20,14 +20,13 @@ import {
   regleDate,
   regleOf,
   resetRegles,
-  RVI_TAUX,
+  dispositifsRVI,
   rviTaux,
   setRegle,
-  setRviTaux,
   TYPES,
   type DateMode,
 } from '../../state/model';
-import { emit, notify } from '../../state/ui';
+import { emit, goAdmin, notify } from '../../state/ui';
 
 /** Les mesures par famille, avec à qui elles s'adressent. */
 const FAMILLES: { titre: string; qui: string; keys: string[] }[] = [
@@ -58,7 +57,7 @@ function Carte({ k, ok }: { k: string; ok: boolean }) {
     setRegle(k, p, notify);
     emit();
   };
-  const rvis = t === 'pp' ? [...new Set([...Object.keys(RVI_TAUX), ...E.map((x) => x.rvid || '').filter(Boolean)])].sort() : [];
+  const rvis = t === 'pp' ? dispositifsRVI() : [];
   return (
     <article className="nr-card mes-card" aria-labelledby={`m-${k}`}>
       <header>
@@ -117,27 +116,12 @@ function Carte({ k, ok }: { k: string; ok: boolean }) {
       )}
       {(t === 'pp' || t === 'pe') && <Preremplir t={t} ok={ok} />}
       {rvis.length > 0 && (
-        <>
-          <h4 style={{ margin: '16px 0 6px' }}>Taux d’enveloppe par dispositif de RVI (%)</h4>
-          <div className="fgrid rvi-grid">
-            {rvis.map((d) => (
-              <label className="field" htmlFor={`p-rvi-${d}`} key={d}>
-                {d}
-                <CommitInput
-                  id={`p-rvi-${d}`}
-                  inputMode="decimal"
-                  value={frDec(rviTaux(d))}
-                  disabled={!ok}
-                  onCommit={(v) => {
-                    setRviTaux(d, num(v));
-                    notify('Taux enregistré.', true);
-                    emit();
-                  }}
-                />
-              </label>
-            ))}
-          </div>
-        </>
+        <p className="text-note" style={{ marginTop: 16 }}>
+          Taux d’enveloppe par dispositif de RVI : {rvis.map((d) => `${d} ${frDec(rviTaux(d))} %`).join(', ')}.{' '}
+          <button type="button" className="btn quiet sm" onClick={() => goAdmin('referentiels')}>
+            Modifier dans Référentiels
+          </button>
+        </p>
       )}
     </article>
   );

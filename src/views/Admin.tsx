@@ -29,7 +29,7 @@ const TABS: Record<AdminTab, { l: string; d: string; P: () => React.ReactNode }>
   alertes: { l: 'Alertes', d: 'Les salariés à regarder en priorité : sans NR ou dans le même GF depuis longtemps.', P: Alertes },
   referentiels: {
     l: 'Référentiels',
-    d: 'Grille IEG, SNB, plages de GF, assiette des primes et valeur du JDD.',
+    d: 'Fichier Paramètre : SNB et barème, taux des primes, NR par GF, plages, repères RH, tranches d’âge, motifs.',
     P: Referentiels,
   },
   donnees: { l: 'Imports et organisation', d: 'Extraction RH, équipes, managers et N+1.', P: Donnees },

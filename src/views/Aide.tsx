@@ -2,7 +2,8 @@ import { Icon } from '../components/Icon';
 import { phaseText } from '../components/Ruler';
 import { fE, fL } from '../domain/format';
 import type { Role } from '../domain/types';
-import { isDum, camp, ENVS, nrCost, user } from '../state/model';
+import { isDum, camp, ENVS, nrCost, refC, user } from '../state/model';
+import { DEMO_PUBLIQUE } from '../state/session';
 
 const ROLE_TXT: Record<Role, string[]> = {
   manager: [
@@ -76,17 +77,17 @@ export function Aide({ onClose }: { onClose: () => void }) {
           <dd>Groupe fonctionnel : le niveau de l’emploi tenu.</dd>
           <dt>NR</dt>
           <dd>
-            Niveau de rémunération dans la grille IEG. Un NR de plus vaut en moyenne {fE(nrCost())} brut par an dans
+            Niveau de rémunération dans le barème. Un NR de plus vaut en moyenne {fE(nrCost())} brut par an dans
             l’unité.
           </dd>
           <dt>Échelon</dt>
           <dd>
-            Ancienneté dans la grille ; il change tout seul avec les années. La date du prochain échelon vient de
+            Ancienneté dans le barème ; il change tout seul avec les années. La date du prochain échelon vient de
             l’extraction RH : un passage dans l’année apparaît dans les repères et dans la projection de la fiche.
           </dd>
           <dt>SNB</dt>
           <dd>
-            Salaire national de base : sa revalorisation, en %, s’applique à toute la grille IEG à partir de la date
+            Salaire national de base : le barème en découle (SNB × coefficients du fichier Paramètre). Sa revalorisation, en %, s’applique à tout le barème à partir de la date
             fixée par les RH.
           </dd>
           <dt>Priorité</dt>
@@ -104,7 +105,7 @@ export function Aide({ onClose }: { onClose: () => void }) {
           <dt>Année pleine</dt>
           <dd>Le coût sur douze mois, comme si la mesure s’appliquait au 1er janvier.</dd>
           <dt>Non statutaire</dt>
-          <dd>Salarié hors grille IEG : son augmentation se saisit en euros par an.</dd>
+          <dd>Salarié hors barème : son augmentation se saisit en euros par an.</dd>
           <dt>Alerte RH</dt>
           <dd>
             Un repère, pas un blocage : avancement trop récent, 3 NR ou plus, taux de prime au-dessus du repère, ou
@@ -115,7 +116,7 @@ export function Aide({ onClose }: { onClose: () => void }) {
         <h3>Règles de calcul</h3>
         <ul className="rules">
           <li>Chaque NR individuel consomme 1 unité de l’enveloppe NR, un changement de GF en consomme 2.</li>
-          <li>Le nouveau salaire se calcule avec la grille IEG, sur 13 mois.</li>
+          <li>Le nouveau salaire se calcule avec le barème, sur 13 mois.</li>
           <li>
             Prime : montant = fixe annuel brut × taux ÷ 100. Saisir l’un recalcule l’autre ; un avancement ne change
             pas l’assiette.
@@ -123,6 +124,20 @@ export function Aide({ onClose }: { onClose: () => void }) {
           <li>Chaque mesure pérenne est proratisée depuis sa date d’effet pour le coût de l’année.</li>
         </ul>
 
+        {!DEMO_PUBLIQUE && !!refC().tutos?.length && (
+          <>
+            <h3>Tutoriels</h3>
+            <ul className="rules">
+              {refC().tutos!.filter((t) => /^https:\/\//i.test(t.url)).map((t) => (
+                <li key={t.url}>
+                  <a href={t.url} target="_blank" rel="noopener noreferrer">
+                    {t.lib || t.url}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         <h3>Raccourcis clavier</h3>
         <dl>
           <dt>Ctrl K ou /</dt>

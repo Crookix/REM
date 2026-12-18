@@ -1,5 +1,6 @@
 import { ANNEE_DONNEES } from './calendar';
 import { nrm } from './format';
+import { lireMajoration } from './referentiel';
 import type { ImportedEmployee } from './types';
 
 /**
@@ -46,6 +47,8 @@ export const XCOL: Record<string, string[]> = {
   nsb: ['Montant du salaire de base non statutaire'],
   ancnr: ['Ancienneté dans le NR'],
   maj: ['Majoration résidentielle'],
+  uniteCode: ['Unité (Code)'],
+  lmal: ['Date de début de longue maladie'],
 };
 
 type Cell = string | number | boolean | null | undefined;
@@ -215,6 +218,9 @@ export function parseSheet(rows: Cell[][], inGrid: (nr: number) => boolean): Par
       com: s(r, 'com'),
       abs: s(r, 'abs'),
       sexe: s(r, 'sexe'),
+      maj: lireMajoration(g(r, 'maj')),
+      uniteCode: s(r, 'uniteCode').toUpperCase(),
+      lmal: xdate(g(r, 'lmal')),
     });
   });
   const miss = ['nomnni', 'gf', 'nr'].filter((k) => ix[k] < 0).map((k) => XCOL[k][0]);

@@ -169,6 +169,7 @@ describe('changement de plage', () => {
     M.setUser('kb');
     const e = M.EMP['H40218']; // GF 9 : plage G (7 à 9) dans la démo
     e.m3e = 'G';
+    e.nr = 200; // reste sous le NR maxi du GF 10 (240) après le changement de GF
     M.setVal(e.nni, 'gf', true, noop);
     expect(M.plagesCibles(e.nni).map((p) => p.m3e)).toEqual(['F', 'E']);
     expect(M.plageChg(e.nni)).toMatchObject({ de: { m3e: 'G' }, a: { m3e: 'F' } });

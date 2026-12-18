@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { fD, fE, fP } from '../domain/format';
 import { HomePath, LevelName, levelHead, levelRows } from '../components/ScopePicker';
-import { selectedPath, TYPES, S, bilanData, masseProj, snb, snbEffet, scopeEmps, scopeTeams, Y } from '../state/model';
+import { selectedPath, TYPES, S, bilanData, masseProj, parTranche, snb, snbEffet, scopeEmps, scopeTeams, voitMotifs, Y } from '../state/model';
 import { bilanLabel, openFiche } from '../state/ui';
 
 export function Bilan() {
@@ -129,6 +129,7 @@ function Report() {
         </section>
       </div>
       <MasseProj team={team} validated={status === 'validee'} />
+      {voitMotifs() && <ParTranche />}
       <section className="sec">
         <h2>Fiche individuelle</h2>
         <div className="out">
@@ -195,6 +196,43 @@ function MasseProj({team, validated}: {team:string; validated:boolean}) {
       <p className="note">
         Versé sur {y} : {fE(p.an)}.
       </p>
+    </section>
+  );
+}
+
+/** Reporting RH : effectifs, bénéficiaires et coût des mesures par tranche d'âge (RG-137). */
+function ParTranche() {
+  const rows = parTranche();
+  if (!rows.length) return null;
+  return (
+    <section className="sec">
+      <h2>Mesures par tranche d’âge</h2>
+      <div className="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Tranche d’âge</th>
+              <th className="r">Salariés</th>
+              <th className="r">Bénéficiaires</th>
+              <th className="r">Part</th>
+              <th className="r">Avancements (année pleine)</th>
+              <th className="r">Primes et JDD</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.code || 'x'}>
+                <td>{r.lib}</td>
+                <td className="r num">{r.n}</td>
+                <td className="r num">{r.ben}</td>
+                <td className="r num">{fP(r.n ? Math.round((r.ben / r.n) * 100) : 0)}</td>
+                <td className="r num">{fE(r.full)}</td>
+                <td className="r num">{fE(r.pr)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

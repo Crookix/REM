@@ -2270,6 +2270,10 @@
   .todo .tx b {
     font-weight: 600;
   }
+  .adm p.text-note {
+    white-space: normal;
+    margin: 6px 0 0;
+  }
   .todo .tx .text-note {
     white-space: normal;
     margin-top: 2px;
