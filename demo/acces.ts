@@ -99,7 +99,12 @@ export async function garder(
   if (url.pathname === CHEMIN) {
     const retour = retourSur(url.searchParams.get('retour'));
     if (!motDePasse) return page(503, retour, 'La démonstration n’est pas encore ouverte : aucun mot de passe n’est configuré.');
-    if (req.method !== 'POST') return page(200, retour);
+    if (req.method !== 'POST') {
+      // déjà connecté (adresse de la page gardée dans l'historique ou les favoris) : on entre directement
+      if (await jetonValide(motDePasse, lireCookie(req, COOKIE)))
+        return new Response(null, { status: 302, headers: { Location: retour, 'Cache-Control': 'no-store' } });
+      return page(200, retour);
+    }
     let saisi = '';
     try {
       saisi = String((await req.formData()).get('mot_de_passe') || '');

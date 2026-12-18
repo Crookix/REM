@@ -34,6 +34,17 @@ describe('démo publique : accès par mot de passe', () => {
     expect((await g(new Request('https://demo.example/connexions.js'), ENV)).status).toBe(401);
   });
 
+  it('n’affiche pas la page de mot de passe à un visiteur déjà connecté', async () => {
+    const cookie = `${COOKIE}=${await jeton(ENV.DEMO_MOT_DE_PASSE)}`;
+    const r = await g(new Request(`https://demo.example${CHEMIN}?retour=%2F`, { headers: { ...html, cookie } }), ENV);
+    expect(r.status).toBe(302);
+    expect(enTete(r, 'location')).toBe('/');
+    const sans = await g(new Request(`https://demo.example${CHEMIN}?retour=%2F`, { headers: html }), ENV);
+    expect(sans.status).toBe(200);
+    const perime = await g(new Request(`https://demo.example${CHEMIN}`, { headers: { ...html, cookie: `${COOKIE}=1.abc` } }), ENV);
+    expect(perime.status).toBe(200);
+  });
+
   it('reste fermé si aucun mot de passe n’est configuré', async () => {
     expect((await g(new Request(`https://demo.example${CHEMIN}`), {})).status).toBe(503);
     expect((await g(post(''), {})).status).toBe(503);
