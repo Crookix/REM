@@ -7,7 +7,7 @@ Une ligne par fonctionnalité : ce qu'elle fait, d'où elle vient (PR ou commit)
 - Une fonctionnalité qui a son propre dossier dans `specs/` y a son suivi détaillé.
 - Qui peut faire chaque fonctionnalité, et à quels endroits de l'application : [QUI-FAIT-QUOI.md](QUI-FAIT-QUOI.md).
 
-Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise à jour : 18 décembre 2026 (intégration du lot 7 et des PR 47 à 50 ; spec 003 du référentiel).
+Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise à jour : 18 décembre 2026 (intégration du lot 7 et des PR 47 à 50 ; specs 003 et 004).
 
 ## Historique de `main` à connaître
 
@@ -72,6 +72,7 @@ Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise �
 | Montants aberrants : à vérifier au-delà d'un seuil, refusés au-delà d'un plafond | PR 22 | seuils réglés par les RH | RG-75 à RG-78 |
 | Modifier les mesures depuis la fiche ; le chef de service ajuste à la maille de son périmètre | PR 13 | Adri (15 déc.) | RG-30 à RG-38 |
 | **En spec** : référentiel issu de l'onglet Data de l'outil Reconnaissance (barème SNB × coefficients, NR mini et maxi par GF, taux maximum de RVI, bas salaire, tranches d'âge, CSP, motifs d'anomalie), importé chaque année et modifiable par l'administrateur et les RH | spec 003, pas encore codé | Clara (18 déc.) : les valeurs du fichier font foi ; NR hors bornes et taux au-dessus du maximum refusés ; SNB 2026 du fichier puis revalorisation saisie par les RH ; macro-emplois ICH et compteurs FG non repris ; démo publique sans CSP ni lien externe. Détail et points à valider : [003-referentiel-parametres](003-referentiel-parametres/feature.md) | RG-130 à RG-139 (proposées) |
+| **En spec** : profils de primes. Les RH créent des profils (ex. « Cadre au forfait jours ») et cochent les primes auxquelles chacun donne droit (RPC, RPEM, PVPA, JDD…), à partir d'un catalogue de primes modifiable ; « Prime de performance » et « Prime exceptionnelle » disparaissent ; les exceptions RH sont supprimées | spec 004, pas encore codé | Clara (18 déc.) : rattachement par règle à l'import et correction RH ; toute prime cochée est proposable par le manager ; deux enveloppes (RVI et PVPA) ; exclusion de la campagne supprimée ; les RH peuvent créer une prime. Détail : [004-profils-primes](004-profils-primes/feature.md) | RG-140 à RG-144 (proposées) |
 
 ## 5. Enveloppes
 

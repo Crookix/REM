@@ -2,7 +2,7 @@
 
 **Dossier** : `specs/003-referentiel-parametres`
 **Créée le** : 18 décembre 2026
-**Statut** : spec à relire par Clara, rien n'est codé
+**Statut** : spec validée (PR 55) et points tranchés le 18 déc. (PR 57) ; rien n'est codé
 **Demande de Clara (18 déc. 2026)** : « J'ai besoin d'intégrer tout un onglet data dans l'outil, comment peut-on faire ? » Fichier fourni : `Paramètre.xlsx`, copie de l'onglet « Data » de l'outil Excel Reconnaissance.
 
 Ce fichier garde tout ce qui est décidé et fait pour cette fonctionnalité. Il est mis à jour à chaque étape. Les mentions *[Existant]*, *[Décidé]* et *[À valider]* distinguent ce que fait le code, ce que Clara a tranché et les hypothèses.
@@ -55,7 +55,7 @@ Une feuille, une vingtaine de tableaux de référence, aucune donnée personnell
 4. **Barème des salaires** *[Décidé]* : `mensuel = SNB × Coeff_NR ÷ 100 × Coeff_Ech × (1 + majoration résidentielle)`, annuel × 13. L'écran « Grille des rémunérations » affiche la grille ainsi calculée. Le collage manuel d'une grille complète disparaît au profit des coefficients et du SNB.
 5. **NR mini et maxi par GF** *[Décidé]* : une mesure qui ferait sortir le NR des bornes du GF visé est refusée, avec un message au manager.
 6. **Taux maximum par dispositif** *[Décidé]* : RPC, RPM, PAC, PC2A et ICH 15 %, RPEM 6 %, PvPA 2,5 %. Une prime au-delà est refusée, avec un message.
-7. **Taux de RVI** *[Décidé]* : valeurs du fichier (RPEM 2,5 %) et ajout de la PvPA (1 %).
+7. **Taux de RVI** *[Décidé]* : valeurs du fichier (RPEM 2,5 %) et ajout de la PvPA (1 %). Le catalogue des primes et le droit de chaque salarié passent par les profils de la [spec 004](../004-profils-primes/feature.md).
 8. **Pas NR moyen, plafond bas salaire** *[Décidé]* : affichés et modifiables dans Paramètres. Les salariés sous le plafond portent le motif « Bas salaire » côté RH, avec leur nombre dans les alertes.
 9. **Tranches d'âge** *[Décidé]* : répartition des mesures par tranche dans les reportings et le bilan, filtre par tranche dans les listes RH.
 10. **CSP** *[Décidé]* : chaque salarié reçoit son CSP d'après son unité et son collège ; les exports de paie sont produits par CSP ; le CSP s'affiche côté RH.
@@ -77,25 +77,25 @@ Une feuille, une vingtaine de tableaux de référence, aucune donnée personnell
 | RG-138 | CSP d'un salarié : `CSP_Cadre` pour un cadre, `CSP_EM` sinon, d'après le code de son unité. Les exports de paie sont produits par CSP ; un salarié sans CSP connu est signalé. |
 | RG-139 | Motifs repérés à l'import : champ manquant, non statutaire, butée de plage (GF au maximum de sa plage), bas salaire, longue maladie. Les autres motifs sont posés par les RH. |
 
-## Points à valider
+## Points tranchés par Clara (18 déc. 2026)
 
-| Point | Choix par défaut proposé |
+| Point | Décision |
 |---|---|
-| Majoration résidentielle : 25 % pour tous, ou la colonne « Majoration résidentielle » de l'extraction ? | La colonne si elle est renseignée, sinon 25 % |
-| Revalorisation « par le fichier » : le fichier donne le SNB A-1 et le SNB A (évolution 2025 → 2026), déjà compris dans 543,18 €. | Le SNB A du fichier devient le SNB de base ; le taux de revalorisation de l'année reste saisi par les RH |
-| Bornes NR par GF : contrôle seulement sur les nouvelles mesures, ou aussi sur les salariés déjà hors bornes à l'import ? | Refus des nouvelles mesures seulement ; un salarié déjà hors bornes est signalé aux RH (motif « Anomalie ») |
-| Bas salaire : comparé à quel montant ? | Au salaire annuel calculé (fixe × 13) |
-| Unité : l'import RH ne lit pas encore « Unité (Code) » ni « Date de début de longue maladie ». | Les ajouter à l'import |
-| Liens des tutoriels (FRH et managers) | Non repris, ni en démo ni en version d'entreprise |
-| Version d'entreprise : la table unités → CSP est-elle livrée dans le code, ou seulement par import ? | Livrée par import seulement, pour ne pas mettre de données internes dans le dépôt ; la démo n'a pas de CSP |
+| Majoration résidentielle | La colonne « Majoration résidentielle » de l'extraction ; 25 % si elle est vide |
+| SNB lu dans le fichier | Le SNB de l'année du fichier (SNB A) devient le SNB de base. Le taux de revalorisation de l'année reste saisi par les RH : l'évolution donnée par le fichier est déjà comprise dans le SNB A |
+| Salarié déjà hors des bornes NR de son GF à l'import | Ignoré : pas de signalement ; seules les nouvelles mesures sont bloquées (RG-134) |
+| Base du bas salaire | Le salaire annuel calculé (mensuel × 13) |
+| Colonnes ajoutées à l'import RH | « Unité (Code) » (pour le CSP) et « Date de début de longue maladie » (motif Long malade) |
+| Liens des tutoriels (FRH et managers) | Affichés dans l'Aide de la version d'entreprise, modifiables par les RH ; aucun lien dans la démo publique |
+| Table unités → CSP | Livrée par l'import du fichier seulement, jamais dans le code ; corrigeable à l'écran |
 
 ## Non repris
 
-Macro-emplois ICH, compteurs FG Ariel et JDD, formules de l'outil Excel calculées sur « Mon équipe » (nombre d'éligibles, taux de structure, structure du manager), listes des mois et des pourcentages, liste des colonnes (déjà lue par l'import RH), liens des tutoriels, « Mode d'outillage ».
+Macro-emplois ICH, compteurs FG Ariel et JDD, formules de l'outil Excel calculées sur « Mon équipe » (nombre d'éligibles, taux de structure, structure du manager), listes des mois et des pourcentages, liste des colonnes (déjà lue par l'import RH), « Mode d'outillage ».
 
 ## Démo publique
 
-Barèmes seulement : SNB, coefficients, NR par GF, plages, taux de RVI, tranches d'âge, motifs. Pas de table unités → CSP, pas de lien externe, import du fichier désactivé comme l'import RH.
+Barèmes seulement : SNB, coefficients, NR par GF, plages, taux de RVI, tranches d'âge, motifs. Pas de table unités → CSP, aucun lien externe (ni tutoriel), import du fichier désactivé comme l'import RH.
 
 ## Documents à mettre à jour avec le code
 
