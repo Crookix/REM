@@ -45,7 +45,7 @@ La DRH saisit 40 NR pour l'unité. Chaque direction, sous-direction, service et 
 - **EF-01** : la DRH saisit pour chaque enveloppe (NR, RVI, PVPA, reconnaissance, enveloppe globale) le volume de l'unité. Le volume est fixe ; le taux est un résultat, affiché à l'unité et sur chaque ligne, jamais saisi (Adri).
 - **EF-02** : la répartition descend seule : unité › direction › sous-direction › service › équipe.
 - **EF-03** : base du prorata : effectif statutaire pour les NR ; masse salariale pour les primes et l'enveloppe globale ; masse non statutaire pour la reconnaissance.
-- **EF-04** : arrondis à 1 NR et à 100 € avec la méthode des plus forts restes ; la somme tombe juste.
+- **EF-04** : NR arrondis à l’entier du dessous à chaque niveau, reste affiché (18 déc., Adri) ; 100 € avec la méthode des plus forts restes, la somme tombe juste.
 - **EF-09** : chaque ligne (direction, sous-direction, service, équipe) affiche son taux en % : NR rapportés aux statutaires, ou part de la masse. Il s'adapte aux volumes, il ne se saisit pas.
 - **EF-05** : une valeur saisie à la main est figée, à tout niveau ; le reste se recalcule.
 - **EF-06** : après un nouvel import, le volume reste le même ; seuls les taux changent.
@@ -101,6 +101,7 @@ La DRH saisit 40 NR pour l'unité. Chaque direction, sous-direction, service et 
 
 ## Journal
 
+- **18 déc. 2026** : NR arrondis à l'entier du dessous à chaque niveau, reste affiché (« Reste à distribuer : N NR »), RG-150 (Adri).
 - **18 déc. 2026** : la RVI sort de la répartition automatique. Adri : « Les RH règlent chaque prime individuellement, ce n'est plus la RVI qui est saisie. » Sa dotation est la somme des primes (RPC, RPEM…) au taux de chacune (RG-149).
 - **17 déc. 2026** : diagnostic, réintégration des PR 38 et 39, questions posées à Adri, première version de la répartition automatique (NR, RVI, PVPA, reconnaissance, enveloppe globale).
 - **17 déc. 2026** : Adri confirme le taux cible NR en NR pour 100 statutaires (déjà le fonctionnement de la PR 40).

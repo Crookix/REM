@@ -2,7 +2,8 @@
  * Répartition d'un total de l'unité, niveau par niveau, jusqu'aux équipes.
  * Chaque nœud reçoit sa part au prorata de son poids (effectif statutaire, masse salariale…).
  * Une valeur figée à la main est gardée telle quelle ; le reste du parent va aux nœuds non figés.
- * Arrondi par pas (1 NR, 100 €) avec la méthode des plus forts restes : la somme tombe juste.
+ * Arrondi par pas (100 €) avec la méthode des plus forts restes : la somme tombe juste. Les NR (floor) sont
+ * arrondis à l'entier du dessous à chaque niveau : ce qui n'est pas distribué reste au niveau au-dessus (RG-150).
  */
 export type RNode = { key: string; name: string; w: number; kids: RNode[]; team?: string };
 
@@ -19,7 +20,7 @@ export type Cascade = {
  * figer une équipe à 0 fait passer sa part aux autres équipes de la direction, même hors de son service.
  * La part de chaque direction, elle, ne dépend que de son poids (ou de sa valeur figée).
  */
-export function cascade(root: RNode, total: number, fix: Record<string, number>, step: number): Cascade {
+export function cascade(root: RNode, total: number, fix: Record<string, number>, step: number, floor = false): Cascade {
   const v: Record<string, number> = {};
   const over = new Set<string>();
   const isFix = (n: RNode) => fix[n.key] !== undefined;
@@ -39,15 +40,18 @@ export function cascade(root: RNode, total: number, fix: Record<string, number>,
     const top = n === root;
     const held = n.kids.reduce((a, k) => a + (isFix(k) ? fix[k.key] : top ? 0 : pin.get(k)!), 0);
     if (held > amount) over.add(n.key);
-    const parts = split(free.map((k) => ({ ...k, w: top ? k.w : fw.get(k)! })), Math.max(0, amount - held), step);
+    const parts = split(free.map((k) => ({ ...k, w: top ? k.w : fw.get(k)! })), Math.max(0, amount - held), step, floor);
     n.kids.forEach((k) => alloc(k, isFix(k) ? fix[k.key] : (top ? 0 : pin.get(k)!) + (parts[k.key] ?? 0)));
   };
   alloc(root, Math.max(0, total));
   return { v, over };
 }
 
-/** Partage d'un montant entre des nœuds, au prorata de leur poids, par pas entiers (plus forts restes). */
-export function split(nodes: RNode[], amount: number, step: number): Record<string, number> {
+/**
+ * Partage d'un montant entre des nœuds, au prorata de leur poids, par pas entiers (plus forts restes).
+ * floor : chaque part est arrondie au pas du dessous, sans redistribuer le reste (il n'est pas réparti).
+ */
+export function split(nodes: RNode[], amount: number, step: number, floor = false): Record<string, number> {
   const out: Record<string, number> = {};
   const W = nodes.reduce((a, n) => a + n.w, 0);
   if (!nodes.length || amount <= 0 || W <= 0) {
@@ -59,6 +63,10 @@ export function split(nodes: RNode[], amount: number, step: number): Record<stri
     const exact = (units * n.w) / W;
     return { n, exact, base: Math.floor(exact + 1e-9) };
   });
+  if (floor) {
+    rows.forEach((r) => (out[r.n.key] = r.base * step));
+    return out;
+  }
   let rest = units - rows.reduce((a, r) => a + r.base, 0);
   [...rows]
     .sort((a, b) => b.exact - b.base - (a.exact - a.base) || b.n.w - a.n.w || a.n.key.localeCompare(b.n.key))

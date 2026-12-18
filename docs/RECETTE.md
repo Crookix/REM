@@ -295,3 +295,10 @@ Build entreprise servi en local, données de démonstration fictives.
 - CODIR (Camille Laurent) : plus de RVI à répartir ; suivi de sa direction : 30 068 € de RVI.
 - Aucune erreur JavaScript, pas de défilement horizontal.
 - Tests unitaires : `tests/rvi-dispositifs.test.ts` (somme par équipe, RVI hors répartition, changement de taux), `tests/model.test.ts` (dotation RVI de la démo : 43 435 €).
+
+## NR arrondis au dessous, reste affiché (18 décembre 2026)
+
+Build entreprise servi en local, données de démonstration fictives, profil RH, 1 366 et 390 px.
+
+- Enveloppe NR de l'unité passée à 40 : COPM 29, Exploitation 10 ; CPO 25 sous COPM ; « Reste à distribuer : 3 NR » en haut, « 1 » dans la colonne Reste de l'unité implicite, de COPM et de CPO. Valeur conservée après actualisation. Aucune erreur JavaScript.
+- Tests unitaires : `tests/repartition-auto.test.ts` (arrondi au dessous sans redistribution ; total des équipes + reste = total de l'unité ; part du CODIR plafonnée).
