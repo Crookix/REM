@@ -26,10 +26,10 @@ export async function servir(req: Request, env: Env) {
   const r = await env.ASSETS.fetch(req);
   const sortie = new Response(r.body, r);
   for (const [k, v] of Object.entries(ENTETES)) sortie.headers.set(k, v);
-  if (new URL(req.url).pathname.startsWith('/assets/'))
-    sortie.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
-  else if ((sortie.headers.get('Content-Type') || '').includes('text/html'))
-    sortie.headers.set('Cache-Control', 'no-store');
+  const chemin = new URL(req.url).pathname;
+  if (chemin.startsWith('/assets/')) sortie.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  else if (chemin.startsWith('/connexion/')) sortie.headers.set('Cache-Control', 'public, max-age=86400');
+  else if ((sortie.headers.get('Content-Type') || '').includes('text/html')) sortie.headers.set('Cache-Control', 'no-store');
   return sortie;
 }
 
