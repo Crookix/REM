@@ -489,14 +489,47 @@
   :where(.menu) .menu-subnav > div + div {
     margin-top: 8px;
   }
+  :where(.menu) .menu-subnav-group {
+    margin: 0;
+  }
+  :where(.menu) .menu-subnav-group + .menu-subnav-group {
+    margin-top: 4px;
+  }
+  :where(.menu) .menu-subnav-group > ul {
+    margin-bottom: 2px;
+  }
   :where(.menu) .menu-subnav-heading {
     display: block;
     padding: 6px 6px 4px 14px;
     font-size: var(--t-sm);
     line-height: 1.3;
     text-wrap: balance;
+    cursor: pointer;
+    list-style: none;
   }
-  :where(.menu) .menu-subnav-heading,
+  :where(.menu) .menu-subnav-heading::-webkit-details-marker {
+    display: none;
+  }
+  :where(.menu) .menu-subnav-heading::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 6px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform .15s ease;
+    vertical-align: 1px;
+  }
+  :where(.menu) .menu-subnav-group[open] > .menu-subnav-heading::before {
+    transform: rotate(45deg);
+    vertical-align: 2px;
+  }
+  :where(.menu) .menu-subnav-heading {
+    font-weight: 700;
+    color: var(--ink);
+  }
   .atabs-sel optgroup {
     font-weight: 700;
     color: var(--blue-ink);

@@ -278,12 +278,15 @@ function SubNav({ id, secs, on }: { id: View; secs: Sec[]; on: string }) {
     );
     return (
       <div className="menu-subnav">
-        {ADMIN_GROUPS.map((g) => (
-          <div key={g.title} role="group" aria-label={g.title}>
-            <span className="menu-subnav-heading">{g.title}</span>
-            <ul>{g.keys.map(item)}</ul>
-          </div>
-        ))}
+        {ADMIN_GROUPS.map((g) => {
+          const active = g.keys.includes(ui.AT);
+          return (
+            <details key={g.title} className="menu-subnav-group" open={active}>
+              <summary className="menu-subnav-heading">{g.title}</summary>
+              <ul>{g.keys.map(item)}</ul>
+            </details>
+          );
+        })}
       </div>
     );
   }
