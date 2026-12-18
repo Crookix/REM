@@ -72,7 +72,9 @@ describe('répartition automatique dans l\'application', () => {
   it('la DRH fixe un nombre de NR pour l\'unité : il descend au prorata des statutaires', () => {
     M.setUser('ig');
     expect(M.setRepTotal('nr', 40)).toBe(true);
-    expect(total('nr')).toBe(40);
+    // arrondi à l'entier du dessous à chaque niveau : ce qui n'est pas distribué est affiché (RG-150)
+    expect(total('nr')).toBeLessThanOrEqual(40);
+    expect(total('nr') + M.repReste('nr')).toBe(40);
     const heads = teams().reduce((a, t) => a + M.headsSt(t), 0);
     teams().forEach((t) => expect(Math.abs(M.dotOf(t, 'nr') - (40 * M.headsSt(t)) / heads)).toBeLessThan(1.0001 * 3));
   });
@@ -80,7 +82,7 @@ describe('répartition automatique dans l\'application', () => {
   it('le volume est fixe : c\'est le taux de chaque ligne qui s\'adapte', () => {
     M.setUser('ig');
     expect(M.setRepTotal('nr', 40)).toBe(true);
-    expect(total('nr')).toBe(40);
+    expect(total('nr') + M.repReste('nr')).toBe(40);
     const st = M.repState('nr');
     expect(M.tauxOf(st.total, st.base)).toBe(Math.round((40 / st.base) * 10000) / 100);
     // chaque ligne a un nombre entier de NR, et son taux en découle
@@ -96,11 +98,21 @@ describe('répartition automatique dans l\'application', () => {
     const dir = JSON.stringify(['DUM', 'COPM']);
     const copm = teams().filter((t) => M.gOf(t) === 'COPM');
     expect(M.setRepNode('nr', dir, 3)).toBe(true);
-    expect(copm.reduce((a, t) => a + M.dotOf(t, 'nr'), 0)).toBe(3);
-    expect(total('nr')).toBe(40);
+    expect(copm.reduce((a, t) => a + M.dotOf(t, 'nr'), 0)).toBeLessThanOrEqual(3);
+    expect(total('nr') + M.repReste('nr')).toBe(40);
     expect(M.setRepNode('nr', dir, 9999)).toBe(false);
     expect(M.resetRep('nr')).toBe(true);
     expect(copm.reduce((a, t) => a + M.dotOf(t, 'nr'), 0)).toBeGreaterThan(3);
+  });
+
+  it('arrondit les NR à l\u2019entier du dessous à chaque niveau, sans redistribuer le reste', () => {
+    // 10 NR pour 3 équipes de même poids : 3 chacune, 1 NR reste à distribuer
+    const tree = { key: '*', name: '', w: 3, kids: ['a', 'b', 'c'].map((x) => ({ key: x, name: x, w: 1, kids: [], team: x })) };
+    const f = cascade(tree, 10, {}, 1, true);
+    expect([f.v.a, f.v.b, f.v.c]).toEqual([3, 3, 3]);
+    // sans arrondi au dessous (euros), la somme tombe juste
+    const r = cascade(tree, 10, {}, 1);
+    expect(r.v.a + r.v.b + r.v.c).toBe(10);
   });
 
   it('le membre du CODIR ajuste sous sa direction, pas ailleurs ni le total', () => {
@@ -114,7 +126,10 @@ describe('répartition automatique dans l\'application', () => {
     expect(M.setRepNode('nr', M.teamKey(other), 0)).toBe(false);
     const dir = mine.reduce((a, t) => a + M.dotOf(t, 'nr'), 0);
     expect(M.setRepNode('nr', M.teamKey(mine[0]), 0)).toBe(true);
-    expect(mine.reduce((a, t) => a + M.dotOf(t, 'nr'), 0)).toBe(dir);
+    // la part de la direction ne bouge pas ; ses équipes reçoivent au plus cette part (arrondi au dessous)
+    const part = M.repState('nr').c.v[JSON.stringify(['DUM', 'COPM'])];
+    expect(mine.reduce((a, t) => a + M.dotOf(t, 'nr'), 0)).toBeLessThanOrEqual(part);
+    expect(dir).toBeLessThanOrEqual(part);
     M.setUser('ig');
   });
 

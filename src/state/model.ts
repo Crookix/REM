@@ -486,6 +486,12 @@ export const fromTaux = (k: EnvKey, taux: number, base: number) => {
 /** Taux d'un montant sur une base : % des statutaires en NR, ou % de la masse. */
 export const tauxOf = (v: number, base: number) => (base ? Math.round((v / base) * 10000) / 100 : 0);
 /** Arbre, total et valeurs de la répartition d'une enveloppe (calculés une fois par état). */
+/** NR non distribués par l'arrondi à l'entier du dessous (RG-150) : total de l'unité moins les dotations des équipes. */
+export function repReste(k: EnvKey): number {
+  const st = repState(k);
+  const teams = (n: RNode): number => (n.team ? (st.c.v[n.key] ?? 0) : n.kids.reduce((a, x) => a + teams(x), 0));
+  return st.total - teams(st.tree);
+}
 export function repState(k: EnvKey): { tree: RNode; total: number; base: number; c: Cascade } {
   const r = camp().rep?.[k] ?? { fix: {} };
   const c0 = camp();
@@ -495,7 +501,7 @@ export function repState(k: EnvKey): { tree: RNode; total: number; base: number;
     const tree = buildTree(TEAMS.map((t) => ({ id: t.id, path: repPath(t.id) })), (t) => repWeight(k, t));
     const base = tree.w;
     const total: number = camp().rep?.[k] ? repTotalOf(k, r, base) : TEAMS.reduce((a: number, t) => a + dotOf(t.id, k), 0);
-    st = { tree, total, base, c: cascade(tree, total, camp().rep?.[k] ? r.fix : {}, repStep(k)) };
+    st = { tree, total, base, c: cascade(tree, total, camp().rep?.[k] ? r.fix : {}, repStep(k), k === 'nr') };
     if (repCache.size > 50) repCache.clear();
     repCache.set(key, st);
   }
@@ -538,7 +544,7 @@ export function setRepNode(k: EnvKey, node: string, v: number | null) {
     if (!Number.isSafeInteger(v) || v < 0) return false;
     // refusé si la valeur fait dépasser un niveau au-dessus (valeurs figées supérieures à sa part)
     const fix = { ...(camp().rep?.[k]?.fix || {}), [node]: v };
-    const after = cascade(st.tree, st.total, fix, repStep(k)).over;
+    const after = cascade(st.tree, st.total, fix, repStep(k), k === 'nr').over;
     if ([...after].some((x) => !st.c.over.has(x))) return false;
   }
   snap();

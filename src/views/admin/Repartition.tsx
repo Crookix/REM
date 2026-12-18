@@ -10,6 +10,7 @@ import {
   env,
   grps,
   isDum,
+  repReste,
   repState,
   resetRep,
   setRepNode,
@@ -107,7 +108,8 @@ export function Repartition({ k }: { k: EnvKey }) {
     return out;
   };
   const anyFix = Object.keys(fix).length > 0;
-  const rootLeft = st.total - st.tree.kids.reduce((a, x) => a + (st.c.v[x.key] ?? 0), 0);
+  // NR : arrondis à l'entier du dessous à chaque niveau, ce qui n'arrive pas aux équipes reste à distribuer (RG-150)
+  const rootLeft = k === 'nr' ? repReste(k) : st.total - st.tree.kids.reduce((a, x) => a + (st.c.v[x.key] ?? 0), 0);
   return (
     <section className="sec rep">
       <div className="head" style={{ marginBottom: 12 }}>
@@ -132,7 +134,9 @@ export function Repartition({ k }: { k: EnvKey }) {
           <span className="rep-taux num">{frDec(tauxOf(st.total, st.base))}</span>
         </div>
         {rootLeft !== 0 && hr && (
-          <span className={'rep-left num' + (rootLeft < 0 ? ' over' : '')}>Reste {val(k, rootLeft)}</span>
+          <span className={'rep-left num' + (rootLeft < 0 ? ' over' : '')} role="status">
+            {k === 'nr' && rootLeft > 0 ? `Reste à distribuer : ${rootLeft} NR` : `Reste ${val(k, rootLeft)}`}
+          </span>
         )}
         {hr && anyFix && (
           <button className="btn" onClick={() => done(resetRep(k))}>
