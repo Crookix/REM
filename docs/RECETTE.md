@@ -1,5 +1,13 @@
 # REM · Recette du lot 7
 
+## Session de la démo mémorisée sur la page de mot de passe — 18 décembre 2026
+
+**Constat d'Adri :** sur Cloudflare (`rem.….workers.dev/__demo?retour=%2F`), le mot de passe était redemandé à chaque visite. Cause : l'adresse `/__demo` mémorisée par le navigateur affichait toujours le formulaire, même avec un cookie de session valide (7 jours). Correctif : un visiteur déjà connecté qui ouvre `/__demo` est renvoyé directement vers la page demandée.
+
+- `npm test` : 200 tests réussis, dont le nouveau cas (cookie valide, absent, périmé).
+- `npm run build` et `npm run build:demo` réussis ; `tests/recette-deconnexion.py` : 3 contrôles réussis.
+- `tests/recette-lot7.py` : 2 échecs (`test_A6_historique_accessible`, `test_textes_secondaires_sans_filet`), identiques sur `main` sans ce correctif : antérieurs à cette PR, non traités ici.
+
 ## Charte graphique EDF — 18 décembre 2026
 
 Logo, couleurs et typographie de la charte EDF (février 2025), sans changement de mise en page ni de fonctionnalité.
