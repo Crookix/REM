@@ -282,7 +282,7 @@ export function Dashboard({ ids }: { ids: string[] }) {
         <section className="dcard" aria-labelledby="d-jdd">
           <h3 id="d-jdd">JDD</h3>
           <div className="dsub">
-            <h4>Salariés hors forfait jours</h4>
+            <h4>Salariés dont le profil donne droit aux JDD</h4>
             {d.jdd.elig ? (
               <>
                 <div className="dfig">
@@ -298,7 +298,7 @@ export function Dashboard({ ids }: { ids: string[] }) {
               </>
             ) : (
               <p className="mut">
-                Aucun salarié hors forfait jours dans ce périmètre.
+                Aucun salarié de ce périmètre n’a les JDD dans son profil.
               </p>
             )}
           </div>

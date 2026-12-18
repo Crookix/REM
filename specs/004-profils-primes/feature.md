@@ -2,7 +2,7 @@
 
 **Dossier** : `specs/004-profils-primes`
 **Créée le** : 18 décembre 2026
-**Statut** : spec et points tranchés le 18 déc. (PR 57) ; rien n'est codé
+**Statut** : spec et points tranchés le 18 déc. (PR 57), codée le 18 déc. (lot 2, PR à valider)
 **Demande de Clara (18 déc. 2026)** : « Enlève prime performance et exceptionnelle, j'ai tous ces dispositifs. Il faut que les RH puissent cocher, ajouter les primes avec les taux (exemple PVPA). » Puis : « Chaque profil de salarié a le droit à des primes. Les RH doivent pouvoir créer un profil, exemple Cadre au forfait jours, et sélectionner à quelle prime il a le droit (ex. RPC et PVPA), un autre profil Cadre 99 (RPEM et PVPA ou JDD). C'est presque une nouvelle fonctionnalité, et on pourrait enlever les exceptions. »
 
 Elle complète la [spec 003](../003-referentiel-parametres/feature.md) : la liste des primes et leurs taux viennent du fichier Paramètre (tableau `Tx_RVI`). Les mentions *[Existant]*, *[Décidé]* et *[À valider]* distinguent ce que fait le code, ce que Clara a tranché et les hypothèses.
@@ -66,6 +66,15 @@ Le catalogue et des profils fictifs. Aucune donnée interne.
 ## Documents à mettre à jour avec le code
 
 `specs/FEATURES.md` (lignes primes, JDD, exceptions), `specs/QUI-FAIT-QUOI.md` (§ 3.4 exceptions, nouveaux profils), `docs/technique/02-regles-metier.md`, `docs/PARCOURS.md`, `docs/AUDIT.md` si un écran disparaît, `docs/RECETTE.md`.
+
+## Réalisé (lot 2, 18 déc.)
+
+- Profils dans les données de l'application (`S.profils`, `S.profEmp`), communs à toutes les campagnes ; catalogue des primes = référentiel de la campagne (spec 003) avec une enveloppe par prime.
+- Paramètres › Primes et profils remplace Exceptions salariés : catalogue (taux, taux maximum, rubrique, création d'une prime) et profils (règle, primes cochées, ordre). Référentiels et Mesures salariales renvoient vers cet écran.
+- Fiche : bloc « Profil de primes » (choix du profil par les RH) ; seules les primes du profil sont affichées, avec le nom du dispositif. Tableau Primes : « Hors profil ». Accueil RH : nombre de salariés sans profil.
+- Mesures internes inchangées : `pp` = enveloppe RVI, `pe` = enveloppe PVPA, `jd` = JDD. Une seule prime RVI et une seule prime PVPA par salarié : la première cochée dans son profil.
+- Exceptions, exclusion, corrections de forfait jours et réglage « JDD ouverts à tous » supprimés ; anciennes données effacées au chargement.
+- Démo : trois profils fictifs (« Cadre au forfait jours » RPC + PVPA ; « Cadre 99 » et « Exécution-maîtrise » RPEM + PVPA + JDD). Les non statutaires de la démo n'ont pas de profil.
 
 ## Tests prévus
 

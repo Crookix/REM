@@ -12,9 +12,7 @@ import {
   canRes,
   DATE_MODES,
   dateMode,
-  E,
   ENVS,
-  forfait,
   modePatch,
   REGLE_KEYS,
   regleDate,
@@ -100,19 +98,13 @@ function Carte({ k, ok }: { k: string; ok: boolean }) {
           Compte dans l’enveloppe « {ENVS[e].lib} »
         </label>
       )}
-      {t === 'jd' && (
-        <label className="field" htmlFor="m-jdd" style={{ marginTop: 12 }}>
-          Qui peut recevoir des JDD
-          <select
-            id="m-jdd"
-            value={r.jdd || 'hf'}
-            disabled={!ok}
-            onChange={(ev) => set({ jdd: ev.target.value as 'hf' | 'tous' })}
-          >
-            <option value="hf">Les salariés hors forfait jours ({E.filter((x) => !forfait(x.nni)).length})</option>
-            <option value="tous">Tous les salariés</option>
-          </select>
-        </label>
+      {(t === 'jd' || t === 'pp' || t === 'pe') && (
+        <p className="text-note" style={{ marginTop: 12 }}>
+          Qui peut la recevoir : les salariés dont le profil la coche.{' '}
+          <button type="button" className="btn quiet sm" onClick={() => goAdmin('profils')}>
+            Voir les profils
+          </button>
+        </p>
       )}
       {(t === 'pp' || t === 'pe') && <Preremplir t={t} ok={ok} />}
       {rvis.length > 0 && (

@@ -2270,6 +2270,19 @@
   .todo .tx b {
     font-weight: 600;
   }
+  .prof-primes {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 12px 12px;
+    margin: 12px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+  }
+  .prof-primes legend {
+    padding: 0 4px;
+    font-size: var(--t-sm);
+  }
   .adm p.text-note {
     white-space: normal;
     margin: 6px 0 0;

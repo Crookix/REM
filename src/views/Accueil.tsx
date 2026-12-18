@@ -10,6 +10,7 @@ import type { EnvKey, Measure } from '../domain/types';
 import {
   alerteATraiter,
   basSalaire,
+  sansProfil,
   camp,
   canAdm,
   E,
@@ -17,7 +18,6 @@ import {
   env,
   ENVS,
   examined,
-  exclu,
   gOf,
   isMod,
   liveMeasures,
@@ -87,7 +87,7 @@ function ManagerHome() {
     c = camp(),
     ph = phase(),
     ts = myTeams(u).filter(t=>scopeTeams().includes(t)),
-    emps = E.filter((e) => ts.includes(e.team) && !exclu(e.nni)).sort((a, b) => a.nom.localeCompare(b.nom)),
+    emps = E.filter((e) => ts.includes(e.team)).sort((a, b) => a.nom.localeCompare(b.nom)),
     ids = emps.map((e) => e.nni),
     p = progress(ts),
     open = c.statut === 'ouverte';
@@ -442,6 +442,16 @@ function Attention({ ids, splitInHeader }: { ids: string[]; splitInHeader: boole
         <Todo key="org" ic="orga" icls="w" action={<button className="btn sm" onClick={() => go('orga')}>Organigramme</button>}>
           <b>{issues.length} point{s(issues.length)} à compléter dans l’organigramme</b>
           <span className="text-note">{issues.map(i => i.label).join(' ; ')}.</span>
+        </Todo>,
+      );
+    const sp = sansProfil(ids);
+    if (sp.length)
+      items.push(
+        <Todo key="prof" ic="alert" icls="w" action={<button className="btn sm" onClick={() => goAdmin('profils')}>Profils</button>}>
+          <b>
+            {sp.length} salarié{s(sp.length)} sans profil de primes
+          </b>
+          <span className="text-note">Aucune prime ne peut leur être proposée tant qu’ils n’ont pas de profil.</span>
         </Todo>,
       );
     const bas = E.filter((e) => ids.includes(e.team) && basSalaire(e.nni));

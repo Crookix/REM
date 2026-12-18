@@ -41,48 +41,62 @@ describe('mesures salariales', () => {
   });
 });
 
-describe('exceptions salariés', () => {
-  it('rend un salarié au forfait jours éligible aux JDD, pour la campagne ou de façon permanente', () => {
-    const e = M.E.find((x) => !M.jddOk(x.nni))!;
-    expect(M.addExc({ nni: e.nni, k: 'jdd', v: true, motif: 'Régime horaire' }, noop)).toBe(true);
-    expect(M.jddOk(e.nni)).toBe(true);
-    expect(M.excOf(e.nni, 'jdd')!.c).toBe(M.S.cur);
-    expect(M.addExc({ nni: e.nni, k: 'jdd', v: false, motif: 'Correction', perm: true }, noop)).toBe(true);
-    expect(M.jddOk(e.nni)).toBe(false);
-    expect(M.excOf(e.nni, 'jdd')!.c).toBeUndefined();
-    M.removeExc(M.excOf(e.nni, 'jdd')!.id, noop);
+describe('profils de primes (spec 004)', () => {
+  it('rattache chaque salarié au premier profil dont la règle correspond', () => {
+    const cadre = M.E.find((x) => !x.ns && M.forfait(x.nni))!,
+      em = M.E.find((x) => !x.ns && !M.forfait(x.nni))!,
+      ns = M.E.find((x) => x.ns)!;
+    expect(M.profilOf(cadre.nni)!.nom).toBe('Cadre au forfait jours');
+    expect(M.primesOf(cadre.nni)).toEqual(['RPC', 'PvPA']);
+    expect(M.profilOf(em.nni)!.nom).toBe('Exécution-maîtrise');
+    expect(M.profilOf(ns.nni)).toBeNull();
+    expect(M.motifsRH(ns.nni)).toContain('Sans profil de primes');
   });
-  it('exclut un salarié sans mesure : plus de saisie, plus compté à examiner', () => {
-    const e = M.E.find((x) => !x.ns && x.team === 'auto' && !M.liveMeasures(x.nni).length)!;
-    const n0 = M.progress(['auto']).n;
-    expect(M.addExc({ nni: e.nni, k: 'exclu', motif: 'Détachement' }, noop)).toBe(true);
-    expect(M.exclu(e.nni)).toBe(true);
-    expect(M.progress(['auto']).n).toBe(n0 - 1);
-    M.setUser('sf');
-    expect(M.canEdit(e.nni, 'nr')).toBe(false);
+  it('limite les primes du manager à celles du profil, dans le modèle', () => {
+    const cadre = M.E.find((x) => !x.ns && M.forfait(x.nni) && !M.gm(x.nni, 'jd'))!;
+    M.setUser(M.USERS.find((u) => u.role === 'manager' && u.team === cadre.team)!.id);
+    expect(M.primeOk(cadre.nni, 'jd')).toBe(false);
+    expect(M.canEdit(cadre.nni, 'jd')).toBe(false);
+    expect(M.setVal(cadre.nni, 'jd', 2, noop)).toBe(false);
+    expect(M.primeOk(cadre.nni, 'pe')).toBe(true);
     M.setUser('ig');
-    expect(M.empAlerts(e.nni)).toEqual([]);
-    M.removeExc(M.excOf(e.nni, 'exclu')!.id, noop);
-    expect(M.exclu(e.nni)).toBe(false);
   });
-  it('refuse d’exclure un salarié qui a déjà une mesure', () => {
-    const e = M.E.find((x) => M.liveMeasures(x.nni).length > 0)!;
-    let msg = '';
-    expect(M.addExc({ nni: e.nni, k: 'exclu', motif: 'Départ' }, (m) => (msg = m))).toBe(false);
-    expect(msg).toContain('retirez-les');
+  it('donne PVPA et JDD quand les deux sont cochés', () => {
+    const em = M.E.find((x) => !x.ns && !M.forfait(x.nni))!;
+    expect(M.primeOk(em.nni, 'pe')).toBe(true);
+    expect(M.primeOk(em.nni, 'jd')).toBe(true);
+    expect(M.primeLib(em.nni, 'pp')).toBe('RPEM');
   });
-  it('pose une exception sur plusieurs salariés, annulable d’un coup', () => {
-    const l = M.E.filter((x) => !M.excOf(x.nni, 'jdd')).slice(0, 3).map((x) => x.nni);
-    const r = M.addExcs(l, { k: 'jdd', v: true, motif: 'Accord' });
-    expect(r.n).toBe(3);
-    expect(l.every((n) => M.excOf(n, 'jdd'))).toBe(true);
+  it('laisse les RH corriger le profil d’un salarié, et créer profils et primes', () => {
+    const ns = M.E.find((x) => x.ns)!;
+    expect(M.setProfilEmp([ns.nni], 'p-em')).toBe(true);
+    expect(M.profilOf(ns.nni)!.id).toBe('p-em');
+    expect(M.profilCorrige(ns.nni)).toBe(true);
+    expect(M.setProfilEmp([ns.nni], null)).toBe(true);
+    expect(M.profilOf(ns.nni)).toBeNull();
+    const id = M.addProfil('Non statutaires')!;
+    M.setRegleProfil(id, 'statut', 'ns');
+    expect(M.addPrime('Prime projet', 'pvpa', 1, 3, '99X')).toBe(true);
+    M.togglePrime(id, 'Prime projet', true);
+    expect(M.profilOf(ns.nni)!.id).toBe(id);
+    expect(M.primeLib(ns.nni, 'pe')).toBe('Prime projet');
+    expect(M.tauxMax(ns.nni, 'pe')!.max).toBe(3);
     M.restoreUndo();
-    expect(l.some((n) => M.excOf(n, 'jdd'))).toBe(false);
+    expect(M.primeOk(ns.nni, 'pe')).toBe(false);
   });
-  it('réserve les exceptions aux RH', () => {
-    M.setUser('sf');
-    expect(M.addExc({ nni: M.E[0].nni, k: 'exclu', motif: 'x' }, noop)).toBe(false);
+  it('réserve les profils aux RH et à l’administrateur', () => {
+    for (const u of ['sf', 'vu', 'cl']) {
+      M.setUser(u);
+      expect(M.addProfil('X')).toBeNull();
+      expect(M.addPrime('Y', 'rvi', 1, 2, '')).toBe(false);
+      expect(M.setProfilEmp([M.E[0].nni], '')).toBe(false);
+    }
     M.setUser('ig');
+  });
+  it('n’a plus d’exception ni d’exclusion, et efface les anciennes au chargement', () => {
+    expect('addExc' in M).toBe(false);
+    expect('exclu' in M).toBe(false);
+    expect(M.S.exc).toBeUndefined();
   });
 });
 
@@ -110,7 +124,8 @@ describe('taux pré-remplis des primes', () => {
     const e = M.E[0];
     expect(M.tauxDefaut(e.nni, 'pp')).toBe(5);
     M.setTauxDef('ppDisp', true);
-    if (e.rvid) expect(M.tauxDefaut(e.nni, 'pp')).toBe(M.rviTaux(e.rvid));
+    // le dispositif est celui du profil du salarié
+    expect(M.tauxDefaut(e.nni, 'pp')).toBe(M.rviTaux(M.dispRVI(e.nni)));
     M.setTauxDef('pp', 0);
     M.setTauxDef('ppDisp', false);
   });

@@ -11,7 +11,7 @@ import { Delegations } from './admin/Delegations';
 import { Donnees } from './admin/Donnees';
 import { Droits } from './admin/Droits';
 import { EnvAdmin } from './admin/EnvAdmin';
-import { Exceptions } from './admin/Exceptions';
+import { Profils } from './admin/Profils';
 import { Historique } from './admin/Historique';
 import { Mesures } from './admin/Mesures';
 import { Referentiels } from './admin/Referentiels';
@@ -25,7 +25,11 @@ const TABS: Record<AdminTab, { l: string; d: string; P: () => React.ReactNode }>
     P: Mesures,
   },
   env: { l: 'Répartition des enveloppes', d: 'Définissez les dotations des directions et des équipes.', P: EnvAdmin },
-  exceptions: { l: 'Exceptions salariés', d: 'Les salariés qui sortent des règles, avec leur motif.', P: Exceptions },
+  profils: {
+    l: 'Primes et profils',
+    d: 'Le catalogue des primes et les profils de salariés qui y donnent droit.',
+    P: Profils,
+  },
   alertes: { l: 'Alertes', d: 'Les salariés à regarder en priorité : sans NR ou dans le même GF depuis longtemps.', P: Alertes },
   referentiels: {
     l: 'Référentiels',
@@ -47,8 +51,8 @@ export const ADMIN_GROUPS: { title: string; description: string; keys: AdminTab[
   },
   {
     title: 'Budget',
-    description: 'Répartissez les enveloppes entre les équipes et gérez les exceptions individuelles.',
-    keys: ['env', 'exceptions'],
+    description: 'Répartissez les enveloppes et définissez les primes auxquelles chaque profil de salarié a droit.',
+    keys: ['env', 'profils'],
   },
   {
     title: 'Organisation',

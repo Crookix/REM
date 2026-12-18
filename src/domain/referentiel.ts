@@ -11,7 +11,15 @@ export interface Dispositif {
   max: number;
   /** Rubrique de paie de l'export EVIC. */
   rub: string;
+  /** Enveloppe de la prime : RVI (dispositifs de RVI) ou PVPA. Absente : PVPA pour la PvPA, RVI sinon. */
+  env?: 'rvi' | 'pvpa';
+  /** Prime créée par les RH (absente du fichier Paramètre). */
+  rh?: boolean;
 }
+/** Enveloppe d'une prime du catalogue. */
+export const envPrime = (d: string, x?: Dispositif): 'rvi' | 'pvpa' => x?.env || (d === PVPA ? 'pvpa' : 'rvi');
+/** Libellé d'une prime : la PvPA s'affiche « PVPA ». */
+export const libPrime = (d: string) => (d === PVPA ? 'PVPA' : d);
 export interface TrancheAge {
   /** Âge à partir duquel la tranche commence. */
   min: number;
