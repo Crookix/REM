@@ -182,6 +182,18 @@ function Situation({ e }: { e: Employee }) {
   );
 }
 
+/** Commentaire de l'extraction RH (colonne « Commentaire 1 »), mis en évidence dans la fiche. */
+function Commentaire({ e }: { e: Employee }) {
+  const t = e.com?.trim();
+  if (!t) return null;
+  return (
+    <section className="sec fiche-com" aria-labelledby="h-com">
+      <h3 id="h-com">Commentaire</h3>
+      <p>{t}</p>
+    </section>
+  );
+}
+
 function FicheRH({ e }: { e: Employee }) {
   const rh = voitMotifs();
   if (!S.imp && !rh) return null;
@@ -197,7 +209,6 @@ function FicheRH({ e }: { e: Employee }) {
       ['RVI A-1', e.rvim != null ? fE(e.rvim) + (e.rvit != null ? ' (' + pc(e.rvit) + ')' : '') : null],
       ['PVPA A-1', e.pvm != null ? fE(e.pvm) + (e.pvt != null ? ' (' + pc(e.pvt) + ')' : '') : null],
       ['Absences', e.abs],
-      ['Commentaire RH', e.com],
       ['Majoration résidentielle', e.maj != null ? pc(e.maj) : null],
       ['Unité', rh ? e.uniteCode : null],
       ['CSP', rh ? cspOf(e.nni) : null],
@@ -1152,6 +1163,7 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
           </ul>
         )}
         <AncNote n={n} />
+        <Commentaire e={e} />
         <FicheRH e={e} />
         {!e.ns && (
           <details className="fiche-history" key={n}>

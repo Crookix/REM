@@ -2290,6 +2290,10 @@
     padding: 0 4px;
     font-size: var(--t-sm);
   }
+  .fiche-com p {
+    margin: 0;
+    white-space: pre-line;
+  }
   .prof-details {
     margin: 12px 0 0;
   }

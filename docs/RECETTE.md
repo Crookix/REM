@@ -275,4 +275,5 @@ Build entreprise (`npm run build`) servi en local, Chromium du conteneur, donné
 - Direction (Pauline Arnaud), 1 366 px et 390 px : listes visibles, sans case à cocher ni sélecteur de profil.
 - Thème sombre (RH, 1 366 px) : lisible.
 - `python3 tests/recette-lot7.py` : 10 tests sur 12 réussis ; les 2 échecs (`test_A6_historique_accessible`, `test_textes_secondaires_sans_filet`) sont identiques sur `main` sans cette modification.
+- Commentaire de l'import : CSV fictif avec une colonne « Commentaire 1 » importé par les RH ; à 1 366 et 390 px, la fiche du salarié commenté affiche le bloc « Commentaire » sous la situation actuelle, la ligne « Commentaire RH » a disparu du bloc de l'extraction, et la fiche d'un salarié sans commentaire n'a pas de bloc vide. Aucune erreur JavaScript.
 - Non vérifié : campagne clôturée (lecture seule assurée par `canProf`, couverte par les tests unitaires existants).
