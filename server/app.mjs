@@ -54,7 +54,7 @@ export function creerApp({ cfg, db, oidc = null, journal = console }) {
     res.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(
       `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width">` +
-        `<title>${esc(titre)} · REM</title><main style="font:16px/1.5 system-ui,sans-serif;max-width:36rem;margin:4rem auto;padding:0 1rem">` +
+        `<title>${esc(titre)} · REMCO</title><main style="font:16px/1.5 system-ui,sans-serif;max-width:36rem;margin:4rem auto;padding:0 1rem">` +
         `<h1 style="font-size:1.4rem">${esc(titre)}</h1><p>${esc(texte)}</p>` +
         (lien ? `<p><a href="${esc(lien[1])}">${esc(lien[0])}</a></p>` : '') +
         `</main></html>`,
@@ -335,9 +335,9 @@ export function creerApp({ cfg, db, oidc = null, journal = console }) {
       if (p === '/auth/retour' && m === 'GET') return await retour(req, res, url);
       if (p === '/auth/deconnexion' && m === 'POST') return await deconnexion(req, res);
       if (p === '/auth/deconnecte' && m === 'GET')
-        return page(res, 200, 'Déconnecté de REM', mode === 'oidc'
-          ? 'Votre session REM est terminée. Pour revenir, reconnectez-vous.'
-          : 'Vous avez quitté REM. Votre identité externe reste gérée par votre environnement de connexion.',
+        return page(res, 200, 'Déconnecté de REMCO', mode === 'oidc'
+          ? 'Votre session REMCO est terminée. Pour revenir, reconnectez-vous.'
+          : 'Vous avez quitté REMCO. Votre identité externe reste gérée par votre environnement de connexion.',
           ['Se reconnecter', mode === 'oidc' ? 'connexion' : '../']);
       if (p === '/api/moi' && m === 'GET') return moi(req, res);
       if (p === '/api/moi/role' && m === 'POST') return await choisirRole(req, res);

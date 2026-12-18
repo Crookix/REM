@@ -495,11 +495,11 @@ function Brand() {
         changeScope([]);
         ui.nav = false;
       }}
-      aria-label="EDF REM Suivi de la reconnaissance, accueil"
+      aria-label="EDF REMCO Suivi de la reconnaissance, accueil"
     >
       <span className="logo">EDF</span>{' '}
       <span className="brand-name">
-        <b>REM</b>{' '}
+        <b>REMCO</b>{' '}
         <span>Suivi de la reconnaissance</span>
       </span>
     </a>

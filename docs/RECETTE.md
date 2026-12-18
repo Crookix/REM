@@ -1,5 +1,16 @@
 # REM · Recette du lot 7
 
+## Vérification d’intégration dans main — 18 décembre 2026
+
+Le lot 7 cumule les lots précédents. L’intégration conserve le nom REMCO, la page de connexion animée et la garde d’accès Vercel/Cloudflare des PR 47 à 50. La PR 51 (vidéo), encore ouverte, est indépendante de cette fusion.
+
+- `npm test` : 197 tests réussis, 25 fichiers.
+- `npm run build`, `npm run build:demo`, `npm run build:recette` : réussis.
+- `tests/recette-lot7.py` : 11 contrôles navigateur réussis.
+- `tests/recette-deconnexion.py` : 3 contrôles navigateur réussis.
+
+Ces vérifications sont locales, avec Chromium et l’environnement de démonstration ; elles ne certifient pas le SSO Gardian réel ni le déploiement distant. Aucune base de données de production n’a été modifiée.
+
 ## Isolation de la démonstration et cohérence des habilitations — 18 décembre 2026
 
 **Constat d'Adri :** après retour aux salariés fictifs, des noms DOAAT restaient visibles dans Paramètres › Droits. Les anciennes habilitations simulées étaient conservées dans une clé indépendante, `rem-habilitations-demo`.

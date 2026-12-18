@@ -7,7 +7,7 @@ Une ligne par fonctionnalité : ce qu'elle fait, d'où elle vient (PR ou commit)
 - Une fonctionnalité qui a son propre dossier dans `specs/` y a son suivi détaillé.
 - Qui peut faire chaque fonctionnalité, et à quels endroits de l'application : [QUI-FAIT-QUOI.md](QUI-FAIT-QUOI.md).
 
-Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise à jour : 18 décembre 2026 (contre-recette du lot 7).
+Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise à jour : 18 décembre 2026 (intégration du lot 7 et des PR 47 à 50).
 
 ## Historique de `main` à connaître
 
@@ -22,6 +22,8 @@ Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise �
 | Serveur d'entreprise Node (Windows ou conteneur), SSO Gardian (OIDC) ou en-tête de proxy, base SQLite (habilitations, sessions, journal) | PR 2 | Adri : pas de Cloudflare, un serveur d'entreprise | RG-121 à RG-126 |
 | Mode démo sans serveur, données fictives dans le navigateur | PR 1, PR 2 | — | — |
 | Version de recette en un seul fichier HTML (`npm run build:recette`) | PR 3 | Adri (15 déc.) : ne plus lui envoyer de recette ni de captures, sauf s'il en demande | — |
+| Démo publique sur Vercel : site statique derrière un mot de passe commun (`middleware.ts`, variable `DEMO_MOT_DE_PASSE`), bandeau « données fictives », import de fichiers désactivé, redéploiement à chaque fusion dans `main` | PR 47 | Adri (17 déc.) : lien Vercel protégé par mot de passe ; saisies gardées dans chaque navigateur (pas partagées entre testeurs) ; redéploiement à chaque fusion dans `main`. *Choix par défaut* : mot de passe propre au site (la protection native de Vercel est payante), accès valable 7 jours, import désactivé | — |
+| Démo publique aussi sur Cloudflare (Worker `rem` relié au dépôt), garde d'accès commune aux deux hébergeurs (`demo/acces.ts`) | PR 49 | Adri (17 déc.) : Vercel est bloqué sur son poste, la démo passe sur Cloudflare avec les mêmes règles ; la décision « pas de Cloudflare » reste valable pour le serveur d'entreprise. *Choix par défaut* : Worker avec fichiers statiques plutôt que Pages, Vercel gardé en parallèle | — |
 | Documentation technique (architecture, règles, parcours, API, données, plan Python, points à valider) | PR 16, 17, 20 | — | tout le dossier `docs/technique/` |
 | Carte « qui fait quoi et où » : rôles, droits et endroits de chaque fonctionnalité, avec les doublons et incohérences repérés | PR 41 | Adri (17 déc.) : pour repérer les doublons | [QUI-FAIT-QUOI.md](QUI-FAIT-QUOI.md) |
 | Spec Kit (`/speckit-*`) et skills gstack dans les sessions Claude Code | PR 14, 21 | Spec Kit pour la spec, gstack pour la relecture, les tests et la PR (`CLAUDE.md`) | — |
@@ -113,10 +115,11 @@ Ce registre est mis à jour à chaque nouvelle fonctionnalité. Dernière mise �
 | Téléphone : page à la largeur de l'écran, barre et frise corrigées | PR 11, PR 32 | — | — |
 | Accessibilité : tableaux défilants au clavier, boutons nommés, erreurs annoncées (0 défaut axe) | PR 30 | — | — |
 | Audit UX, lots P2 et P3 (textes, compteurs, accueils, écrans secondaires) | PR 24 à 34 | validé pendant l'audit UX | — |
+| Nom REMCO (titres et libellés visibles) ; page de mot de passe de la démo au style premium, avec en fond un peloton animé (`demo/page.ts`, `demo/peloton.ts`, indépendants de Vercel) | PR 48, PR 50 | Adri (17 déc.) : l'outil s'appelle REMCO ; page de connexion premium et animée, avec des vélos du Tour de France en fond (PR 50, qui remplace le vélo 3D de la PR 48). *Choix par défaut* : renommage visible seulement (dépôt, projet d'hébergement et clés du navigateur inchangés) ; peloton dans un col au coucher du soleil, maillots jaune, vert et à pois sans logo officiel ; dessiné en code, sans bibliothèque ni image, image fixe si « réduire les animations » | — |
 
 ### Audit UX du 17 décembre 2026
 
-Les changements ci-dessous sont cumulés sur `ux/priorite-1-parcours-metier`. Les numéros des lots désignent les étapes de réalisation. Les priorités et les contrôles sont suivis dans [l’audit](../docs/AUDIT.md).
+Les changements ci-dessous ont été cumulés jusqu’à `ux/lot-7-recette` puis intégrés dans `main`, en conservant les évolutions parallèles des PR 47 à 50. Les numéros des lots désignent les étapes de réalisation. Les priorités et les contrôles sont suivis dans [l’audit](../docs/AUDIT.md).
 
 | Fonctionnalité | Origine | Décision ou comportement | Règles |
 |---|---|---|---|

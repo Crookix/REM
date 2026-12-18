@@ -238,7 +238,7 @@ class Recette(unittest.TestCase):
     def test_A5_nom_accessible(self):
         self.start()
         link = self.el(".brand:visible").first
-        expect(link).to_have_accessible_name("EDF REM Suivi de la reconnaissance, accueil")
+        expect(link).to_have_accessible_name("EDF REMCO Suivi de la reconnaissance, accueil")
 
     def test_A6_historique_accessible(self):
         self.start()

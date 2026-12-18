@@ -18,11 +18,11 @@ export function Acces({ etat }: { etat: EtatSession }) {
   };
   return (
     <main className="acces" id="main">
-      <h1>{refuse ? 'Votre accès à REM n’est pas encore ouvert' : 'REM ne peut pas vous identifier'}</h1>
+      <h1>{refuse ? 'Votre accès à REMCO n’est pas encore ouvert' : 'REMCO ne peut pas vous identifier'}</h1>
       {etat.k === 'refuse' ? (
         <>
           <p>
-            Vous êtes bien connecté{etat.nom ? `, ${etat.nom}` : ''}, mais aucun profil REM n’est rattaché à votre NNI{' '}
+            Vous êtes bien connecté{etat.nom ? `, ${etat.nom}` : ''}, mais aucun profil REMCO n’est rattaché à votre NNI{' '}
             <b>{etat.nni}</b>.
           </p>
           <p>Demandez à votre correspondant RH de vous habiliter, en lui donnant ce NNI.</p>
@@ -35,7 +35,7 @@ export function Acces({ etat }: { etat: EtatSession }) {
       ) : (
         <>
           <p>Le serveur n’a pas transmis votre identité. Rechargez la page dans quelques instants.</p>
-          <p>Si le problème continue, signalez-le à l’équipe qui héberge REM.</p>
+          <p>Si le problème continue, signalez-le à l’équipe qui héberge REMCO.</p>
         </>
       )}
       <p className="acces-acts">

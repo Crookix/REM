@@ -4,6 +4,8 @@ Audit de la version React portée depuis la maquette (PR 1), puis refonte. Donn�
 
 ## Suivi du 18 décembre 2026
 
+**Intégration dans main :** les lots UX cumulés et les correctifs de recette sont réunis avec les changements parallèles de REMCO (PR 47 à 50). Les 197 tests automatisés, les 14 contrôles navigateur et les trois builds passent. Voir [RECETTE.md](RECETTE.md) pour le périmètre et les limites de vérification.
+
 **Isolation démo/RH :** l'ancien stockage des droits simulés, indépendant des salariés, pouvait réafficher des noms d'un ancien import. Les habilitations simulées sont désormais incluses dans l'état métier et reconstruites lors d'un import ou d'une remise à zéro confirmée. La démo publique a un espace de stockage distinct et n'ouvre ni import ni session d'entreprise. Les anciennes clés ne sont pas effacées et les droits réels du serveur ne changent pas. Voir [RECETTE.md](RECETTE.md).
 
 **Filets parasites :** les classes des sous-menus et des textes secondaires sont désormais distinctes (`menu-subnav` et `text-note`) dans toute l’application. Les filets du menu restent intentionnels ; les libellés de fiche, notamment le JDD et le temps de travail, n'héritent plus de leur bordure ni de leur retrait. Le sélecteur global historique `.sub` est encore présent sur `main` au moment de ce correctif ; la branche de recette avait déjà limité sa portée. Voir [RECETTE.md](RECETTE.md).
