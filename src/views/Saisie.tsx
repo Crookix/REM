@@ -5,7 +5,7 @@ import { hierarchy, selectedPath } from '../state/model';
 import { changeScope, HomePath } from '../components/ScopePicker';
 import { EnvStrip, Gauge } from '../components/Gauge';
 import { Icon } from '../components/Icon';
-import { DateField, ExcBadge, MotSelect, PlageField, PriSelect } from '../components/MesureSelects';
+import { DateField, ProfilBadge, MotSelect, PlageField, PriSelect } from '../components/MesureSelects';
 import { Stepper } from '../components/Stepper';
 import { fD, fE, fL, fP, frDec, ini, num, plural as s } from '../domain/format';
 import type { Employee, Measure, MontantType, MType } from '../domain/types';
@@ -27,7 +27,6 @@ import {
   env,
   gm,
   dateBloquee,
-  dateForcee,
   dateMois,
   dateVide,
   gOf,
@@ -37,6 +36,7 @@ import {
   jddOk,
   measuresOf,
   motifsRH,
+  primeOk,
   motOf,
   refC,
   trancheEmp,
@@ -149,7 +149,7 @@ function Who({ e, list, team }: { e: Employee; list: string[]; team: boolean }) 
           <span className="text-note">
             {team ? TEAM[e.team].nom : e.poste}
           </span>
-          <ExcBadge n={e.nni} />
+          <ProfilBadge n={e.nni} />
         </div>
       </div>
     </td>
@@ -170,7 +170,7 @@ function useEtroit(px = 599) {
   return v;
 }
 
-/** Résumé d'une proposition en une ligne : « +2 NR · Prime de performance 1 500 € (2,4 %) ». */
+/** Résumé d'une proposition en une ligne : « +2 NR · RPC 1 500 € (2,4 %) ». */
 function resume(n: string): string {
   const ms = liveMeasures(n);
   if (!ms.length) return 'Aucune mesure';
@@ -190,7 +190,7 @@ function Carte({ e, list, team }: { e: Employee; list: string[]; team: boolean }
         <div>
           <b>{e.nom}</b>
           <span className="text-note">{team ? TEAM[e.team].nom : e.poste}</span>
-          <ExcBadge n={e.nni} />
+          <ProfilBadge n={e.nni} />
         </div>
       </div>
       <Status n={e.nni} />
@@ -245,6 +245,12 @@ function Euro({ e, t, label }: { e: Employee; t: MontantType; label: string }) {
     v = +vv(n, t) || 0,
     chk = verifMontant(n, t, v),
     id = `c-${n}-${t}`;
+  if ((t === 'pp' || t === 'pe') && !primeOk(n, t) && !v)
+    return (
+      <span className="mut" title="Prime absente du profil du salarié">
+        Hors profil
+      </span>
+    );
   const hint = chk.niveau !== 'ok' && (
     <span className="hint w" id={id + '-chk'}>
       {libVerif(n, t, chk)}
@@ -277,11 +283,16 @@ function Euro({ e, t, label }: { e: Employee; t: MontantType; label: string }) {
   );
 }
 
-/** JDD à verser, en jours (par demi-journée), pour les salariés qui ne sont pas au forfait jours. */
+/** JDD à verser, en jours (par demi-journée), pour les salariés dont le profil donne droit aux JDD. */
 function Jdd({ e }: { e: Employee }) {
   const n = e.nni,
     v = +vv(n, 'jd') || 0;
-  if (!jddOk(n) && !v) return <span className="mut" title="Au forfait jours : pas de JDD">Forfait jours</span>;
+  if (!jddOk(n) && !v)
+    return (
+      <span className="mut" title="Les JDD ne sont pas dans le profil du salarié">
+        Hors profil
+      </span>
+    );
   const eur = v ? <span className="text-note">{fE(jddEur(n, v))}</span> : null;
   if (!typer(n))
     return (
@@ -394,7 +405,7 @@ function RowAv({ e, list, team }: { e: Employee; list: string[]; team: boolean }
               <>
                 <MotSelect sm n={n} t="nr" id={`c-${n}-nr-t`} label={`${e.nom}, type d’avancement en NR`} />
                 <PriSelect sm n={n} t="nr" id={`c-${n}-nr-p`} label={`${e.nom}, priorité des NR`} />
-                {(dateMois(gm(n, 'nr')) || dateVide(gm(n, 'nr')) || !!dateForcee(gm(n, 'nr'))) && (
+                {(dateMois(gm(n, 'nr')) || dateVide(gm(n, 'nr'))) && (
                   <DateField
                     sm
                     mois={dateMois(gm(n, 'nr'))}
@@ -488,6 +499,7 @@ function A1({ n, t, pct }: { n: string; t: 'pp' | 'pe'; pct?: boolean }) {
 function Pct({ e, t, label }: { e: Employee; t: MontantType; label: string }) {
   const n = e.nni,
     v = +vv(n, t) || 0;
+  if ((t === 'pp' || t === 'pe') && !primeOk(n, t) && !v) return <span className="mut">–</span>;
   if (!typer(n)) return <span className="num">{v ? fP(rate(n, v, t)) : '–'}</span>;
   return (
     <CommitInput
@@ -586,21 +598,17 @@ export function Saisie() {
   const PR = ui.ST === 'pr';
 
   const title = isMgr ? saisieLabel(u.role) : F.team ? TEAM[F.team].nom : F.grp || saisieLabel(u.role);
-  const excluded = emps.length - p.n;
-  const exclusionInfo = excluded > 0
-    ? ` (${emps.length} dans le périmètre, dont ${excluded} exclu${s(excluded)} de la campagne)`
-    : '';
   const lede = isMgr
     ? open
-      ? `${p.exam} salarié${s(p.exam)} examiné${s(p.exam)} sur ${p.n}${exclusionInfo}. ${
+      ? `${p.exam} salarié${s(p.exam)} examiné${s(p.exam)} sur ${p.n}. ${
           tids.length && tids.every((t) => saisieFermee(t) && !dossier(t)?.reason)
             ? 'Saisie fermée.'
             : ph === 'saisie'
               ? `Transmission avant le ${fL(c.trans)}.`
               : 'Validation par équipe.'
         }`
-      : `${p.n} salarié${s(p.n)} concerné${s(p.n)} par la campagne${exclusionInfo}.`
-    : `${p.n} salarié${s(p.n)} concerné${s(p.n)} par la campagne${exclusionInfo}${multi ? ` sur ${tids.length} équipes` : `, équipe managée par ${TEAM[tids[0]]?.mgr || ''}`}. ${p.exam} examiné${s(p.exam)}, ${p.sent} mesure${s(p.sent)} en validation, ${p.val} validée${s(p.val)}.`;
+      : `${p.n} salarié${s(p.n)} concerné${s(p.n)} par la campagne.`
+    : `${p.n} salarié${s(p.n)} concerné${s(p.n)} par la campagne${multi ? ` sur ${tids.length} équipes` : `, équipe managée par ${TEAM[tids[0]]?.mgr || ''}`}. ${p.exam} examiné${s(p.exam)}, ${p.sent} mesure${s(p.sent)} en validation, ${p.val} validée${s(p.val)}.`;
 
   const gfs: string[] = [...new Set(emps.filter((e) => !e.ns).map((e) => e.gf))]
     .sort((a, b) => a - b)
@@ -818,7 +826,7 @@ export function Saisie() {
                 <th className="r">{TYPES.pe.lib}</th>
                 <th className="r">Taux</th>
                 <th className="grp r">
-                  JDD<span className="text-note">jours, hors forfait</span>
+                  JDD<span className="text-note">en jours</span>
                 </th>
                 <th>Versement</th>
                 <th className="grp">Où en est-il</th>

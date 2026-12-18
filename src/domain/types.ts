@@ -244,8 +244,7 @@ export interface Regle {
  * Exception posée par les RH sur un salarié, avec un motif obligatoire.
  * fj : forfait jours forcé (v : true ou false). date : date d'effet forcée d'une mesure (v : aaaa-mm-jj).
  * montant : montant forcé en € (JDD versés, ou surcoût annuel d'un NR ou d'un GF). env : mesure hors enveloppe.
- * jdd : éligibilité aux JDD forcée (v : true ou false). exclu : salarié exclu de la campagne (aucune mesure).
- * Les RH ne posent plus que jdd et exclu ; les autres genres restent lus pour les données existantes.
+ * Ancien format, gardé pour lire les données d'avant la spec 004 : les exceptions sont effacées au chargement.
  */
 export type ExcKind = 'fj' | 'date' | 'montant' | 'env' | 'jdd' | 'exclu';
 export interface Exception {
@@ -341,12 +340,35 @@ export interface AppState {
   rev?: Record<string, Record<string, string>>;
   /** Par campagne : annonces faites aux salariés (NNI -> date). */
   ann?: Record<string, Record<string, string>>;
-  /** Forfait jours corrigé par les RH (NNI -> au forfait jours ou non), prioritaire sur l'extraction. */
+  /** Ancien : forfait jours corrigé par les RH. Effacé au chargement (spec 004). */
   fj?: Record<string, boolean>;
-  /** Exceptions par salarié posées par les RH. */
+  /** Ancien : exceptions par salarié. Effacées au chargement (spec 004). */
   exc?: Exception[];
+  /** Profils de primes créés par les RH, dans l'ordre d'application des règles (RG-141). */
+  profils?: Profil[];
+  /** Profil corrigé par les RH pour un salarié (NNI -> id du profil, '' = aucun profil), conservé au réimport. */
+  profEmp?: Record<string, string>;
   /** Historique des changements de paramétrage (c : campagne, at : date, by : auteur, txt : changement). */
   jp?: { c: string; at: string; by: string; txt: string }[];
+}
+
+/** Règle de rattachement d'un profil : critères combinés, un critère vide ne filtre pas (RG-142). */
+export interface RegleProfil {
+  college?: 'cadre' | 'em';
+  /** Au forfait jours (true) ou non (false). */
+  fj?: boolean;
+  /** Dispositif de RVI de l'extraction. */
+  rvid?: string;
+  statut?: 'st' | 'ns';
+}
+/** Profil de primes : les primes du catalogue (et « JDD ») auxquelles il donne droit. */
+export interface Profil {
+  id: string;
+  nom: string;
+  regle: RegleProfil;
+  primes: string[];
+  /** Profil fictif de la démonstration, retiré au premier import RH. */
+  demo?: boolean;
 }
 
 export interface EnvTotals {

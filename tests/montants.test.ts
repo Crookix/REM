@@ -21,6 +21,11 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   M.resetDemo();
+  // Marc Olivier, non statutaire, n'a pas de profil dans la démo : les RH lui donnent celui des cadres au forfait jours
+  M.setUser('ig');
+  M.setProfilEmp(['N70245'], 'p-fj');
+  // ces tests portent sur les seuils des RH : le taux maximum du RPC (RG-135) est relevé pour ne pas interférer
+  M.setDisp('RPC', 'max', 100);
   msgs = [];
 });
 

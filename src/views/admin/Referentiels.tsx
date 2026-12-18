@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CommitInput } from '../../components/CommitInput';
 import { frDec, num } from '../../domain/format';
 import { readWorkbook } from '../../domain/importRH';
-import { lireParametres, PVPA } from '../../domain/referentiel';
+import { libPrime, lireParametres } from '../../domain/referentiel';
 import type { Campaign } from '../../domain/types';
 import {
   bilanParametres,
@@ -19,7 +19,6 @@ import {
   setCoeffEch,
   setCoeffNR,
   setCsp,
-  setDisp,
   setMotifs,
   setNrGF,
   setPasNR,
@@ -28,7 +27,7 @@ import {
   setTuto,
 } from '../../state/model';
 import { DEMO_PUBLIQUE } from '../../state/session';
-import { emit, notify, openModal } from '../../state/ui';
+import { emit, goAdmin, notify, openModal } from '../../state/ui';
 import { Bareme } from './Bareme';
 
 const ok1 = (b: boolean, msg = 'Enregistré.') => {
@@ -229,7 +228,6 @@ export function Referentiels() {
     emit();
   };
   const [motifs, setMotifsTxt] = useState<string | null>(null);
-  const disp = Object.entries(r.disp);
   return (
     <div className="adm one">
       <ImportParametres ok={ok} />
@@ -288,51 +286,16 @@ export function Referentiels() {
       </section>
       <Bareme />
       <section>
-        <h2>Taux des primes par dispositif</h2>
+        <h2>Taux des primes</h2>
         <p className="lede">
-          Le taux réglementaire calcule l’enveloppe ; le taux maximum bloque la saisie d’une prime au-delà. La rubrique
-          de paie sert à l’export.
+          {Object.entries(r.disp)
+            .map(([d, x]) => `${libPrime(d)} ${frDec(x.taux)} % (max. ${frDec(x.max)} %)`)
+            .join(', ')}
+          .{' '}
+          <button type="button" className="btn quiet sm" onClick={() => goAdmin('profils')}>
+            Modifier dans Primes et profils
+          </button>
         </p>
-        <div className="scroll">
-          <table className="plg">
-            <thead>
-              <tr>
-                <th>Dispositif</th>
-                <th className="r">Taux réglementaire (%)</th>
-                <th className="r">Taux maximum (%)</th>
-                <th>Rubrique de paie</th>
-              </tr>
-            </thead>
-            <tbody>
-              {disp.map(([d, x]) => (
-                <tr key={d}>
-                  <td>{d === PVPA ? 'PVPA' : d}</td>
-                  {(['taux', 'max'] as const).map((f) => (
-                    <td className="r" key={f}>
-                      <CommitInput
-                        className="cell"
-                        inputMode="decimal"
-                        aria-label={`${d}, ${f === 'taux' ? 'taux réglementaire' : 'taux maximum'}`}
-                        value={frDec(x[f])}
-                        disabled={!ok}
-                        onCommit={(v) => ok1(setDisp(d, f, num(v)), 'Taux enregistré.')}
-                      />
-                    </td>
-                  ))}
-                  <td>
-                    <CommitInput
-                      className="cell"
-                      aria-label={`${d}, rubrique de paie`}
-                      value={x.rub}
-                      disabled={!ok}
-                      onCommit={(v) => ok1(setDisp(d, 'rub', v), 'Rubrique enregistrée.')}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       </section>
       <section>
         <h2>NR mini et maxi par GF</h2>

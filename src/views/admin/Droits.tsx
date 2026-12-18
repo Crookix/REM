@@ -28,7 +28,7 @@ const MATRICE: [string, ...Profil[]][] = [
   ['Clôturer manuellement une campagne', 'rh'],
   ['Paramétrer calendrier, mesures salariales, alertes et référentiels', 'admin', 'rh'],
   ['Importer le fichier RH, gérer l’organisation et les délégations', 'admin', 'rh'],
-  ['Poser une exception sur un salarié', 'admin', 'rh'],
+  ['Gérer les primes et profils, changer le profil d’un salarié', 'admin', 'rh'],
   ['Attribuer les NR aux directions', 'admin', 'rh'],
   ['Fixer les autres enveloppes', 'admin', 'rh', 'direction'],
   ['Répartir les NR de sa direction', 'manager'],

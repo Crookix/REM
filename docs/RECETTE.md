@@ -1,5 +1,13 @@
 # REM · Recette du lot 7
 
+## Profils de primes (spec 004, lot 2) — 18 décembre 2026
+
+- `npm test` : 210 tests réussis. Les tests des exceptions sont remplacés par ceux des profils (`admin-refonte`, `regles-profils`, `reimport`) ; tests de montants adaptés (profil donné par les RH à Marc Olivier, non statutaire sans profil dans la démo).
+- `npm run build` et `npm run build:demo` réussis.
+- Recette Playwright (1 440 et 390 px, build entreprise et démo publique) : écran Primes et profils pour les RH, création d'un profil, plus aucun libellé « Prime de performance » ni « Prime exceptionnelle », ancienne adresse `#admin/exceptions` sans écran, alerte « sans profil » à l'accueil RH, « Hors profil » dans le tableau du manager, bloc « Profil de primes » dans la fiche sans sélecteur pour le manager, aucun bloc « Exceptions ». Aucune erreur JavaScript.
+- `python3 tests/recette-lot7.py` : A2 réécrit (la clôture fige les profils au lieu des exceptions), A3 crée un profil avant la saisie d'une RVI après import. 10 sur 12 ; les deux échecs (A6 et textes secondaires, menu Historique) sont ceux de `main`.
+- Non vérifié : thème sombre de l'écran Primes et profils.
+
 ## Référentiel du fichier Paramètre (spec 003, lot 1) — 18 décembre 2026
 
 - `npm test` : 214 tests réussis (dont 12 nouveaux dans `tests/referentiel.test.ts`). `npm run build` et `npm run build:demo` réussis.

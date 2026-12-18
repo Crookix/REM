@@ -18,13 +18,15 @@ beforeAll(async () => {
 });
 
 describe('curseur des primes (lot 6)', () => {
-  it('va de 0 au seuil « à vérifier » des RH, arrondi au pas de 50 €, avec le montant de l’an dernier comme repère', () => {
+  it('va de 0 au seuil « à vérifier » des RH (ou au taux maximum), arrondi au pas de 50 €, avec le montant de l’an dernier comme repère', () => {
     const n = 'H40218';
     const b = M.curseurPrime(n, 'pp')!;
     const base = M.primeBase(n, 'pp');
     expect(b.max % M.PAS_CURSEUR).toBe(0);
-    expect(b.max).toBeLessThanOrEqual((base * M.seuilCfg().pp) / 100);
-    expect(b.max).toBeGreaterThan((base * M.seuilCfg().pp) / 100 - M.PAS_CURSEUR);
+    // jusqu'au seuil des RH, sans dépasser le taux maximum du dispositif du profil (RG-135)
+    const pct = Math.min(M.seuilCfg().pp, M.tauxMax(n, 'pp')?.max ?? Infinity);
+    expect(b.max).toBeLessThanOrEqual((base * pct) / 100);
+    expect(b.max).toBeGreaterThan((base * pct) / 100 - M.PAS_CURSEUR);
     expect(b.a1).toBe(M.primeA1(n, 'pp')!.eur);
   });
   it('n’a pas de repère sans prime l’an dernier', () => {

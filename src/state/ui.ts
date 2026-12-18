@@ -71,7 +71,7 @@ export type AdminTab =
   | 'campagne'
   | 'mesures'
   | 'env'
-  | 'exceptions'
+  | 'profils'
   | 'alertes'
   | 'referentiels'
   | 'donnees'
@@ -184,7 +184,7 @@ export const ADMIN_SLUG: Record<AdminTab, string> = {
   campagne: 'campagne',
   mesures: 'mesures',
   env: 'enveloppes',
-  exceptions: 'exceptions',
+  profils: 'profils',
   alertes: 'alertes',
   referentiels: 'referentiels',
   donnees: 'imports',

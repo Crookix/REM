@@ -1,6 +1,7 @@
-import { cspOf, curseurPrime, kSal, motifsRH, trancheEmp, voitMotifs, locked, disp, forfaitSrc, jddEur, jddJour, jddOk, libVerif, saisirMontant, verifMontant } from '../state/model';
-import { useEffect, useRef, useState } from 'react';
-import { addExc, canEditExceptions, dateBloquee, dateNote, EXC_LIB, EXC_POSABLES, excOf, excs, excVal, exclu, removeExc } from '../state/model';
+import { cspOf, curseurPrime, kSal, motifsRH, trancheEmp, voitMotifs, locked, disp, jddEur, jddJour, jddOk, libVerif, saisirMontant, verifMontant } from '../state/model';
+import { useEffect, useRef } from 'react';
+import { canProf, dateBloquee, dateNote, primeLib, primeOk, primesOf, profilCorrige, profilOf, profils, setProfilEmp } from '../state/model';
+import { libPrime } from '../domain/referentiel';
 import { Actions, hasActions } from '../components/Actions';
 import { AgeChart, EvoChart } from '../components/Charts';
 import { CommitInput } from '../components/CommitInput';
@@ -9,7 +10,7 @@ import { DateField, MotSelect, PlageField, PriSelect } from '../components/Mesur
 import { Stepper } from '../components/Stepper';
 import { fAn, fD, fE, fP, frDec, ini, num, plural as s, lc } from '../domain/format';
 import { ECHL, MOIS, mens } from '../domain/grille';
-import type { Employee, ExcKind, Measure, MontantType, MType } from '../domain/types';
+import type { Employee, Measure, MontantType, MType } from '../domain/types';
 import {
   age,
   alerts,
@@ -359,44 +360,30 @@ function EuroField({ e, t, id, label }: { e: Employee; t: MontantType; id: strin
   );
 }
 
-/** JDD à verser, en jours, pour un salarié qui n'est pas au forfait jours (ou que les RH ont mis hors forfait). */
+/** JDD à verser, en jours, pour un salarié dont le profil donne droit aux JDD. */
 function JddField({ e }: { e: Employee }) {
   const n = e.nni,
     v = +vv(n, 'jd') || 0,
-    ok = jddOk(n),
-    fx = excOf(n, 'fj'),
-    xj = excOf(n, 'jdd');
+    ok = jddOk(n);
+  if (!ok && !v) return null;
   return (
     <div className="pf">
       <label htmlFor="p-jd">JDD à verser</label>
-      {ok || v ? (
-        <>
-          <span className="row">
-            <CommitInput
-              className={'cell w' + (v ? ' on' : '')}
-              id="p-jd"
-              value={v ? frDec(v) : ''}
-              disabled={!canEdit(n, 'jd')}
-              inputMode="decimal"
-              aria-label={`JDD à verser pour ${e.nom}, en jours`}
-              onCommit={(x) => commit(n, 'jd', Math.max(0, Math.round(num(x) * 2) / 2))}
-            />
-            <span className="unit">j</span>
-          </span>
-          <span className="text-note">
-            {v ? `${fE(jddEur(n, v))}, ` : ''}
-            {excOf(n, 'montant', 'jd') && v ? 'montant forcé par les RH' : ok ? `${fE(Math.round(jddJour(n)))} le jour` : 'non éligible : à retirer'}
-          </span>
-        </>
-      ) : (
-        <span className="text-note">{xj ? 'Non éligible aux JDD (exception RH).' : 'Au forfait jours : pas de JDD.'}</span>
-      )}
+      <span className="row">
+        <CommitInput
+          className={'cell w' + (v ? ' on' : '')}
+          id="p-jd"
+          value={v ? frDec(v) : ''}
+          disabled={!canEdit(n, 'jd')}
+          inputMode="decimal"
+          aria-label={`JDD à verser pour ${e.nom}, en jours`}
+          onCommit={(x) => commit(n, 'jd', Math.max(0, Math.round(num(x) * 2) / 2))}
+        />
+        <span className="unit">j</span>
+      </span>
       <span className="text-note">
-        {xj
-          ? `${xj.v ? 'Éligible' : 'Non éligible'} aux JDD (exception RH)`
-          : fx
-            ? `${fx.v ? 'Au forfait jours' : 'Hors forfait jours'} (exception RH)`
-            : `Temps de travail : ${forfaitSrc(n)}`}
+        {v ? `${fE(jddEur(n, v))}, ` : ''}
+        {ok ? `${fE(Math.round(jddJour(n)))} le jour` : 'hors du profil : à retirer'}
       </span>
     </div>
   );
@@ -633,12 +620,20 @@ function Proposition({ e }: { e: Employee }) {
 
       <h4 className="prop-sub">Primes</h4>
       <div className="fiche-primes">
-        {(['pp', 'pe'] as const).map((t) => (
+        {!(['pp', 'pe', 'jd'] as MType[]).some((t) => primeOk(n, t) || vv(n, t)) && (
+          <p className="text-note">
+            {profilOf(n) ? `Le profil « ${profilOf(n)!.nom} » ne donne droit à aucune prime.` : 'Aucun profil : pas de prime à proposer.'}
+          </p>
+        )}
+        {(['pp', 'pe'] as const).filter((t) => primeOk(n, t) || vv(n, t)).map((t) => (
           <div className="fiche-prime" key={t} role="group" aria-labelledby={`prime-${t}`}>
-            <h5 id={`prime-${t}`}>{TYPES[t].lib}</h5>
+            <h5 id={`prime-${t}`}>
+              {primeLib(n, t)}
+              {primeLib(n, t) !== TYPES[t].lib && <span className="text-note">enveloppe {TYPES[t].lib}</span>}
+            </h5>
             <div className="pf">
               <label htmlFor={`p-${t}`}>Montant</label>
-              <EuroField e={e} t={t} id={`p-${t}`} label={TYPES[t].lib} />
+              <EuroField e={e} t={t} id={`p-${t}`} label={primeLib(n, t)} />
               {!curseurPrime(n, t) && <A1 n={n} t={t} />}
             </div>
             <div className="pf">
@@ -1014,7 +1009,7 @@ function Foot({ e, onClose }: { e: Employee; onClose: () => void }) {
   if (!(own && open) && list.length < 2) return null;
   const st = stEmp(n),
     p = own ? progress(myTeams(u)) : null,
-    left = list.filter((x) => !exclu(x) && !examined(x));
+    left = list.filter((x) => !examined(x));
   let cta;
   const pt = own ? progress([e.team]) : null;
   if (own && open && pt && pt.exam === pt.n)
@@ -1157,12 +1152,6 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
           </ul>
         )}
         <AncNote n={n} />
-        {exclu(n) && (
-          <div className="callout">
-            <Icon n="info" s={18} />
-            <div>Exclu de {camp().nom} par les RH : aucune mesure ne peut lui être proposée.</div>
-          </div>
-        )}
         <FicheRH e={e} />
         {!e.ns && (
           <details className="fiche-history" key={n}>
@@ -1173,7 +1162,7 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
         <h3 className="fiche-step">Mesures de la campagne</h3>
         <Proposition e={e} />
         <Reserve e={e} />
-        <Exceptions e={e} />
+        <ProfilPrimes e={e} />
         <h3 className="fiche-step">Impact et suivi</h3>
         <ApresCampagne e={e} />
         <Projection e={e} />
@@ -1185,100 +1174,50 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
   );
 }
 
-/* ---------- exceptions par salarié (posées par les RH) ---------- */
+/* ---------- profil de primes (spec 004) ---------- */
 
-function Exceptions({ e }: { e: Employee }) {
+/** Profil du salarié et primes auxquelles il donne droit ; les RH peuvent corriger le rattachement (RG-142). */
+function ProfilPrimes({ e }: { e: Employee }) {
   const n = e.nni,
-    l = excs(n),
-    rh = user().role === 'rh',
-    edit = canEditExceptions();
-  const [k, setK] = useState<ExcKind>('jdd');
-  const [v, setV] = useState('oui');
-  const [perm, setPerm] = useState(false);
-  const [motif, setMotif] = useState('');
-  if (!rh && !l.length) return null;
-  const add = () => {
-    if (addExc({ nni: n, k, v: k === 'jdd' ? v === 'oui' : undefined, motif, perm }, notify)) setMotif('');
-    emit();
-  };
+    p = profilOf(n),
+    rh = canProf(),
+    corr = profilCorrige(n);
+  if (!rh && !p) return null;
+  const val = corr ? (S.profEmp![n] || 'aucun') : '';
   return (
-    <section className="prop" aria-labelledby="h-exc">
-      <div className="prop-h">
-        <h3 id="h-exc">Exceptions</h3>
-      </div>
-      {rh && !edit && <p className="note">Campagne clôturée : les exceptions sont en lecture seule.</p>}
-      {l.length > 0 && (
-        <ul className="exc-l">
-          {l.map((x) => (
-            <li key={x.id}>
-              <div>
-                <b>{EXC_LIB[x.k]}</b> : {excVal(x)}
-                {!x.c && ' (permanente)'}
-                {rh && (
-                  <div className="text-note">
-                    {x.motif}
-                    {x.by ? `, par ${x.by}` : ''}
-                    {x.at ? ` le ${x.at}` : ''}
-                  </div>
-                )}
-              </div>
-              {edit && (
-                <button
-                  className="btn sm"
-                  onClick={() => {
-                    removeExc(x.id, notify);
-                    emit();
-                  }}
-                >
-                  Retirer
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {edit && (
-        <div className="bar" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
-          <label className="field" htmlFor="x-k">
-            Exception
-            <select id="x-k" value={k} onChange={(ev) => setK(ev.target.value as ExcKind)}>
-              {EXC_POSABLES.map((x) => (
-                <option key={x} value={x}>
-                  {EXC_LIB[x]}
-                </option>
-              ))}
-            </select>
-          </label>
-          {k === 'jdd' && (
-            <label className="field" htmlFor="x-v">
-              JDD
-              <select id="x-v" value={v} onChange={(ev) => setV(ev.target.value)}>
-                <option value="oui">Éligible aux JDD</option>
-                <option value="non">Non éligible aux JDD</option>
-              </select>
-            </label>
-          )}
-          <label className="field" htmlFor="x-d">
-            Durée
-            <select id="x-d" value={perm ? 'p' : 'c'} onChange={(ev) => setPerm(ev.target.value === 'p')}>
-              <option value="c">Cette campagne</option>
-              <option value="p">Permanente</option>
-            </select>
-          </label>
-          <label className="field" htmlFor="x-m" style={{ flex: '1 1 220px' }}>
-            Motif (obligatoire)
-            <input
-              id="x-m"
-              type="text"
-              placeholder={k === 'exclu' ? 'Absence longue, départ, détachement…' : 'Régime horaire, accord individuel…'}
-              value={motif}
-              onChange={(ev) => setMotif(ev.target.value)}
-            />
-          </label>
-          <button className="btn pri" disabled={!motif.trim()} onClick={add}>
-            Poser l’exception
-          </button>
-        </div>
+    <section className="sec" aria-labelledby="h-prof">
+      <h3 id="h-prof">Profil de primes</h3>
+      <p className="lede" style={{ margin: '0 0 8px' }}>
+        {p ? (
+          <>
+            <b>{p.nom}</b> : {primesOf(n).map(libPrime).join(', ') || 'aucune prime'}
+            {corr ? ' (choisi par les RH)' : ' (selon la règle du profil)'}.
+          </>
+        ) : (
+          'Aucun profil : aucune prime ne peut être proposée.'
+        )}
+      </p>
+      {rh && (
+        <label className="field" htmlFor="f-prof" style={{ maxWidth: 360 }}>
+          Rattachement
+          <select
+            id="f-prof"
+            value={val}
+            onChange={(ev) => {
+              const v = ev.target.value;
+              if (setProfilEmp([n], v === '' ? null : v === 'aucun' ? '' : v)) notify('Profil enregistré.', true);
+              emit();
+            }}
+          >
+            <option value="">Selon la règle</option>
+            {profils().map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.nom}
+              </option>
+            ))}
+            <option value="aucun">Aucun profil</option>
+          </select>
+        </label>
       )}
     </section>
   );
