@@ -31,7 +31,7 @@ import {
   dossier,
   saisieBloquee,
   TEAM,
-  TYPES,
+  libMesure,
   user,
   Y,
   announced,
@@ -432,7 +432,7 @@ function Attention({ ids, splitInHeader }: { ids: string[]; splitInHeader: boole
         <b>
           {md.length} proposition{s(md.length)} modifiée{s(md.length)} depuis l’envoi
         </b>
-        <span className="text-note">{md.map((m: Measure) => `${EMP[m.nni].nom}, ${lc(TYPES[m.t].lib)}`).join(' ; ')}</span>
+        <span className="text-note">{md.map((m: Measure) => `${EMP[m.nni].nom}, ${lc(libMesure(m.nni, m.t))}`).join(' ; ')}</span>
       </Todo>,
     );
   if (canAdm()) {

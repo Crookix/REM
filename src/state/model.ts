@@ -1437,6 +1437,48 @@ export interface Dash {
   jdd: { elig: number; ben: number; jours: number; eur: number };
   eg: { f: number; h: number; bf: number; bh: number };
 }
+/** Part de la RVI d'un dispositif (RPC, RPEM…) sur un périmètre : dotation, proposé et validé. */
+export interface RviPart extends EnvTotals {
+  /** Dispositif (clé du catalogue des primes), '' pour les salariés sans dispositif. */
+  d: string;
+  lib: string;
+  /** Masse RVI des salariés du dispositif (assiette du taux). */
+  masse: number;
+}
+/**
+ * RVI par dispositif (RG-148) : la RPC, la RPEM… sont des éléments de la RVI. Dotation d'un dispositif : la masse RVI
+ * de ses salariés au taux du dispositif (RG-74) ; proposé et validé : les RVI de ses salariés. Sans aucun dispositif,
+ * une seule part, l'enveloppe RVI.
+ */
+export function rviParts(ids: string[]): RviPart[] {
+  const tot = env(ids, 'pp'),
+    emps = E.filter((e) => ids.includes(e.team)),
+    pp = Object.values(S.m).filter(
+      (m) => m.t === 'pp' && EMP[m.nni] && ids.includes(EMP[m.nni].team) && inCamp(m) && compte(m),
+    );
+  const keys = [...new Set([...emps.map((e) => dispRVI(e.nni)), ...pp.filter((m) => +m.val).map((m) => dispRVI(m.nni))])]
+    .filter((d) => d || emps.some((e) => !dispRVI(e.nni) && pp.some((m) => m.nni === e.nni && +m.val)))
+    .sort((a, b) => (!a ? 1 : !b ? -1 : a.localeCompare(b, 'fr')));
+  const parts = keys.map((d) => {
+    const es = emps.filter((e) => dispRVI(e.nni) === d),
+      ms = pp.filter((m) => dispRVI(m.nni) === d);
+    return {
+      d,
+      lib: d ? libPrime(d) : keys.length > 1 ? 'Sans dispositif' : ENVS.pp.lib,
+      masse: es.reduce((a, e) => a + primeBase(e.nni, 'pp'), 0),
+      dot: 0,
+      prop: ms.reduce((a, m) => a + amount(m), 0),
+      val: ms.filter((m) => m.st === 'validee').reduce((a, m) => a + amount(m), 0),
+    };
+  });
+  // dotation du dispositif : sa masse RVI au taux du dispositif (RG-74) ; une seule part sans dispositif : l'enveloppe RVI
+  if (parts.length === 1 && !parts[0].d) parts[0].dot = tot.dot;
+  else parts.forEach((p) => (p.dot = p.d ? Math.round((p.masse * rviTaux(p.d)) / 100) : 0));
+  return parts;
+}
+/** Libellé d'une mesure pour un salarié : son dispositif pour la RVI (« RPC »), sinon le type. */
+export const libMesure = (nni: string, t: MType) => (t === 'pp' || t === 'pe' ? primeLib(nni, t) : TYPES[t].lib);
+
 /**
  * Indicateurs de l'accueil pour un périmètre d'équipes : avancements des statutaires et des non statutaires
  * (P1 et sans priorité), hausse de la masse salariale, RVI par dispositif, PVPA et égalité professionnelle.
@@ -1451,26 +1493,13 @@ export function dash(ids: string[]): Dash {
     rc = env(ids, 'rc'),
     gl = env(ids, 'gl');
   const consEur = sum(ms.filter((m) => m.t === 'nr' || m.t === 'gf').map(deltaFull));
-  // RVI : un bloc par dispositif présent, sinon l'enveloppe de prime telle que paramétrée
-  const disp = [...new Set(emps.map((e) => dispRVI(e.nni)).filter(Boolean))].sort();
-  const pp = ms.filter((m) => m.t === 'pp');
-  const masse = sum(emps.map((e) => e.fixe)),
-    masseRvi = sum(emps.map((e) => primeBase(e.nni, 'pp'))),
+  // RVI : une part par dispositif (RG-148), dont la somme fait l'enveloppe RVI
+  const masseRvi = sum(emps.map((e) => primeBase(e.nni, 'pp'))),
+    masse = sum(emps.map((e) => e.fixe)),
     massePv = sum(emps.map((e) => primeBase(e.nni, 'pe')));
-  const rvi = disp.length
-    ? disp.map((k) => {
-        const es = emps.filter((e) => dispRVI(e.nni) === k),
-          mk = sum(es.map((e) => primeBase(e.nni, 'pp'))),
-          taux = rviTaux(k);
-        return {
-          k,
-          lib: k,
-          masse: mk,
-          taux,
-          dot: Math.round((mk * taux) / 100),
-          cons: sum(pp.filter((m) => dispRVI(m.nni) === k).map((m) => +m.val)),
-        };
-      })
+  const parts = rviParts(ids);
+  const rvi = parts.length
+    ? parts.map((p) => ({ k: p.d || 'pp', lib: p.lib, masse: p.masse, taux: p.masse ? (p.dot / p.masse) * 100 : 0, dot: p.dot, cons: p.prop }))
     : [
         (() => {
           const d = env(ids, 'pp');

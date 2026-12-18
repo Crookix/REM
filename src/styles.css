@@ -1780,6 +1780,13 @@
   .env.rs {
     background: var(--sunk);
   }
+  /* part de la RVI par dispositif (RPC, RPEM…) : rattachée visuellement à la RVI qui la précède */
+  .env.part {
+    border-left-style: dashed;
+  }
+  .env.part .env-f {
+    font-size: var(--t-md);
+  }
   .env-l .env-p {
     display: block;
     font-weight: 400;
