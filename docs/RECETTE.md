@@ -6,6 +6,7 @@ Décision d'Adri : la démo Vercel ne sert plus. Retirés : `vercel.json`, `midd
 
 - `npm test` : 200 tests réussis ; `npm run build`, `npm run build:demo` et `wrangler deploy --dry-run` réussis ; `tests/recette-deconnexion.py` : 3 contrôles réussis.
 - Le projet Vercel `rem-demo` lui-même se supprime dans le tableau de bord Vercel.
+- Cloudflare : la commande de build du Worker `rem` doit être `npm run build:demo`. Avec `npm run build`, la démo publique n'a ni le bouton « Se déconnecter » ni ses données fictives séparées (constaté par Adri le 18 décembre, réglage corrigé).
 
 ## Session de la démo mémorisée sur la page de mot de passe — 18 décembre 2026
 
