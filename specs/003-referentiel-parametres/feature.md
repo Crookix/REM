@@ -55,7 +55,7 @@ Une feuille, une vingtaine de tableaux de référence, aucune donnée personnell
 4. **Barème des salaires** *[Décidé]* : `mensuel = SNB × Coeff_NR ÷ 100 × Coeff_Ech × (1 + majoration résidentielle)`, annuel × 13. L'écran « Grille des rémunérations » affiche la grille ainsi calculée. Le collage manuel d'une grille complète disparaît au profit des coefficients et du SNB.
 5. **NR mini et maxi par GF** *[Décidé]* : une mesure qui ferait sortir le NR des bornes du GF visé est refusée, avec un message au manager.
 6. **Taux maximum par dispositif** *[Décidé]* : RPC, RPM, PAC, PC2A et ICH 15 %, RPEM 6 %, PvPA 2,5 %. Une prime au-delà est refusée, avec un message.
-7. **Taux de RVI** *[Décidé]* : valeurs du fichier (RPEM 2,5 %) et ajout de la PvPA (1 %).
+7. **Taux de RVI** *[Décidé]* : valeurs du fichier (RPEM 2,5 %) et ajout de la PvPA (1 %). Le catalogue des primes et le droit de chaque salarié passent par les profils de la [spec 004](../004-profils-primes/feature.md).
 8. **Pas NR moyen, plafond bas salaire** *[Décidé]* : affichés et modifiables dans Paramètres. Les salariés sous le plafond portent le motif « Bas salaire » côté RH, avec leur nombre dans les alertes.
 9. **Tranches d'âge** *[Décidé]* : répartition des mesures par tranche dans les reportings et le bilan, filtre par tranche dans les listes RH.
 10. **CSP** *[Décidé]* : chaque salarié reçoit son CSP d'après son unité et son collège ; les exports de paie sont produits par CSP ; le CSP s'affiche côté RH.
