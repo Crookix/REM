@@ -6,7 +6,7 @@
 import type { Role, User } from '../domain/types';
 import { DEMO_PUBLIQUE } from './storage';
 export { DEMO_PUBLIQUE } from './storage';
-import { directorId, dumOwner, grps, S, save, supervisorId, surIdentite, TEAM, TEAMS, USERS } from './model';
+import { dansPerimetre, directorId, dumOwner, grps, S, save, supervisorId, surIdentite, TEAM, TEAMS, USERS } from './model';
 
 export interface Moi {
   nni: string;
@@ -63,8 +63,19 @@ export function profilDe(moi: Pick<Moi, 'role' | 'equipe'>): User | undefined {
   return undefined;
 }
 
-/** Place la personne connectée dans les profils de l'application et la sélectionne. */
-export function appliquerMoi(moi: Moi) {
+/** Fonction de terrain : CODIR d'une direction, chef de service, manager, saisie sur un périmètre. */
+export const habTerrain = (r: { role: Moi['role']; equipe: string | null }) =>
+  (r.role === 'dir' && !!r.equipe) || r.role === 'mdm' || r.role === 'manager' || r.role === 'saisie';
+const rangTerrain = (r: { role: Moi['role'] }) => (r.role === 'dir' ? 0 : r.role === 'mdm' ? 1 : r.role === 'manager' ? 2 : 3);
+
+/**
+ * Place la personne connectée dans les profils de l'application et la sélectionne. Une personne (un NNI)
+ * a un seul profil : quand elle cumule des fonctions de terrain, son profil est le plus élevé
+ * (CODIR, puis chef de service, puis manager) et elle saisit aussi pour les équipes qu'elle manage.
+ */
+export function appliquerMoi(moiBrut: Moi) {
+  const terrain = habTerrain(moiBrut) ? (moiBrut.roles || []).filter(habTerrain) : [];
+  const moi: Moi = terrain.length > 1 ? { ...moiBrut, ...[...terrain].sort((a, b) => rangTerrain(a) - rangTerrain(b))[0] } : moiBrut;
   const team = moi.role === 'manager' ? equipeDe(moi.equipe) : undefined;
   let u: User | undefined =
     moi.role === 'manager' ? USERS.find((x) => x.role === 'manager' && x.team === team && !!team) : profilDe(moi);
@@ -78,6 +89,12 @@ export function appliquerMoi(moi: Moi) {
     u.perim = moi.role === 'lecteur' || moi.role === 'saisie' ? moi.equipe || undefined : undefined;
   }
   u.nom = moi.nom || moi.nni;
+  u.nni = moi.nni;
+  // ses autres fonctions de terrain : les équipes où elle saisit comme manager
+  const equipes = terrain.flatMap((r) =>
+    r.role === 'manager' ? [equipeDe(r.equipe)] : r.role === 'saisie' ? TEAMS.filter((t) => dansPerimetre(t, r.equipe || undefined)).map((t) => t.id) : [],
+  ).filter((t): t is string => !!t && t !== u!.team);
+  u.equipes = equipes.length ? [...new Set(equipes)] : undefined;
   S.user = u.id;
   save();
 }

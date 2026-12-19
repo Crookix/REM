@@ -14,6 +14,7 @@ import {
   alertOpen,
   disp,
   liveMeasures,
+  enSaisie,
   libVerif,
   saisirMontant,
   verifMontant,
@@ -561,8 +562,8 @@ export function Saisie() {
     F = ui.F,
     c = camp(),
     ph = phase(),
-    isMgr = u.role === 'manager',
     all = scopeTeams(),
+    isMgr = enSaisie(u, all),
     tids = all.filter((t) => (F.team ? t === F.team : !F.grp || gOf(t) === F.grp)),
     emps = scopeEmps()
       .filter((e) => tids.includes(e.team))
@@ -599,7 +600,7 @@ export function Saisie() {
   const drill = multi && !ui.SA && !filtered && !F.team && hierarchy(tids[0])[selectedPath().length] !== undefined;
   const PR = ui.ST === 'pr';
 
-  const title = isMgr ? saisieLabel(u.role) : F.team ? TEAM[F.team].nom : F.grp || saisieLabel(u.role);
+  const title = isMgr ? saisieLabel('manager') : F.team ? TEAM[F.team].nom : F.grp || saisieLabel(u.role);
   const lede = isMgr
     ? open
       ? `${p.exam} salarié${s(p.exam)} examiné${s(p.exam)} sur ${p.n}. ${

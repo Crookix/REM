@@ -589,12 +589,21 @@ const myDel = (u: User, typ?: string) =>
   (S.del || [])
     .filter((d) => d.a === u.id && delAct(d) && (!typ || d.t === typ) && TEAM[d.team])
     .map((d) => d.team);
-export const myTeams = (u: User) =>
-  u.role === 'manager'
-    ? [...new Set([u.team!, ...TEAMS.filter((t) => dansPerimetre(t, u.perim)).map((t) => t.id), ...myDel(u, 'saisie')])].filter(
-        (t) => !!TEAM[t],
-      )
-    : [];
+const equipesManager = (u: User) =>
+  [...new Set([u.team!, ...TEAMS.filter((t) => dansPerimetre(t, u.perim)).map((t) => t.id), ...myDel(u, 'saisie')])].filter((t) => !!TEAM[t]);
+/**
+ * Équipes où la personne saisit comme manager. Une personne a un seul profil (son NNI) : membre du
+ * CODIR ou chef de service, elle saisit aussi pour les équipes qu'elle manage.
+ */
+export const myTeams = (u: User): string[] => {
+  if (u.role === 'rh' || u.role === 'lecteur') return [];
+  // ses autres profils de manager (même NNI) : toutes les équipes qu'elle manage
+  const autres = profilsDe(u).filter((x) => x !== u && x.role === 'manager' && !x.perim);
+  return [...new Set([...(u.role === 'manager' ? equipesManager(u) : []), ...(u.equipes || []), ...autres.flatMap(equipesManager)])].filter((t) => !!TEAM[t]);
+};
+/** L'écran suit-il la saisie du manager ? Oui pour un manager, ou pour une personne qui regarde seulement ses équipes. */
+export const enSaisie = (u: User = user(), ids: string[] = scopeTeams()) =>
+  u.role === 'manager' || (ids.length > 0 && ids.every((t) => myTeams(u).includes(t)));
 /** L'équipe est-elle dans le périmètre (libellé ou code d'équipe, de service, de SDUM ou de direction) ? */
 export const dansPerimetre = (t: Team, perim?: string) => {
   const p = (perim || '').trim().toLowerCase();
@@ -602,10 +611,13 @@ export const dansPerimetre = (t: Team, perim?: string) => {
 };
 export const allowedTeams = () => {
   const u = user();
-  if (isDum(u) || u.role === 'mdm') return TEAMS.filter(t => {
-    const route = locked(t.id) ? dossier(t.id)!.route : reviewRoute(t.id);
-    return route.includes(u.id);
-  }).map(t => t.id);
+  if (isDum(u) || u.role === 'mdm') {
+    const mes = myTeams(u);
+    return TEAMS.filter(t => {
+      const route = locked(t.id) ? dossier(t.id)!.route : reviewRoute(t.id);
+      return route.includes(u.id) || mes.includes(t.id);
+    }).map(t => t.id);
+  }
   if (u.role === 'lecteur') return TEAMS.filter((t) => dansPerimetre(t, u.perim)).map((t) => t.id);
   return u.role === 'manager'
     ? [...new Set([...myTeams(u), ...myDel(u, 'lecture')])]
@@ -825,11 +837,9 @@ export function canEdit(nni: string, t: MType) {
   if (m && m.st === 'validee') return false;
   // primes : seules celles du profil ; une prime déjà saisie hors profil reste visible et peut être retirée
   if ((t === 'pp' || t === 'pe' || t === 'jd') && !primeOk(nni, t) && !(m && m.val)) return false;
-  if (u.role === 'manager')
-    return (
-      myTeams(u).includes(EMP[nni].team) &&
-      (!!m && m.st === 'renvoyee' ? true : !saisieBloquee(EMP[nni].team))
-    );
+  if (myTeams(u).includes(EMP[nni].team))
+    return !!m && m.st === 'renvoyee' ? true : !saisieBloquee(EMP[nni].team);
+  if (u.role === 'manager') return false;
   // la personne qui a le dossier de l'équipe en main peut ajuster une mesure avant de valider le dossier
   return pendingFor(EMP[nni].team) === u.id && !!m && m.st === 'transmise';
 }
@@ -1766,7 +1776,7 @@ function importTeamOf(emps: ImportedEmployee[]) {
 export function applyImport() {
   const d = S.imp;
   if (!d) return;
-  type TK = { parentCode?:string; pathCode?:string; sdum?:string; leaf?:string; service?: string; id: string; key: string; mg: Record<string, number>; gp: Record<string, number>; mgr?: string; nom?: string; grp?: string };
+  type TK = { parentCode?:string; pathCode?:string; sdum?:string; leaf?:string; service?: string; id: string; key: string; mg: Record<string, number>; gp: Record<string, number>; mgr?: string; mgrNni?: string; nom?: string; grp?: string };
   const teams: TK[] = [],
     tk: Record<string, TK> = {},
     top = (o: Record<string, number>) => Object.entries(o).sort((a, b) => b[1] - a[1])[0]?.[0] || '',
@@ -1788,6 +1798,8 @@ export function applyImport() {
   teams.forEach((t) => {
     const m = top(t.mg);
     t.mgr = m ? pretty(m.replace(/[-\s]*[A-Z]\d{5}.*/i, '')) || m : 'Manager à préciser';
+    // « NOM Prénom X00001AB » ou « NOM Prénom - X00001 » : même NNI que la colonne des salariés (lettre + 5 chiffres)
+    t.mgrNni = m ? /([A-Z]\d{5})/i.exec(m)?.[1]?.toUpperCase() : undefined;
     t.nom = t.key;
     t.grp = top(t.gp) || '';
   });
@@ -1805,14 +1817,14 @@ export function applyImport() {
     E.push(e);
   });
   TEAMS.length = 0;
-  teams.forEach((t) => TEAMS.push({ id: t.id, nom: t.nom!, mgr: t.mgr!, grp: t.grp!, service:t.service, sdum:t.sdum, leaf:t.leaf, pathCode:t.pathCode, parentCode:t.parentCode }));
+  teams.forEach((t) => TEAMS.push({ id: t.id, nom: t.nom!, mgr: t.mgr!, mgrNni: t.mgrNni, grp: t.grp!, service:t.service, sdum:t.sdum, leaf:t.leaf, pathCode:t.pathCode, parentCode:t.parentCode }));
   reindex();
   ENTITE =
     d.emps[0] && d.emps[0].unite
       ? d.emps[0].unite.charAt(0) + d.emps[0].unite.slice(1).toLowerCase()
       : 'Unité importée';
   USERS.length = 0;
-  TEAMS.forEach((t, i) => USERS.push({ id: 'm' + (i + 1), nom: t.mgr, role: 'manager', team: t.id }));
+  TEAMS.forEach((t, i) => USERS.push({ id: 'm' + (i + 1), nom: t.mgr, role: 'manager', team: t.id, nni: t.mgrNni }));
   // Profils de simulation neutres hors de l'organigramme importé ; pas de noms ni de
   // périmètres fictifs de l'ancien jeu de données. Le SSO remplace le profil actif.
   USERS.push({id:'ig',nom:'RH (simulation)',role:'rh'}, {id:'md',nom:'RH 2 (simulation)',role:'rh'},
@@ -1837,7 +1849,13 @@ export function applyOrg() {
   for (const t in o.mg || {})
     if (TEAM[t]) {
       TEAM[t].mgr = o.mg![t];
-      USERS.filter((u) => u.role === 'manager' && u.team === t).forEach((u) => (u.nom = o.mg![t]));
+      // NNI du manager choisi ; à défaut, le seul salarié qui porte ce nom
+      const memes = E.filter((e) => e.nom === o.mg![t]);
+      TEAM[t].mgrNni = o.mgNni?.[t] ?? (memes.length === 1 ? memes[0].nni : undefined);
+      USERS.filter((u) => u.role === 'manager' && u.team === t).forEach((u) => {
+        u.nom = o.mg![t];
+        u.nni = TEAM[t].mgrNni;
+      });
     }
   for (const g in o.dumNom || {}) {
     const dum = USERS.find(u => u.id === 'dum:' + g);
@@ -1848,7 +1866,65 @@ export function applyOrg() {
     if (u) u.nom = p.nom;
     else USERS.push({ id, nom: p.nom, role: p.role });
   }
+  fusionnerCodir();
 }
+/** NNI d'un profil : un même NNI = une même personne, quels que soient ses périmètres. */
+export function nniProfil(u: User): string {
+  if (u.nni) return u.nni.toUpperCase();
+  const m = /^(?:dir|mdm):(.+)$/.exec(u.id);
+  if (m) return m[1].toUpperCase();
+  if (u.role === 'manager' && !u.perim && u.team && TEAM[u.team]?.mgrNni) return TEAM[u.team].mgrNni!.toUpperCase();
+  // profil connu par son seul nom (manager lu sans NNI, ancien responsable de direction) :
+  // le NNI du seul salarié du fichier qui porte ce nom ; deux homonymes restent deux personnes
+  if (SIMU.includes(u.id) || u.perim || aAffecter(u)) return '';
+  return nniParNom(u.nom || '');
+}
+let nomsCache: { rev: number; n: number; m: Map<string, string> } | null = null;
+function nniParNom(nom: string) {
+  if (!nomsCache || nomsCache.rev !== repRev || nomsCache.n !== E.length) {
+    const m = new Map<string, string>();
+    for (const e of E) m.set(e.nom, m.has(e.nom) ? '' : e.nni.toUpperCase());
+    nomsCache = { rev: repRev, n: E.length, m };
+  }
+  return nomsCache.m.get(nom) || '';
+}
+/**
+ * Anciennes données : responsable de direction enregistré par son seul nom (poste « dum: »).
+ * Si un seul salarié du fichier porte ce nom, la direction revient à son profil nommé par NNI.
+ */
+export function fusionnerCodir() {
+  const o = S?.org;
+  if (!o?.dumNom || !S.imp) return;
+  const vers: Record<string, string> = {};
+  for (const [g, nom] of Object.entries(o.dumNom)) {
+    if (!o.dum?.[g]?.startsWith('dum:') || !nom || nom === g) continue;
+    const memes = E.filter((e) => e.nom === nom);
+    if (memes.length !== 1 || memes[0].nni.toUpperCase() === (directorId() || '').replace(/^dir:/, '')) continue;
+    const id = personne('dir', memes[0].nni, nom);
+    o.dum = { ...o.dum, [g]: id };
+    delete o.dumNom[g];
+    vers['dum:' + g] = id;
+    const u = USERS.find((x) => x.id === 'dum:' + g);
+    if (u) u.nom = g;
+  }
+  if (!Object.keys(vers).length) return;
+  for (const c of S.camps || []) {
+    for (const a of c.nrGroups || []) if (vers[a.owner]) a.owner = vers[a.owner];
+    for (const r of Object.values(c.reviews || {}))
+      if (r?.route) r.route = [...new Set(r.route.map((x: string) => vers[x] || x))];
+  }
+}
+const SIMU = ['ig', 'md', 'ad', 'srv'];
+/** Tous les profils d'une même personne (même NNI), du principal au moins élevé. */
+export function profilsDe(u: User): User[] {
+  const k = nniProfil(u);
+  if (!k || SIMU.includes(u.id) || aAffecter(u)) return [u];
+  const l = USERS.filter((x) => !SIMU.includes(x.id) && !aAffecter(x) && nniProfil(x) === k);
+  return (l.includes(u) ? l : [u, ...l]).sort((a, b) => rangProfil(a) - rangProfil(b));
+}
+const rangProfil = (u: User) => (u.role === 'dir' ? (isDum(u) ? 1 : 0) : u.role === 'mdm' ? 2 : 3);
+/** Profil principal d'une personne : Direction, puis CODIR, chef de service, manager. C'est sa seule connexion. */
+export const profilPrincipal = (u: User) => profilsDe(u)[0];
 export function restoreDemo(avecOrganisation = true) {
   E.length = 0;
   DEMO.E.forEach((e) => E.push({ ...e, hist: e.hist.map((h) => [...h]) as Employee['hist'] }));
@@ -1887,6 +1963,7 @@ export function hydrate() {
   refix();
   applyCamp();
   if (!USERS.some((u) => u.id === S.user)) S.user = 'ig';
+  else S.user = profilPrincipal(user()).id;
   fixeIdentite?.();
 }
 
@@ -2151,7 +2228,7 @@ export function personne(role: 'dir' | 'mdm', nni: string, nom: string) {
 function nettoyerPersonnes() {
   const o = S.org;
   if (!o?.pers) return;
-  const utiles = new Set<string>([...S.camps.map((c) => c.director || ''), ...Object.values(o.tm || {})]);
+  const utiles = new Set<string>([...S.camps.map((c) => c.director || ''), ...Object.values(o.tm || {}), ...Object.values(o.dum || {})]);
   for (const id of Object.keys(o.pers))
     if (!utiles.has(id)) {
       delete o.pers[id];
@@ -2204,19 +2281,28 @@ export function setDumOwner(group: string, userId: string, notify: Notify) {
   const mgr = nomChoisi(userId) ? { nom: nomChoisi(userId) } : undefined;
   if (!canAdm() || c.statut === 'cloturee' || !mgr) return false;
   const dir = USERS.find(u => u.id === directorId());
-  if (dir && !aAffecter(dir) && dir.nom === mgr.nom) {
+  const choisi = USERS.find((u) => u.id === userId);
+  const nni = nniDe(userId) || (choisi ? nniProfil(choisi) : '');
+  if (dir && !aAffecter(dir) && (nni ? nniProfil(dir) === nni : dir.nom === mgr.nom)) {
     notify(`${mgr.nom} est déjà à la Direction.`);
     return false;
   }
   if (teams.some(locked)) { notify('Changement impossible pendant la validation de cette direction.'); return false; }
   snap();
-  const dumId = 'dum:' + group;
-  const dum = USERS.find(u => u.id === dumId);
-  if (dum) dum.nom = mgr.nom;
   const o = (S.org ??= {});
+  const dumId = nni ? personne('dir', nni, mgr.nom) : choisi && choisi.role === 'dir' && isDum(choisi) ? choisi.id : 'dum:' + group;
+  const poste = USERS.find(u => u.id === 'dum:' + group);
+  if (dumId !== 'dum:' + group) {
+    // la même personne (même NNI ou profil CODIR existant) garde un seul profil, quelles que soient ses directions
+    if (poste) poste.nom = group;
+    if (o.dumNom?.[group]) delete o.dumNom[group];
+  } else {
+    if (poste) poste.nom = mgr.nom;
+    o.dumNom = { ...o.dumNom, [group]: mgr.nom };
+  }
   o.dum = { ...o.dum, [group]: dumId };
-  o.dumNom = { ...o.dumNom, [group]: mgr.nom };
   c.nrGroups?.filter(g => g.group === group).forEach(g => (g.owner = dumId));
+  nettoyerPersonnes();
   save();
   notify(`${mgr.nom} devient responsable de ${group}.`, true);
   return true;
@@ -3224,11 +3310,10 @@ export function appliquerOrganisation(rows: ResponsableImport[]): string[] {
     }
     const g = grps().find((x) => eq(x, p)) || emps.find((e) => eq(e.dumCode, p))?.dum;
     if (g && grps().includes(g)) {
-      const o = (S.org ??= {});
-      o.dum = { ...o.dum, [g]: 'dum:' + g };
-      o.dumNom = { ...o.dumNom, [g]: nom };
-      const u = USERS.find((x) => x.id === 'dum:' + g);
-      if (u) u.nom = nom;
+      // une personne (un NNI) responsable de plusieurs directions n'a qu'un profil
+      const o = (S.org ??= {}), id = personne('dir', r.nni, nom);
+      o.dum = { ...o.dum, [g]: id };
+      if (o.dumNom?.[g]) delete o.dumNom[g];
       continue;
     }
     const e = emps.find((x) => eq(x.sdumCode, p) || eq(x.fsdumCode, p));
@@ -3239,6 +3324,7 @@ export function appliquerOrganisation(rows: ResponsableImport[]): string[] {
     const id = personne('mdm', r.nni, nom), o = (S.org ??= {});
     o.tm = { ...o.tm, ...Object.fromEntries(teams.map((t) => [t, id])) };
   }
+  fusionnerCodir();
   nettoyerPersonnes();
   return pb;
 }
@@ -3296,7 +3382,11 @@ export function appliquerManagers(rows: ManagerImport[]): string[] {
     }
     if (/responsabled(equipe|entite)/.test(emp) && r.fsdum) {
       const t = TEAMS.find((x) => eq(x.nom, r.fsdum) && (!r.sdum || !x.sdum || eq(x.sdum, r.sdum)));
-      if (t) (S.org ??= {}).mg = { ...S.org!.mg, [t.id]: nom };
+      if (t) {
+        const o = (S.org ??= {});
+        o.mg = { ...o.mg, [t.id]: nom };
+        o.mgNni = { ...o.mgNni, [t.id]: r.nni };
+      }
       else pb.push(`${l} : équipe « ${r.fsdum} » de ${nom} introuvable.`);
       continue;
     }
@@ -3310,8 +3400,14 @@ export function appliquerManagers(rows: ManagerImport[]): string[] {
   }
   for (const m of Object.entries(S.org?.mg || {})) {
     const u = USERS.find((x) => x.role === 'manager' && x.team === m[0]);
-    if (u) u.nom = m[1];
-    if (TEAM[m[0]]) TEAM[m[0]].mgr = m[1];
+    if (TEAM[m[0]]) {
+      TEAM[m[0]].mgr = m[1];
+      if (S.org?.mgNni?.[m[0]]) TEAM[m[0]].mgrNni = S.org.mgNni[m[0]];
+    }
+    if (u) {
+      u.nom = m[1];
+      u.nni = TEAM[m[0]]?.mgrNni;
+    }
   }
   return [...pb, ...appliquerOrganisation(res).map((x) => x.replace(/^Organisation/, 'Managers'))];
 }
@@ -3474,18 +3570,26 @@ export function orgDiagnostic(): OrgIssue[] {
 }
 
 /** Synchronise le responsable de direction depuis les habilitations (codir ajouté/retiré dans Droits). */
-export function syncDumOwner(group: string, nom: string | null) {
-  const id = 'dum:' + group;
-  const u = USERS.find(u => u.id === id);
-  if (u) u.nom = nom || group;
+export function syncDumOwner(group: string, nom: string | null, nni?: string) {
+  const poste = USERS.find(u => u.id === 'dum:' + group);
   const o = (S.org ??= {});
-  if (nom) {
+  if (nom && nni) {
+    const id = personne('dir', nni, nom);
+    if (poste) poste.nom = group;
     o.dum = { ...o.dum, [group]: id };
+    if (o.dumNom?.[group]) delete o.dumNom[group];
+    camp().nrGroups?.filter(g => g.group === group).forEach(g => (g.owner = id));
+  } else if (nom) {
+    if (poste) poste.nom = nom;
+    o.dum = { ...o.dum, [group]: 'dum:' + group };
     o.dumNom = { ...o.dumNom, [group]: nom };
   } else {
-    if (o.dum?.[group] === id) delete o.dum[group];
+    const id = o.dum?.[group];
+    if (id && (!nni || id === 'dir:' + nni.trim().toUpperCase() || id === 'dum:' + group)) delete o.dum![group];
     if (o.dumNom?.[group]) delete o.dumNom[group];
+    if (poste) poste.nom = group;
   }
+  nettoyerPersonnes();
   save();
 }
 
@@ -3546,6 +3650,10 @@ export function orgSet(kind: 'mv' | 'tg' | 'tm' | 'mg', k: string, v: string, no
   } else {
     o.mg = o.mg || {};
     o.mg[k] = v;
+    const n = E.find((e) => e.team === k && e.nom === v)?.nni;
+    o.mgNni = { ...o.mgNni };
+    if (n) o.mgNni[k] = n;
+    else delete o.mgNni[k];
     applyOrg();
     save();
     notify(`${v} devient manager de ${TEAM[k].nom}.`, true);
@@ -3572,7 +3680,9 @@ export function removeDelegation(i: number, notify: Notify) {
 export function setUser(id: string) {
   clearUndo();
   selectPath([]);
-  S.user = id;
+  // une personne n'a qu'un profil : celui de sa fonction la plus élevée
+  const u = USERS.find((x) => x.id === id);
+  S.user = u ? profilPrincipal(u).id : id;
   save();
 }
 

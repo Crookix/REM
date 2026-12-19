@@ -6,7 +6,7 @@
  */
 import type { RoleHab, Habilitation, LigneJournal } from '../domain/types';
 export type { RoleHab, Habilitation, LigneJournal } from '../domain/types';
-import { dumOwner, EMP, equipesDeSection, grps, isDum, supervisorId, syncChef, syncDirection, syncDumOwner, TEAM, TEAMS, USERS, user, S, save } from './model';
+import { dumOwner, EMP, equipesDeSection, grps, isDum, nniProfil, supervisorId, syncChef, syncDirection, syncDumOwner, TEAM, TEAMS, USERS, user, S, save } from './model';
 import { connecte, session, DEMO_PUBLIQUE } from './session';
 
 export interface EtatHabilitations {
@@ -76,18 +76,24 @@ export const perimetreConnu = (h: { role: RoleHab; equipe: string | null }) => {
 
 function demoInitiale(): EtatHabilitations {
   const t = new Date().toISOString();
-  const habilitations = USERS.filter((u) => u.id !== 'srv').map((u, i): Habilitation => {
+  const nni = new Map<string, string>();
+  const habilitations = USERS.filter((u) => u.id !== 'srv').flatMap((u, i): Habilitation[] => {
     let equipe: string | null = null;
     if (u.role === 'manager') equipe = (u.team && TEAM[u.team]?.nom) || null;
     if (u.role === 'mdm') {
       const t0 = TEAMS.find((x) => supervisorId(x.id) === u.id);
       equipe = (t0 && (t0.sdum || t0.service)) || u.nom;
     }
-    if (u.role === 'dir' && isDum(u)) equipe = grps().find((g) => dumOwner(g) === u.id) || u.nom;
     if (u.perim) equipe = u.perim;
     const role: RoleHab = u.admin ? 'admin' : u.perim && u.role === 'manager' ? 'saisie' : u.role;
-    return { id: i + 1, nni: 'DEMO' + String(i + 1).padStart(2, '0'), nom: u.nom, role, equipe, maj_le: t, maj_par: null };
-  });
+    // une même personne garde son NNI pour tous ses périmètres
+    const cle = nniProfil(u) || u.id;
+    if (!nni.has(cle)) nni.set(cle, nniProfil(u) || 'DEMO' + String(i + 1).padStart(2, '0'));
+    const base = { nni: nni.get(cle)!, nom: u.nom, role, maj_le: t, maj_par: null };
+    // membre du CODIR de plusieurs directions : une habilitation par direction
+    const dirs = u.role === 'dir' && isDum(u) ? grps().filter((g) => dumOwner(g) === u.id) : [];
+    return (dirs.length ? dirs : [equipe ?? (u.role === 'dir' && isDum(u) ? u.nom : null)]).map((e) => ({ ...base, id: 0, equipe: e }));
+  }).map((h, i) => ({ ...h, id: i + 1 }));
   return { habilitations, historique: [], modifiable: true };
 }
 function lireDemo(): EtatHabilitations {
@@ -174,7 +180,8 @@ function syncCodir(h: { nni: string; role: RoleHab; equipe: string | null; nom: 
   if (h.role === 'dir' && !h.equipe) return syncDirection(h.nni, nom);
   if (h.role === 'mdm' && h.equipe && equipesDeSection(h.equipe).length) return syncChef(h.equipe, h.nni, nom);
   if (h.role !== 'dir' || !h.equipe || !grps().includes(h.equipe)) return;
-  syncDumOwner(h.equipe, nom);
+  // NNI fictif d'un profil de démonstration : le poste garde seulement le nom
+  syncDumOwner(h.equipe, nom, /^DEMO\d+$/.test(h.nni) ? undefined : h.nni);
 }
 
 export async function ajouter(s: Saisie, e: EtatHabilitations): Promise<void> {

@@ -83,7 +83,7 @@ const EDITABLES: MType[] = ['nr', 'gf', 'ai', 'pp', 'pe', 'jd'];
  *  (ou sur une mesure renvoyée), puis la personne qui a le dossier de l'équipe en main. */
 const editorOf = (e: Employee) => {
   const u = user();
-  return (u.role === 'manager' && !locked(e.team) && myTeams(u).includes(e.team)) || EDITABLES.some((t) => canEdit(e.nni, t));
+  return (!locked(e.team) && myTeams(u).includes(e.team)) || EDITABLES.some((t) => canEdit(e.nni, t));
 };
 
 /* ---------- situation ---------- */
@@ -441,7 +441,7 @@ function Proposition({ e }: { e: Employee }) {
     u = user(),
     c = camp(),
     open = c.statut === 'ouverte',
-    own = u.role === 'manager' && !locked(e.team) && myTeams(u).includes(e.team),
+    own = !locked(e.team) && myTeams(u).includes(e.team),
     ed = editorOf(e),
     st = stEmp(n),
     live = liveMeasures(n);
@@ -810,7 +810,7 @@ function Decisions({ e }: { e: Employee }) {
     ms = measuresOf(n).filter((m) => m.val || m.sent);
   const shown = ms.filter((m) => m.st !== 'brouillon' || alerts(m).length || u.role === 'dir' || u.role === 'rh');
   if (!shown.length) return null;
-  const own = u.role === 'manager' && !locked(e.team) && myTeams(u).includes(e.team);
+  const own = !locked(e.team) && myTeams(u).includes(e.team);
   const val = ms.some((m) => m.st === 'validee');
   return (
     <section aria-labelledby="h-fiche-dec">
@@ -1016,7 +1016,7 @@ function Foot({ e, onClose }: { e: Employee; onClose: () => void }) {
     i = list.indexOf(n),
     next = i >= 0 ? list[i + 1] : undefined,
     prev = i > 0 ? list[i - 1] : undefined,
-    own = u.role === 'manager' && !locked(e.team) && myTeams(u).includes(e.team),
+    own = !locked(e.team) && myTeams(u).includes(e.team),
     open = camp().statut === 'ouverte';
   if (!(own && open) && list.length < 2) return null;
   const st = stEmp(n),

@@ -302,3 +302,16 @@ Build entreprise servi en local, données de démonstration fictives, profil RH,
 
 - Enveloppe NR de l'unité passée à 40 : COPM 29, Exploitation 10 ; CPO 25 sous COPM ; « Reste à distribuer : 3 NR » en haut, « 1 » dans la colonne Reste de l'unité implicite, de COPM et de CPO. Valeur conservée après actualisation. Aucune erreur JavaScript.
 - Tests unitaires : `tests/repartition-auto.test.ts` (arrondi au dessous sans redistribution ; total des équipes + reste = total de l'unité ; part du CODIR plafonnée).
+
+## Une personne, plusieurs périmètres (18-19 décembre 2026)
+
+Build entreprise servi en local, fichier RH fictif (« TEST Karine », NNI T00009, responsable de DIR NORD, DIR SUD et DIR EST dans l'onglet Organisation, et manager de l'équipe « Expatriés » par la colonne Manager-NNI), 1 366 et 390 px, thème clair.
+
+- Avant : trois profils « Karine » dans la liste des profils. Après l'import : une seule ligne « Test Karine · Manager · DIR EST, DIR NORD, DIR SUD, Expatriés » ; profil `dir:T00009`.
+- Menu du profil : « DIR EST, DIR NORD, DIR SUD, Expatriés », aucun choix de rôle. Menu de gauche : Propositions, Répartir les NR, Annonces.
+- Propositions sur ses directions : écran de validation. Périmètre DIR NORD › SDUM NORD › Expatriés : « Mes propositions », « Transmettre mes propositions », saisie ouverte. Profil conservé après actualisation. Aucune erreur JavaScript.
+- 19 déc., retour d'Adri (« Karine a encore trois profils ») : même parcours avec une colonne « Manager-NNI » sans NNI (nom seul) : une seule ligne Karine, ses trois directions et Expatriés. Profils connus par leur seul nom rattachés au NNI du seul salarié homonyme ; manager de plusieurs équipes : un seul profil pour toutes.
+- 19 déc., fichier d'import fourni par Adri (non versionné, testé seulement en local) : la directrice de l'unité manage aussi deux équipes de l'état-major. Cause des trois profils : la colonne Manager-NNI écrit le NNI collé au nom (« NOM Prénom X00001AB »), non reconnu. Après correction : une seule ligne « … · Direction · <ses deux équipes> », profil Direction ; sur ses équipes : « Mes propositions ». 1 366 et 390 px, aucune erreur.
+- Données de démonstration : liste des profils inchangée.
+- Tests unitaires : `tests/responsables-direction.test.ts` (« une personne (un NNI), plusieurs périmètres » : un profil pour deux directions et son équipe, saisie sur son équipe et pas ailleurs, retrait d'une direction, onglet Organisation, anciennes données par nom, habilitations de démo sous son NNI) ; `tests/session.test.ts` (connexion CODIR + manager : un seul profil quelle que soit l'habilitation active) ; `tests/organigramme.test.ts` adapté.
+- Non vérifié : connexion réelle par le SSO (pas de serveur Gardian ici).

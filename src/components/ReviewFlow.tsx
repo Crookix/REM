@@ -1,4 +1,4 @@
-import { bilanRetour, blocagesTransmission, aTransmettre, rappelsValidation, scopeTeams, selectTeam, teamPath, camp, dossier, gOf, locked, myTeams, pendingFor, progress, reviewerName, reviewRoute, reviewTeam, submitTeam, TEAM, TEAMS, user } from '../state/model';
+import { enSaisie, bilanRetour, blocagesTransmission, aTransmettre, rappelsValidation, scopeTeams, selectTeam, teamPath, camp, dossier, gOf, locked, myTeams, pendingFor, progress, reviewerName, reviewRoute, reviewTeam, submitTeam, TEAM, TEAMS, user } from '../state/model';
 import { emit, go, notify, openModal, ui } from '../state/ui';
 
 /** Ouvre le dossier d'une équipe en examen (Propositions filtré sur l'équipe, actions de correction et de validation). */
@@ -53,7 +53,7 @@ function decide(id:string,back:boolean) {
   });
 }
 export function ReviewFlow({ showQueue = false }: { showQueue?: boolean }) {
-  const u=user(), mgr=u.role==='manager', home=ui.base==='accueil', table=ui.base==='saisie';
+  const u=user(), mgr=enSaisie(u), home=ui.base==='accueil', table=ui.base==='saisie';
   if (!table && !(home && showQueue)) return null;
   const ids = mgr ? myTeams(u) : TEAMS.map(t => t.id);
   const open=camp().statut==='ouverte';

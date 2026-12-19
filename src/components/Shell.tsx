@@ -26,6 +26,8 @@ import {
   dirGroups,
   directorId,
   profilLibelle,
+  profilPrincipal,
+  profilsDe,
   roleLabel,
   S,
   scopeEmps,
@@ -42,7 +44,7 @@ import {
   etapeLib,
   type CampDate,
 } from "../state/model";
-import { choisirRole, connecte, DEMO_PUBLIQUE, seDeconnecter, session } from "../state/session";
+import { choisirRole, connecte, DEMO_PUBLIQUE, habTerrain, seDeconnecter, session } from "../state/session";
 import { habLibelle } from "../state/habilitations";
 import { confirmDemoReset, emit, goAdmin, navFor, notify, setMenuEpingle, ui, type AdminTab, type View } from "../state/ui";
 import { ADMIN_GROUPS, ADMIN_LABEL } from "../views/Admin";
@@ -76,14 +78,13 @@ function search() {
 function badge(id: View): number {
   const u = user();
   if (id === "accueil" && camp().statut === "ouverte")
-    return u.role === "manager"
-      ? myTeams(u).filter((t) => dossier(t)?.reason).length
-      : TEAMS.filter((t) => pendingFor(t.id) === u.id).length;
-  if (id === "saisie" && u.role === "manager")
+    return myTeams(u).filter((t) => dossier(t)?.reason).length +
+      (u.role === "manager" ? 0 : TEAMS.filter((t) => pendingFor(t.id) === u.id).length);
+  if (id === "saisie" && myTeams(u).length)
     return scopeMeasures().filter(
       (m) => m.st === "renvoyee" && myTeams(u).includes(EMP[m.nni].team),
     ).length;
-  if (id === "annonces" && u.role === "manager")
+  if (id === "annonces" && myTeams(u).length)
     return scopeEmps().filter(
       (e) =>
         myTeams(u).includes(e.team) &&
@@ -324,7 +325,7 @@ const switchUser = (id: string) => {
   ui.sel.clear();
   if (ui.drawer === "fiche" && ui.ficheN && !inScope(ui.ficheN)) closeDrawer();
   notify(`Vous consultez maintenant en tant que ${user().nom}.`);
-  if (!navFor(user().role, isDum(user())).some((s) => s.items.some((i) => i.id === ui.base)))
+  if (!navFor(user().role, isDum(user()), myTeams(user()).length > 0).some((s) => s.items.some((i) => i.id === ui.base)))
     location.hash = "accueil";
 };
 
@@ -347,6 +348,14 @@ function userDir(x: { role: string; id: string; team?: string; perim?: string })
   return '';
 }
 
+/** Rôle et périmètres de toutes les fonctions d'une personne : « Manager · COPM, Maintenance, Expatriés ». */
+function libellePersonne(x: (typeof USERS)[number]) {
+  const [first, ...rest] = profilsDe(x).map(profilLibelle);
+  const deja = new Set(first.replace(/^[^·]*· /, "").split(", "));
+  const autres = [...new Set(rest.map((t) => t.replace(/^Manager · /, "")))].filter((t) => !deja.has(t));
+  return first + (autres.length ? (first.startsWith("Manager · ") ? ", " : " · ") + autres.join(", ") : "");
+}
+
 function DemoBar() {
   if (connecte()) return null;
   const dirs = grps();
@@ -355,23 +364,26 @@ function DemoBar() {
   byDir.set('', []);
   for (const x of USERS) {
     // profil provisoire d'une unité dont le poste est désormais tenu par un salarié nommé
-    if (aAffecter(x) && x.id !== S.user && (x.id === 'pa' ? directorId() !== 'pa' : x.id.startsWith('dum:') ? !dirGroups().includes(x.id.slice(4)) : x.role === 'mdm' && !TEAMS.some((t) => supervisorId(t.id) === x.id))) continue;
+    if (aAffecter(x) && x.id !== S.user && (x.id === 'pa' ? directorId() !== 'pa' : x.id.startsWith('dum:') ? !dirGroups().includes(x.id.slice(4)) || dumOwner(x.id.slice(4)) !== x.id : x.role === 'mdm' && !TEAMS.some((t) => supervisorId(t.id) === x.id))) continue;
+    // une personne à plusieurs périmètres n'apparaît qu'une fois, sous son profil principal
+    if (profilPrincipal(x) !== x) continue;
     const d = userDir(x);
     if (!byDir.has(d)) byDir.set(d, []);
     byDir.get(d)!.push(x);
   }
+  const actif = profilPrincipal(user()).id;
   return (
     <div className="demo-bar">
       <span className="demo-note">
         <b>Démonstration</b> · {S.imp ? "données importées" : "données fictives"} · saisies locales
       </span>
-      <select value={S.user} aria-label="Profil" onChange={(e) => switchUser(e.target.value)}>
+      <select value={actif} aria-label="Profil" onChange={(e) => switchUser(e.target.value)}>
         {dirs.map((d) => {
           const members = byDir.get(d)!;
           return members.length > 0 && (
             <optgroup key={d} label={d}>
               {members.map((x) => (
-                <option key={x.id} value={x.id}>{x.nom} · {profilLibelle(x)}</option>
+                <option key={x.id} value={x.id}>{x.nom} · {libellePersonne(x)}</option>
               ))}
             </optgroup>
           );
@@ -379,7 +391,7 @@ function DemoBar() {
         {(byDir.get('')?.length || 0) > 0 && (
           <optgroup label="Toute l’unité">
             {byDir.get('')!.map((x) => (
-              <option key={x.id} value={x.id}>{x.nom} · {profilLibelle(x)}</option>
+              <option key={x.id} value={x.id}>{x.nom} · {libellePersonne(x)}</option>
             ))}
           </optgroup>
         )}
@@ -411,6 +423,27 @@ function LogoutButton() {
   );
 }
 
+/**
+ * Habilitations de la personne connectée. Ses fonctions de terrain (CODIR, chef de service, manager,
+ * saisie sur un périmètre) forment un seul profil : elle n'a pas à choisir entre elles.
+ */
+function rolesActifs() {
+  if (session.k !== "connecte") return [];
+  const out: { id: number; ids: number[]; lib: string; cle: string }[] = [];
+  for (const r of session.moi.roles || []) {
+    const cle = habTerrain(r) ? "terrain" : r.role + "|" + (r.equipe || "");
+    const o = out.find((x) => x.cle === cle);
+    if (o) o.ids.push(r.id);
+    else out.push({ id: r.id, ids: [r.id], cle, lib: "" });
+  }
+  const roles = session.moi.roles || [];
+  for (const o of out) {
+    const l = o.ids.map((id) => roles.find((r) => r.id === id)!);
+    o.lib = o.cle === "terrain" ? "Mes équipes · " + l.map((r) => r.equipe).filter(Boolean).join(", ") : habLibelle(l[0]) + (l[0].equipe ? " · " + l[0].equipe : "");
+  }
+  return out;
+}
+
 function Ident() {
   const u = user();
   const roleTxt = roleLabel(u);
@@ -419,12 +452,12 @@ function Ident() {
   const box = useRef<HTMLDetailsElement>(null);
   const area =
     isDum(u)
-      ? (S.imp ? "" : groups.filter((g) => dumOwner(g) === u.id).join(", "))
+      ? (aAffecter(u) ? "" : [...groups.filter((g) => dumOwner(g) === u.id), ...myTeams(u).map((t) => TEAM[t].nom)].join(", "))
       : u.role === "mdm"
         ? [...new Set(TEAMS.filter((t) => supervisorId(t.id) === u.id).map((t) => t.service || t.grp))].join(", ")
         : u.team && TEAM[u.team]
           ? teamPath(u.team)
-          : "";
+          : myTeams(u).map((t) => TEAM[t].nom).join(", ");
   useEffect(() => {
     const out = (ev: MouseEvent) => {
       const d = box.current;
@@ -458,12 +491,12 @@ function Ident() {
             <span>{roleTxt}{area && <small className="active-area">{area}</small>}</span>
           </div>
         </div>
-        {session.k === "connecte" && (session.moi.roles?.length || 0) > 1 && (
+        {session.k === "connecte" && rolesActifs().length > 1 && (
           <>
-            <label className="profile-label" htmlFor="role-actif">Rôle actif</label>
-            <select id="role-actif" value={session.moi.actif} onChange={(e) => void choisirRole(Number(e.target.value))}>
-              {session.moi.roles!.map((r) => (
-                <option key={r.id} value={r.id}>{habLibelle(r)}{r.equipe ? " · " + r.equipe : ""}</option>
+            <label className="profile-label" htmlFor="role-actif">Profil actif</label>
+            <select id="role-actif" value={rolesActifs().find((r) => r.ids.includes(session.k === "connecte" ? session.moi.actif ?? -1 : -1))?.id} onChange={(e) => void choisirRole(Number(e.target.value))}>
+              {rolesActifs().map((r) => (
+                <option key={r.id} value={r.id}>{r.lib}</option>
               ))}
             </select>
           </>
@@ -549,7 +582,7 @@ export function Side() {
             <CampSteps c={c} />
           </section>
           <nav className="menu" aria-label="Navigation principale">
-            {navFor(u.role, isDum(u)).map((s) => (
+            {navFor(u.role, isDum(u), myTeams(u).length > 0).map((s) => (
               <div
                 className="menu-sec"
                 key={s.l}
@@ -628,10 +661,10 @@ export function Side() {
 
 /** Écran étroit : barre haute avec le bouton du menu, la marque et la recherche. */
 export function AccountBar() {
-  const cur = navFor(user().role, isDum(user()))
+  const cur = navFor(user().role, isDum(user()), myTeams(user()).length > 0)
     .flatMap((s) => s.items)
     .find((i) => i.id === ui.base);
-  const b = navFor(user().role, isDum(user()))
+  const b = navFor(user().role, isDum(user()), myTeams(user()).length > 0)
     .flatMap((s) => s.items)
     .reduce((n, i) => n + badge(i.id), 0);
   return (

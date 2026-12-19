@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { ini } from '../domain/format';
-import { selectTeam, teamPath, scopeEmps, scopeTeams, TEAM, user, isDum } from '../state/model';
+import { selectTeam, teamPath, scopeEmps, scopeTeams, TEAM, user, isDum, myTeams } from '../state/model';
 import { emit, go, navFor, openFiche, ui } from '../state/ui';
 import { Icon } from './Icon';
 import { useFocusTrap } from './useFocusTrap';
@@ -66,7 +66,7 @@ export function Search() {
           go('saisie');
         },
       }));
-    const pages = navFor(user().role, isDum(user()))
+    const pages = navFor(user().role, isDum(user()), myTeams(user()).length > 0)
       .flatMap((s) => s.items)
       .filter((p) => !t || norm(p.l).includes(t) || (p.id === 'bilan' && 'reportings'.includes(t)))
       .map<Opt>((p) => ({ id: 'p-' + p.id, grp: 'Écrans', l: p.l, sub: '', run: () => go(p.id) }));
