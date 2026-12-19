@@ -26,6 +26,16 @@ export interface TrancheAge {
   code: string;
   lib: string;
 }
+/** Statistiques du salaire fixe annuel d'un échantillon (table « Intercomparaison » de l'outil Excel). */
+export interface IntercoStat {
+  /** Effectif de l'échantillon. */
+  n: number;
+  d1: number;
+  q1: number;
+  med: number;
+  q3: number;
+  d9: number;
+}
 export interface Referentiel {
   /** Année du SNB de base. */
   annee: number;
@@ -48,6 +58,13 @@ export interface Referentiel {
   csp?: { em: Record<string, string>; cadre: Record<string, string> };
   /** Motifs d'anomalie proposés aux RH. */
   motifs: string[];
+  /**
+   * Intercomparaison des salaires (niveau EDF SA) par clé à deux lettres : plage M3E (A à I, J sans plage,
+   * K à O macro-emplois ICH) puis tranche d'âge (A à K, Z tout âge). Par import seulement.
+   */
+  interco?: Record<string, IntercoStat>;
+  /** Macro-emploi ICH (code K à O) par libellé d'emploi normalisé. Par import seulement. */
+  ich?: Record<string, string>;
   /** Liens des tutoriels, affichés dans l'Aide de la version d'entreprise. Par import seulement. */
   tutos?: { lib: string; url: string }[];
   /** Dernier fichier importé. */
@@ -209,6 +226,8 @@ export const ENTETES_PARAMETRES: Record<string, string> = {
   'Unités et CSP': '« Unité (code) » « Unité (libellé) » « CSP EM » ou « CSP Cadre »',
   'Motifs d’anomalie': 'une colonne contenant « Champ manquant »',
   'Liens des tutoriels': '« Lien tuto … » suivi d’un lien https',
+  Intercomparaison: '« Code » « Nb » « D1 » « Q1 » « Med » « Q3 » « D9 » (onglet Graphiques)',
+  'Macro-emplois ICH': '« Libellé Emploi » « Macro-emploi ICH MOA » « CODE »',
 };
 
 /** « Partie (en-têtes attendus : …) », pour dire à l'utilisateur ce qui manque dans son fichier. */
@@ -370,8 +389,37 @@ export function lireParametres(rows: Cell[][]): ResultatLecture | null {
   if (tutos.length) ref.tutos = tutos;
   part('Liens des tutoriels', tutos.length > 0);
 
-  return lus.length > 1 || ref.coeffNR || ref.disp ? { ref, lus, manquants } : null;
+  const pi = find('Code', 'Nb', 'D1', 'Q1', 'Med', 'Q3', 'D9');
+  if (pi) {
+    const l = below(pi, 7).filter((x) => /^[A-O][A-KZ]$/.test(String(x[0] ?? '').trim().toUpperCase()) && x.slice(1).every((v) => numOf(v) != null));
+    if (l.length)
+      ref.interco = Object.fromEntries(
+        l.map((x) => {
+          const [n, d1, q1, med, q3, d9] = x.slice(1).map((v) => numOf(v)!);
+          return [String(x[0]).trim().toUpperCase(), { n, d1, q1, med, q3, d9 }];
+        }),
+      );
+  }
+  part('Intercomparaison', !!ref.interco);
+
+  const pich = find('Libellé Emploi', 'Macro-emploi ICH MOA', 'CODE');
+  if (pich) {
+    const l = below(pich, 3).filter((x) => String(x[0] ?? '').trim() && /^[K-O]$/.test(String(x[2] ?? '').trim().toUpperCase()));
+    if (l.length) ref.ich = Object.fromEntries(l.map((x) => [normEmploi(x[0]), String(x[2]).trim().toUpperCase()]));
+  }
+  part('Macro-emplois ICH', !!ref.ich);
+
+  return lus.length > 1 || ref.coeffNR || ref.disp || ref.interco ? { ref, lus, manquants } : null;
 }
+
+/** Libellé d'emploi comparable : sans accents, majuscules, espaces simples (« Ingénieur chercheur » = « INGENIEUR CHERCHEUR »). */
+export const normEmploi = (v: unknown) =>
+  String(v ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/\s+/g, ' ')
+    .trim();
 
 /** « >=20 ans < 25 ans » devient « 20 à 24 ans ». */
 function libAge(t: string): string {

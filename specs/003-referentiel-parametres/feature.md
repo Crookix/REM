@@ -35,7 +35,7 @@ Une feuille, une vingtaine de tableaux de référence, aucune donnée personnell
 | Pas NR moyen (2,3 %) | Affichage RH seulement |
 | Plafond bas salaire | Saisi par les RH ; salariés en dessous repérés côté RH avec leur nombre ; pas d'enveloppe dédiée |
 | Tranches d'âge | Reportings, bilan et filtre RH |
-| Macro-emplois ICH | Non repris |
+| Macro-emplois ICH | Non repris (19 déc. : lus pour la clé d'intercomparaison seulement, spec 005, RG-157) |
 | Unité → CSP | Exports de paie découpés par CSP ; CSP affiché côté RH |
 | Motifs d'anomalie | Liste de motifs pour les RH et repérage automatique à l'import |
 | Compteurs FG Ariel et JDD | Non repris |

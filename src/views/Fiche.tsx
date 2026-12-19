@@ -1,6 +1,6 @@
-import { autonomieOf, cspOf, curseurPrime, kSal, motifsRH, trancheEmp, voitMotifs, locked, disp, jddEur, jddJour, jddOk, libVerif, saisirMontant, verifMontant, baisseMaternite, libMaternite } from '../state/model';
+import { autonomieOf, cspOf, curseurPrime, kSal, motifsRH, trancheEmp, voitMotifs, locked, disp, jddEur, jddJour, jddOk, libVerif, saisirMontant, verifMontant, baisseMaternite, libMaternite, interco, positionInterco } from '../state/model';
 import { AUTONOMIE_LIB } from '../domain/codeData';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { canProf, dateBloquee, dateNote, primeLib, primeOk, primesOf, profilCorrige, profilOf, profils, setProfilEmp } from '../state/model';
 import { libPrime } from '../domain/referentiel';
 import { Actions, hasActions } from '../components/Actions';
@@ -853,6 +853,110 @@ function ageNote(n: string) {
   return `${peers.length} salariés de l’unité ont entre ${a - 5} et ${a + 5} ans ; leur ${k === 'nr' ? 'NR' : 'GF'} médian est ${med}. ${first(e.nom)} est à ${v(e)}, ${v(e) > med ? 'au-dessus' : v(e) < med ? 'en dessous' : 'au niveau'} de cette médiane.`;
 }
 
+/**
+ * Intercomparaison du salaire fixe annuel (ETP) avec les salariés de même plage M3E et même tranche d'âge,
+ * comme le Zoom salarié de l'outil Excel (RG-157). Rien n'est montré sous 10 salariés.
+ */
+function Intercomparaison({ e }: { e: Employee }) {
+  const [parAge, setParAge] = useState(true);
+  const ic = interco(e.nni, parAge);
+  if (!ic) return null;
+  const { stat: st } = ic,
+    ou = ic.source === 'ref' ? 'au niveau EDF SA' : ic.source === 'demo' ? 'au niveau EDF SA (valeurs fictives de démonstration)' : 'dans l’unité';
+  const id = 'ic-age-' + e.nni;
+  return (
+    <section className="interco" aria-labelledby={'h-ic-' + e.nni}>
+      <h3 id={'h-ic-' + e.nni} className="sr">
+        Intercomparaison du salaire fixe
+      </h3>
+      <label className="ic-age" htmlFor={id}>
+        <input id={id} type="checkbox" checked={parAge} onChange={(x) => setParAge(x.target.checked)} /> Même tranche d’âge
+      </label>
+      {ic.masque ? (
+        <p className="text-note">
+          {st.n ? `Seulement ${st.n} salarié${st.n > 1 ? 's' : ''}` : 'Aucun salarié'} de {ic.lib} {ou} : échantillon trop petit pour comparer
+          (10 au moins).
+        </p>
+      ) : (
+        <>
+          <p className="text-note">
+            {st.n.toLocaleString('fr-FR')} salariés de {ic.lib} {ou}. Salaire fixe annuel en équivalent temps plein.
+          </p>
+          <IntercoBar ic={ic} />
+          <dl className="kv">
+            {(
+              [
+                ['1er décile', st.d1],
+                ['1er quartile', st.q1],
+                ['Médiane', st.med],
+                ['3e quartile', st.q3],
+                ['9e décile', st.d9],
+              ] as const
+            ).map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{fE(v)}</dd>
+              </div>
+            ))}
+          </dl>
+          <p>
+            Aujourd’hui : <b>{fE(ic.avant)}</b>, {positionInterco(ic.avant, st)}.
+            {ic.apres !== ic.avant && (
+              <>
+                {' '}
+                Au 31 décembre, mesures comprises : <b>{fE(ic.apres)}</b>, {positionInterco(ic.apres, st)}.
+              </>
+            )}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Boîte à moustaches de l'échantillon (déciles et quartiles) et position du salarié avant et après. */
+function IntercoBar({ ic }: { ic: NonNullable<ReturnType<typeof interco>> }) {
+  const s = ic.stat,
+    lo = Math.min(s.d1, ic.avant, ic.apres),
+    hi = Math.max(s.d9, ic.avant, ic.apres),
+    pad = (hi - lo) * 0.06 || 1,
+    W = 320,
+    x = (v: number) => ((v - lo + pad) / (hi - lo + 2 * pad)) * W;
+  return (
+    <figure className="ic-fig">
+      <svg viewBox={`0 0 ${W} 44`} width="100%" height="44" aria-hidden="true" focusable="false">
+        <line x1={x(s.d1)} x2={x(s.d9)} y1={20} y2={20} stroke="var(--edge)" strokeWidth={2} />
+        <line x1={x(s.d1)} x2={x(s.d1)} y1={13} y2={27} stroke="var(--edge)" strokeWidth={2} />
+        <line x1={x(s.d9)} x2={x(s.d9)} y1={13} y2={27} stroke="var(--edge)" strokeWidth={2} />
+        <rect x={x(s.q1)} y={10} width={Math.max(1, x(s.q3) - x(s.q1))} height={20} rx={3} fill="var(--blue-w)" stroke="var(--prop)" />
+        <line x1={x(s.med)} x2={x(s.med)} y1={10} y2={30} stroke="var(--act)" strokeWidth={2} />
+        <circle cx={x(ic.avant)} cy={20} r={5.5} fill="var(--sheet)" stroke="var(--org)" strokeWidth={2.5} />
+        {ic.apres !== ic.avant && <circle cx={x(ic.apres)} cy={20} r={5.5} fill="var(--org)" />}
+      </svg>
+      <figcaption className="gleg">
+        <span>
+          <i className="sw-p" />
+          Du 1er au 3e quartile
+        </span>
+        <span>
+          <i className="sw-g" />
+          Du 1er au 9e décile
+        </span>
+        <span>
+          <i className="sw-ic-av round" />
+          Aujourd’hui
+        </span>
+        {ic.apres !== ic.avant && (
+          <span>
+            <i className="sw-ic-ap round" />
+            Au 31 décembre
+          </span>
+        )}
+      </figcaption>
+    </figure>
+  );
+}
+
 function Parcours({ e }: { e: Employee }) {
   const n = e.nni;
   if (e.ns)
@@ -1183,6 +1287,10 @@ export function Fiche({ n, onClose }: { n: string; onClose: () => void }) {
             <Parcours e={e} />
           </details>
         )}
+        <details className="fiche-history" key={'ic' + n}>
+          <summary>Intercomparaison du salaire fixe</summary>
+          <Intercomparaison e={e} />
+        </details>
         <h3 className="fiche-step">Mesures de la campagne</h3>
         <Proposition e={e} />
         <Reserve e={e} />

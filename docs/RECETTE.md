@@ -336,3 +336,14 @@ Build entreprise servi en local, fichier RH fictif en CSV (2 salariés « Test �
 - `tests/recette-lot7.py` : 10 sur 12, mêmes deux échecs déjà présents.
 - Dotation RVI au taux individuel (décision d'Adri) : test unitaire `tauxRviDot` / `dotRviDisp` ; Paramètres › Répartition des enveloppes vérifié dans le navigateur avec deux taux individuels fictifs (8 % et 9 %) : RPC 8,5 %, masse 98 400 €, dotation 8 376 € (= 48 000 × 8 % + 50 400 × 9 %). 257 tests passés.
 - Non vérifié : rappel avant la transmission dans l'interface (couvert par le test unitaire de `montantsAVerifier`).
+
+## Intercomparaison du salaire fixe (19 décembre 2026)
+
+Build entreprise servi en local, profil RH, fiche d'un salarié de la démonstration, 1 366 et 390 px, thème clair.
+
+- Démonstration, sans table importée : bloc « Intercomparaison du salaire fixe » replié ; ouvert : « 30 salariés de plage G, 45 à 49 ans au niveau EDF SA (valeurs fictives de démonstration) », boîte à moustaches, déciles, quartiles et médiane, position aujourd'hui et au 31 décembre. Case « Même tranche d'âge » décochée : « 240 salariés de plage G, tout âge ».
+- Fichier Paramètre fictif (onglet Data avec tranches d'âge et plafond, onglet Graphiques avec une table Intercomparaison de 180 clés) : le bilan d'import annonce « Intercomparaison des salaires : 180 profils » lue dans l'onglet Graphiques ; la fiche affiche ensuite « 50 salariés de plage G … au niveau EDF SA » avec les valeurs du fichier.
+- Correction pendant la recette : la phrase sur l'échantillon débordait sur mobile (`text-note` sans retour à la ligne) ; retour à la ligne autorisé dans ce bloc. Aucune erreur JavaScript.
+- Tests unitaires : `tests/intercomparaison.test.ts` (6 tests : lecture de la table et des macro-emplois ICH, clé, table importée et échantillon masqué sous 10, macro-emploi ICH, table fictive de démo puis échantillon de l'unité, position). 263 tests passés, build passé.
+- `tests/recette-lot7.py` : 10 sur 12, mêmes deux échecs déjà présents.
+- Non vérifié : vraie table EDF SA (non versionnée) ; profil manager (même composant, pas de droit particulier).
