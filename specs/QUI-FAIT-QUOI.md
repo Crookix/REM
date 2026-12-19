@@ -188,6 +188,7 @@ Le menu latéral et la liste « Rubrique » donnent accès aux mêmes écrans. L
 | Signaler une anomalie sur une mesure | ✅ | ✅ | — | — | — | — | — | — | fiche salarié, sous la mesure, « Signaler » |
 | Voir les mesures, brouillons compris | ✅ | ✅ | ✅ | ✅ | 🟡 | ✅ | ✅ | 🟡 | fiche salarié, bloc « Décisions » pour RH, Direction et CODIR ; bloc « Proposition » pour le manager et Saisie. N+1 et Vue ne voient un brouillon que s'il porte une alerte |
 | Montant à vérifier ou refusé (seuil, plafond) | — | — | 🟡 | 🟡 | 🟡 | ✅ | ✅ | — | contrôle à la saisie, dans Propositions et la fiche ; seuils réglés en Paramètres › Alertes |
+| Avertissement congé maternité (taux RVI ou PVPA sous celui de l'an dernier) | — | — | 🟡 | 🟡 | 🟡 | ✅ | ✅ | — | sous le champ, à la saisie et avant la transmission ; motif dans la fiche pour les RH ; ne bloque pas (RG-155) |
 
 ### 3.4 Règles, référentiels, profils de primes
 

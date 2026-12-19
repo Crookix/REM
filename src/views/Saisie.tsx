@@ -16,6 +16,8 @@ import {
   liveMeasures,
   enSaisie,
   libVerif,
+  libMaternite,
+  baisseMaternite,
   saisirMontant,
   verifMontant,
   ANC,
@@ -246,6 +248,7 @@ function Euro({ e, t, label }: { e: Employee; t: MontantType; label: string }) {
   const n = e.nni,
     v = +vv(n, t) || 0,
     chk = verifMontant(n, t, v),
+    mat = chk.niveau === 'ok' ? baisseMaternite(n, t, v) : null,
     id = `c-${n}-${t}`;
   if ((t === 'pp' || t === 'pe') && !primeOk(n, t) && !v)
     return (
@@ -253,9 +256,9 @@ function Euro({ e, t, label }: { e: Employee; t: MontantType; label: string }) {
         Hors profil
       </span>
     );
-  const hint = chk.niveau !== 'ok' && (
+  const hint = (chk.niveau !== 'ok' || mat) && (
     <span className="hint w" id={id + '-chk'}>
-      {libVerif(n, t, chk)}
+      {chk.niveau !== 'ok' ? libVerif(n, t, chk) : libMaternite(n, t, mat!)}
     </span>
   );
   if (!typer(n))
@@ -268,7 +271,7 @@ function Euro({ e, t, label }: { e: Employee; t: MontantType; label: string }) {
   return (
     <>
       <CommitInput
-        className={'cell w' + (v ? ' on' : '') + (chk.niveau !== 'ok' ? ' chk' : '')}
+        className={'cell w' + (v ? ' on' : '') + (hint ? ' chk' : '')}
         id={id}
         value={v || ''}
         disabled={!canEdit(n, t)}

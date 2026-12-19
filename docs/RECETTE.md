@@ -325,3 +325,14 @@ Build entreprise servi en local, fichier RH fictif en CSV (5 salariés « Test �
 - Tests unitaires : `tests/codes-data.test.ts` (10 tests : décodage, noms de profils, signalements, lecture de la colonne, création et ordre des profils, réimport sans doublon avec renommage et correction RH gardés, forfait déduit de l'autonomie, blocages parti / non éligible / longue maladie O1 / primes neutralisées, retrait toujours possible) ; `tests/jdd.test.ts` et `tests/snb-echelon.test.ts` adaptés. 252 tests passés, build passé.
 - `tests/recette-lot7.py` : 10 sur 12 ; les deux échecs (`test_A6_historique_accessible`, `test_textes_secondaires_sans_filet`) existaient déjà avant cette branche.
 - Non vérifié : import du vrai fichier XLSB d'entreprise de bout en bout dans l'application (structure différente de l'extraction) ; serveur d'entreprise.
+
+## Congé maternité et colonnes manquantes de l'extraction (19 décembre 2026)
+
+Build entreprise servi en local, fichier RH fictif en CSV (2 salariés « Test … », T00001 en congé maternité par le code DATA, avec masse RVI, taux réel et modulé de RVI A-1, deux commentaires, taux individuel et période DSN), 1 366 et 390 px, thème clair.
+
+- Fiche RH de T00001 : « Commentaires » avec les deux textes, « Taux modulé de RVI A-1 », « Taux individuel de RVI » et « Période DSN ».
+- Profil manager : RPC saisie à 2 000 € (4,2 % de la masse RVI projetée) : enregistrée, message « Congé maternité : 4,2 % de la masse RVI, sous le taux de l'an dernier (8 %) » et même mention sous le champ. Espaces insécables avant « % » ajoutées (le « % » passait seul à la ligne sur mobile). Aucune erreur JavaScript.
+- Tests unitaires : `tests/maternite-colonnes.test.ts` (4 tests : lecture des colonnes, avertissement sans blocage, repli sur le taux réel, rien hors congé maternité). 256 tests passés, build passé.
+- `tests/recette-lot7.py` : 10 sur 12, mêmes deux échecs déjà présents.
+- Dotation RVI au taux individuel (décision d'Adri) : test unitaire `tauxRviDot` / `dotRviDisp` ; Paramètres › Répartition des enveloppes vérifié dans le navigateur avec deux taux individuels fictifs (8 % et 9 %) : RPC 8,5 %, masse 98 400 €, dotation 8 376 € (= 48 000 × 8 % + 50 400 × 9 %). 257 tests passés.
+- Non vérifié : rappel avant la transmission dans l'interface (couvert par le test unitaire de `montantsAVerifier`).
