@@ -351,7 +351,8 @@ function userDir(x: { role: string; id: string; team?: string; perim?: string })
 /** Rôle et périmètres de toutes les fonctions d'une personne : « Manager · COPM, Maintenance, Expatriés ». */
 function libellePersonne(x: (typeof USERS)[number]) {
   const [first, ...rest] = profilsDe(x).map(profilLibelle);
-  const autres = [...new Set(rest.map((t) => t.replace(/^Manager · /, "")))];
+  const deja = new Set(first.replace(/^[^·]*· /, "").split(", "));
+  const autres = [...new Set(rest.map((t) => t.replace(/^Manager · /, "")))].filter((t) => !deja.has(t));
   return first + (autres.length ? (first.startsWith("Manager · ") ? ", " : " · ") + autres.join(", ") : "");
 }
 
