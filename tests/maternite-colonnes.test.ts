@@ -75,3 +75,21 @@ describe('congé maternité : taux en baisse (B2, RG-155)', () => {
     expect(M.baisseMaternite(e.nni, 'pp', 0)).toBeNull();
   });
 });
+
+describe('dotation RVI au taux individuel (RG-156)', () => {
+  it('prend le taux individuel de chaque salarié, à défaut le taux du dispositif', () => {
+    const e = M.EMP['H40218'],
+      d = M.dispRVI(e.nni)!;
+    expect(d).toBeTruthy();
+    const avant = M.dotRviDisp(e.team, d),
+      b = M.primeBase(e.nni, 'pp');
+    expect(M.tauxRviDot(e.nni, d)).toBe(M.rviTaux(d));
+    e.txind = (M.rviTaux(d) + 2) / 100;
+    expect(M.tauxRviDot(e.nni, d)).toBeCloseTo(M.rviTaux(d) + 2, 6);
+    expect(M.dotRviDisp(e.team, d) - avant).toBeCloseTo((b * 2) / 100, -1);
+    e.txind = 0;
+    expect(M.tauxRviDot(e.nni, d)).toBe(0);
+    e.txind = null;
+    expect(M.dotRviDisp(e.team, d)).toBe(avant);
+  });
+});

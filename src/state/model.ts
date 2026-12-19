@@ -444,9 +444,18 @@ function primeSplitOf(k: EnvKey, group: string) {
  * Dotation RVI d'une équipe pour un dispositif : la masse RVI de ses salariés du dispositif au taux du dispositif,
  * arrondie à l'euro (RG-149).
  */
+/**
+ * Taux de RVI d'un salarié pour la dotation, en % : son taux individuel lu dans l'extraction (« Taux individuel »),
+ * à défaut le taux de son dispositif réglé dans le catalogue des primes (RG-149, RG-156).
+ */
+export function tauxRviDot(nni: string, d: string): number {
+  const x = EMP[nni]?.txind;
+  if (x != null && isFinite(x) && x >= 0) return x > 0 && x < 1 ? x * 100 : x;
+  return rviTaux(d);
+}
 export function dotRviDisp(t: string, d: string): number {
-  const m = E.filter((e) => e.team === t && dispRVI(e.nni) === d).reduce((a, e) => a + primeBase(e.nni, 'pp'), 0);
-  return Math.round((m * rviTaux(d)) / 100);
+  const m = E.filter((e) => e.team === t && dispRVI(e.nni) === d).reduce((a, e) => a + primeBase(e.nni, 'pp') * tauxRviDot(e.nni, d), 0);
+  return Math.round(m / 100);
 }
 /** Les salariés ont-ils des dispositifs de RVI ? Sinon, l'enveloppe RVI reste celle réglée à l'ancienne. */
 const rviParPrimes = () => E.some((e) => dispRVI(e.nni));
@@ -1595,7 +1604,7 @@ export function rviParts(ids: string[]): RviPart[] {
       val: ms.filter((m) => m.st === 'validee').reduce((a, m) => a + amount(m), 0),
     };
   });
-  // dotation du dispositif : sa masse RVI au taux du dispositif (RG-74) ; une seule part sans dispositif : l'enveloppe RVI
+  // dotation du dispositif : sa masse RVI au taux individuel de chaque salarié, à défaut au taux du dispositif (RG-74, RG-156) ; une seule part sans dispositif : l'enveloppe RVI
   if (parts.length === 1 && !parts[0].d) parts[0].dot = tot.dot;
   else parts.forEach((p) => (p.dot = p.d ? ids.reduce((a, t) => a + (TEAM[t] ? dotRviDisp(t, p.d) : 0), 0) : 0));
   return parts;

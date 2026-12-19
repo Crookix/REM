@@ -67,7 +67,7 @@ function RviSection() {
             {parts.map((p) => (
               <tr key={p.d}>
                 <td>{p.lib}</td>
-                <td className="r num">{frDec(rviTaux(p.d))}</td>
+                <td className="r num">{frDec(p.masse > 0 ? Math.round((p.dot / p.masse) * 1000) / 10 : rviTaux(p.d))}</td>
                 <td className="r num">{fE(p.masse)}</td>
                 <td className="r num">{fE(p.dot)}</td>
               </tr>

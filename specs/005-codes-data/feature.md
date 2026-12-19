@@ -37,7 +37,9 @@ Le fichier source (« Outil Reconnaissance », classeur Excel avec macros) conti
 
 - *[Décidé]* Adri : « Ok on enchaîne » sur l'ordre du plan.
 - *[Choix de Claude]* Maternité : avertissement sans blocage (le fichier initial colore la cellule, il ne bloque pas) ; repère RVI = taux modulé A-1, à défaut le taux réel ; PVPA = taux A-1 (RG-155).
-- *[Choix de Claude]* Colonnes lues et montrées (RG-154). Le taux individuel n'entre pas encore dans la dotation RVI : dans le fichier, l'enveloppe individuelle vaut taux individuel × masse RVI, alors que REM prend le taux du dispositif (RG-149). *[À valider]* Faut-il utiliser le taux individuel ?
+- *[Choix de Claude]* Colonnes lues et montrées (RG-154).
+- *[Décidé]* Adri (19 déc.) : la dotation RVI prend le taux individuel de chaque salarié, à défaut le taux du dispositif, comme le fichier (RG-156).
+- *[À valider]* Projeter les masses sur les mois de la période DSN plutôt que sur le réglage « mois couverts ».
 
 ## Fonctionnalités du fichier absentes de REM (à arbitrer)
 
