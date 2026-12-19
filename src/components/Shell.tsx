@@ -350,10 +350,9 @@ function userDir(x: { role: string; id: string; team?: string; perim?: string })
 
 /** Rôle et périmètres de toutes les fonctions d'une personne : « Manager · COPM, Maintenance, Expatriés ». */
 function libellePersonne(x: (typeof USERS)[number]) {
-  const l = profilsDe(x).map(profilLibelle);
-  if (l.length < 2) return l[0];
-  const m = 'Manager · ';
-  return l.every((t) => t.startsWith(m)) ? m + [...new Set(l.flatMap((t) => t.slice(m.length).split(', ')))].join(', ') : l.join(' + ');
+  const [first, ...rest] = profilsDe(x).map(profilLibelle);
+  const autres = [...new Set(rest.map((t) => t.replace(/^Manager · /, "")))];
+  return first + (autres.length ? (first.startsWith("Manager · ") ? ", " : " · ") + autres.join(", ") : "");
 }
 
 function DemoBar() {
@@ -457,7 +456,7 @@ function Ident() {
         ? [...new Set(TEAMS.filter((t) => supervisorId(t.id) === u.id).map((t) => t.service || t.grp))].join(", ")
         : u.team && TEAM[u.team]
           ? teamPath(u.team)
-          : "";
+          : myTeams(u).map((t) => TEAM[t].nom).join(", ");
   useEffect(() => {
     const out = (ev: MouseEvent) => {
       const d = box.current;

@@ -186,6 +186,24 @@ describe('une personne (un NNI), plusieurs périmètres', () => {
     expect(new Set(mgrs.map((u) => M.profilPrincipal(u).id))).toEqual(new Set(['dir:T00006']));
   });
 
+  it('NNI du manager collé au nom (« NOM Prénom T00006AB ») : la Direction qui manage deux équipes n’a qu’un profil', () => {
+    const rows = SALARIES.map((r, i) => (i === 0 ? r : [...r.slice(0, 9), 'TEST Fanny T00006AB']));
+    rows[1] = [...rows[1].slice(0, 9), 'TEST Bruno T00002AC'];
+    rows[2] = [...rows[2].slice(0, 9), 'TEST Bruno T00002AC'];
+    const r = parseSheet(rows, inGrid)!;
+    M.commitImport('rh.xlsx', 'Feuil1', { emps: r.emps, pb: r.pb, found: r.found });
+    M.setUser('ad');
+    expect(M.TEAM[team('Équipe B')].mgrNni).toBe('T00006');
+    expect(M.setDirector(M.NNI + 'T00006', noop)).toBe(true);
+    const fanny = M.USERS.filter((u) => M.nniProfil(u) === 'T00006');
+    expect(fanny.map((u) => u.role).sort()).toEqual(['dir', 'manager', 'manager']);
+    fanny.forEach((u) => expect(M.profilPrincipal(u).id).toBe('dir:T00006'));
+    M.setUser(fanny.find((u) => u.role === 'manager')!.id);
+    expect(M.user().id).toBe('dir:T00006');
+    expect(M.myTeams(M.user()).sort()).toEqual([team('Équipe B'), team('Équipe C')].sort());
+    expect(M.enSaisie(M.user(), [team('Équipe B'), team('Équipe C')])).toBe(true);
+  });
+
   it('Droits (démo) : son NNI pour tous ses périmètres, une habilitation par direction', async () => {
     M.setDumOwner('DIR NORD', M.NNI + 'T00006', noop);
     M.setDumOwner('DIR SUD', M.NNI + 'T00006', noop);

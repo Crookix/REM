@@ -1798,7 +1798,8 @@ export function applyImport() {
   teams.forEach((t) => {
     const m = top(t.mg);
     t.mgr = m ? pretty(m.replace(/[-\s]*[A-Z]\d{5}.*/i, '')) || m : 'Manager à préciser';
-    t.mgrNni = m ? /\b([A-Z]\d{5})\b/i.exec(m)?.[1]?.toUpperCase() : undefined;
+    // « NOM Prénom X00001AB » ou « NOM Prénom - X00001 » : même NNI que la colonne des salariés (lettre + 5 chiffres)
+    t.mgrNni = m ? /([A-Z]\d{5})/i.exec(m)?.[1]?.toUpperCase() : undefined;
     t.nom = t.key;
     t.grp = top(t.gp) || '';
   });
