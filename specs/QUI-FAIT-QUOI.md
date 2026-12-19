@@ -133,6 +133,7 @@ Le menu latéral et la liste « Rubrique » donnent accès aux mêmes écrans. L
 | Campagne | Mesures salariales | ✅ | ✅ | 👁️ | — |
 | Budget | Répartition des enveloppes | ✅ | ✅ | ✅ | CODIR : 🟡 sa direction, par « Répartir les NR » |
 | Campagne | Alertes | ✅ | ✅ | 👁️ | — |
+| Campagne | Bordereaux et faits générateurs | ✅ | ✅ | 👁️ | — |
 | Référentiels et traçabilité | Référentiels | ✅ | ✅ | 👁️ | — |
 | Organisation | Imports et organisation | ✅ | ✅ | 👁️ | — |
 | Organisation | Primes et profils | ✅ | ✅ | 👁️ | — |
@@ -196,6 +197,9 @@ Le menu latéral et la liste « Rubrique » donnent accès aux mêmes écrans. L
 |---|---|---|---|---|---|---|---|---|---|
 | Règles par type de mesure (date d'effet, saisie, enveloppe, éligibilité, taux par défaut) | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Mesures salariales ; sauf campagne clôturée |
 | Codes d'export des mesures | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Codes d'export |
+| Nom, date de session et forclusion des CSP | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Bordereaux et faits générateurs ; sauf campagne clôturée (RG-159) |
+| Télécharger les bordereaux des CSP (BRD et RD AC, REC, LM) d'une date de session | ✅ | ✅ | — | — | — | — | — | — | Paramètres › Bordereaux et faits générateurs ; mesures validées (RG-159) |
+| Éditer les faits générateurs numérotés (ACR et ACRNS, EVIC et JDD) | ✅ | ✅ | — | — | — | — | — | — | même écran ; le numéro avance à chaque édition, tracé dans l'historique (RG-160) |
 | Alertes (durée sans NR, temps dans le GF) et seuils des montants | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Alertes |
 | Référentiel de l'année : import du fichier Paramètre, SNB et coefficients (barème), taux et taux maximum des primes, NR mini et maxi par GF, plages M3E, assiette, valeur du JDD | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Référentiels ; sauf campagne clôturée ; import désactivé dans la démo publique (RG-131, RG-132) |
 | Repères RH : pas NR moyen, plafond bas salaire, tranches d'âge, motifs, unités → CSP, liens d'aide | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Référentiels ; CSP et liens hors démo publique |

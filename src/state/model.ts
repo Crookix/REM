@@ -128,15 +128,15 @@ export const mLib = (m: { t: MType; mot?: string }) => {
  * dans Paramètres > Mesures salariales ; un nouveau cas devient un réglage, sans toucher au code.
  */
 export const REGLES0: Record<string, Regle> = {
-  'NR avt choix': { date: 'libre', saisie: false, env: true, code: 'AVC' },
+  'NR avt choix': { date: 'libre', saisie: false, env: true, code: 'N03' },
   'NR mobilité': { date: 'mois', saisie: true, env: true, code: 'AVC' },
-  'GF ADP': { date: 'mois', saisie: true, env: true, code: 'REC' },
+  'GF ADP': { date: 'mois', saisie: true, env: true, code: 'G22' },
   'GF mobilité': { date: 'mois', saisie: true, env: true, code: 'REC' },
-  'AI Reconnaissance': { date: 'imposee', jour: '01-01', saisie: false, env: true, code: 'AI REC' },
-  'AI Professionnalisation': { date: 'libre', saisie: false, env: true, code: 'AI PROF' },
+  'AI Reconnaissance': { date: 'imposee', jour: '01-01', saisie: false, env: true, code: 'G45' },
+  'AI Professionnalisation': { date: 'libre', saisie: false, env: true, code: 'G46' },
   pp: { date: 'libre', saisie: false, env: true, code: '' },
   pe: { date: 'libre', saisie: false, env: true, code: '34F' },
-  jd: { date: 'libre', saisie: false, env: true, code: 'JDD' },
+  jd: { date: 'libre', saisie: false, env: true, code: '9Z14' },
   rs: { date: 'libre', saisie: false, env: true, code: 'AVC' },
 };
 /** Les règles dans l'ordre de l'écran : clé, type de mesure, libellé. */

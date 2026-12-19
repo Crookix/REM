@@ -359,3 +359,16 @@ Build entreprise servi en local, données de démonstration (fictives), profils 
 - Tests unitaires : `tests/analyses.test.ts` (10 tests : collège, population de référence, fréquence sur 3 ans, plafond 9 NR, taux de promotion, bénéficiaires par NR, tranches de taux, boîtes à moustaches, plage × sexe avec écart-type, JDD). 273 tests passés, build passé.
 - `tests/recette-lot7.py` : 10 sur 12, mêmes deux échecs déjà présents.
 - Non vérifié : extraction réelle (colonnes Collège et Plage M3E remplies, code DATA en position 10) ; thème sombre.
+
+## Bordereaux et faits générateurs (19 décembre 2026)
+
+Build entreprise servi en local, données de démonstration (fictives), mesures de la démonstration passées en « validée » dans le navigateur pour la recette, profils RH et Direction, 1 366 et 390 px, thème clair.
+
+- Paramètres › Campagne › Bordereaux et faits générateurs : nom et date de la CSP cadres saisis, gardés après actualisation. Table des sessions : « Sans date de CSP », 16 avancements au choix, 4 reclassements, 0 non statutaire (pas de date de CSP dans la démo).
+- « Bordereaux » : classeur `Bordereaux_CS_sans_date.xlsx` ouvert avec openpyxl : onglets BRD AC, RD AC, BRD REC, RD REC exécution-maîtrise, BRD AC et RD AC cadres ; en-tête « COMMISSION SECONDAIRE DU PERSONNEL », CSP, titre, unité, puis les colonnes du fichier Excel.
+- « ACR et ACRNS n° 01 » : deux fichiers `ACR_01_<unité>.xlsx` (N03 et G22, triés par NNI) et `ACRNS_01_<unité>.xlsx` (« NEANT ») ; le bouton passe à « n° 02 », aussi après actualisation. « Éditer EVIC et JDD n° 01 » : `EVIC_01` (rubriques 92, 312, 34F) et `JDD_01` (9Z14, 21 heures pour 3 jours).
+- Profil Direction : écran en lecture, aucun bouton d'édition actif, note « réservées aux RH ». Pas de débordement de page à 390 px (tableaux défilants). Aucune erreur JavaScript.
+- Corrections pendant la recette : accents gardés dans le nom des fichiers ; champ « Nom » de la CSP élargi ; bouton EVIC et JDD désactivé quand il n'y a rien à éditer ; date d'effet des NR au choix alignée entre bordereau et ACR (date de la mesure).
+- Tests unitaires : `tests/bordereaux.test.ts` (8 tests : populations, BRD et RD AC, BRD et RD REC, longue maladie, en-tête de session, ACR et ACRNS numérotés, EVIC sur la période DSN et JDD en heures avec exclusions, droits). Codes par défaut mis à jour dans `regles-profils.test.ts` et `jdd.test.ts`.
+- `tests/recette-lot7.py` : 10 sur 12, mêmes deux échecs déjà présents. 281 tests passés, build passé.
+- Non vérifié : ouverture des fichiers dans Excel et intégration dans Ariel ; extraction réelle avec dates de CSP et période DSN.

@@ -116,8 +116,16 @@ export interface Employee {
   uniteCode?: string;
   /** Date de début de longue maladie (aaaa-mm-jj). */
   lmal?: string | null;
+  /** Date du dernier NR (aaaa-mm-jj), reprise dans le bordereau des longues maladies. */
+  dnr?: string | null;
   /** Codification DATA de l'extraction (17 caractères), décodée par src/domain/codeData.ts. */
   code?: string;
+}
+
+export interface CspSession {
+  nom?: string;
+  /** aaaa-mm-jj */
+  date?: string;
 }
 
 export interface LogEntry {
@@ -240,6 +248,10 @@ export interface Campaign {
   tauxDef?: { pp?: number; pe?: number; ppDisp?: boolean };
   /** Référentiel de l'année (fichier Paramètre, spec 003). Absent : valeurs par défaut du fichier 2026. */
   ref?: Referentiel;
+  /** Commissions secondaires du personnel : nom et date de session (exécution-maîtrise, cadres), forclusion des cadres (RG-159). */
+  csp?: { em?: CspSession; cadre?: CspSession & { forclusion?: string } };
+  /** Numéros des prochains faits générateurs : ACR et ACRNS (ariel), EVIC et JDD (jdd), à partir de 1 (RG-160). */
+  numFG?: { ariel?: number; jdd?: number };
   lib: Record<EnvKey, string>;
   cfg: Record<EnvKey, EnvCfg>;
 }
