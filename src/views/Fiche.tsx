@@ -1,4 +1,4 @@
-import { autonomieOf, cspOf, curseurPrime, kSal, motifsRH, trancheEmp, voitMotifs, locked, disp, jddEur, jddJour, jddOk, libVerif, saisirMontant, verifMontant } from '../state/model';
+import { autonomieOf, cspOf, curseurPrime, kSal, motifsRH, trancheEmp, voitMotifs, locked, disp, jddEur, jddJour, jddOk, libVerif, saisirMontant, verifMontant, baisseMaternite, libMaternite } from '../state/model';
 import { AUTONOMIE_LIB } from '../domain/codeData';
 import { useEffect, useRef } from 'react';
 import { canProf, dateBloquee, dateNote, primeLib, primeOk, primesOf, profilCorrige, profilOf, profils, setProfilEmp } from '../state/model';
@@ -184,14 +184,16 @@ function Situation({ e }: { e: Employee }) {
   );
 }
 
-/** Commentaire de l'extraction RH (colonne « Commentaire 1 »), mis en évidence dans la fiche. */
+/** Commentaires de l'extraction RH (colonnes « Commentaire 1 » et « Commentaire 2 »), mis en évidence dans la fiche. */
 function Commentaire({ e }: { e: Employee }) {
-  const t = e.com?.trim();
-  if (!t) return null;
+  const l = [e.com, e.com2].map((x) => x?.trim()).filter(Boolean) as string[];
+  if (!l.length) return null;
   return (
     <section className="sec fiche-com" aria-labelledby="h-com">
-      <h3 id="h-com">Commentaire</h3>
-      <p>{t}</p>
+      <h3 id="h-com">{l.length > 1 ? 'Commentaires' : 'Commentaire'}</h3>
+      {l.map((t, i) => (
+        <p key={i}>{t}</p>
+      ))}
     </section>
   );
 }
@@ -211,10 +213,14 @@ function FicheRH({ e }: { e: Employee }) {
       ['Autonomie', autonomieOf(e) ? AUTONOMIE_LIB[autonomieOf(e)!] : null],
       ['Code DATA', rh ? e.code : null],
       ['RVI A-1', e.rvim != null ? fE(e.rvim) + (e.rvit != null ? ' (' + pc(e.rvit) + ')' : '') : null],
+      ['Taux modulé de RVI A-1', e.rvitm != null && e.rvitm !== e.rvit ? pc(e.rvitm) : null],
+      ['Taux individuel de RVI', rh && e.txind != null ? pc(e.txind) : null],
       ['PVPA A-1', e.pvm != null ? fE(e.pvm) + (e.pvt != null ? ' (' + pc(e.pvt) + ')' : '') : null],
       ['Absences', e.abs],
       ['Majoration résidentielle', e.maj != null ? pc(e.maj) : null],
       ['Unité', rh ? e.uniteCode : null],
+      ['Période DSN', rh && e.dsnDeb && e.dsnFin ? `du ${fD(e.dsnDeb)} au ${fD(e.dsnFin)}` : null],
+      ['Date de CSP', rh && e.dcsp ? fD(e.dcsp) : null],
       ['CSP', rh ? cspOf(e.nni) : null],
       ['Tranche d’âge', rh ? trancheEmp(e.nni)?.lib : null],
       ['Signalements', rh ? motifsRH(e.nni).join(', ') : null],
@@ -347,18 +353,20 @@ function PctField({ e, t, id }: { e: Employee; t: MontantType; id: string }) {
 function EuroField({ e, t, id, label }: { e: Employee; t: MontantType; id: string; label: string }) {
   const n = e.nni,
     v = vLive(n, t),
-    chk = verifMontant(n, t, v);
+    chk = verifMontant(n, t, v),
+    mat = chk.niveau === 'ok' ? baisseMaternite(n, t, v) : null,
+    hint = chk.niveau !== 'ok' ? libVerif(n, t, chk) : mat ? libMaternite(n, t, mat) : '';
   return (
     <>
       <span className="row">
         <CommitInput
-          className={'cell w' + (v ? ' on' : '') + (chk.niveau !== 'ok' ? ' chk' : '')}
+          className={'cell w' + (v ? ' on' : '') + (hint ? ' chk' : '')}
           id={id}
           value={v || ''}
           disabled={!canEdit(n, t)}
           inputMode="decimal"
           aria-label={`${label} pour ${e.nom}, en euros`}
-          aria-describedby={chk.niveau !== 'ok' ? id + '-chk' : undefined}
+          aria-describedby={hint ? id + '-chk' : undefined}
           onCommit={(x) => {
             saisirMontant(n, t, x, notify);
             emit();
@@ -366,9 +374,9 @@ function EuroField({ e, t, id, label }: { e: Employee; t: MontantType; id: strin
         />
         <span className="unit">€</span>
       </span>
-      {chk.niveau !== 'ok' && (
+      {hint && (
         <span className="hint w" id={id + '-chk'}>
-          {libVerif(n, t, chk)}
+          {hint}
         </span>
       )}
     </>

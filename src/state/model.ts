@@ -1513,6 +1513,10 @@ export function motifsRH(nni: string): string[] {
     const x = rviEff(e);
     if (d && x && sansAccent(x) !== sansAccent(d)) out.push(`Dispositif ${d} du profil, ${x} dans l’extraction`);
   }
+  (['pp', 'pe'] as const).forEach((t) => {
+    const b = baisseMaternite(nni, t, +vv(nni, t) || 0);
+    if (b) out.push(libMaternite(nni, t, b));
+  });
   const hors = (['pp', 'pe', 'jd'] as MType[]).filter((t) => vc(nni, t) && !primeOk(nni, t));
   if (hors.length) out.push(`Prime hors profil : ${hors.map((t) => (t === 'jd' ? 'JDD' : TYPES[t].lib)).join(', ')}`);
   return out;
@@ -2479,7 +2483,7 @@ export function rappelsValidation(id: string): string[] {
   const chk = montantsAVerifier(id);
   if (chk.length)
     l.push(
-      `${chk.length > 1 ? chk.length + ' montants à vérifier' : '1 montant à vérifier'} : ${chk.map((c) => `${EMP[c.nni].nom} (${TYPES[c.t].lib.toLowerCase()}, ${fP(Math.round(c.pct))})`).join(' ; ')}.`,
+      `${chk.length > 1 ? chk.length + ' montants à vérifier' : '1 montant à vérifier'} : ${chk.map((c) => `${EMP[c.nni].nom} (${TYPES[c.t].lib.toLowerCase()}, ${fP(Math.round(c.pct))}${c.maternite ? ', congé maternité : sous le taux de l’an dernier' : ''})`).join(' ; ')}.`,
     );
   const r = dossier(id)?.retour;
   if (r) {
@@ -2812,6 +2816,23 @@ export function verifMontant(nni: string, t: MontantType, eur: number): VerifMon
   if (s[t] && pct > s[t]) return { niveau: 'verifier', pct, seuil: s[t] };
   return { niveau: 'ok', pct, seuil: 0 };
 }
+/**
+ * Congé maternité ou adoption (code DATA, position 11) : RVI ou PVPA proposée à un taux inférieur à celui
+ * de l'an dernier (RVI : taux modulé A-1, à défaut le taux réel ; PVPA : taux A-1). Avertissement seulement,
+ * comme la mise en forme du fichier initial (RG-155). null si rien à signaler.
+ */
+export function baisseMaternite(nni: string, t: MontantType, eur: number): { pct: number; a1: number } | null {
+  const e = EMP[nni];
+  if (!e || (t !== 'pp' && t !== 'pe') || !(eur > 0) || !dataOf(nni)?.maternite || !(primeBase(nni, t) > 0)) return null;
+  const tx = t === 'pp' ? (e.rvitm ?? e.rvit) : e.pvt;
+  const a1 = tx != null ? (tx > 0 && tx < 1 ? tx * 100 : tx) : primeA1(nni, t)?.pct;
+  if (!a1) return null;
+  const pct = rate(nni, eur, t);
+  return pct < a1 - 0.05 ? { pct, a1 } : null;
+}
+/** Texte de l'avertissement maternité : « Congé maternité : 5,2 % de la masse RVI, sous le taux de l'an dernier (8 %) ». */
+export const libMaternite = (nni: string, t: MontantType, b: { pct: number; a1: number }) =>
+  `Congé maternité : ${frDec(Math.round(b.pct * 10) / 10)}\u00a0% ${baseLib(nni, t)}, sous le taux de l’an dernier (${frDec(Math.round(b.a1 * 10) / 10)}\u00a0%)`;
 /** Pas du curseur des primes, en euros. */
 export const PAS_CURSEUR = 50;
 /**
@@ -2832,13 +2853,15 @@ export function curseurPrime(nni: string, t: 'pp' | 'pe'): { max: number; a1: nu
 /** Texte d'un montant à vérifier : « 1 626 % du fixe : vérifiez le montant ». */
 export const libVerif = (nni: string, t: MontantType, v: VerifMontant) =>
   `${fP(Math.round(v.pct))} ${baseLib(nni, t)} : vérifiez le montant`;
-/** Montants au-delà des seuils dans une équipe, pour les rappeler avant la transmission. */
-export function montantsAVerifier(team: string): { nni: string; t: MontantType; pct: number }[] {
-  const out: { nni: string; t: MontantType; pct: number }[] = [];
+/** Montants au-delà des seuils dans une équipe, ou en baisse pour un congé maternité, pour les rappeler avant la transmission. */
+export function montantsAVerifier(team: string): { nni: string; t: MontantType; pct: number; maternite?: boolean }[] {
+  const out: { nni: string; t: MontantType; pct: number; maternite?: boolean }[] = [];
   E.filter((e) => e.team === team).forEach((e) =>
     MONTANTS.forEach((t) => {
-      const v = verifMontant(e.nni, t, +vv(e.nni, t) || 0);
-      if (v.niveau !== 'ok') out.push({ nni: e.nni, t, pct: v.pct });
+      const eur = +vv(e.nni, t) || 0,
+        v = verifMontant(e.nni, t, eur),
+        b = v.niveau === 'ok' ? baisseMaternite(e.nni, t, eur) : null;
+      if (v.niveau !== 'ok' || b) out.push({ nni: e.nni, t, pct: v.niveau !== 'ok' ? v.pct : b!.pct, ...(b ? { maternite: true } : {}) });
     }),
   );
   return out;
@@ -2868,7 +2891,9 @@ export function saisirMontant(nni: string, t: MontantType, raw: string, notify: 
   // un montant saisi avec des centimes (ou un pourcentage qui en donne) est arrondi à l'euro : le dire
   const brut = pct ? (primeBase(nni, t) * x) / 100 : x;
   const arrondi = Math.abs(brut - eur) > 1e-9;
-  return setVal(nni, t, eur, arrondi ? (msg, u) => notify(`Montant arrondi à l’euro : ${fE(eur)}. ${msg}`, u) : notify);
+  const mat = baisseMaternite(nni, t, eur);
+  const pre = (arrondi ? `Montant arrondi à l’euro : ${fE(eur)}. ` : '') + (mat ? `${libMaternite(nni, t, mat)}. ` : '');
+  return setVal(nni, t, eur, pre ? (msg, u) => notify(`${pre}${msg}`, u) : notify);
 }
 
 /** Alertes d'un salarié statutaire : sans NR ou dans le même GF depuis au moins le seuil réglé. */

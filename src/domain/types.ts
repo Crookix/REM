@@ -90,6 +90,10 @@ export interface Employee {
   fj?: boolean | null;
   rvid?: string;
   rvit?: number | null;
+  /** Taux modulé de RVI A-1 (avant proratisation des absences), repère du contrôle maternité (RG-155). */
+  rvitm?: number | null;
+  /** Taux individuel de RVI (fraction) : enveloppe de RVI individuelle = taux × masse salariale RVI. */
+  txind?: number | null;
   rvim?: number | null;
   pvt?: number | null;
   pvm?: number | null;
@@ -97,6 +101,13 @@ export interface Employee {
   msrvi?: number | null;
   mspv?: number | null;
   com?: string;
+  /** Colonne « Commentaire 2 » de l'extraction. */
+  com2?: string;
+  /** Période DSN de l'extraction (aaaa-mm-jj), reprise par les faits générateurs EVIC. */
+  dsnDeb?: string | null;
+  dsnFin?: string | null;
+  /** Date de CSP lue dans l'extraction (aaaa-mm-jj). */
+  dcsp?: string | null;
   abs?: string;
   sexe?: string;
   /** Majoration résidentielle (fraction, 0,25 = 25 %), lue dans l'extraction. Absente : 25 %. */

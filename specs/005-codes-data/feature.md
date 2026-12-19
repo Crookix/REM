@@ -2,7 +2,7 @@
 
 **Dossier** : `specs/005-codes-data`
 **Créée le** : 19 décembre 2026
-**Statut** : lot 1 codé le 19 déc. (PR à valider) ; lots suivants à arbitrer
+**Statut** : lot 1 codé le 19 déc. (PR 71) ; lot 2 (B2, B11) codé le 19 déc. ; lots suivants à venir
 **Demande d'Adri (19 déc. 2026)** : « voici le fichier initial, il faut intégrer (avec les codes DATA) les profils des salariés pour les prépositionner, et pré-créer les profils. Regarde la totalité de ce fichier car c'est celui-ci qu'on veut reproduire, propose-moi un plan si on a oublié des fonctionnalités. »
 
 Le fichier source (« Outil Reconnaissance », classeur Excel avec macros) contient des données réelles : il n'est pas versionné et rien n'en est recopié ici. Plan complet : [Claude Doc](https://claude.ai/artifact/YNHktqAo4wyysuKWJdMP4z). Cette demande remplace la décision du 18 déc. de la [spec 004](../004-profils-primes/feature.md) (« pas la codification DATA » dans les règles de profil, « aucun profil livré en entreprise »).
@@ -19,7 +19,7 @@ Le fichier source (« Outil Reconnaissance », classeur Excel avec macros) conti
 | 7 | 1 statutaire, 2 NS harmonisé, 3 NS non harmonisé | lu, non exploité (B4) |
 | 8-9 | Sens à confirmer | non lu |
 | 10 | NR acquis sur 3 ans | lu, non exploité (B6) |
-| 11 | Maternité ou adoption (1) | signalement (B2 à venir) |
+| 11 | Maternité ou adoption (1) | signalement, avertissement si baisse de taux (RG-155) |
 | 12 | Cadre ICH | signalement |
 | 13 | Neutralise RVI, JDD et PVPA | blocage |
 | 14 | Thésard | signalement |
@@ -33,10 +33,16 @@ Le fichier source (« Outil Reconnaissance », classeur Excel avec macros) conti
 - *[Choix de Claude]* Le code fait foi sur la colonne « Dispositif de RVI » ; forfait jours : colonne forfait, puis code, puis collège.
 - *[Décidé]* Blocages appliqués dans la même PR (RG-153), confirmé par Adri le 19 déc.
 
+## Lot 2 (19 déc.) : B2 et B11
+
+- *[Décidé]* Adri : « Ok on enchaîne » sur l'ordre du plan.
+- *[Choix de Claude]* Maternité : avertissement sans blocage (le fichier initial colore la cellule, il ne bloque pas) ; repère RVI = taux modulé A-1, à défaut le taux réel ; PVPA = taux A-1 (RG-155).
+- *[Choix de Claude]* Colonnes lues et montrées (RG-154). Le taux individuel n'entre pas encore dans la dotation RVI : dans le fichier, l'enveloppe individuelle vaut taux individuel × masse RVI, alors que REM prend le taux du dispositif (RG-149). *[À valider]* Faut-il utiliser le taux individuel ?
+
 ## Fonctionnalités du fichier absentes de REM (à arbitrer)
 
 - **B1** Blocages complets du code (au-delà du lot 1 : population de référence, détachement).
-- **B2** Maternité : garantie de la moyenne des taux de l'année précédente.
+- **B2** Maternité : avertissement si le taux baisse par rapport à l'an dernier (lot 2).
 - **B3** Population de référence : seuls les salariés « O » comptent dans la masse des enveloppes.
 - **B4** Enveloppes par collège, taux notifié, NS harmonisés, bas salaires.
 - **B5** Intercomparaison : clé plage M3E × tranche d'âge de 5 ans, déciles.
@@ -45,4 +51,4 @@ Le fichier source (« Outil Reconnaissance », classeur Excel avec macros) conti
 - **B8** Faits générateurs numérotés (ACR, ACRNS, EVIC, JDD).
 - **B9** Seconde ligne d'un salarié et ajout manuel d'un salarié.
 - **B10** Purge des données le 15 avril de l'année suivante (RGPD).
-- **B11** Colonnes non lues : commentaire 2, taux modulé RVI N-1, taux individuel, dates DSN, date de CSP.
+- **B11** Colonnes non lues : commentaire 2, taux modulé RVI N-1, taux individuel, dates DSN, date de CSP (lot 2).
