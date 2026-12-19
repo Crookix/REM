@@ -3275,6 +3275,36 @@
     min-width: 160px;
   }
 
+  /* ---------- analyses du bilan (spec 005, B6) */
+  .ana-cols {
+    margin-top: var(--s5);
+  }
+  .ana-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s2) var(--s4);
+  }
+  .ana-head label {
+    display: inline-flex;
+    gap: var(--s2);
+    align-items: center;
+    font-size: var(--t-sm);
+  }
+  .ana h3 {
+    margin: var(--s4) 0 var(--s2);
+  }
+  .ana-box {
+    margin: 0 0 var(--s3);
+  }
+  .ana-box .hb {
+    margin-bottom: var(--s2);
+  }
+  .ana-t td:first-child {
+    white-space: nowrap;
+  }
+
   /* ---------- graphiques en barres horizontales (bilan) */
   .hb {
     display: grid;
