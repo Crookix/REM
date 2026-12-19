@@ -596,10 +596,10 @@ const equipesManager = (u: User) =>
  * CODIR ou chef de service, elle saisit aussi pour les équipes qu'elle manage.
  */
 export const myTeams = (u: User): string[] => {
-  if (u.role === 'manager') return equipesManager(u);
   if (u.role === 'rh' || u.role === 'lecteur') return [];
+  // ses autres profils de manager (même NNI) : toutes les équipes qu'elle manage
   const autres = profilsDe(u).filter((x) => x !== u && x.role === 'manager' && !x.perim);
-  return [...new Set([...(u.equipes || []), ...autres.flatMap(equipesManager)])].filter((t) => !!TEAM[t]);
+  return [...new Set([...(u.role === 'manager' ? equipesManager(u) : []), ...(u.equipes || []), ...autres.flatMap(equipesManager)])].filter((t) => !!TEAM[t]);
 };
 /** L'écran suit-il la saisie du manager ? Oui pour un manager, ou pour une personne qui regarde seulement ses équipes. */
 export const enSaisie = (u: User = user(), ids: string[] = scopeTeams()) =>
@@ -1873,7 +1873,19 @@ export function nniProfil(u: User): string {
   const m = /^(?:dir|mdm):(.+)$/.exec(u.id);
   if (m) return m[1].toUpperCase();
   if (u.role === 'manager' && !u.perim && u.team && TEAM[u.team]?.mgrNni) return TEAM[u.team].mgrNni!.toUpperCase();
-  return '';
+  // profil connu par son seul nom (manager lu sans NNI, ancien responsable de direction) :
+  // le NNI du seul salarié du fichier qui porte ce nom ; deux homonymes restent deux personnes
+  if (SIMU.includes(u.id) || u.perim || aAffecter(u)) return '';
+  return nniParNom(u.nom || '');
+}
+let nomsCache: { rev: number; n: number; m: Map<string, string> } | null = null;
+function nniParNom(nom: string) {
+  if (!nomsCache || nomsCache.rev !== repRev || nomsCache.n !== E.length) {
+    const m = new Map<string, string>();
+    for (const e of E) m.set(e.nom, m.has(e.nom) ? '' : e.nni.toUpperCase());
+    nomsCache = { rev: repRev, n: E.length, m };
+  }
+  return nomsCache.m.get(nom) || '';
 }
 /**
  * Anciennes données : responsable de direction enregistré par son seul nom (poste « dum: »).
@@ -1884,7 +1896,7 @@ export function fusionnerCodir() {
   if (!o?.dumNom || !S.imp) return;
   const vers: Record<string, string> = {};
   for (const [g, nom] of Object.entries(o.dumNom)) {
-    if (o.dum?.[g] !== 'dum:' + g || !nom || nom === g) continue;
+    if (!o.dum?.[g]?.startsWith('dum:') || !nom || nom === g) continue;
     const memes = E.filter((e) => e.nom === nom);
     if (memes.length !== 1 || memes[0].nni.toUpperCase() === (directorId() || '').replace(/^dir:/, '')) continue;
     const id = personne('dir', memes[0].nni, nom);

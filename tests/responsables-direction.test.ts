@@ -166,6 +166,26 @@ describe('une personne (un NNI), plusieurs périmètres', () => {
     expect(M.dumOwner('DIR SUD')).toBe('dir:T00006');
   });
 
+  it('manager lu sans NNI et manager de deux équipes : retrouvée par le seul salarié qui porte son nom', () => {
+    const rows = SALARIES.map((r, i) => (i === 0 ? r : [...r.slice(0, 9), String(r[9]).replace(/ - T\d+$/, '')]));
+    // Fanny manage aussi l'équipe A
+    rows[1] = [...rows[1].slice(0, 9), 'TEST Fanny'];
+    rows[2] = [...rows[2].slice(0, 9), 'TEST Fanny'];
+    const r = parseSheet(rows, inGrid)!;
+    M.commitImport('rh.xlsx', 'Feuil1', { emps: r.emps, pb: r.pb, found: r.found });
+    M.setUser('ad');
+    const mgrs = M.USERS.filter((u) => u.role === 'manager' && u.nom === 'Test Fanny');
+    expect(mgrs).toHaveLength(2);
+    expect(new Set(mgrs.map((u) => M.profilPrincipal(u).id)).size).toBe(1);
+    M.setUser(mgrs[1].id);
+    expect(M.myTeams(M.user()).sort()).toEqual([team('Équipe A'), team('Équipe C')].sort());
+    // devenue CODIR de deux directions : toujours un seul profil
+    M.setUser('ad');
+    expect(M.setDumOwner('DIR NORD', M.NNI + 'T00006', noop)).toBe(true);
+    expect(M.setDumOwner('DIR SUD', M.NNI + 'T00006', noop)).toBe(true);
+    expect(new Set(mgrs.map((u) => M.profilPrincipal(u).id))).toEqual(new Set(['dir:T00006']));
+  });
+
   it('Droits (démo) : son NNI pour tous ses périmètres, une habilitation par direction', async () => {
     M.setDumOwner('DIR NORD', M.NNI + 'T00006', noop);
     M.setDumOwner('DIR SUD', M.NNI + 'T00006', noop);

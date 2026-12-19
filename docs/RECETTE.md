@@ -310,6 +310,7 @@ Build entreprise servi en local, fichier RH fictif (« TEST Karine », NNI T0000
 - Avant : trois profils « Karine » dans la liste des profils. Après l'import : une seule ligne « Test Karine · Manager · DIR EST, DIR NORD, DIR SUD, Expatriés » ; profil `dir:T00009`.
 - Menu du profil : « DIR EST, DIR NORD, DIR SUD, Expatriés », aucun choix de rôle. Menu de gauche : Propositions, Répartir les NR, Annonces.
 - Propositions sur ses directions : écran de validation. Périmètre DIR NORD › SDUM NORD › Expatriés : « Mes propositions », « Transmettre mes propositions », saisie ouverte. Profil conservé après actualisation. Aucune erreur JavaScript.
+- 19 déc., retour d'Adri (« Karine a encore trois profils ») : même parcours avec une colonne « Manager-NNI » sans NNI (nom seul) : une seule ligne Karine, ses trois directions et Expatriés. Profils connus par leur seul nom rattachés au NNI du seul salarié homonyme ; manager de plusieurs équipes : un seul profil pour toutes.
 - Données de démonstration : liste des profils inchangée.
 - Tests unitaires : `tests/responsables-direction.test.ts` (« une personne (un NNI), plusieurs périmètres » : un profil pour deux directions et son équipe, saisie sur son équipe et pas ailleurs, retrait d'une direction, onglet Organisation, anciennes données par nom, habilitations de démo sous son NNI) ; `tests/session.test.ts` (connexion CODIR + manager : un seul profil quelle que soit l'habilitation active) ; `tests/organigramme.test.ts` adapté.
 - Non vérifié : connexion réelle par le SSO (pas de serveur Gardian ici).
