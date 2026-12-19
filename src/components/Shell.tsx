@@ -44,7 +44,7 @@ import {
   etapeLib,
   type CampDate,
 } from "../state/model";
-import { choisirRole, connecte, DEMO_PUBLIQUE, seDeconnecter, session } from "../state/session";
+import { choisirRole, connecte, DEMO_PUBLIQUE, habTerrain, seDeconnecter, session } from "../state/session";
 import { habLibelle } from "../state/habilitations";
 import { confirmDemoReset, emit, goAdmin, navFor, notify, setMenuEpingle, ui, type AdminTab, type View } from "../state/ui";
 import { ADMIN_GROUPS, ADMIN_LABEL } from "../views/Admin";
@@ -78,14 +78,13 @@ function search() {
 function badge(id: View): number {
   const u = user();
   if (id === "accueil" && camp().statut === "ouverte")
-    return u.role === "manager"
-      ? myTeams(u).filter((t) => dossier(t)?.reason).length
-      : TEAMS.filter((t) => pendingFor(t.id) === u.id).length;
-  if (id === "saisie" && u.role === "manager")
+    return myTeams(u).filter((t) => dossier(t)?.reason).length +
+      (u.role === "manager" ? 0 : TEAMS.filter((t) => pendingFor(t.id) === u.id).length);
+  if (id === "saisie" && myTeams(u).length)
     return scopeMeasures().filter(
       (m) => m.st === "renvoyee" && myTeams(u).includes(EMP[m.nni].team),
     ).length;
-  if (id === "annonces" && u.role === "manager")
+  if (id === "annonces" && myTeams(u).length)
     return scopeEmps().filter(
       (e) =>
         myTeams(u).includes(e.team) &&
@@ -326,7 +325,7 @@ const switchUser = (id: string) => {
   ui.sel.clear();
   if (ui.drawer === "fiche" && ui.ficheN && !inScope(ui.ficheN)) closeDrawer();
   notify(`Vous consultez maintenant en tant que ${user().nom}.`);
-  if (!navFor(user().role, isDum(user())).some((s) => s.items.some((i) => i.id === ui.base)))
+  if (!navFor(user().role, isDum(user()), myTeams(user()).length > 0).some((s) => s.items.some((i) => i.id === ui.base)))
     location.hash = "accueil";
 };
 
@@ -425,22 +424,23 @@ function LogoutButton() {
 }
 
 /**
- * Habilitations de la personne connectée. Les lignes CODIR de plusieurs directions mènent au
- * même profil : elles ne forment qu'un rôle, avec toutes ses directions.
+ * Habilitations de la personne connectée. Ses fonctions de terrain (CODIR, chef de service, manager,
+ * saisie sur un périmètre) forment un seul profil : elle n'a pas à choisir entre elles.
  */
 function rolesActifs() {
   if (session.k !== "connecte") return [];
-  const out: { id: number; ids: number[]; lib: string; cle: string; eq: string[] }[] = [];
+  const out: { id: number; ids: number[]; lib: string; cle: string }[] = [];
   for (const r of session.moi.roles || []) {
-    const cle = r.role === "dir" && r.equipe ? "codir" : r.role + "|" + (r.equipe || "");
+    const cle = habTerrain(r) ? "terrain" : r.role + "|" + (r.equipe || "");
     const o = out.find((x) => x.cle === cle);
-    if (o) {
-      o.ids.push(r.id);
-      if (r.equipe) o.eq.push(r.equipe);
-    } else out.push({ id: r.id, ids: [r.id], cle, lib: "", eq: r.equipe ? [r.equipe] : [] });
+    if (o) o.ids.push(r.id);
+    else out.push({ id: r.id, ids: [r.id], cle, lib: "" });
   }
   const roles = session.moi.roles || [];
-  for (const o of out) o.lib = habLibelle(roles.find((r) => r.id === o.id)!) + (o.eq.length ? " · " + o.eq.join(", ") : "");
+  for (const o of out) {
+    const l = o.ids.map((id) => roles.find((r) => r.id === id)!);
+    o.lib = o.cle === "terrain" ? "Mes équipes · " + l.map((r) => r.equipe).filter(Boolean).join(", ") : habLibelle(l[0]) + (l[0].equipe ? " · " + l[0].equipe : "");
+  }
   return out;
 }
 
@@ -452,7 +452,7 @@ function Ident() {
   const box = useRef<HTMLDetailsElement>(null);
   const area =
     isDum(u)
-      ? (aAffecter(u) ? "" : groups.filter((g) => dumOwner(g) === u.id).join(", "))
+      ? (aAffecter(u) ? "" : [...groups.filter((g) => dumOwner(g) === u.id), ...myTeams(u).map((t) => TEAM[t].nom)].join(", "))
       : u.role === "mdm"
         ? [...new Set(TEAMS.filter((t) => supervisorId(t.id) === u.id).map((t) => t.service || t.grp))].join(", ")
         : u.team && TEAM[u.team]
@@ -491,19 +491,9 @@ function Ident() {
             <span>{roleTxt}{area && <small className="active-area">{area}</small>}</span>
           </div>
         </div>
-        {!connecte() && profilsDe(u).length > 1 && (
-          <>
-            <label className="profile-label" htmlFor="role-actif">Rôle actif</label>
-            <select id="role-actif" value={u.id} onChange={(e) => switchUser(e.target.value)}>
-              {profilsDe(u).map((x) => (
-                <option key={x.id} value={x.id}>{profilLibelle(x).replace(/^Manager · /, "")}</option>
-              ))}
-            </select>
-          </>
-        )}
         {session.k === "connecte" && rolesActifs().length > 1 && (
           <>
-            <label className="profile-label" htmlFor="role-actif">Rôle actif</label>
+            <label className="profile-label" htmlFor="role-actif">Profil actif</label>
             <select id="role-actif" value={rolesActifs().find((r) => r.ids.includes(session.k === "connecte" ? session.moi.actif ?? -1 : -1))?.id} onChange={(e) => void choisirRole(Number(e.target.value))}>
               {rolesActifs().map((r) => (
                 <option key={r.id} value={r.id}>{r.lib}</option>
@@ -592,7 +582,7 @@ export function Side() {
             <CampSteps c={c} />
           </section>
           <nav className="menu" aria-label="Navigation principale">
-            {navFor(u.role, isDum(u)).map((s) => (
+            {navFor(u.role, isDum(u), myTeams(u).length > 0).map((s) => (
               <div
                 className="menu-sec"
                 key={s.l}
@@ -671,10 +661,10 @@ export function Side() {
 
 /** Écran étroit : barre haute avec le bouton du menu, la marque et la recherche. */
 export function AccountBar() {
-  const cur = navFor(user().role, isDum(user()))
+  const cur = navFor(user().role, isDum(user()), myTeams(user()).length > 0)
     .flatMap((s) => s.items)
     .find((i) => i.id === ui.base);
-  const b = navFor(user().role, isDum(user()))
+  const b = navFor(user().role, isDum(user()), myTeams(user()).length > 0)
     .flatMap((s) => s.items)
     .reduce((n, i) => n + badge(i.id), 0);
   return (

@@ -67,7 +67,8 @@ describe('responsables choisis parmi tous les salariés', () => {
   it('nomme responsable d’une direction un salarié d’une autre direction', () => {
     expect(M.setDumOwner('DIR NORD', M.NNI + 'T00007', noop)).toBe(true);
     expect(M.dumOwnerName('DIR NORD')).toBe('Test Gaël');
-    expect(M.profilLibelle(M.USERS.find((u) => u.id === 'dum:DIR NORD')!)).toBe('Manager · DIR NORD');
+    expect(M.dumOwner('DIR NORD')).toBe('dir:T00007');
+    expect(M.profilLibelle(M.USERS.find((u) => u.id === 'dir:T00007')!)).toBe('Manager · DIR NORD');
     expect(M.orgDiagnostic().some((i) => i.label.startsWith('DIR NORD'))).toBe(false);
     // il ne peut pas être aussi à la Direction
     expect(M.setDirector(M.NNI + 'T00007', noop)).toBe(false);
@@ -105,28 +106,34 @@ describe('responsables choisis parmi tous les salariés', () => {
   });
 });
 
-describe('une personne, plusieurs périmètres', () => {
+describe('une personne (un NNI), plusieurs périmètres', () => {
   beforeEach(() => importer());
-  const codir = () => M.USERS.filter((u) => u.role === 'dir' && M.isDum(u) && M.nomPersonne(u.nom) === 'test fanny');
+  const codir = () => M.USERS.filter((u) => u.role === 'dir' && M.isDum(u) && !M.aAffecter(u));
 
-  it('responsable de deux directions et manager d’une équipe : un seul profil CODIR, toutes ses fonctions liées', () => {
+  it('responsable de deux directions et manager d’une équipe : un seul profil, qui saisit pour son équipe', () => {
     expect(M.setDumOwner('DIR NORD', M.NNI + 'T00006', noop)).toBe(true);
     expect(M.setDumOwner('DIR SUD', M.NNI + 'T00006', noop)).toBe(true);
-    expect(codir()).toHaveLength(1);
-    const k = codir()[0];
-    expect(M.dumOwner('DIR NORD')).toBe(k.id);
-    expect(M.dumOwner('DIR SUD')).toBe(k.id);
-    expect(M.profilLibelle(k)).toBe('Manager · DIR NORD, DIR SUD');
-    // l'autre poste de direction redevient un poste vide, masqué
-    expect(M.USERS.filter((u) => u.id.startsWith('dum:') && !M.aAffecter(u))).toHaveLength(1);
-    // ses deux directions sont dans son périmètre de validation
-    M.setUser(k.id);
+    expect(codir().map((u) => u.id)).toEqual(['dir:T00006']);
+    expect(M.dumOwner('DIR NORD')).toBe('dir:T00006');
+    expect(M.dumOwner('DIR SUD')).toBe('dir:T00006');
+    expect(M.profilLibelle(codir()[0])).toBe('Manager · DIR NORD, DIR SUD');
+    // son profil de manager de l'équipe C (même NNI) se range sous le même profil
+    const mgr = M.USERS.find((u) => u.role === 'manager' && u.team === team('Équipe C'))!;
+    expect(M.nniProfil(mgr)).toBe('T00006');
+    expect(M.profilPrincipal(mgr).id).toBe('dir:T00006');
+    // la choisir, c'est toujours son profil unique ; pas de rôle à choisir
+    M.setUser(mgr.id);
+    expect(M.user().id).toBe('dir:T00006');
+    const k = M.user();
+    expect(M.myTeams(k)).toEqual([team('Équipe C')]);
     expect(M.allowedTeams().sort()).toEqual([team('Équipe A'), team('Équipe B'), team('Équipe C')].sort());
-    // elle manage aussi l'équipe C : même personne, profil principal CODIR
-    const fonctions = M.profilsDe(k);
-    expect(fonctions.map((u) => u.role).sort()).toEqual(['dir', 'manager']);
-    fonctions.forEach((u) => expect(M.profilPrincipal(u)).toBe(k));
+    // sur son équipe, elle saisit comme un manager ; sur ses directions, elle valide
+    expect(M.enSaisie(k, [team('Équipe C')])).toBe(true);
+    expect(M.enSaisie(k, M.allowedTeams())).toBe(false);
+    expect(M.canEdit('T00005', 'nr')).toBe(true);
+    expect(M.canEdit('T00001', 'nr')).toBe(false);
     M.hydrate();
+    expect(M.user().id).toBe('dir:T00006');
     expect(codir()).toHaveLength(1);
   });
 
@@ -136,8 +143,7 @@ describe('une personne, plusieurs périmètres', () => {
     expect(M.setDumOwner('DIR NORD', M.NNI + 'T00002', noop)).toBe(true);
     expect(M.dumOwnerName('DIR NORD')).toBe('Test Bruno');
     expect(M.dumOwnerName('DIR SUD')).toBe('Test Fanny');
-    expect(codir()).toHaveLength(1);
-    expect(M.profilLibelle(codir()[0])).toBe('Manager · DIR SUD');
+    expect(M.profilLibelle(M.USERS.find((u) => u.id === 'dir:T00006')!)).toBe('Manager · DIR SUD');
   });
 
   it('l’onglet Organisation qui la nomme sur deux directions ne crée qu’un profil', () => {
@@ -146,17 +152,26 @@ describe('une personne, plusieurs périmètres', () => {
       ['DIR NORD', 'T00006', null],
       ['D2', 'T00006', null],
     ]);
-    expect(codir()).toHaveLength(1);
+    expect(codir().map((u) => u.id)).toEqual(['dir:T00006']);
     expect(M.dumOwner('DIR NORD')).toBe(M.dumOwner('DIR SUD'));
   });
 
-  it('Droits (démo) : un seul NNI, une habilitation par direction', async () => {
+  it('anciennes données : un responsable nommé seulement par son nom rejoint son NNI', () => {
+    const o = (M.S.org ??= {});
+    o.dum = { 'DIR NORD': 'dum:DIR NORD', 'DIR SUD': 'dum:DIR SUD' };
+    o.dumNom = { 'DIR NORD': 'Test Fanny', 'DIR SUD': 'Test Fanny' };
+    M.save();
+    M.hydrate();
+    expect(M.dumOwner('DIR NORD')).toBe('dir:T00006');
+    expect(M.dumOwner('DIR SUD')).toBe('dir:T00006');
+  });
+
+  it('Droits (démo) : son NNI pour tous ses périmètres, une habilitation par direction', async () => {
     M.setDumOwner('DIR NORD', M.NNI + 'T00006', noop);
     M.setDumOwner('DIR SUD', M.NNI + 'T00006', noop);
     H.reinitialiserDemo();
     const e = await H.charger();
-    const siennes = e.habilitations.filter((h) => h.nom === 'Test Fanny');
-    expect(new Set(siennes.map((h) => h.nni)).size).toBe(1);
+    const siennes = e.habilitations.filter((h) => h.nni === 'T00006');
     expect(siennes.filter((h) => h.role === 'dir').map((h) => h.equipe).sort()).toEqual(['DIR NORD', 'DIR SUD']);
     expect(siennes.some((h) => h.role === 'manager')).toBe(true);
   });

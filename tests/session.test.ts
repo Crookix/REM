@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { allowedTeams, canRes, directorId, isDum, load, resetDemo, S, TEAMS, user, USERS } from '../src/state/model';
+import { allowedTeams, canRes, directorId, isDum, load, myTeams, resetDemo, S, TEAMS, user, USERS } from '../src/state/model';
 import { equipeDe, ouvrirSession } from '../src/state/session';
 
 const rep = (status: number, corps: unknown, type = 'application/json') =>
@@ -54,6 +54,22 @@ describe('session avec le serveur d’entreprise', () => {
     await ouvrirSession(rep(200, { nni: 'M1', nom: 'Sam Service', role: 'mdm', equipe: 'Conduite', mode: 'oidc' }));
     expect(user().role).toBe('mdm');
     expect(allowedTeams()).toEqual(['expl']);
+  });
+
+  it('une seule connexion : CODIR d’une direction et manager d’une petite équipe, sans rôle à choisir', async () => {
+    const roles = [
+      { id: 1, role: 'manager', equipe: 'Conduite et exploitation' },
+      { id: 2, role: 'dir', equipe: 'copm' },
+    ];
+    // quelle que soit l'habilitation active, son profil est le CODIR, et elle saisit pour son équipe
+    for (const actif of [1, 2]) {
+      const r = roles.find((x) => x.id === actif)!;
+      await ouvrirSession(rep(200, { nni: 'K1', nom: 'Karine Test', role: r.role, equipe: r.equipe, mode: 'oidc', actif, roles }));
+      expect(isDum(user())).toBe(true);
+      expect(user().nom).toBe('Karine Test');
+      expect(myTeams(user())).toEqual(['expl']);
+      expect(allowedTeams().sort()).toEqual([...TEAMS.filter((t) => t.grp === 'COPM').map((t) => t.id), 'expl'].sort());
+    }
   });
 
   it('signale une personne sans habilitation', async () => {

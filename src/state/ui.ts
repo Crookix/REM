@@ -26,14 +26,15 @@ export const saisieLabel = (r: Role) => (r === 'manager' ? 'Mes propositions' : 
  * Navigation propre à chaque profil : le manager prépare et annonce, le circuit (N+1, CODIR, Direction)
  * valide les dossiers d'équipe, les RH administrent. `dum` : membre du CODIR (isDum).
  */
-export function navFor(r: Role, dum = false): NavSection[] {
+export function navFor(r: Role, dum = false, equipes = false): NavSection[] {
   const camp: NavItem[] = [
     { id: 'accueil', l: 'Accueil' },
     { id: 'saisie', l: saisieLabel(r) },
   ];
   // membre du CODIR : sa seule rubrique des paramètres est une tâche de campagne
   if (dum) camp.push({ id: 'admin', l: 'Répartir les NR' });
-  if (r === 'manager') camp.push({ id: 'annonces', l: 'Annonces' });
+  // une personne qui manage aussi ses équipes (CODIR, chef de service) les annonce elle-même
+  if (r === 'manager' || equipes) camp.push({ id: 'annonces', l: 'Annonces' });
   const suivi: NavItem[] = [];
   if (r !== 'manager') suivi.push({ id: 'enveloppes', l: 'Suivi des enveloppes' });
   suivi.push({ id: 'bilan', l: bilanLabel });

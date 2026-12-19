@@ -1,5 +1,5 @@
 import { branches, changeScope, HomePath } from '../components/ScopePicker';
-import { selectedPath, locked, isDum, pendingFor, dossierValide, dumOwner, grps, repState, teamKey, TEAMS, refC, user as currentUser } from '../state/model';
+import { enSaisie, selectedPath, locked, isDum, pendingFor, dossierValide, dumOwner, grps, repState, teamKey, TEAMS, refC, user as currentUser } from '../state/model';
 import { useState, type ReactNode } from 'react';
 import { EnvStrip, Gauge, gaugeLabel, Meter } from '../components/Gauge';
 import { Dashboard, Kpi } from '../components/Dashboard';
@@ -719,6 +719,6 @@ function PilotageHome() {
 export function Accueil() {
   const u = user(), ids = scopeTeams();
   // Un manager garde son accueil d'équipe ; la vue de pilotage ne sert que s'il suit aussi d'autres équipes (délégation en lecture).
-  const mine = u.role === 'manager' && (ids.every((id) => myTeams(u).includes(id)) || !branches(ids).length);
+  const mine = u.role === 'manager' ? ids.every((id) => myTeams(u).includes(id)) || !branches(ids).length : enSaisie(u, ids);
   return mine ? <ManagerHome /> : <PilotageHome />;
 }

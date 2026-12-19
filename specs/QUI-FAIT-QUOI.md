@@ -66,7 +66,7 @@ flowchart LR
   HL --> RL
 ```
 
-Une personne peut cumuler plusieurs habilitations. Elle choisit alors son **rôle actif** dans le menu de son profil, et l'application suit ce seul rôle. Les habilitations CODIR d'une même personne sur plusieurs directions ne forment qu'un rôle, qui porte toutes ses directions (RG-151). En simulation, la liste des profils ne montre une personne qu'une fois ; le menu de son profil propose aussi « Rôle actif » quand elle a plusieurs fonctions.
+Une personne peut cumuler plusieurs habilitations. Elle choisit alors son **rôle actif** dans le menu de son profil, et l'application suit ce seul rôle. Exception (Adri, 19 déc. 2026, RG-151) : une personne est identifiée par son NNI et ses fonctions de terrain (CODIR de plusieurs directions, chef de service, manager de petites équipes, saisie sur un périmètre) forment **un seul profil**, sans rôle à choisir : elle valide sur ses directions et saisit sur les équipes qu'elle manage, en choisissant seulement les équipes affichées. Le choix de profil ne reste que si elle cumule aussi RH, Direction ou Vue.
 
 ### Ce que contrôle le serveur, et ce que contrôle le navigateur
 

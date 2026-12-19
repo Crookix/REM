@@ -108,7 +108,7 @@ function Line({ e, list, own }: { e: Employee; list: string[]; own: boolean }) {
 export function Annonces() {
   const u = user(),
     c = camp(),
-    own = u.role === 'manager',
+    own = myTeams(u).length > 0,
     ts = own ? myTeams(u).filter(t=>scopeTeams().includes(t)) : scopeTeams(),
     emps = E.filter((e) => ts.includes(e.team)).sort((a, b) => a.nom.localeCompare(b.nom)),
     list = emps.map((e) => e.nni);

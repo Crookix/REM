@@ -6,7 +6,7 @@
  */
 import type { RoleHab, Habilitation, LigneJournal } from '../domain/types';
 export type { RoleHab, Habilitation, LigneJournal } from '../domain/types';
-import { dumOwner, EMP, equipesDeSection, grps, isDum, nomPersonne, profilsDe, supervisorId, syncChef, syncDirection, syncDumOwner, TEAM, TEAMS, USERS, user, S, save } from './model';
+import { dumOwner, EMP, equipesDeSection, grps, isDum, nniProfil, supervisorId, syncChef, syncDirection, syncDumOwner, TEAM, TEAMS, USERS, user, S, save } from './model';
 import { connecte, session, DEMO_PUBLIQUE } from './session';
 
 export interface EtatHabilitations {
@@ -86,9 +86,9 @@ function demoInitiale(): EtatHabilitations {
     }
     if (u.perim) equipe = u.perim;
     const role: RoleHab = u.admin ? 'admin' : u.perim && u.role === 'manager' ? 'saisie' : u.role;
-    // une même personne (même nom) garde un seul NNI pour tous ses périmètres
-    const cle = profilsDe(u).length > 1 ? nomPersonne(u.nom) : u.id;
-    if (!nni.has(cle)) nni.set(cle, 'DEMO' + String(i + 1).padStart(2, '0'));
+    // une même personne garde son NNI pour tous ses périmètres
+    const cle = nniProfil(u) || u.id;
+    if (!nni.has(cle)) nni.set(cle, nniProfil(u) || 'DEMO' + String(i + 1).padStart(2, '0'));
     const base = { nni: nni.get(cle)!, nom: u.nom, role, maj_le: t, maj_par: null };
     // membre du CODIR de plusieurs directions : une habilitation par direction
     const dirs = u.role === 'dir' && isDum(u) ? grps().filter((g) => dumOwner(g) === u.id) : [];
@@ -180,7 +180,8 @@ function syncCodir(h: { nni: string; role: RoleHab; equipe: string | null; nom: 
   if (h.role === 'dir' && !h.equipe) return syncDirection(h.nni, nom);
   if (h.role === 'mdm' && h.equipe && equipesDeSection(h.equipe).length) return syncChef(h.equipe, h.nni, nom);
   if (h.role !== 'dir' || !h.equipe || !grps().includes(h.equipe)) return;
-  syncDumOwner(h.equipe, nom);
+  // NNI fictif d'un profil de démonstration : le poste garde seulement le nom
+  syncDumOwner(h.equipe, nom, /^DEMO\d+$/.test(h.nni) ? undefined : h.nni);
 }
 
 export async function ajouter(s: Saisie, e: EtatHabilitations): Promise<void> {

@@ -25,6 +25,8 @@ export interface Team {
   pathCode?: string;
   parentCode?: string;
   mgr: string;
+  /** NNI du manager, lu dans la colonne « Manager-NNI » de l'extraction. */
+  mgrNni?: string;
 }
 
 export interface User {
@@ -39,6 +41,10 @@ export interface User {
    * en lecture seule pour le rôle lecteur, en saisie pour un manager (« Saisie sur un périmètre »).
    */
   perim?: string;
+  /** NNI de la personne : un même NNI = une même personne, quel que soit le nombre de ses périmètres. */
+  nni?: string;
+  /** Équipes où la personne saisit comme manager, en plus de son rôle (habilitations du serveur). */
+  equipes?: string[];
 }
 
 /** Une ligne d'historique : [année, libellé]. */
@@ -292,6 +298,8 @@ export interface OrgOverrides {
   tm?: Record<string, string>;
   /** équipe -> nom du manager */
   mg?: Record<string, string>;
+  /** équipe -> NNI du manager choisi (avec mg) */
+  mgNni?: Record<string, string>;
   /** direction (DUM) -> id du membre du CODIR responsable */
   dum?: Record<string, string>;
   /** direction -> nom du responsable (texte libre) */
