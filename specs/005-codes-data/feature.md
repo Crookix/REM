@@ -31,7 +31,7 @@ Le fichier source (« Outil Reconnaissance », classeur Excel avec macros) conti
 
 - *[Décidé]* Lecture de la colonne, profils pré-créés par combinaison dispositif × autonomie, règle de profil « dispositif + autonomie » (RG-152).
 - *[Choix de Claude]* Le code fait foi sur la colonne « Dispositif de RVI » ; forfait jours : colonne forfait, puis code, puis collège.
-- *[Choix de Claude, question posée à Adri]* Blocages appliqués dans la même PR (RG-153) ; à retirer si Adri préfère de simples signalements.
+- *[Décidé]* Blocages appliqués dans la même PR (RG-153), confirmé par Adri le 19 déc.
 
 ## Fonctionnalités du fichier absentes de REM (à arbitrer)
 
