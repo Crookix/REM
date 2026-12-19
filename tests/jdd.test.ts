@@ -97,6 +97,6 @@ describe('JDD des salariés hors forfait jours', () => {
     const m = Object.values(M.S.m).find((x) => x.t === 'jd' && x.st === 'validee')!;
     const txt = M.exportTxt('si');
     expect(txt).toContain(`${m.nni};`);
-    expect(txt).toContain(`;JDD;${M.jddEur(m.nni, +m.val)}`);
+    expect(txt).toContain(`;9Z14;${M.jddEur(m.nni, +m.val)}`);
   });
 });

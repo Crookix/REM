@@ -283,6 +283,7 @@ export function parseSheet(rows: Cell[][], inGrid: (nr: number) => boolean): Par
       maj: lireMajoration(g(r, 'maj')),
       uniteCode: s(r, 'uniteCode').toUpperCase(),
       lmal: xdate(g(r, 'lmal')),
+      dnr: xdate(g(r, 'last')),
       ...(codeDataPropre(g(r, 'code')) ? { code: codeDataPropre(g(r, 'code')) } : {}),
     });
   });

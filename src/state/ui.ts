@@ -80,6 +80,7 @@ export type AdminTab =
   | 'delegations'
   | 'droits'
   | 'codes'
+  | 'editions'
   | 'historique';
 export type SaisieTab = 'av' | 'pr';
 /** Filtre « Alertes » du tableau : toutes les situations, alerte RH à traiter, ancienneté à surveiller. */
@@ -193,6 +194,7 @@ export const ADMIN_SLUG: Record<AdminTab, string> = {
   delegations: 'delegations',
   droits: 'droits',
   codes: 'codes',
+  editions: 'bordereaux',
   historique: 'historique',
 };
 export const adminHash = (k: AdminTab) => 'admin/' + ADMIN_SLUG[k];

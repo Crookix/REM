@@ -20,11 +20,11 @@ const noop = () => {};
 describe('règles par type de mesure', () => {
   it('reprend par défaut les règles historiques', () => {
     expect(M.camp().regles).toBeUndefined();
-    expect(M.regleOf('NR avt choix')).toMatchObject({ date: 'libre', saisie: false, env: true, code: 'AVC' });
+    expect(M.regleOf('NR avt choix')).toMatchObject({ date: 'libre', saisie: false, env: true, code: 'N03' });
     expect(M.regleOf('NR mobilité')).toMatchObject({ date: 'mois', saisie: true });
-    expect(M.regleOf('GF ADP')).toMatchObject({ date: 'mois', saisie: true, code: 'REC' });
+    expect(M.regleOf('GF ADP')).toMatchObject({ date: 'mois', saisie: true, code: 'G22' });
     expect(M.regleOf('AI Reconnaissance')).toMatchObject({ date: 'imposee', jour: '01-01' });
-    expect(M.regleOf('jd')).toMatchObject({ env: true, code: 'JDD' });
+    expect(M.regleOf('jd')).toMatchObject({ env: true, code: '9Z14' });
   });
   it('applique une date imposée réglée par les RH, aux nouvelles mesures comme aux mesures en cours', () => {
     M.setUser('sf');

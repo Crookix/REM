@@ -3276,6 +3276,15 @@
   }
 
   /* ---------- analyses du bilan (spec 005, B6) */
+  .ed-nom {
+    min-width: 14rem;
+  }
+  .ed-act {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    justify-content: flex-end;
+  }
   .ana-cols {
     margin-top: var(--s5);
   }

@@ -10,6 +10,7 @@ import { Codir } from './admin/Codir';
 import { Delegations } from './admin/Delegations';
 import { Donnees } from './admin/Donnees';
 import { Droits } from './admin/Droits';
+import { Editions } from './admin/Editions';
 import { EnvAdmin } from './admin/EnvAdmin';
 import { Profils } from './admin/Profils';
 import { Historique } from './admin/Historique';
@@ -40,6 +41,11 @@ const TABS: Record<AdminTab, { l: string; d: string; P: () => React.ReactNode }>
   codir: { l: 'CODIR', d: 'Responsable de chaque direction : valide et répartit les NR.', P: Codir },
   delegations: { l: 'Délégations', d: 'Qui voit quoi, et les délégations de saisie.', P: Delegations },
   droits: { l: 'Droits', d: 'Qui peut faire quoi dans l’application.', P: Droits },
+  editions: {
+    l: 'Bordereaux et faits générateurs',
+    d: 'Bordereaux des CSP par date de session et fichiers numérotés pour le SI de paie (ACR, ACRNS, EVIC, JDD).',
+    P: Editions,
+  },
   codes: { l: 'Codes d’export', d: 'Codes transmis aux SI de paie pour chaque mesure.', P: Codes },
   historique: { l: 'Historique', d: 'Tous les changements de paramétrage de la campagne.', P: Historique },
 };
@@ -47,7 +53,7 @@ export const ADMIN_GROUPS: { title: string; description: string; keys: AdminTab[
   {
     title: 'Campagne',
     description: 'Fixez les échéances, les règles des mesures salariales et les seuils d’alerte.',
-    keys: ['campagne', 'mesures', 'alertes'],
+    keys: ['campagne', 'mesures', 'alertes', 'editions'],
   },
   {
     title: 'Budget',
