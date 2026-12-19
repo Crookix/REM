@@ -20,6 +20,7 @@ import {
   refC,
   renameProfil,
   S,
+  SANS_RVI,
   sansProfil,
   setDisp,
   setProfilEmp,
@@ -158,6 +159,12 @@ const COLLEGES: [string, string][] = [
   ['', 'Tous'],
   ['cadre', 'Cadres'],
   ['em', 'Exécution-maîtrise'],
+];
+const AUTONOMIES: [string, string][] = [
+  ['', 'Indifférente'],
+  ['pvpa', 'PVPA'],
+  ['jdd', 'JDD'],
+  ['aucune', 'Aucune'],
 ];
 const FORFAITS: [string, string][] = [
   ['', 'Indifférent'],
@@ -315,6 +322,7 @@ function CarteProfil({ p, i, n, ok }: { p: Profil; i: number; n: number; ok: boo
           {i + 1}. {p.nom}
           <span className="text-note">
             {nb} salarié{s(nb)} rattaché{s(nb)}
+            {p.data && ' · créé d’après les codes DATA'}
           </span>
         </h3>
         {ok && (
@@ -378,6 +386,17 @@ function CarteProfil({ p, i, n, ok }: { p: Profil; i: number; n: number; ok: boo
             {dispositifsRVI().map((d) => (
               <option key={d} value={d}>
                 {d}
+              </option>
+            ))}
+            <option value={SANS_RVI}>Sans RVI</option>
+          </select>
+        </label>
+        <label className="field" htmlFor={id('au')}>
+          Autonomie du code DATA
+          <select id={id('au')} value={p.regle.autonomie || ''} disabled={!ok} onChange={(e) => set('autonomie', (e.target.value || undefined) as RegleProfil['autonomie'])}>
+            {AUTONOMIES.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
               </option>
             ))}
           </select>

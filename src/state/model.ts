@@ -32,6 +32,7 @@ import {
   type TrancheAge,
 } from '../domain/referentiel';
 import { pretty } from '../domain/importRH';
+import { decodeData, nomProfilCode, primesDuCode, signalementsData, type Autonomie, type CodeData } from '../domain/codeData';
 import { buildTree, cascade, findNode, type Cascade, type RNode } from '../domain/repartition';
 import type {
   AppState,
@@ -352,6 +353,17 @@ export const nrCost = () => {
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
 };
 
+/**
+ * Code DATA fictif d'un salarié de démonstration : au forfait jours RPC et PVPA, sinon RPEM et JDD, rien pour un non statutaire ;
+ * NR des trois dernières années d'après l'historique ; aucun indicateur particulier.
+ */
+function codeDemo(e: Employee): string {
+  const fj = e.ns || e.gf >= 12;
+  const nr3 = e.hist
+    .filter(([y]) => +y >= AD - 2)
+    .reduce((n, [, t]) => n + (+(t.match(/^\+(\d+) NR/)?.[1] || 0)), 0);
+  return `OO${e.ns ? 'N0' : fj ? '42' : '21'}N1${e.ns ? '3' : '1'}02${Math.min(5, nr3)}NNNNNNN`;
+}
 function buildDemo(): { E: Employee[]; T: Team[]; U: User[]; ENT: string } {
   const emps: Employee[] = EMPLOYEES_DEMO.map((d) => ({ ...d, hist: d.hist.map((h) => [...h]) as Employee['hist'], ech: 4 }));
   // échelon et historique dépendent de l'âge et de la grille
@@ -366,6 +378,7 @@ function buildDemo(): { E: Employee[]; T: Team[]; U: User[]; ENT: string } {
       return m ? [y, `+${m[1]} NR (NR ${lvl(+m[2], -m[1])} à ${m[2]})`] : [y, t];
     });
     if (!e.ns) e.fixe = Math.round(sal(e.nr, e.ech) * kSal(e));
+    e.code = codeDemo(e);
   });
   return {
     E: emps,
@@ -736,6 +749,9 @@ function forfaitBase(nni: string): boolean {
   const e = EMP[nni];
   if (!e) return true;
   if (e.fj != null) return e.fj;
+  // code DATA, position 4 : PVPA = forfait jours, JDD = hors forfait
+  const a = dataOf(nni)?.autonomie;
+  if (a === 'pvpa' || a === 'jdd') return a === 'pvpa';
   const c = (e.college || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   if (c) return c.startsWith('cadre');
   return e.ns || e.gf >= 12;
@@ -743,7 +759,8 @@ function forfaitBase(nni: string): boolean {
 /** Libellé du forfait jours hors correction RH, avec sa source. */
 export function forfaitSrc(nni: string): string {
   const e = EMP[nni];
-  const src = e?.fj != null ? '' : e?.college ? `, collège ${e.college}` : ', estimé';
+  const a = dataOf(nni)?.autonomie;
+  const src = e?.fj != null ? '' : a === 'pvpa' || a === 'jdd' ? ', code DATA' : e?.college ? `, collège ${e.college}` : ', estimé';
   return (forfaitBase(nni) ? 'forfait jours' : 'hors forfait') + src;
 }
 /** Les JDD ne concernent que les salariés qui ne sont pas au forfait jours, sauf si la règle des JDD les ouvre à tous. */
@@ -835,6 +852,8 @@ export function canEdit(nni: string, t: MType) {
   // la réserve CODIR est attribuée directement : elle reste modifiable par la Direction et les RH
   if (t === 'rs') return canRes() && !EMP[nni].ns;
   if (m && m.st === 'validee') return false;
+  // code DATA (RG-153) : une mesure interdite ne peut plus qu'être retirée
+  if (bloqueData(nni, t) && !(m && m.val)) return false;
   // primes : seules celles du profil ; une prime déjà saisie hors profil reste visible et peut être retirée
   if ((t === 'pp' || t === 'pe' || t === 'jd') && !primeOk(nni, t) && !(m && m.val)) return false;
   if (myTeams(u).includes(EMP[nni].team))
@@ -1192,7 +1211,7 @@ export function commitParametres(file: string, l: LectureParametres): boolean {
 
 /** Dispositifs de RVI du référentiel (hors PVPA), complétés par ceux rencontrés dans l'extraction. */
 export const dispositifsRVI = () =>
-  [...new Set([...Object.keys(refC().disp).filter((d) => d !== PVPA), ...E.map((x) => x.rvid || '').filter(Boolean)])].sort();
+  [...new Set([...Object.keys(refC().disp).filter((d) => d !== PVPA), ...E.map((x) => rviEff(x)).filter(Boolean)])].sort();
 /** Taux d'enveloppe de RVI par dispositif : le taux réglementaire du référentiel. */
 export const RVI_TAUX: Record<string, number> = Object.fromEntries(
   Object.entries(REF_DEF.disp).filter(([d]) => d !== PVPA).map(([d, x]) => [d, x.taux]),
@@ -1221,6 +1240,71 @@ export const PROFILS_DEMO = (): Profil[] => [
   { id: 'p-em', nom: 'Exécution-maîtrise', regle: { statut: 'st', fj: false }, primes: ['RPEM', PVPA, JDD], demo: true },
 ];
 export const profils = (): Profil[] => S?.profils || [];
+
+/* ---------- codification DATA de l'extraction ---------- */
+
+/** Code DATA décodé d'un salarié (null sans code de 17 caractères). */
+export const dataOf = (nni: string): CodeData | null => decodeData(EMP[nni]?.code);
+/** Valeur « sans RVI » du critère dispositif d'un profil. */
+export const SANS_RVI = 'AUCUN';
+/** Dispositif de RVI d'un salarié d'après l'extraction : position 3 du code DATA, sinon la colonne « Dispositif de RVI ». */
+export function rviEff(e: Employee): string {
+  const d = decodeData(e.code)?.rvi;
+  if (d != null) return d;
+  const x = (e.rvid || '').trim();
+  return /^non\s*[ée]ligible$|^aucun/i.test(x) ? '' : x;
+}
+/** Autonomie d'un salarié (position 4 du code DATA) ; null sans code. */
+export const autonomieOf = (e: Employee): Autonomie | null => decodeData(e.code)?.autonomie ?? null;
+/**
+ * Pourquoi le code DATA interdit cette mesure au salarié (RG-153), ou null : parti ou blanchi, rien ;
+ * position 2 à N, ni NR, ni GF, ni augmentation ; longue maladie O1, ni RVI ni PVPA ; position 13, aucune prime.
+ */
+export function bloqueData(nni: string, t: MType): string | null {
+  const d = dataOf(nni);
+  if (!d) return null;
+  if (d.parti) return 'salarié parti ou blanchi';
+  if (!d.mesures && (t === 'nr' || t === 'gf' || t === 'ai' || t === 'rs')) return 'non éligible aux mesures salariales';
+  if (d.primesNeutres && (t === 'pp' || t === 'pe' || t === 'jd')) return 'RVI, JDD et PVPA neutralisés';
+  if (d.lmNeutre && (t === 'pp' || t === 'pe')) return 'longue maladie : RVI et PVPA neutralisées';
+  return null;
+}
+/**
+ * Profils pré-créés à l'import d'après les codes DATA (RG-152) : un par couple dispositif de RVI et autonomie trouvé
+ * dans le fichier, primes déjà cochées. Un profil qui a déjà la même règle n'est pas recréé.
+ */
+function creerProfilsData(emps: { code?: string }[]): string[] {
+  const D = refC().disp,
+    vus = new Map<string, { rvi: string; aut: Autonomie }>();
+  emps.forEach((x) => {
+    const d = decodeData(x.code);
+    if (!d || d.rvi == null || !d.autonomie) return;
+    vus.set(`${d.rvi}|${d.autonomie}`, { rvi: d.rvi, aut: d.autonomie });
+  });
+  const crees: string[] = [];
+  const l = profils().map((p) => ({ ...p, regle: { ...p.regle }, primes: [...p.primes] }));
+  [...vus.values()]
+    .sort((a, b) => (a.rvi || 'ZZ').localeCompare(b.rvi || 'ZZ') || a.aut.localeCompare(b.aut))
+    .forEach(({ rvi, aut }) => {
+      const rv = rvi || SANS_RVI;
+      const meme = l.some((p) => {
+        const k = Object.keys(p.regle).filter((x) => p.regle[x as keyof RegleProfil] != null);
+        return k.length === 2 && p.regle.rvid === rv && p.regle.autonomie === aut;
+      });
+      if (meme) return;
+      const nom = nomProfilCode(rvi, aut);
+      l.push({
+        id: `p-data-${rvi || 'sans'}-${aut}`.toLowerCase(),
+        nom,
+        regle: { rvid: rv, autonomie: aut },
+        primes: primesDuCode(rvi, aut).filter((d) => d === JDD || D[d]),
+        data: true,
+      });
+      crees.push(nom);
+    });
+  if (crees.length) S.profils = l;
+  return crees;
+}
 const sansAccent = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** Le salarié répond-il à la règle d'un profil ? Chaque critère renseigné doit correspondre (RG-142). */
 export function regleOk(e: Employee, r: RegleProfil): boolean {
@@ -1230,7 +1314,8 @@ export function regleOk(e: Employee, r: RegleProfil): boolean {
     const c = e.college ? sansAccent(e.college).startsWith('cadre') : forfait(e.nni);
     if ((r.college === 'cadre') !== c) return false;
   }
-  if (r.rvid && sansAccent(e.rvid || '') !== sansAccent(r.rvid)) return false;
+  if (r.rvid && sansAccent(rviEff(e)) !== (r.rvid === SANS_RVI ? '' : sansAccent(r.rvid))) return false;
+  if (r.autonomie && autonomieOf(e) !== r.autonomie) return false;
   return true;
 }
 /** Profil d'un salarié : la correction des RH, sinon le premier profil dont la règle correspond (RG-142). */
@@ -1256,7 +1341,7 @@ export const primeRVI = (nni: string) => primeEnv(nni, 'rvi');
 /** Prime de l'enveloppe PVPA du salarié selon son profil. */
 export const primePV = (nni: string) => primeEnv(nni, 'pvpa');
 /** Dispositif de RVI d'un salarié : celui de son profil, qui fait foi, sinon celui de l'extraction. */
-export const dispRVI = (nni: string) => (profilOf(nni) ? primeRVI(nni) : EMP[nni]?.rvid || '');
+export const dispRVI = (nni: string) => (profilOf(nni) ? primeRVI(nni) : EMP[nni] ? rviEff(EMP[nni]) : '');
 /** Le manager peut-il proposer cette prime au salarié ? Seules les primes de son profil (RG-143). */
 export function primeOk(nni: string, t: MType): boolean {
   if (t === 'pp') return !!primeRVI(nni);
@@ -1419,12 +1504,14 @@ export function motifsRH(nni: string): string[] {
     if (basSalaire(nni)) out.push('Bas salaire');
   }
   if (e.lmal) out.push(`Long malade (depuis le ${fD(e.lmal)})`);
+  out.push(...signalementsData(dataOf(nni)).filter((x) => !(e.lmal && x.startsWith('Longue maladie (code'))));
   // profils de primes (RG-143)
   const p = profilOf(nni);
   if (!p) out.push('Sans profil de primes');
   else {
     const d = primeRVI(nni);
-    if (d && e.rvid && sansAccent(e.rvid) !== sansAccent(d)) out.push(`Dispositif ${d} du profil, ${e.rvid} dans l’extraction`);
+    const x = rviEff(e);
+    if (d && x && sansAccent(x) !== sansAccent(d)) out.push(`Dispositif ${d} du profil, ${x} dans l’extraction`);
   }
   const hors = (['pp', 'pe', 'jd'] as MType[]).filter((t) => vc(nni, t) && !primeOk(nni, t));
   if (hors.length) out.push(`Prime hors profil : ${hors.map((t) => (t === 'jd' ? 'JDD' : TYPES[t].lib)).join(', ')}`);
@@ -2066,6 +2153,11 @@ export function setVal(nni: string, t: MType, v: number | boolean, notify: Notif
     notify(hb);
     return false;
   }
+  const bd = v ? bloqueData(nni, t) : null;
+  if (bd) {
+    notify(`${EMP[nni].nom} : ${bd} (code DATA), seule la suppression est possible.`);
+    return false;
+  }
   // prime hors du profil du salarié : on peut seulement la retirer (RG-143)
   if (v && (t === 'pp' || t === 'pe' || t === 'jd') && !primeOk(nni, t)) {
     notify(`${t === 'jd' ? 'JDD' : primeLib(nni, t)} hors du profil de ${EMP[nni].nom} : seule la suppression est possible.`);
@@ -2625,7 +2717,7 @@ export function setTauxDef(t: 'pp' | 'pe' | 'ppDisp', v: number | boolean) {
 }
 /** Salariés à qui le pré-remplissage d'une prime peut s'appliquer : prime de leur profil, pas encore saisie, équipe non verrouillée. */
 export const aPreremplir = (t: 'pp' | 'pe') =>
-  E.filter((e) => !gm(e.nni, t) && primeOk(e.nni, t) && !locked(e.team) && tauxDefaut(e.nni, t) > 0);
+  E.filter((e) => !gm(e.nni, t) && primeOk(e.nni, t) && !bloqueData(e.nni, t) && !locked(e.team) && tauxDefaut(e.nni, t) > 0);
 /** Primes pré-remplies que le manager n'a pas encore ajustées. */
 export const preremplies = (t: 'pp' | 'pe') =>
   Object.values(S.m).filter((m) => m.t === t && m.def && m.st === 'brouillon' && EMP[m.nni]);
@@ -3478,6 +3570,8 @@ export function commitImport(file: string, sheet: string, res: ImportRes) {
   }
   // aucun profil n'est livré en entreprise : les profils fictifs de la démo partent au premier import
   S.profils = profils().filter((p) => !p.demo);
+  // profils déduits des codes DATA du fichier, primes cochées (RG-152)
+  const profilsCrees = creerProfilsData(res.emps);
   S.camps.forEach((c) => {
     delete c.reviews; delete c.supervisors; delete c.director;
     if (!reimport) { delete c.nrGroups; delete c.primeSplit; delete c.rep; }
@@ -3518,6 +3612,7 @@ export function commitImport(file: string, sheet: string, res: ImportRes) {
   applyImport();
   const pbOrg = [...appliquerManagers(res.mgrs || []), ...appliquerOrganisation(res.resp || [])];
   if (pbOrg.length) S.imp.pb = [...S.imp.pb, ...pbOrg];
+  if (profilsCrees.length) trace(`Profils · créés d’après les codes DATA : ${profilsCrees.join(', ')}`);
   applyCamp();
   S.user = 'ig';
   fixeIdentite?.();

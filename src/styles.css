@@ -2492,6 +2492,7 @@
   .kv dd {
     margin: 0;
     font-weight: 600;
+    overflow-wrap: anywhere;
   }
 
   /* projection de l'année dans la fiche */

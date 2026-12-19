@@ -105,6 +105,8 @@ export interface Employee {
   uniteCode?: string;
   /** Date de début de longue maladie (aaaa-mm-jj). */
   lmal?: string | null;
+  /** Codification DATA de l'extraction (17 caractères), décodée par src/domain/codeData.ts. */
+  code?: string;
 }
 
 export interface LogEntry {
@@ -391,9 +393,11 @@ export interface RegleProfil {
   college?: 'cadre' | 'em';
   /** Au forfait jours (true) ou non (false). */
   fj?: boolean;
-  /** Dispositif de RVI de l'extraction. */
+  /** Dispositif de RVI : celui du code DATA (position 3), sinon celui de l'extraction ; « AUCUN » : sans RVI. */
   rvid?: string;
   statut?: 'st' | 'ns';
+  /** Autonomie du code DATA (position 4) : PVPA, JDD ou aucune. */
+  autonomie?: 'aucune' | 'jdd' | 'pvpa';
 }
 /** Profil de primes : les primes du catalogue (et « JDD ») auxquelles il donne droit. */
 export interface Profil {
@@ -403,6 +407,8 @@ export interface Profil {
   primes: string[];
   /** Profil fictif de la démonstration, retiré au premier import RH. */
   demo?: boolean;
+  /** Profil créé à l'import d'après les codes DATA du fichier RH. */
+  data?: boolean;
 }
 
 export interface EnvTotals {

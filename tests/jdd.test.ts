@@ -22,8 +22,9 @@ const noop = () => {};
 describe('JDD des salariés hors forfait jours', () => {
   it('déduit le forfait jours de l’extraction, sinon du collège', () => {
     const e = M.E.find((x) => !x.ns)!;
-    const keep = { fj: e.fj, college: e.college };
+    const keep = { fj: e.fj, college: e.college, code: e.code };
     e.fj = undefined;
+    delete e.code;
     e.college = 'Cadre';
     expect(M.forfait(e.nni)).toBe(true);
     expect(M.jddOk(e.nni)).toBe(false);

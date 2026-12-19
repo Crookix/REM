@@ -1,4 +1,5 @@
-import { cspOf, curseurPrime, kSal, motifsRH, trancheEmp, voitMotifs, locked, disp, jddEur, jddJour, jddOk, libVerif, saisirMontant, verifMontant } from '../state/model';
+import { autonomieOf, cspOf, curseurPrime, kSal, motifsRH, trancheEmp, voitMotifs, locked, disp, jddEur, jddJour, jddOk, libVerif, saisirMontant, verifMontant } from '../state/model';
+import { AUTONOMIE_LIB } from '../domain/codeData';
 import { useEffect, useRef } from 'react';
 import { canProf, dateBloquee, dateNote, primeLib, primeOk, primesOf, profilCorrige, profilOf, profils, setProfilEmp } from '../state/model';
 import { libPrime } from '../domain/referentiel';
@@ -207,6 +208,8 @@ function FicheRH({ e }: { e: Employee }) {
       ['Temps de travail', e.coeff && e.coeff !== 1 ? pc(e.coeff) : null],
       ['Forfait jours', e.fj == null ? null : e.fj ? 'Oui' : 'Non'],
       ['Dispositif de RVI', e.rvid],
+      ['Autonomie', autonomieOf(e) ? AUTONOMIE_LIB[autonomieOf(e)!] : null],
+      ['Code DATA', rh ? e.code : null],
       ['RVI A-1', e.rvim != null ? fE(e.rvim) + (e.rvit != null ? ' (' + pc(e.rvit) + ')' : '') : null],
       ['PVPA A-1', e.pvm != null ? fE(e.pvm) + (e.pvt != null ? ' (' + pc(e.pvt) + ')' : '') : null],
       ['Absences', e.abs],

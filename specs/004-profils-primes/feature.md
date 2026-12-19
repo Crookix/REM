@@ -2,7 +2,7 @@
 
 **Dossier** : `specs/004-profils-primes`
 **Créée le** : 18 décembre 2026
-**Statut** : spec et points tranchés le 18 déc. (PR 57), codée le 18 déc. (lot 2, PR à valider)
+**Statut** : spec et points tranchés le 18 déc. (PR 57), codée le 18 déc. (lot 2, PR à valider). Le 19 déc., Adri demande de pré-créer les profils d'après la codification DATA : voir la [spec 005](../005-codes-data/feature.md)
 **Demande de Clara (18 déc. 2026)** : « Enlève prime performance et exceptionnelle, j'ai tous ces dispositifs. Il faut que les RH puissent cocher, ajouter les primes avec les taux (exemple PVPA). » Puis : « Chaque profil de salarié a le droit à des primes. Les RH doivent pouvoir créer un profil, exemple Cadre au forfait jours, et sélectionner à quelle prime il a le droit (ex. RPC et PVPA), un autre profil Cadre 99 (RPEM et PVPA ou JDD). C'est presque une nouvelle fonctionnalité, et on pourrait enlever les exceptions. »
 
 Elle complète la [spec 003](../003-referentiel-parametres/feature.md) : la liste des primes et leurs taux viennent du fichier Paramètre (tableau `Tx_RVI`). Les mentions *[Existant]*, *[Décidé]* et *[À valider]* distinguent ce que fait le code, ce que Clara a tranché et les hypothèses.
