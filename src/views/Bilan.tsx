@@ -3,6 +3,7 @@ import { fD, fE, fP } from '../domain/format';
 import { HomePath, LevelName, levelHead, levelRows } from '../components/ScopePicker';
 import { selectedPath, TYPES, S, bilanData, masseProj, parTranche, snb, snbEffet, scopeEmps, scopeTeams, voitMotifs, Y } from '../state/model';
 import { bilanLabel, openFiche } from '../state/ui';
+import { Analyses } from './Analyses';
 
 export function Bilan() {
   return <Report key={S.user + '/' + S.cur} />;
@@ -130,6 +131,7 @@ function Report() {
       </div>
       <MasseProj team={team} validated={status === 'validee'} />
       {voitMotifs() && <ParTranche />}
+      <Analyses emps={employees} />
       <section className="sec">
         <h2>Fiche individuelle</h2>
         <div className="out">

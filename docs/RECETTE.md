@@ -347,3 +347,15 @@ Build entreprise servi en local, profil RH, fiche d'un salarié de la démonstra
 - Tests unitaires : `tests/intercomparaison.test.ts` (6 tests : lecture de la table et des macro-emplois ICH, clé, table importée et échantillon masqué sous 10, macro-emploi ICH, table fictive de démo puis échantillon de l'unité, position). 263 tests passés, build passé.
 - `tests/recette-lot7.py` : 10 sur 12, mêmes deux échecs déjà présents.
 - Non vérifié : vraie table EDF SA (non versionnée) ; profil manager (même composant, pas de droit particulier).
+
+## Analyses du bilan (19 décembre 2026)
+
+Build entreprise servi en local, données de démonstration (fictives), profils RH et manager, 1 366 et 390 px, thème clair.
+
+- Profil RH, « Bilans et analyses » : sections « Fréquence des NR sur 3 ans (2025 à 2027) », « Taux de promotion 2027 », « Bénéficiaires par nombre de NR », « RVI par plage M3E » (sélecteur RPC / RPEM) et « JDD par plage M3E et par sexe » sous les sections existantes. Fréquence : 29 salariés de la population de référence, lignes au-delà du dernier nombre de NR atteint retirées. Promotion : 4 changements de GF sur 26, 15,4 %.
+- RVI : avec des montants fictifs posés sur les 15 RVI de la démonstration, RPEM montre les boîtes à moustaches des plages F, G, H et du total, la répartition par tranche de 1 % en part des bénéficiaires de chaque plage, puis les taux mini, moyen, maxi et l'écart-type par plage et par sexe. Sans RVI attribuée : « Aucune RPEM attribuée pour l'instant ».
+- Profil manager : mêmes sections, limitées à son équipe. Aucun débordement horizontal de la page à 390 px (les tableaux défilent dans leur cadre). Aucune erreur JavaScript.
+- Correction pendant la recette : les identifiants des titres sont réécrits par l'application, les sections sont repérées par `data-ana` ; marge ajoutée au-dessus des tableaux par collège ; « Plus de 4 NR » raccourci en « 5 NR et + ».
+- Tests unitaires : `tests/analyses.test.ts` (10 tests : collège, population de référence, fréquence sur 3 ans, plafond 9 NR, taux de promotion, bénéficiaires par NR, tranches de taux, boîtes à moustaches, plage × sexe avec écart-type, JDD). 273 tests passés, build passé.
+- `tests/recette-lot7.py` : 10 sur 12, mêmes deux échecs déjà présents.
+- Non vérifié : extraction réelle (colonnes Collège et Plage M3E remplies, code DATA en position 10) ; thème sombre.

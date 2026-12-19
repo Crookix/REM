@@ -1501,7 +1501,7 @@ export interface Interco {
   apres: number;
 }
 /** Quantile d'une liste triée (interpolation linéaire, comme CENTILE d'Excel). */
-function quantile(v: number[], q: number): number {
+export function quantile(v: number[], q: number): number {
   if (!v.length) return 0;
   const i = (v.length - 1) * q,
     a = Math.floor(i);

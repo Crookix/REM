@@ -209,6 +209,7 @@ Le menu latéral et la liste « Rubrique » donnent accès aux mêmes écrans. L
 | Saisir une mesure bloquée par le code DATA (parti, non éligible, primes neutralisées, longue maladie) | — | — | — | — | — | — | — | — | personne ; une valeur déjà saisie peut seulement être retirée (RG-153) |
 | Voir le profil d'un salarié et ses primes | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | fiche salarié ; le manager ne voit et ne saisit que les primes du profil (RG-143) ; « Sans profil » signalé aux RH seulement |
 | Voir l'intercomparaison du salaire fixe d'un salarié (déciles de l'échantillon, position avant et après) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | fiche salarié ; statistiques agrégées, rien sous 10 salariés (RG-157) |
+| Voir les analyses (NR sur 3 ans, promotions, bénéficiaires par NR, RVI et JDD par plage et par sexe) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Suivi › Bilans et analyses, sur le périmètre affiché (RG-158) |
 | Importer la table d'intercomparaison et les macro-emplois ICH | ✅ | ✅ | — | — | — | — | — | — | Paramètres › Référentiels, avec le fichier Paramètre ; hors démo publique (RG-157) |
 
 ### 3.5 Enveloppes

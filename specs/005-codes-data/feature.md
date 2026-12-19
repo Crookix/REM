@@ -2,7 +2,7 @@
 
 **Dossier** : `specs/005-codes-data`
 **Créée le** : 19 décembre 2026
-**Statut** : lot 1 codé le 19 déc. (PR 71) ; lot 2 (B2, B11) codé le 19 déc. (PR 72) ; lot 3 (B5) codé le 19 déc. ; lots suivants à venir
+**Statut** : lot 1 codé le 19 déc. (PR 71) ; lot 2 (B2, B11) codé le 19 déc. (PR 72) ; lot 3 (B5) codé le 19 déc. (PR 73) ; lot 4 (B6) codé le 19 déc. ; lots suivants à venir
 **Demande d'Adri (19 déc. 2026)** : « voici le fichier initial, il faut intégrer (avec les codes DATA) les profils des salariés pour les prépositionner, et pré-créer les profils. Regarde la totalité de ce fichier car c'est celui-ci qu'on veut reproduire, propose-moi un plan si on a oublié des fonctionnalités. »
 
 Le fichier source (« Outil Reconnaissance », classeur Excel avec macros) contient des données réelles : il n'est pas versionné et rien n'en est recopié ici. Plan complet : [Claude Doc](https://claude.ai/artifact/YNHktqAo4wyysuKWJdMP4z). Cette demande remplace la décision du 18 déc. de la [spec 004](../004-profils-primes/feature.md) (« pas la codification DATA » dans les règles de profil, « aucun profil livré en entreprise »).
@@ -47,6 +47,12 @@ Le fichier source (« Outil Reconnaissance », classeur Excel avec macros) conti
 - *[Existant dans le fichier]* Zoom salarié : clé plage M3E (ou macro-emploi ICH) × tranche d'âge, case pour ignorer l'âge, table « Intercomparaison » EDF SA (onglet Graphiques : Code, Nb, D1, Q1, Med, Q3, D9), rien sous 10 salariés, salaire ETP avant et après attribution.
 - *[Choix de Claude]* Bloc repliable « Intercomparaison du salaire fixe » dans la fiche, visible de tous ; sans table importée, échantillon de l'unité ; table fictive dans la démo ; « après » = fixe au 31 décembre de la projection (échelon et SNB compris, comme l'augmentation cumulée du fichier) (RG-157).
 
+## Lot 4 (19 déc.) : B6, analyses
+
+- *[Décidé]* Adri (« Ok ensuite ? ») : lot suivant du plan, les analyses qui vont avec l'intercomparaison.
+- *[Existant dans le fichier]* Onglets Analyses et Graphiques : fréquence d'attribution des NR sur 3 ans (position 10 + NR de la campagne, population « O »), taux de promotion des attributions (NR des GF ÷ 2 ÷ effectif de référence), bénéficiaires par nombre de NR, différenciation des taux de RVI par tranche de 1 % et par plage, dispersion des montants (boîtes de Tukey), taux de RVI et JDD par plage × sexe. Priorités vide et P1 seulement.
+- *[Choix de Claude]* Sections ajoutées en bas de « Bilans et analyses », sur le périmètre affiché, visibles de tous les profils qui ont l'écran ; un sélecteur de dispositif pour la RVI ; NR stratégiques non comptés ; collège déduit du GF sans colonne Collège (12 et plus cadre, 8 à 11 maîtrise) ; le suivi du consommé par collège (haut de l'onglet Analyses) reste dans le suivi des enveloppes, il dépend de B4 (RG-158).
+
 ## Fonctionnalités du fichier absentes de REM (à arbitrer)
 
 - **B1** Blocages complets du code (au-delà du lot 1 : population de référence, détachement).
@@ -54,7 +60,7 @@ Le fichier source (« Outil Reconnaissance », classeur Excel avec macros) conti
 - **B3** Population de référence : seuls les salariés « O » comptent dans la masse des enveloppes.
 - **B4** Enveloppes par collège, taux notifié, NS harmonisés, bas salaires.
 - **B5** Intercomparaison : clé plage M3E × tranche d'âge de 5 ans, déciles (lot 3).
-- **B6** Analyses : NR sur 3 ans, promotions par collège, RVI par tranche de 1 % et par plage, boîtes à moustaches, plage × sexe.
+- **B6** Analyses : NR sur 3 ans, promotions par collège, RVI par tranche de 1 % et par plage, boîtes à moustaches, plage × sexe (lot 4 ; consommé par collège avec B4).
 - **B7** Bordereaux par CSP (exécution-maîtrise, cadres, cadres ICH).
 - **B8** Faits générateurs numérotés (ACR, ACRNS, EVIC, JDD).
 - **B9** Seconde ligne d'un salarié et ajout manuel d'un salarié.
