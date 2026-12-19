@@ -47,10 +47,19 @@ export async function importParametres(f: File, setMsg: (m: string, err?: boolea
   try {
     const sheets = await readWorkbook(await f.arrayBuffer());
     onglets = sheets.map((s) => s.name);
-    for (const s of sheets) {
-      const l = lireParametres(s.rows);
-      if (l && (!found || l.lus.length > found.l.lus.length)) found = { sheet: s.name, l };
-    }
+    const lues = sheets.map((s) => ({ sheet: s.name, l: lireParametres(s.rows) }));
+    for (const x of lues) if (x.l && (!found || x.l.lus.length > found.l.lus.length)) found = { sheet: x.sheet, l: x.l };
+    // l'intercomparaison est dans un autre onglet (Graphiques) : la reprendre là où elle est
+    const f0 = found;
+    if (f0)
+      (['interco', 'ich'] as const).forEach((k) => {
+        const lib = k === 'interco' ? 'Intercomparaison' : 'Macro-emplois ICH';
+        const o = !f0.l.ref[k] && lues.find((x) => x.l?.ref[k]);
+        if (!o) return;
+        (f0.l.ref as Record<string, unknown>)[k] = o.l!.ref[k];
+        f0.l.manquants = f0.l.manquants.filter((m) => m !== lib);
+        f0.l.lus.push(`${lib} (feuille « ${o.sheet} »)`);
+      });
   } catch (e) {
     return setMsg(`${f.name} : ${raisonIllisible(e)}`, true);
   }

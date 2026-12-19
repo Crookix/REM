@@ -24,9 +24,11 @@ import {
   envPrime,
   libPrime,
   MAJ0,
+  normEmploi,
   PVPA,
   ref0,
   trancheOf,
+  type IntercoStat,
   type LectureParametres,
   type Referentiel,
   type TrancheAge,
@@ -1197,6 +1199,8 @@ export function bilanParametres(l: LectureParametres): string[] {
   if (l.csp) out.push(`Unités et CSP : ${new Set([...Object.keys(l.csp.em), ...Object.keys(l.csp.cadre)]).size} unités.`);
   if (l.motifs) out.push(`Motifs d’anomalie : ${l.motifs.length}.`);
   if (l.tutos) out.push(`Liens d’aide : ${l.tutos.length}.`);
+  if (l.interco) out.push(`Intercomparaison des salaires : ${Object.keys(l.interco).length} profils (plage M3E × tranche d’âge).`);
+  if (l.ich) out.push(`Macro-emplois ICH : ${Object.keys(l.ich).length} emplois.`);
   return out;
 }
 
@@ -1460,6 +1464,99 @@ export function horsBornes(nni: string, t: MType, v: number | boolean): string |
 
 /** Tranche d'âge d'un salarié (RG-137). */
 export const trancheEmp = (nni: string): TrancheAge | null => (EMP[nni] ? trancheOf(refC().ages, age(nni)) : null);
+/* ---------- intercomparaison des salaires (spec 005, B5) ---------- */
+
+/** En dessous de cet effectif, l'échantillon n'est pas montré (comme le Zoom salarié de l'outil Excel). */
+export const INTERCO_MIN = 10;
+/**
+ * Première lettre de la clé d'intercomparaison : macro-emploi ICH (K à O) pour un cadre ICH du code DATA dont
+ * l'emploi est dans le référentiel ; sinon la plage M3E (A à I) ; J sans plage (non statutaires compris).
+ */
+export function intercoPlage(nni: string): { code: string; lib: string } {
+  const e = EMP[nni];
+  const ich = dataOf(nni)?.ich ? refC().ich?.[normEmploi(e?.poste)] : undefined;
+  if (ich) return { code: ich, lib: `macro-emploi ICH ${ich}` };
+  const m = (e?.m3e || '').trim().toUpperCase().charAt(0);
+  const p = /^[A-I]$/.test(m) ? m : plageOf(nni)?.m3e;
+  return p ? { code: p, lib: `plage ${p}` } : { code: 'J', lib: 'sans plage M3E' };
+}
+/** Clé à deux lettres : plage (ou macro-emploi ICH) puis tranche d'âge, « Z » pour tout âge. */
+export function intercoCle(nni: string, parAge = true): string {
+  const t = parAge ? trancheEmp(nni) : null;
+  return intercoPlage(nni).code + (t ? t.code : 'Z');
+}
+/** Salaire fixe annuel en équivalent temps plein. */
+const fixeETP = (e: Employee, v: number) => Math.round(v / (e.coeff && e.coeff > 0 ? e.coeff : 1));
+export interface Interco {
+  cle: string;
+  /** « plage C, 40 à 44 ans ». */
+  lib: string;
+  /** Référentiel EDF SA importé, salariés de l'unité à défaut ; table fictive dans la démonstration. */
+  source: 'ref' | 'unite' | 'demo';
+  stat: IntercoStat;
+  /** Échantillon trop petit (moins de 10) : rien n'est montré. */
+  masque: boolean;
+  /** Fixe annuel ETP actuel et au 31 décembre, mesures de la campagne comprises. */
+  avant: number;
+  apres: number;
+}
+/** Quantile d'une liste triée (interpolation linéaire, comme CENTILE d'Excel). */
+function quantile(v: number[], q: number): number {
+  if (!v.length) return 0;
+  const i = (v.length - 1) * q,
+    a = Math.floor(i);
+  return Math.round(v[a] + (v[Math.min(a + 1, v.length - 1)] - v[a]) * (i - a));
+}
+/**
+ * Intercomparaison du salaire fixe : déciles, quartiles et médiane de l'échantillon de même plage M3E (et même
+ * tranche d'âge si parAge), lus dans la table EDF SA du fichier Paramètre ; sans table, calculés sur les
+ * salariés de l'unité (RG-157).
+ */
+export function interco(nni: string, parAge = true): Interco | null {
+  const e = EMP[nni];
+  if (!e) return null;
+  const cle = intercoCle(nni, parAge),
+    t = parAge ? trancheEmp(nni) : null,
+    lib = intercoPlage(nni).lib + (t ? `, ${t.lib}` : ', tout âge');
+  const table = refC().interco;
+  let stat: IntercoStat, source: Interco['source'];
+  if (table && Object.keys(table).length) {
+    source = 'ref';
+    stat = table[cle] || { n: 0, d1: 0, q1: 0, med: 0, q3: 0, d9: 0 };
+  } else if (!S.imp) {
+    // démonstration : table EDF SA fictive, tirée de la médiane des salariés fictifs de la même plage
+    source = 'demo';
+    const v = E.filter((x) => intercoPlage(x.nni).code === cle[0] && x.fixe > 0)
+      .map((x) => fixeETP(x, x.fixe))
+      .sort((a, b) => a - b);
+    const m0 = quantile(v.length ? v : E.map((x) => fixeETP(x, x.fixe)).sort((a, b) => a - b), 0.5),
+      m = Math.round(m0 * (cle[1] === 'Z' ? 1 : 0.9 + 0.02 * Math.max(0, 'ABCDEFGHIJK'.indexOf(cle[1]))));
+    stat = { n: cle[1] === 'Z' ? 240 : 30, d1: Math.round(m * 0.82), q1: Math.round(m * 0.9), med: m, q3: Math.round(m * 1.1), d9: Math.round(m * 1.22) };
+  } else {
+    source = 'unite';
+    const v = E.filter((x) => intercoCle(x.nni, parAge) === cle && x.fixe > 0)
+      .map((x) => fixeETP(x, x.fixe))
+      .sort((a, b) => a - b);
+    stat = { n: v.length, d1: quantile(v, 0.1), q1: quantile(v, 0.25), med: quantile(v, 0.5), q3: quantile(v, 0.75), d9: quantile(v, 0.9) };
+  }
+  const p = projection(nni);
+  return { cle, lib, source, stat, masque: stat.n < INTERCO_MIN, avant: fixeETP(e, p.base), apres: fixeETP(e, p.fin) };
+}
+/** Position d'un salaire dans l'échantillon : « entre le 1er quartile et la médiane ». */
+export function positionInterco(v: number, s: IntercoStat): string {
+  const b: [number, string][] = [
+    [s.d1, 'le 1er décile'],
+    [s.q1, 'le 1er quartile'],
+    [s.med, 'la médiane'],
+    [s.q3, 'le 3e quartile'],
+    [s.d9, 'le 9e décile'],
+  ];
+  if (v < b[0][0]) return 'sous le 1er décile';
+  if (v >= b[4][0]) return v === b[4][0] ? 'au 9e décile' : 'au-dessus du 9e décile';
+  for (let i = 0; i < 4; i++) if (v < b[i + 1][0]) return v === b[i][0] ? `au niveau ${b[i][1].replace(/^le /, 'du ').replace(/^la /, 'de la ')}` : `entre ${b[i][1]} et ${b[i + 1][1]}`;
+  return '';
+}
+
 /** Salaire annuel calculé d'un statutaire (barème × 13, temps de travail et majoration compris). */
 export const salCalc = (e: Employee) => (e.ns ? e.fixe : Math.round(sal(e.nr, e.ech) * kSal(e)));
 /** Bas salaire : statutaire dont le salaire annuel calculé est sous le plafond des RH (RG-136). */

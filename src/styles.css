@@ -1727,6 +1727,26 @@
   .sw-k {
     background: var(--mut);
   }
+  .sw-ic-av {
+    background: var(--sheet);
+    outline: 2.5px solid var(--org);
+    outline-offset: -2.5px;
+  }
+  .sw-ic-ap {
+    background: var(--org);
+  }
+  .interco .ic-age {
+    display: inline-flex;
+    gap: var(--s2);
+    align-items: center;
+    margin: var(--s2) 0;
+  }
+  .interco p.text-note {
+    white-space: normal;
+  }
+  .ic-fig {
+    margin: var(--s2) 0 var(--s4);
+  }
   .gleg i.round {
     border-radius: 50%;
   }
