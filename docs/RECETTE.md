@@ -315,3 +315,13 @@ Build entreprise servi en local, fichier RH fictif (« TEST Karine », NNI T0000
 - Données de démonstration : liste des profils inchangée.
 - Tests unitaires : `tests/responsables-direction.test.ts` (« une personne (un NNI), plusieurs périmètres » : un profil pour deux directions et son équipe, saisie sur son équipe et pas ailleurs, retrait d'une direction, onglet Organisation, anciennes données par nom, habilitations de démo sous son NNI) ; `tests/session.test.ts` (connexion CODIR + manager : un seul profil quelle que soit l'habilitation active) ; `tests/organigramme.test.ts` adapté.
 - Non vérifié : connexion réelle par le SSO (pas de serveur Gardian ici).
+
+## Codes DATA et profils pré-créés (19 décembre 2026)
+
+Build entreprise servi en local, fichier RH fictif en CSV (5 salariés « Test … », NNI T00001 à T00005, colonne « Codification DATA » : RPC + PVPA, RPC + JDD, RPEM sans autonomie, un parti ou blanchi, un non éligible sans RVI), 1 366 et 390 px, thème clair. Le fichier « Outil Reconnaissance » fourni par Adri (données réelles) n'a servi qu'à l'analyse, hors dépôt.
+
+- Après l'import : quatre profils « RPC + JDD », « RPC + PVPA », « RPEM », « Sans prime », marqués « créé d'après les codes DATA », règle dispositif + autonomie, primes cochées ; trace « Profils · créés d'après les codes DATA » dans l'historique. Écran Primes et profils : sélecteur « Autonomie du code DATA » et option « Sans RVI ».
+- Fiche RH du salarié parti : autonomie, code DATA (retour à la ligne corrigé : le code débordait sur la colonne voisine) et signalement « Parti ou blanchi (code DATA) ». Profil manager : aucun champ de saisie ouvert pour ce salarié, saisie normale pour les autres ; le code DATA n'est pas montré au manager. Aucune erreur JavaScript.
+- Tests unitaires : `tests/codes-data.test.ts` (10 tests : décodage, noms de profils, signalements, lecture de la colonne, création et ordre des profils, réimport sans doublon avec renommage et correction RH gardés, forfait déduit de l'autonomie, blocages parti / non éligible / longue maladie O1 / primes neutralisées, retrait toujours possible) ; `tests/jdd.test.ts` et `tests/snb-echelon.test.ts` adaptés. 252 tests passés, build passé.
+- `tests/recette-lot7.py` : 10 sur 12 ; les deux échecs (`test_A6_historique_accessible`, `test_textes_secondaires_sans_filet`) existaient déjà avant cette branche.
+- Non vérifié : import du vrai fichier XLSB d'entreprise de bout en bout dans l'application (structure différente de l'extraction) ; serveur d'entreprise.

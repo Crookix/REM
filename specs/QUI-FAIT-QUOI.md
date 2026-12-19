@@ -203,6 +203,9 @@ Le menu latéral et la liste « Rubrique » donnent accès aux mêmes écrans. L
 | Profils : créer, renommer, ordonner, supprimer, règle et primes cochées | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Primes et profils ; sauf campagne clôturée (RG-141) |
 | Voir les salariés d'un profil et les réaffecter (un par un ou par lot) | ✅ | ✅ | 👁️ | — | — | — | — | — | Paramètres › Organisation › Primes et profils, ou fiche du salarié ; sauf campagne clôturée (RG-142) |
 | Changer le profil d'un salarié (ou « aucun profil ») | ✅ | ✅ | — | — | — | — | — | — | fiche salarié, bloc « Profil de primes » ; gardé au réimport (RG-142) |
+| Profils pré-créés d'après les codes DATA, à l'import | ✅ | ✅ | — | — | — | — | — | — | import de l'extraction, hors démo publique ; renommage et primes modifiables ensuite (RG-152) |
+| Voir le code DATA d'un salarié et ses signalements | ✅ | ✅ | — | — | — | — | — | — | fiche, bloc RH ; motifs des listes (RG-153) |
+| Saisir une mesure bloquée par le code DATA (parti, non éligible, primes neutralisées, longue maladie) | — | — | — | — | — | — | — | — | personne ; une valeur déjà saisie peut seulement être retirée (RG-153) |
 | Voir le profil d'un salarié et ses primes | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | fiche salarié ; le manager ne voit et ne saisit que les primes du profil (RG-143) ; « Sans profil » signalé aux RH seulement |
 
 ### 3.5 Enveloppes

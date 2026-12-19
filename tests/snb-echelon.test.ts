@@ -157,12 +157,19 @@ describe('tableau de bord de l’accueil', () => {
     const pr = M.S.profils;
     M.S.profils = [];
     const es = M.E.filter((e) => e.team === 'meca');
-    es.forEach((e, i) => (e.rvid = i % 2 ? 'RPEM' : 'RPC'));
+    const codes = es.map((e) => e.code);
+    es.forEach((e, i) => {
+      e.rvid = i % 2 ? 'RPEM' : 'RPC';
+      delete e.code;
+    });
     const d = M.dash(['meca']);
     expect(d.rvi.map((r) => r.k)).toEqual(['RPC', 'RPEM']);
     const rpc = d.rvi[0];
     expect(rpc.dot).toBe(Math.round((rpc.masse * 8) / 100));
-    es.forEach((e) => delete e.rvid);
+    es.forEach((e, i) => {
+      delete e.rvid;
+      e.code = codes[i];
+    });
     M.S.profils = pr;
   });
 });

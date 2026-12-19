@@ -1,0 +1,48 @@
+# Fonctionnalité : codes DATA et profils pré-créés
+
+**Dossier** : `specs/005-codes-data`
+**Créée le** : 19 décembre 2026
+**Statut** : lot 1 codé le 19 déc. (PR à valider) ; lots suivants à arbitrer
+**Demande d'Adri (19 déc. 2026)** : « voici le fichier initial, il faut intégrer (avec les codes DATA) les profils des salariés pour les prépositionner, et pré-créer les profils. Regarde la totalité de ce fichier car c'est celui-ci qu'on veut reproduire, propose-moi un plan si on a oublié des fonctionnalités. »
+
+Le fichier source (« Outil Reconnaissance », classeur Excel avec macros) contient des données réelles : il n'est pas versionné et rien n'en est recopié ici. Plan complet : [Claude Doc](https://claude.ai/artifact/YNHktqAo4wyysuKWJdMP4z). Cette demande remplace la décision du 18 déc. de la [spec 004](../004-profils-primes/feature.md) (« pas la codification DATA » dans les règles de profil, « aucun profil livré en entreprise »).
+
+## Codification DATA (17 positions)
+
+| Pos. | Sens | Utilisé par REM |
+|---|---|---|
+| 1 | Population de référence des enveloppes (O/N) | signalement (B3 à venir) |
+| 2 | Éligible aux mesures salariales (O/N) | blocage NR, GF, AI, RS |
+| 3 | Dispositif de RVI : 2 RPEM, 3 RPM, 4 RPC, 5 PAC, 6 PC2A, 8 ICH ; N ou 1 sans | dispositif, profil |
+| 4 | Autonomie : 0 aucune, 1 JDD, 2 PVPA | forfait jours, profil |
+| 5-6 | Longue maladie (O1 neutralise RVI et PVPA) | blocage, signalement |
+| 7 | 1 statutaire, 2 NS harmonisé, 3 NS non harmonisé | lu, non exploité (B4) |
+| 8-9 | Sens à confirmer | non lu |
+| 10 | NR acquis sur 3 ans | lu, non exploité (B6) |
+| 11 | Maternité ou adoption (1) | signalement (B2 à venir) |
+| 12 | Cadre ICH | signalement |
+| 13 | Neutralise RVI, JDD et PVPA | blocage |
+| 14 | Thésard | signalement |
+| 15 | Parti ou blanchi | blocage de toute mesure |
+| 16 | Détaché | signalement |
+| 17 | Changement de dispositif | signalement |
+
+## Lot 1 (19 déc.)
+
+- *[Décidé]* Lecture de la colonne, profils pré-créés par combinaison dispositif × autonomie, règle de profil « dispositif + autonomie » (RG-152).
+- *[Choix de Claude]* Le code fait foi sur la colonne « Dispositif de RVI » ; forfait jours : colonne forfait, puis code, puis collège.
+- *[Décidé]* Blocages appliqués dans la même PR (RG-153), confirmé par Adri le 19 déc.
+
+## Fonctionnalités du fichier absentes de REM (à arbitrer)
+
+- **B1** Blocages complets du code (au-delà du lot 1 : population de référence, détachement).
+- **B2** Maternité : garantie de la moyenne des taux de l'année précédente.
+- **B3** Population de référence : seuls les salariés « O » comptent dans la masse des enveloppes.
+- **B4** Enveloppes par collège, taux notifié, NS harmonisés, bas salaires.
+- **B5** Intercomparaison : clé plage M3E × tranche d'âge de 5 ans, déciles.
+- **B6** Analyses : NR sur 3 ans, promotions par collège, RVI par tranche de 1 % et par plage, boîtes à moustaches, plage × sexe.
+- **B7** Bordereaux par CSP (exécution-maîtrise, cadres, cadres ICH).
+- **B8** Faits générateurs numérotés (ACR, ACRNS, EVIC, JDD).
+- **B9** Seconde ligne d'un salarié et ajout manuel d'un salarié.
+- **B10** Purge des données le 15 avril de l'année suivante (RGPD).
+- **B11** Colonnes non lues : commentaire 2, taux modulé RVI N-1, taux individuel, dates DSN, date de CSP.
